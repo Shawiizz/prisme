@@ -436,3 +436,33 @@ fn duplicates_and_the_prepare_list_are_made_from_the_library() {
     browser.set_prepare(&["C:/Music/a.mp3".into()]);
     assert_eq!(titles(&mut browser), ["Strobe"], "the list shown follows");
 }
+
+#[test]
+fn the_whole_library_shows_one_track_of_a_song_its_duplicates_hidden() {
+    let mut browser = Browser::default();
+    browser.set_roots(vec![PathBuf::from("C:/Music")]);
+    let strobe = || tags("Strobe", Some("deadmau5"), None);
+    browser.load(Tracks::of(vec![
+        record("C:/Music/House/strobe.mp3", strobe(), Some(128.0), None),
+        record("C:/Music/Sets/strobe.mp3", strobe(), Some(128.0), None),
+        record("C:/Music/alone.mp3", tags("Alone", Some("Claptone"), None), Some(122.0), None),
+    ]));
+    browser.set_scope(Scope::Library);
+    assert_eq!(titles(&mut browser), ["Alone", "Strobe", "Strobe"]);
+    browser.set_hide_duplicates(true);
+    assert_eq!(titles(&mut browser), ["Alone", "Strobe"]);
+    let shown = |browser: &mut Browser| {
+        browser.set_window(0, 100);
+        browser.window().map(|row| row.track.path.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(shown(&mut browser)[1], "C:/Music/House/strobe.mp3", "the first by path");
+
+    let mut set = record("C:/Music/Sets/strobe.mp3", strobe(), Some(128.0), None);
+    set.cue_count = 2;
+    browser.put(set);
+    assert_eq!(shown(&mut browser), ["C:/Music/alone.mp3", "C:/Music/Sets/strobe.mp3"], "the one with cues");
+    browser.put(record("C:/Music/Old/strobe.mp3", strobe(), Some(128.0), None));
+    assert_eq!(titles(&mut browser), ["Alone", "Strobe"], "one more, hidden as it comes");
+    browser.set_hide_duplicates(false);
+    assert_eq!(titles(&mut browser).len(), 4);
+}

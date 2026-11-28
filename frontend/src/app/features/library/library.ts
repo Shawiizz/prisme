@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { EngineService } from '../../core/services/engine.service';
 import { LibraryService } from '../../core/services/library.service';
+import { PreferencesService } from '../../core/services/preferences.service';
 import { StemsService } from '../../core/services/stems.service';
 import { PreviewService } from '../../core/services/preview.service';
 import { AutoDjBar } from './auto-dj-bar/auto-dj-bar';
@@ -47,6 +48,8 @@ export class Library {
   protected readonly sideWidth = signal(savedSize<number>(SIDE_WIDTH_KEY) ?? SIDE_WIDTH);
   protected readonly keyboard = inject(KeyboardService);
   protected readonly library = inject(LibraryService);
+  protected readonly preferences = inject(PreferencesService);
+  protected readonly hideDuplicates = computed(() => this.preferences.library().hideDuplicates);
   protected readonly engine = inject(EngineService);
   protected readonly stems = inject(StemsService);
   protected readonly preview = inject(PreviewService);

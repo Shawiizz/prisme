@@ -25,6 +25,17 @@
           {{ 'Library' | t }}
         </button>
       </div>
+      @if (library.scope() === 'library') {
+        <button
+          class="pr-btn pr-btn--sm"
+          [class.is-on]="hideDuplicates()"
+          [attr.aria-pressed]="hideDuplicates()"
+          [title]="'One track of each song: the one with your cues, else the best file' | t"
+          (click)="preferences.set('hideDuplicates', !hideDuplicates())"
+        >
+          {{ 'Hide duplicates' | t }}
+        </button>
+      }
       <label class="search">
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="7" cy="7" r="5" />

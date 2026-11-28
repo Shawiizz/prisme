@@ -435,6 +435,8 @@ pub struct LibraryPreferences {
     pub last_folder: Option<String>,
     /// Columns of the track list the DJ hid (frontend ids).
     pub hidden_columns: Vec<String>,
+    /// The whole library shows one track of each song, its duplicates hidden.
+    pub hide_duplicates: bool,
     /// Tempo and key written into the files' tags (see `tag_writer`).
     pub write_tags: bool,
     /// Those another program wrote (Mixed In Key, say) replaced as well.
@@ -480,6 +482,7 @@ impl Default for LibraryPreferences {
             excluded: Vec::new(),
             last_folder: None,
             hidden_columns: Vec::new(),
+            hide_duplicates: false,
             // a phone lets an application read the music of the others, not rewrite it
             write_tags: cfg!(desktop),
             replace_tags: false,

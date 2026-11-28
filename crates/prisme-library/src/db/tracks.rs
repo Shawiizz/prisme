@@ -54,6 +54,8 @@ pub struct TrackRecord {
     pub marks: TrackMarks,
     /// Times played in the history of the sets.
     pub play_count: usize,
+    /// Its cues: the main one, the hot cues and the loops kept.
+    pub cue_count: usize,
     pub tags: TrackTags,
     /// Why the file could not be analysed.
     pub error: Option<String>,
@@ -100,6 +102,7 @@ impl TrackRecord {
             edits: TrackEdits::default(),
             marks: TrackMarks::default(),
             play_count: 0,
+            cue_count: 0,
             tags,
             error: None,
         }
@@ -114,6 +117,7 @@ impl TrackRecord {
             edits: TrackEdits::default(),
             marks: TrackMarks::default(),
             play_count: 0,
+            cue_count: 0,
             tags: TrackTags::default(),
             error: Some(error),
         }
@@ -339,6 +343,7 @@ pub(super) fn record_from_row(r: &Row<'_>) -> rusqlite::Result<TrackRecord> {
         edits: TrackEdits::from_row(r)?,
         marks: TrackMarks::from_row(r)?,
         play_count: r.get::<_, i64>("play_count")? as usize,
+        cue_count: r.get::<_, i64>("cue_count")? as usize,
         tags: TrackTags {
             title: r.get("title")?,
             artist: r.get("artist")?,

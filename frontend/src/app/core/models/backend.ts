@@ -1207,6 +1207,10 @@ export type LibraryPreferences = {
    */
   hiddenColumns: Array<string>;
   /**
+   * The whole library shows one track of each song, its duplicates hidden.
+   */
+  hideDuplicates: boolean;
+  /**
    * Tempo and key written into the files' tags (see `tag_writer`).
    */
   writeTags: boolean;
@@ -2028,6 +2032,7 @@ export type Setting =
   | { "setting": "column"; "value": { column: string; shown: boolean } }
   | { "setting": "writeTags"; "value": boolean }
   | { "setting": "replaceTags"; "value": boolean }
+  | { "setting": "hideDuplicates"; "value": boolean }
   | { "setting": "pauseWhilePlaying"; "value": boolean }
   | { "setting": "stemsOnLoad"; "value": boolean }
   | { "setting": "stemsGpu"; "value": boolean }

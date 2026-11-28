@@ -17,9 +17,10 @@ pub use sort::{Column, Sort};
 
 use crate::catalogue::{search_words, Catalogue, Track, TrackId, Tracks};
 use crate::db::{Crate, CrateId, HistorySession, SessionId, TrackRecord};
+use crate::duplicates::{keep_order, song_key};
 use crate::mix::{MixReference, Rank};
 use lists::Elsewhere;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 /// Rows a page of the list moves by.
@@ -95,6 +96,10 @@ pub struct Browser {
     scope: Scope,
     /// The rows of the whole library, while it is searched.
     library: Vec<Entry>,
+    /// The whole library shows one track of each song, its duplicates hidden.
+    hide_duplicates: bool,
+    /// The tracks of the whole library by their song, while its duplicates are hidden.
+    songs: HashMap<String, Vec<TrackId>>,
     filter: String,
     words: Vec<String>,
     sort: Sort,
@@ -181,6 +186,21 @@ impl Browser {
         };
         if shown_moved {
             self.rederive();
+        }
+        if self.hide_duplicates && before.song != now.song {
+            self.move_song(id, before.song.as_deref(), now.song.as_deref());
+        }
+        // a song's duplicates hidden: the one kept may be another now
+        if self.scope == Scope::Library && self.hide_duplicates {
+            let others = |song: &Option<String>| {
+                let group = song.as_ref().and_then(|song| self.songs.get(song));
+                group.is_some_and(|group| group.iter().any(|&other| other != id))
+            };
+            if others(&before.song) || others(&now.song) {
+                self.library = self.analysed();
+                self.resort();
+                return self.changed();
+            }
         }
         if self.scope == Scope::Library
             && self.catalogue.get(id).analysed()
@@ -453,9 +473,80 @@ impl Browser {
         self.lists_revision += 1;
     }
 
-    fn analysed(&self) -> Vec<Entry> {
-        let analysed = self.catalogue.ids().filter(|&id| self.catalogue.get(id).analysed());
-        analysed.map(|track| Entry { track, played_at_ms: None }).collect()
+    /// The rows of the whole library: every track analysed, but the duplicates of a song other
+    /// than the one kept while they are hidden ([`keep_order`]).
+    fn analysed(&mut self) -> Vec<Entry> {
+        let analysed: Vec<TrackId> =
+            self.catalogue.ids().filter(|&id| self.catalogue.get(id).analysed()).collect();
+        self.songs.clear();
+        if self.hide_duplicates {
+            for &id in &analysed {
+                if let Some(song) = self.song(id) {
+                    self.songs.entry(song).or_default().push(id);
+                }
+            }
+        }
+        let kept: HashSet<TrackId> = self
+            .songs
+            .values()
+            .filter(|group| group.len() > 1)
+            .filter_map(|group| group.iter().copied().max_by(|&a, &b| self.keep_order(a, b)))
+            .collect();
+        let hidden = |id: &TrackId| {
+            self.song(*id)
+                .and_then(|song| self.songs.get(&song))
+                .is_some_and(|g| g.len() > 1 && !kept.contains(id))
+        };
+        analysed
+            .into_iter()
+            .filter(|id| !hidden(id))
+            .map(|track| Entry { track, played_at_ms: None })
+            .collect()
+    }
+
+    /// Shows one track of each song in the whole library, its duplicates hidden, or every one.
+    pub fn set_hide_duplicates(&mut self, hide: bool) {
+        if self.hide_duplicates == hide {
+            return;
+        }
+        self.hide_duplicates = hide;
+        if self.scope == Scope::Library {
+            self.library = self.analysed();
+            self.resort();
+            self.changed();
+        } else {
+            self.songs.clear();
+        }
+    }
+
+    pub fn hides_duplicates(&self) -> bool {
+        self.hide_duplicates
+    }
+
+    /// The song of the track `id`, if it is analysed and read.
+    fn song(&self, id: TrackId) -> Option<String> {
+        self.catalogue.get(id).record.as_ref().filter(|r| r.error.is_none()).and_then(song_key)
+    }
+
+    /// Which of the tracks `a` and `b` of a song is kept in view, the greater.
+    fn keep_order(&self, a: TrackId, b: TrackId) -> std::cmp::Ordering {
+        match (&self.catalogue.get(a).record, &self.catalogue.get(b).record) {
+            (Some(a), Some(b)) => keep_order(a, b),
+            (a, b) => a.is_some().cmp(&b.is_some()),
+        }
+    }
+
+    /// The track `id` now of the song `to` rather than `from`, in [`Self::songs`].
+    fn move_song(&mut self, id: TrackId, from: Option<&str>, to: Option<&str>) {
+        if let Some(group) = from.and_then(|song| self.songs.get_mut(song)) {
+            group.retain(|&other| other != id);
+        }
+        if let Some(song) = to {
+            let group = self.songs.entry(song.to_owned()).or_default();
+            if !group.contains(&id) {
+                group.push(id);
+            }
+        }
     }
 
     /// The list shown made again, if it is made here: what it holds changed. Whether it is.

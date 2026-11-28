@@ -310,7 +310,11 @@ pub fn look_for_separations(state: &AppState, unknown: Vec<(TrackId, String)>) {
 /// opened: at start, off the main thread.
 pub fn start(state: &AppState, db: &LibraryDb, roots: Vec<PathBuf>) {
     let main = roots[0].clone();
-    state.browse(|l| l.browser.set_roots(roots));
+    let hide_duplicates = state.preferences.read(|p| p.library.hide_duplicates);
+    state.browse(|l| {
+        l.browser.set_roots(roots);
+        l.browser.set_hide_duplicates(hide_duplicates);
+    });
     reload(state, db);
     if let Err(e) = lists(state, db) {
         error!("the lists of the library not read: {e}");

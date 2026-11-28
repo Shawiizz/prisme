@@ -42,6 +42,8 @@ pub enum Setting {
     },
     WriteTags(bool),
     ReplaceTags(bool),
+    /// The whole library with one track of each song, its duplicates hidden.
+    HideDuplicates(bool),
     PauseWhilePlaying(bool),
     StemsOnLoad(bool),
     StemsGpu(bool),
@@ -76,6 +78,8 @@ enum Then {
     LookForUpdate,
     /// The engine takes the steps of the quantize.
     QuantizeStep(QuantizeStep),
+    /// The whole library shown with its duplicates, or one track of each song.
+    HideDuplicates(bool),
 }
 
 impl Setting {
@@ -122,6 +126,10 @@ impl Setting {
                 return Ok(then);
             }
             Setting::PauseWhilePlaying(on) => p.library.pause_while_playing = on,
+            Setting::HideDuplicates(on) => {
+                p.library.hide_duplicates = on;
+                return Ok(Then::HideDuplicates(on));
+            }
             Setting::StemsOnLoad(on) => p.library.separate_on_load = Some(on),
             Setting::StemsGpu(on) => p.library.stems_gpu = on,
             Setting::StemsFast(on) => {
@@ -176,6 +184,7 @@ pub async fn set_preference(app: AppHandle, setting: Setting) -> AppResult<()> {
             Then::WriteTags => app.state::<TagWriter>().wake(),
             Then::Route => crate::actions::mixer::route(&state)?,
             Then::Rechoose => app.state::<StemsService>().rechosen(),
+            Then::HideDuplicates(on) => state.browse(|l| l.browser.set_hide_duplicates(on)),
             Then::QuantizeStep(step) => {
                 state.send_if_running(prisme_engine::Command::SetQuantizeStep { beats: step.beats() })?
             }
