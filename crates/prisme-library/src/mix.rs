@@ -39,6 +39,89 @@ impl Compare {
     }
 }
 
+/// How a track follows the one before it in a list played in its order (a set): their keys,
+/// and the change of tempo that brings the second to the first's.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Link {
+    pub harmony: Harmony,
+    /// In percent, to a tenth; half and double tempos count as the same.
+    pub percent: Option<f64>,
+}
+
+/// How the key of a track goes after the key of the one before it, on the Camelot wheel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Harmony {
+    Same,
+    /// A step up the wheel, in the same mode.
+    Up,
+    Down,
+    /// The relative major or minor.
+    Relative,
+    /// Two steps up, in the same mode: the energy lifted.
+    Lift,
+    Far,
+    Unknown,
+}
+
+/// How easily a track follows the one before it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Ease {
+    /// Their keys mix, their tempos within 3 % of each other.
+    Smooth,
+    /// Their keys mix with a tempo up to 6 % away, or the energy lifts within 3 %.
+    Possible,
+    Rough,
+    /// Neither key nor tempo known.
+    Unknown,
+}
+
+/// Within this change of tempo, the keys mixing, a track follows smoothly.
+const SMOOTH_CHANGE: f64 = 3.0;
+/// Within this one, it still can.
+const POSSIBLE_CHANGE: f64 = 6.0;
+
+impl Link {
+    /// How `after` follows `before`.
+    pub fn between(before: &Track, after: &Track) -> Self {
+        let harmony = match before.key.zip(after.key) {
+            None => Harmony::Unknown,
+            Some((a, b)) if a == b => Harmony::Same,
+            Some((a, b)) if a.mode() != b.mode() && a.camelot_number() == b.camelot_number() => {
+                Harmony::Relative
+            }
+            Some((a, b)) if a.mode() == b.mode() => match (b.camelot_number() + 12 - a.camelot_number()) % 12
+            {
+                1 => Harmony::Up,
+                11 => Harmony::Down,
+                2 => Harmony::Lift,
+                _ => Harmony::Far,
+            },
+            Some(_) => Harmony::Far,
+        };
+        let percent =
+            after.bpm.zip(before.bpm).map(|(bpm, to)| (change(bpm, to) * 1000.0).round() / 10.0 + 0.0);
+        Self { harmony, percent }
+    }
+
+    pub fn ease(&self) -> Ease {
+        let change = self.percent.map(f64::abs);
+        let within = |limit: f64| change.is_none_or(|c| c <= limit);
+        match self.harmony {
+            Harmony::Unknown if change.is_none() => Ease::Unknown,
+            Harmony::Same | Harmony::Up | Harmony::Down | Harmony::Relative if within(SMOOTH_CHANGE) => {
+                Ease::Smooth
+            }
+            Harmony::Same | Harmony::Up | Harmony::Down | Harmony::Relative | Harmony::Unknown
+                if within(POSSIBLE_CHANGE) =>
+            {
+                Ease::Possible
+            }
+            Harmony::Lift if within(SMOOTH_CHANGE) => Ease::Possible,
+            _ => Ease::Rough,
+        }
+    }
+}
+
 /// The share the speed of a track at `bpm` changes by to play at `reference` BPM.
 fn change(bpm: f64, reference: f64) -> f64 {
     octave_ratio(bpm, reference) * reference / bpm - 1.0
@@ -186,6 +269,35 @@ mod tests {
         assert!(r[2] < r[1], "a half tempo is a small change");
         assert!(r[1] < r[3], "within reach first");
         assert!(r[3] < r[4] && r[4] == r[5], "played tonight or on the deck: last");
+    }
+
+    #[test]
+    fn a_track_follows_the_one_before_by_their_keys_and_tempos() {
+        let mut catalogue = Catalogue::default();
+        let mut track = |path: &str, bpm: Option<f64>, key: Option<&str>| {
+            let id = catalogue.put(record(path, TrackTags::default(), bpm, key));
+            catalogue.get(id).clone()
+        };
+        let before = track("before", Some(124.0), Some("7A"));
+        let link = |after: &Track| {
+            let link = Link::between(&before, after);
+            (link.harmony, link.percent, link.ease())
+        };
+        assert_eq!(link(&track("a", Some(124.0), Some("7A"))), (Harmony::Same, Some(0.0), Ease::Smooth));
+        assert_eq!(link(&track("b", Some(122.0), Some("8A"))), (Harmony::Up, Some(1.6), Ease::Smooth));
+        assert_eq!(link(&track("c", Some(129.0), Some("6A"))), (Harmony::Down, Some(-3.9), Ease::Possible));
+        assert_eq!(link(&track("d", Some(124.0), Some("7B"))).0, Harmony::Relative);
+        assert_eq!(link(&track("e", Some(124.0), Some("9A"))), (Harmony::Lift, Some(0.0), Ease::Possible));
+        assert_eq!(link(&track("f", Some(124.0), Some("1A"))), (Harmony::Far, Some(0.0), Ease::Rough));
+        assert_eq!(link(&track("g", Some(140.0), Some("7A"))).2, Ease::Rough, "too far in tempo");
+        assert_eq!(link(&track("i", None, None)), (Harmony::Unknown, None, Ease::Unknown));
+        let around =
+            Link::between(&track("12", Some(124.0), Some("12A")), &track("h", Some(62.0), Some("1A")));
+        assert_eq!(
+            (around.harmony, around.percent),
+            (Harmony::Up, Some(0.0)),
+            "1 a step after 12, half tempo"
+        );
     }
 
     #[test]

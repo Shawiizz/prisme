@@ -1,0 +1,157 @@
+.pr-backdrop {
+  align-items: start;
+  padding-top: 10vh;
+}
+.quick {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(860px, calc(100vw - 48px));
+  max-height: min(600px, 78vh);
+  background: var(--pr-base);
+  border: 1px solid var(--pr-line-2);
+  border-radius: var(--pr-radius);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.55);
+  overflow: hidden;
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--pr-space-3);
+  height: 54px;
+  padding: 0 var(--pr-space-4);
+  border-bottom: 1px solid var(--pr-line);
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--pr-text-2);
+    stroke-width: 1.5;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-size: 16px;
+    &:focus {
+      border: none;
+    }
+  }
+}
+// the list the tracks go to, and the track they follow
+.to {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--pr-size-small);
+  color: var(--pr-text-3);
+  b {
+    color: var(--pr-text);
+    font-weight: 600;
+  }
+}
+.list {
+  overflow-y: auto;
+  padding: var(--pr-space-1) var(--pr-space-2) var(--pr-space-2);
+}
+.item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1.4fr) minmax(0, 1fr) 56px 44px 150px;
+  align-items: center;
+  gap: var(--pr-space-3);
+  min-height: 36px;
+  padding: 0 var(--pr-space-2);
+  border-radius: var(--pr-radius-sm);
+  cursor: pointer;
+  &.is-active {
+    background: var(--pr-raise-2);
+  }
+  // in the list already: told where, left as it is
+  &.is-in {
+    color: var(--pr-text-3);
+    .artist,
+    .bpm {
+      color: var(--pr-text-3);
+    }
+  }
+}
+.mark svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--pr-ok);
+  stroke-width: 2;
+}
+.title,
+.artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artist {
+  font-size: var(--pr-size-small);
+  color: var(--pr-text-2);
+}
+.bpm {
+  text-align: right;
+  font-size: var(--pr-size-small);
+  color: var(--pr-text-2);
+}
+// how it would follow the list's last track: a dot of its ease, then its key and tempo
+.link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--pr-text-3);
+  i {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--pr-line-2);
+  }
+  &[data-ease='smooth'] i {
+    background: var(--pr-ok);
+  }
+  &[data-ease='possible'] i {
+    background: var(--pr-warn);
+  }
+  &[data-ease='rough'] i {
+    background: var(--pr-alert);
+  }
+}
+.none {
+  margin: 0;
+  padding: var(--pr-space-5) var(--pr-space-2);
+  color: var(--pr-text-3);
+  text-align: center;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pr-space-2) var(--pr-space-4);
+  padding: var(--pr-space-2) var(--pr-space-4);
+  border-top: 1px solid var(--pr-line);
+  font-size: 11.5px;
+  color: var(--pr-text-3);
+  span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .added {
+    margin-left: auto;
+    color: var(--pr-ok);
+    font-weight: 600;
+  }
+}

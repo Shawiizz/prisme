@@ -1057,6 +1057,7 @@ mod tests {
             [
                 "shift",
                 "library.search",
+                "library.add",
                 "general.help",
                 "general.palette",
                 "general.settings",

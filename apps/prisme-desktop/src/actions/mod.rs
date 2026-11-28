@@ -26,6 +26,7 @@ pub mod mixer;
 pub mod pads;
 mod perform;
 pub mod sampler;
+pub mod set_list;
 pub mod transport;
 mod view;
 

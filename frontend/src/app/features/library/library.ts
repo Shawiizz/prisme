@@ -23,6 +23,7 @@ import { TrackTable } from './track-table/track-table';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { deckLetter } from '../../shared/time';
 import { KeyboardService } from '../../core/keyboard/keyboard.service';
+import { NavigationService } from '../../core/services/navigation.service';
 import { LIST_LABEL, SEARCH_PLACEHOLDER } from './list-labels';
 import { PathStep, folderName, lastName, stepsFrom } from '../../core/folders';
 
@@ -50,6 +51,17 @@ export class Library {
   protected readonly library = inject(LibraryService);
   protected readonly preferences = inject(PreferencesService);
   protected readonly hideDuplicates = computed(() => this.preferences.library().hideDuplicates);
+  protected readonly navigation = inject(NavigationService);
+  /** The list shown takes tracks by hand, in an order of its own: the prepare list, a crate not
+   * a smart one. */
+  protected readonly takesTracks = computed(() => {
+    const source = this.library.source();
+    if (this.library.scope() !== 'list') return false;
+    if (source?.kind === 'prepare') return true;
+    return (
+      source?.kind === 'crate' && !this.library.crates().find((c) => c.id === source.id)?.rules
+    );
+  });
   protected readonly engine = inject(EngineService);
   protected readonly stems = inject(StemsService);
   protected readonly preview = inject(PreviewService);

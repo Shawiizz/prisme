@@ -25,6 +25,7 @@ import type {
   SortColumn,
   StoragePlace,
   TrackSource,
+  QuickAdd,
 } from '../models/backend';
 
 const NO_WINDOW: LibraryWindow = { seq: -1, first: 0, rows: [] };
@@ -352,6 +353,21 @@ export class LibraryService {
   /** Takes a folder left out back into the library, its tracks analysed again. */
   includeFolder(path: string) {
     return this.attempt(() => invoke('include_folder', { path }));
+  }
+
+  /** The tracks of the library a search for `query` finds, for the list the tracks found go
+   * to: where those in it are, and how each would follow its last track. `null` if it failed. */
+  async quickAddSearch(query: string): Promise<QuickAdd | null> {
+    let found: QuickAdd | null = null;
+    await this.attempt(async () => {
+      found = await this.engine.ordered<QuickAdd>('quick_add_search', { query });
+    });
+    return found;
+  }
+
+  /** Puts a track found in that list: at its end, or after the track selected in it. */
+  quickAdd(path: string, afterCursor: boolean) {
+    return this.attempt(() => this.engine.ordered('quick_add', { path, afterCursor }));
   }
 
   /** Shows a folder in the computer's file manager, or a file selected in its folder. */

@@ -25,6 +25,18 @@
           {{ 'Library' | t }}
         </button>
       </div>
+      @if (takesTracks()) {
+        <button
+          class="pr-btn pr-btn--sm"
+          [title]="'Search the library for tracks to add to this list' | t"
+          (click)="navigation.openQuickAdd()"
+        >
+          ＋ {{ 'Add tracks' | t }}
+          @if (keyboard.firstKey('library.add'); as key) {
+            <span class="pr-kbd">{{ key }}</span>
+          }
+        </button>
+      }
       @if (library.scope() === 'library') {
         <button
           class="pr-btn pr-btn--sm"

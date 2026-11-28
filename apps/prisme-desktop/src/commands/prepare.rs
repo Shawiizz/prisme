@@ -1,8 +1,9 @@
 //! The prepare list: the tracks lined up for the next minutes of the set.
 
-use crate::actions::browse;
 use crate::actions::Order;
+use crate::actions::{browse, set_list};
 use crate::commands::library::in_turn;
+use crate::dto::QuickAddDto;
 use crate::error::AppResult;
 use crate::stems_service::StemsService;
 use tauri::{AppHandle, Manager};
@@ -32,6 +33,24 @@ pub async fn place_in_list(
     in_turn(app, order, move |state, db| {
         let paths = browse::tracks(state, paths);
         browse::place_in_list(state, db, &paths, before.as_deref())
+    })
+    .await
+}
+
+/// The tracks of the library a search for `query` finds, for the list the tracks found go to
+/// (the one shown if tracks are put in it by hand, else the prepare list).
+#[tauri::command]
+pub async fn quick_add_search(app: AppHandle, query: String, order: Order) -> AppResult<QuickAddDto> {
+    in_turn(app, order, move |state, db| set_list::search(state, db, &query)).await
+}
+
+/// Puts the track at `path` in that list: at its end, or after the track the cursor is on
+/// (`after_cursor`).
+#[tauri::command]
+pub async fn quick_add(app: AppHandle, path: String, after_cursor: bool, order: Order) -> AppResult<()> {
+    let stems = app.clone();
+    in_turn(app, order, move |state, db| {
+        set_list::put(state, db, Some(&stems.state::<StemsService>()), &path, after_cursor)
     })
     .await
 }

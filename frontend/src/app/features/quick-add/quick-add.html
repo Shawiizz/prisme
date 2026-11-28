@@ -1,0 +1,90 @@
+<div class="pr-backdrop" (dismiss)="close()">
+  <div
+    class="quick pr-pop-in"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'Add tracks to the list' | t"
+  >
+    <label class="field">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="7" cy="7" r="5" />
+        <path d="M11 11l4 4" />
+      </svg>
+      <input
+        #input
+        type="text"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="quick-list"
+        [attr.aria-activedescendant]="'quick-item-' + active()"
+        [placeholder]="'Search the whole library' | t"
+        [value]="query()"
+        (input)="type($any($event.target).value)"
+        (keydown)="key($event)"
+      />
+      <span class="to">
+        {{ 'to' | t }} <b>{{ listName() }}</b>
+        @if (found()?.after; as after) {
+          · {{ 'after “{title}”' | t: { title: after.title } }}
+        }
+      </span>
+    </label>
+
+    <div class="list" id="quick-list" role="listbox" #list>
+      @for (f of tracks(); track f.track.path; let i = $index) {
+        <div
+          class="item"
+          role="option"
+          [id]="'quick-item-' + i"
+          [attr.data-index]="i"
+          [attr.aria-selected]="i === active()"
+          [class.is-active]="i === active()"
+          [class.is-in]="f.place !== null"
+          (pointermove)="active.set(i)"
+          (click)="add(f, $event.shiftKey)"
+        >
+          <span class="mark">
+            @if (f.place !== null) {
+              <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3" /></svg>
+            }
+          </span>
+          <span class="title">{{ f.track.title }}</span>
+          <span class="artist">{{ f.track.artist ?? '' }}</span>
+          <span class="pr-num bpm">{{ f.track.bpm === null ? '' : decimal(f.track.bpm, 2) }}</span>
+          <span class="key">
+            @if (f.track.key; as k) {
+              <app-key-chip [key]="k" />
+            }
+          </span>
+          @if (f.place !== null) {
+            <span class="pr-label place">{{ 'in it · no. {n}' | t: { n: f.place } }}</span>
+          } @else if (f.link; as link) {
+            <span class="link" [attr.data-ease]="link.ease" [title]="linkEaseWords(link)">
+              <i></i>{{ linkWords(link) }}
+            </span>
+          } @else {
+            <span></span>
+          }
+        </div>
+      } @empty {
+        <p class="none">
+          @if (query()) {
+            {{ 'Nothing matches “{q}”' | t: { q: query() } }}
+          } @else {
+            {{ 'Type a title, an artist, a genre…' | t }}
+          }
+        </p>
+      }
+    </div>
+
+    <footer>
+      <span><kbd class="pr-kbd">↑</kbd><kbd class="pr-kbd">↓</kbd> {{ 'to move' | t }}</span>
+      <span><kbd class="pr-kbd">Enter</kbd> {{ 'to add' | t }}</span>
+      <span><kbd class="pr-kbd">Shift + Enter</kbd> {{ 'after the track selected' | t }}</span>
+      <span><kbd class="pr-kbd">Esc</kbd> {{ 'to close' | t }}</span>
+      @if (added()) {
+        <span class="added">{{ 'Added: {n}' | t: { n: added() } }}</span>
+      }
+    </footer>
+  </div>
+</div>

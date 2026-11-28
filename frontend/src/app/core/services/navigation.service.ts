@@ -52,6 +52,8 @@ export class NavigationService {
   readonly libraryOnly = computed(() => this.engine.told().libraryOnly);
   readonly settings = signal<SettingsPlace | null>(null);
   readonly palette = signal(false);
+  /** The search that adds tracks to the list a set is built in. */
+  readonly quickAdd = signal(false);
   /** What was asked of the library in sight last, each time anew: a phone shows its screen,
    * or the one it was brought over. */
   readonly libraryWanted = signal<{ sight: LibrarySight } | null>(null);
@@ -59,7 +61,7 @@ export class NavigationService {
    * moves where its screen does not. */
   readonly moved = signal<{ id: string } | null>(null);
   /** The main screen is covered: its keyboard shortcuts wait. */
-  readonly covered = computed(() => this.settings() !== null || this.palette());
+  readonly covered = computed(() => this.settings() !== null || this.palette() || this.quickAdd());
 
   openSettings(category: SettingsCategory = 'audio', setting: string | null = null) {
     this.palette.set(false);
@@ -78,6 +80,13 @@ export class NavigationService {
 
   togglePalette() {
     this.palette.update((open) => !open);
+  }
+
+  /** Opens the search that adds tracks to the list, the library in sight. */
+  openQuickAdd() {
+    this.palette.set(false);
+    this.showLibrary();
+    this.quickAdd.set(true);
   }
 
   /** The library is wanted in sight (a crate opened from the palette, its search). */

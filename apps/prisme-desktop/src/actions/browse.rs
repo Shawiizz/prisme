@@ -820,6 +820,7 @@ impl Performing<'_> {
             // sent as a load or a list opened (`Actions::sent_as`): nothing to load on
             LibraryAction::Go => {}
             LibraryAction::Search
+            | LibraryAction::Add
             | LibraryAction::Load(_)
             | LibraryAction::LoadPlay(_)
             | LibraryAction::LoadFree

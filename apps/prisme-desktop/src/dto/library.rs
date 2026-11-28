@@ -177,6 +177,94 @@ impl FolderDto {
     }
 }
 
+/// How a track follows the one before it in a set (see `prisme_library::mix::Link`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SetLink"))]
+pub struct LinkDto {
+    pub ease: EaseDto,
+    pub harmony: HarmonyDto,
+    /// The change of tempo, in percent to a tenth.
+    pub percent: Option<f64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "LinkEase"))]
+pub enum EaseDto {
+    Smooth,
+    Possible,
+    Rough,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "LinkHarmony"))]
+pub enum HarmonyDto {
+    Same,
+    Up,
+    Down,
+    Relative,
+    Lift,
+    Far,
+    Unknown,
+}
+
+impl LinkDto {
+    pub fn of(link: &prisme_library::mix::Link) -> Self {
+        use prisme_library::mix::{Ease, Harmony};
+        let ease = match link.ease() {
+            Ease::Smooth => EaseDto::Smooth,
+            Ease::Possible => EaseDto::Possible,
+            Ease::Rough => EaseDto::Rough,
+            Ease::Unknown => EaseDto::Unknown,
+        };
+        let harmony = match link.harmony {
+            Harmony::Same => HarmonyDto::Same,
+            Harmony::Up => HarmonyDto::Up,
+            Harmony::Down => HarmonyDto::Down,
+            Harmony::Relative => HarmonyDto::Relative,
+            Harmony::Lift => HarmonyDto::Lift,
+            Harmony::Far => HarmonyDto::Far,
+            Harmony::Unknown => HarmonyDto::Unknown,
+        };
+        Self { ease, harmony, percent: link.percent }
+    }
+}
+
+/// The list a set is built in, which the tracks found go to.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SetList"))]
+pub enum SetListDto {
+    Prepare,
+    Crate { id: i64, name: String },
+}
+
+/// A track a search for the list found.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "FoundTrack"))]
+pub struct FoundTrackDto {
+    pub track: NamedTrackDto,
+    /// Its place in the list, from 1, if it is in it already.
+    pub place: Option<usize>,
+    /// How it would follow the last track of the list.
+    pub link: Option<LinkDto>,
+}
+
+/// What a search for the list found, and the list.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "QuickAdd"))]
+pub struct QuickAddDto {
+    pub list: SetListDto,
+    /// Its last track, which the tracks found would follow.
+    pub after: Option<NamedTrackDto>,
+    pub found: Vec<FoundTrackDto>,
+}
+
 /// The rows of the window, from its `first`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

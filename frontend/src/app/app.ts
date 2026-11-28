@@ -9,6 +9,7 @@ import { PhaseStrip } from './features/deck/phase-strip/phase-strip';
 import { Library } from './features/library/library';
 import { SettingsDialog } from './features/settings/settings-dialog';
 import { CommandPalette } from './features/command-palette/command-palette';
+import { QuickAdd } from './features/quick-add/quick-add';
 import { SelectPicker } from './shared/select-picker/select-picker';
 import { Confirm } from './shared/confirm/confirm';
 import { Tooltip } from './shared/tooltip/tooltip';
@@ -67,6 +68,7 @@ const WIDE_AND_SHORT = 2.6;
     Library,
     SettingsDialog,
     CommandPalette,
+    QuickAdd,
     Phone,
     NowPlaying,
     Stage,

@@ -100,6 +100,7 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<DirListingDto>()
         .of::<PickDto>()
         .of::<LibraryMenuDto>()
+        .of::<QuickAddDto>()
         .of::<SeparateDto>()
         .of::<LiveSource>()
         .of::<NewVersionDto>()

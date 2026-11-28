@@ -430,6 +430,8 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::folders::list_dir,
         commands::folders::remove_music_folder,
         commands::folders::exclude_folder,
+        commands::prepare::quick_add_search,
+        commands::prepare::quick_add,
         commands::folders::include_folder,
         commands::folders::set_music_folder,
         commands::folders::show_in_file_manager,

@@ -9126,6 +9126,12 @@
   "kind": "button"
  },
  {
+  "id": "library.add",
+  "group": "Library",
+  "label": "Add tracks to the list",
+  "kind": "button"
+ },
+ {
   "id": "library.focus",
   "group": "Library",
   "label": "Browse the lists or the tracks",

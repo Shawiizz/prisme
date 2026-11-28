@@ -51,6 +51,12 @@
     }
   }
 
+  @if (!PHONE && !DECKS_WINDOW && navigation.quickAdd()) {
+    @defer (on immediate) {
+      <app-quick-add animate.leave="pr-fade-out" />
+    }
+  }
+
   @if (!DECKS_WINDOW) {
     <app-models-dialog />
   }

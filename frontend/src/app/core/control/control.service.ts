@@ -52,6 +52,7 @@ export class ControlService {
       this.navigation.showLibrary();
       this.library.searchWanted.set(true);
     }),
+    'library.add': pressed(() => this.navigation.openQuickAdd()),
     'general.help': pressed(() => this.navigation.toggleSettings('shortcuts')),
     'general.palette': pressed(() => this.navigation.togglePalette()),
     'general.settings': pressed(() => this.navigation.openSettings()),

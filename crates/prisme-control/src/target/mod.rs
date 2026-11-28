@@ -385,7 +385,8 @@ actions! {
             Preview = "library.preview", PreviewStop = "library.preview.stop",
             Remove = "library.remove", Prepare = "library.prepare",
             SelectAll = "library.selectAll", ClearSelection = "library.clearSelection",
-            Search = "library.search", Focus = "library.focus", ListOpen = "library.list.open",
+            Search = "library.search", Add = "library.add", Focus = "library.focus",
+            ListOpen = "library.list.open",
             ListNext = "library.list.next", ListPrevious = "library.list.previous",
             Go = "library.go", Left = "library.left", Right = "library.right",
             PagePrevious = "library.page.previous", PageNext = "library.page.next",
@@ -469,7 +470,7 @@ impl Target {
     /// keeps, and a controller's shifts and modes, which its reader keeps.
     pub fn owner(&self) -> Owner {
         match self {
-            Target::Library(LibraryAction::Search)
+            Target::Library(LibraryAction::Search | LibraryAction::Add)
             | Target::General(
                 GeneralAction::Help
                 | GeneralAction::Palette
@@ -639,6 +640,7 @@ mod tests {
             Target::all().iter().filter(|t| t.owner() == Owner::Interface).map(Target::to_string).collect();
         let windows = [
             "library.search",
+            "library.add",
             "general.help",
             "general.palette",
             "general.settings",

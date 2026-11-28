@@ -237,6 +237,7 @@ const GLOBAL: &[Global] = {
         One(Target::Library(L::SelectAll)),
         One(Target::Library(L::ClearSelection)),
         One(Target::Library(L::Search)),
+        One(Target::Library(L::Add)),
         One(Target::Library(L::Focus)),
         One(Target::Library(L::Lists)),
         One(Target::Library(L::ListOpen)),

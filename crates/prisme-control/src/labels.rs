@@ -354,6 +354,7 @@ fn library_label(action: LibraryAction) -> Label {
         LibraryAction::SelectAll => "Select all the tracks",
         LibraryAction::ClearSelection => "Clear the selection",
         LibraryAction::Search => "Search",
+        LibraryAction::Add => "Add tracks to the list",
         LibraryAction::Focus => "Browse the lists or the tracks",
         LibraryAction::Lists => "Browse the lists (prepare, crates)",
         LibraryAction::ListOpen => "Open the list pointed at",

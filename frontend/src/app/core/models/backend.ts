@@ -970,6 +970,21 @@ export type FoldersState = {
 };
 
 /**
+ * A track a search for the list found.
+ */
+export type FoundTrack = {
+  track: NamedTrack;
+  /**
+   * Its place in the list, from 1, if it is in it already.
+   */
+  place: number | null;
+  /**
+   * How it would follow the last track of the list.
+   */
+  link: SetLink | null;
+};
+
+/**
  * A deck's beat effects, in series.
  */
 export type FxChain = {
@@ -1422,6 +1437,17 @@ export type LightValue =
  */
 export type LightValues = { [key in string]: LightValue };
 
+export type LinkEase = "smooth" | "possible" | "rough" | "unknown";
+
+export type LinkHarmony =
+  | "same"
+  | "up"
+  | "down"
+  | "relative"
+  | "lift"
+  | "far"
+  | "unknown";
+
 /**
  * Why a live source is not heard on the running device.
  */
@@ -1826,6 +1852,18 @@ export type ProfileSource = "shipped" | "updated" | "own";
 export type QuantizeStep = "beat" | "half" | "quarter" | "eighth";
 
 /**
+ * What a search for the list found, and the list.
+ */
+export type QuickAdd = {
+  list: SetList;
+  /**
+   * Its last track, which the tracks found would follow.
+   */
+  after: NamedTrack | null;
+  found: Array<FoundTrack>;
+};
+
+/**
  * What a knob reads under it: its setting as the DJ reads it, which the screen only words.
  */
 export type Readout = { "db": number | null } | { "percent": number } | {
@@ -2015,6 +2053,27 @@ export type Separated = "queued" | "needsModels";
  * How far a track is separated, the further the greater.
  */
 export type Separation = "none" | "vocals" | "full";
+
+/**
+ * How a track follows the one before it in a set (see `prisme_library::mix::Link`).
+ */
+export type SetLink = {
+  ease: LinkEase;
+  harmony: LinkHarmony;
+  /**
+   * The change of tempo, in percent to a tenth.
+   */
+  percent: number | null;
+};
+
+/**
+ * The list a set is built in, which the tracks found go to.
+ */
+export type SetList = { "kind": "prepare" } | {
+  "kind": "crate";
+  id: number;
+  name: string;
+};
 
 /**
  * One setting changed in the settings (the quantize and the tempo range are the actions';
