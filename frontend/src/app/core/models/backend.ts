@@ -2378,6 +2378,10 @@ export type TrackInfo = {
    */
   keyShift: number;
   stemMix: StemMix;
+  /**
+   * Never analysed before its load: its grid and key are being found.
+   */
+  analysing: boolean;
   separation: Separation;
   /**
    * Separated in parts only: being separated, or a separation stopped short.

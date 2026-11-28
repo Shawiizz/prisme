@@ -137,6 +137,8 @@ pub struct TrackInfoDto {
     #[serde(flatten)]
     pub stems: DeckStemsDto,
     pub stem_mix: StemMixDto,
+    /// Never analysed before its load: its grid and key are being found.
+    pub analysing: bool,
 }
 
 /// The stems on a deck, which it can mute.

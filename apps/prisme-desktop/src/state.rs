@@ -71,6 +71,8 @@ pub struct LoadedTrack {
     pub stem_mix: StemMixDto,
     /// How loud the track is, once its audio is all decoded.
     pub loudness: Option<prisme_analysis::Loudness>,
+    /// Never analysed before its load: its grid and key are being found.
+    pub analysing: bool,
 }
 
 impl LoadedTrack {
@@ -103,6 +105,7 @@ impl LoadedTrack {
             stems: Default::default(),
             stem_mix: Default::default(),
             loudness: None,
+            analysing: false,
         }
     }
 
@@ -132,6 +135,7 @@ impl LoadedTrack {
             key_shift: self.key_shift,
             stems: DeckStemsDto::of(&self.stems),
             stem_mix: self.stem_mix,
+            analysing: self.analysing,
         }
     }
 

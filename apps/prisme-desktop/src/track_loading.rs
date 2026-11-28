@@ -136,6 +136,7 @@ fn prepare(path: PathBuf, library: &LibraryDb) -> AppResult<(LoadedTrack, Comple
         stems: StemTracks::default(),
         stem_mix: Default::default(),
         loudness: None,
+        analysing: completion.analysis_missing,
     };
     Ok((track, completion))
 }
@@ -228,6 +229,7 @@ impl Completion {
             }
             for (deck, _, grid) in state.change_loads_of(&audio, |t| {
                 t.detected = analysis.clone();
+                t.analysing = false;
                 t.grid()
             }) {
                 let _ = state.send_if_running(Command::SetBeatGrid { deck, grid });
