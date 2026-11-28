@@ -33,7 +33,13 @@ h2 {
     border-color: var(--pr-light);
   }
   svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
     stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
   }
   input {
     flex: 1;
@@ -54,6 +60,62 @@ h2 {
   padding: 12px 20px;
   color: var(--pr-text-3);
 }
+.home {
+  flex: none;
+  display: grid;
+  padding-bottom: 16px;
+}
+// how the sound goes, at a glance: touched, the audio settings
+.sound {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 12px 18px;
+  padding: 0;
+  border: 1px solid var(--pr-line);
+  border-radius: var(--pr-radius);
+  background: var(--pr-void);
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  > span {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    & + span {
+      border-left: 1px solid var(--pr-line);
+    }
+  }
+}
+.reading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  white-space: nowrap;
+  &.warn {
+    color: var(--pr-warn);
+  }
+  i {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--pr-text-3);
+    &.on {
+      background: var(--pr-ok);
+    }
+    &.warn {
+      background: var(--pr-warn);
+    }
+    &.alert {
+      background: var(--pr-alert);
+    }
+  }
+}
+h3 {
+  margin: 0;
+  padding: 0 20px 6px;
+}
 .pages {
   // as tall as its pages: the screen scrolls, sideways too
   flex: none;
@@ -64,12 +126,12 @@ h2 {
   background: var(--pr-void);
   overflow: hidden;
 }
-button {
+.pages button {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 68px;
-  padding: 10px 14px;
+  min-height: 52px;
+  padding: 0 14px;
   border: 0;
   background: none;
   font: inherit;
@@ -80,29 +142,25 @@ button {
   }
 }
 app-settings-icon {
-  --icon: 22px;
-  box-sizing: content-box;
-  padding: 9px;
-  border: 1px solid var(--pr-line-2);
-  border-radius: var(--pr-radius);
-  color: var(--pr-text);
+  --icon: 20px;
+  color: var(--pr-text-2);
 }
-.names {
+.name {
+  flex: none;
+  font-size: 15px;
+  font-weight: 500;
+}
+.value {
   flex: 1;
   min-width: 0;
-  display: grid;
-  gap: 3px;
-  span:first-child {
-    font-size: 16px;
-    font-weight: 600;
-  }
-  span + span {
-    font-size: 13px;
-    line-height: 1.35;
-    color: var(--pr-text-2);
-  }
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: end;
+  font-size: 13px;
+  color: var(--pr-text-2);
 }
-svg {
+.pages svg {
   flex: none;
   width: 16px;
   height: 16px;

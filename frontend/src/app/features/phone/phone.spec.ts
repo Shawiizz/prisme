@@ -55,8 +55,9 @@ describe('Phone', () => {
     const told = {
       audio: { settings: null, info: null },
       routing: { recordOptions: [] },
-      controllers: { canLearn: false },
-      preferences: { ui: { phoneTouch: true } },
+      controllers: { canLearn: false, controllers: [] },
+      preferences: { ui: { phoneTouch: true }, dj: { pitchRange: 0.08, quantize: false } },
+      folders: { folders: [] },
       mixer: { knobs: { crossfader: { at: 0.5, home: 0.5 } } },
     };
     TestBed.inject(EngineService).controls.set(told as unknown as ControlState);

@@ -1093,5 +1093,19 @@
   "{controller} is plugged in: its faders and crossfader are messages, Prisme mixes for it.": "{controller} est branché : ses faders et son crossfader sont des messages, Prisme mixe pour lui.",
   "Mix for an all-in-one controller": "Mixer pour un contrôleur tout-en-un",
   "With a controller that has no mixer of its own (a DDJ-SB2, an Inpulse), Prisme mixes whatever the mode above: its faders drive Prisme's.": "Avec un contrôleur sans table de mixage à lui (une DDJ-SB2, une Inpulse), Prisme mixe quel que soit le mode ci-dessus : ses faders pilotent ceux de Prisme.",
-  "Near what was typed: {path}": "Proche de ce qui est tapé : {path}"
+  "Near what was typed: {path}": "Proche de ce qui est tapé : {path}",
+  "During the set": "Pendant le set",
+  "Before the set": "Avant le set",
+  "Sound": "Son",
+  "Error": "Erreur",
+  "Stopped": "Arrêté",
+  "Card missing": "Carte absente",
+  "Playing": "En marche",
+  "Prisme mixer": "Table Prisme",
+  "Your mixer": "Votre table",
+  "{n} plugged in": "{n} branchés",
+  "None plugged in": "Aucun branché",
+  "{version} available": "{version} disponible",
+  "Decks {decks}": "Decks {decks}",
+  "No folder": "Aucun dossier"
 }
