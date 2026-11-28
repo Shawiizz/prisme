@@ -109,16 +109,16 @@ impl Deck {
         self.activate_loop(true);
     }
 
-    /// Marks where the next loop starts (LOOP IN).
-    pub(crate) fn loop_in(&mut self, quantize: bool) {
+    /// Marks where the next loop starts (LOOP IN), on the nearest step of `quantize` beats.
+    pub(crate) fn loop_in(&mut self, quantize: Option<f64>) {
         if self.controls_position() {
             self.transport.loop_in_s = Some(self.snapped(self.playhead.position_s(), quantize));
         }
     }
 
     /// Ends the loop here and plays it (LOOP OUT): from LOOP IN, or else from the start of
-    /// the stored loop, whose end moves.
-    pub(crate) fn loop_out(&mut self, quantize: bool) {
+    /// the stored loop, whose end moves; on the nearest step of `quantize` beats.
+    pub(crate) fn loop_out(&mut self, quantize: Option<f64>) {
         if !self.controls_position() {
             return;
         }
@@ -236,26 +236,25 @@ impl Deck {
         self.playhead.seek_s(landing);
     }
 
-    /// Jumps to `target_s`; while playing with quantize on, keeps the beat phase.
-    /// The track to `target_s` (a cue); playing on a grid with quantize on, the cue starts on a
-    /// beat, as Serato plays it: on the next beat, or at once a beat just played, each press
-    /// starting it again.
-    pub(crate) fn jump(&mut self, target_s: f64, quantize: bool) {
+    /// The track to `target_s` (a cue); playing on a grid with quantize on, steps of
+    /// `quantize` beats, the cue starts on a step, as Serato plays it: on the next one, or at
+    /// once one just played, each press starting it again.
+    pub(crate) fn jump(&mut self, target_s: f64, quantize: Option<f64>) {
         if !self.controls_position() {
             return;
         }
         self.queued_jump = None;
         let position = self.playhead.position_s();
-        let Some(grid) = self.grid.as_ref().filter(|_| quantize && self.is_moving()) else {
+        let (Some(grid), Some(step)) = (self.grid.as_ref().filter(|_| self.is_moving()), quantize) else {
             self.playhead.seek_s(target_s);
             return;
         };
-        let beat = grid.beats_at(position).floor();
-        let since = position - grid.time_of(beat);
+        let at = (grid.beats_at(position) / step).floor() * step;
+        let since = position - grid.time_of(at);
         if since <= JUST_PLAYED_S {
             self.playhead.seek_s(target_s + since);
         } else {
-            self.queued_jump = Some(QueuedJump { target_s, beat_s: grid.time_of(beat + 1.0) });
+            self.queued_jump = Some(QueuedJump { target_s, beat_s: grid.time_of(at + step) });
         }
     }
 
@@ -366,9 +365,10 @@ impl Deck {
         }
     }
 
-    fn snapped(&self, position_s: f64, quantize: bool) -> f64 {
-        match &self.grid {
-            Some(grid) if quantize => grid.nearest_beat_s(position_s),
+    /// `position_s` on the nearest step of `quantize` beats, if any.
+    fn snapped(&self, position_s: f64, quantize: Option<f64>) -> f64 {
+        match (&self.grid, quantize) {
+            (Some(grid), Some(step)) => grid.nearest_s(position_s, step),
             _ => position_s,
         }
     }

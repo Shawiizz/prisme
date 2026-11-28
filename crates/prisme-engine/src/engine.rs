@@ -88,6 +88,7 @@ pub fn create(config: EngineConfig) -> (Engine, EngineController) {
         master_peaks: [0.0; 2],
         held: HeldPeaks::default(),
         quantize: true,
+        quantize_step: 1.0,
         chosen_leader: None,
         leader: None,
         resumed_leader_s: 0.0,
@@ -119,6 +120,8 @@ pub struct Engine {
     master_peaks: [f32; 2],
     held: HeldPeaks,
     quantize: bool,
+    /// The steps cues and manual loops land on with quantize on, in beats.
+    quantize_step: f64,
     /// Leader picked by the user, if any.
     chosen_leader: Option<DeckId>,
     leader: Option<DeckId>,
@@ -327,14 +330,19 @@ impl Engine {
                 self.decks[deck].jog_turn(turns, at_s)
             }
             Jump { deck, seconds } if valid(deck) && seconds.is_finite() => {
-                self.decks[deck].jump(seconds, self.quantize)
+                self.decks[deck].jump(seconds, self.quantize.then_some(self.quantize_step))
             }
             BeatJump { deck, beats } if valid(deck) && beats.is_finite() => self.decks[deck].beat_jump(beats),
             SetQuantize { enabled } => self.quantize = enabled,
+            SetQuantizeStep { beats } if beats.is_finite() && beats > 0.0 => self.quantize_step = beats,
             SetLoop { deck, region, active } if valid(deck) => self.decks[deck].set_loop(region, active),
             BeatLoop { deck, beats } if valid(deck) => self.decks[deck].beat_loop(beats, self.quantize),
-            LoopIn { deck } if valid(deck) => self.decks[deck].loop_in(self.quantize),
-            LoopOut { deck } if valid(deck) => self.decks[deck].loop_out(self.quantize),
+            LoopIn { deck } if valid(deck) => {
+                self.decks[deck].loop_in(self.quantize.then_some(self.quantize_step))
+            }
+            LoopOut { deck } if valid(deck) => {
+                self.decks[deck].loop_out(self.quantize.then_some(self.quantize_step))
+            }
             LoopRoll { deck, beats } if valid(deck) => self.decks[deck].loop_roll(beats, self.quantize),
             Slice { deck, region }
                 if valid(deck) && region.is_none_or(|r| r.start_s.is_finite() && r.end_s.is_finite()) =>

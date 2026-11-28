@@ -197,6 +197,8 @@ pub enum VinylSync {
 pub struct DjPreferences {
     pub vinyl_sync: VinylSync,
     pub quantize: bool,
+    /// The steps of the grid cues and manual loops land on with quantize on.
+    pub quantize_step: QuantizeStep,
     /// Range of the tempo faders of the decks without one of their own (0.08 = ±8 %).
     pub pitch_range: f64,
     /// Every track played at the same loudness (see `LoadedTrack::level`).
@@ -210,6 +212,30 @@ pub struct DjPreferences {
     pub cue_on_load: bool,
     /// A load onto a deck that plays is refused, rather than asked about.
     pub protect_playing: bool,
+}
+
+/// How finely quantize divides the beat: the steps cues and manual loops land on. Finer, hot
+/// cues pressed in a row follow each other faster.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum QuantizeStep {
+    #[default]
+    Beat,
+    Half,
+    Quarter,
+    Eighth,
+}
+
+impl QuantizeStep {
+    pub fn beats(self) -> f64 {
+        match self {
+            Self::Beat => 1.0,
+            Self::Half => 0.5,
+            Self::Quarter => 0.25,
+            Self::Eighth => 0.125,
+        }
+    }
 }
 
 impl Preferences {
@@ -273,6 +299,7 @@ impl Default for DjPreferences {
         Self {
             vinyl_sync: VinylSync::Once,
             quantize: true,
+            quantize_step: QuantizeStep::Beat,
             pitch_range: 0.08,
             auto_gain: true,
             deck_count: DeckCount::Two,

@@ -262,6 +262,18 @@ fn a_cue_played_with_quantize_starts_on_the_next_beat_each_time() {
 }
 
 #[test]
+fn a_cue_played_with_a_finer_quantize_starts_on_the_next_step() {
+    // 120 BPM from 0, in quarters of a beat (0.125 s): at 10.11 s, the next one is at 10.125 s
+    let mut rig = playing_deck(10.1);
+    rig.send(Command::SetQuantizeStep { beats: 0.25 });
+    rig.send(Command::Jump { deck: 0, seconds: 30.0 });
+    rig.run(0.01);
+    assert_close(rig.deck(0).position_s, 10.12, 0.005);
+    rig.run(0.04);
+    assert_close(rig.deck(0).position_s, 30.035, 0.01);
+}
+
+#[test]
 fn a_record_in_absolute_mode_keeps_control_of_the_position() {
     let mut rig = playing_deck(10.0);
     rig.turntable(0, 12.0, 1.0);

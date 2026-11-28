@@ -16,6 +16,7 @@ import { deckLetter } from '../../shared/time';
 import { SETTINGS, SETTINGS_PAGES, matches, normalize } from '../settings/settings-catalog';
 import { SettingsDialog } from '../settings/settings-dialog';
 import { SettingsIcon } from '../settings/settings-icon';
+import type { QuantizeStep } from '../../core/models/backend';
 
 /** The last part of a folder's path, its name. */
 function folderName(path: string): string {
@@ -23,6 +24,14 @@ function folderName(path: string): string {
 }
 
 /** The pages, in the groups the list shows them in: the set, what is set before it, Prisme. */
+/** How finely quantize divides the beat, after its name: nothing for the whole beat. */
+const STEP_NAMES: Record<QuantizeStep, string> = {
+  beat: '',
+  half: ' 1/2',
+  quarter: ' 1/4',
+  eighth: ' 1/8',
+};
+
 const GROUPS: { label: (() => string) | null; pages: readonly SettingsCategory[] }[] = [
   { label: () => t('During the set'), pages: ['audio', 'turntables', 'mixing', 'dj'] },
   { label: () => t('Before the set'), pages: ['library', 'controllers', 'shortcuts'] },
@@ -161,7 +170,7 @@ export class PhoneSettings {
             ? t('Deck {deck}', { deck: deckLetter(driven[0]) })
             : t('None'),
       mixing: this.mixer.internal() ? t('Prisme mixer') : t('Your mixer'),
-      dj: `±${Math.round(dj.pitchRange * 100)} %${dj.quantize ? ' · Quantize' : ''}`,
+      dj: `±${Math.round(dj.pitchRange * 100)} %${dj.quantize ? ` · Quantize${STEP_NAMES[dj.quantizeStep]}` : ''}`,
       library: main
         ? `${folderName(main.path)}${folders.length > 1 ? ` +${folders.length - 1}` : ''}`
         : t('No folder'),

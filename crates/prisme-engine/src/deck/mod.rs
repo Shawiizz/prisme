@@ -55,7 +55,8 @@ const MOTION_FADE_S: f32 = 0.005;
 /// The crossfade between the track and the input passed through (s).
 const THROUGH_FADE_S: f32 = 0.01;
 
-/// A cue played with quantize on: the track goes to `target_s` as it reaches the beat at `beat_s`.
+/// A cue played with quantize on: the track goes to `target_s` as it reaches the step of the
+/// grid at `beat_s`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct QueuedJump {
     pub(crate) target_s: f64,

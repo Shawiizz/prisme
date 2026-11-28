@@ -3,7 +3,9 @@ use crate::commands::blocking;
 use crate::dto::{PreferencesDto, TakenKeyDto, TargetDto};
 use crate::error::{AppError, AppResult};
 use crate::library_service::LibraryService;
-use crate::preferences::{DeckCount, DecksLayout, KeyPreference, Preferences, UiPreferences, VinylSync};
+use crate::preferences::{
+    DeckCount, DecksLayout, KeyPreference, Preferences, QuantizeStep, UiPreferences, VinylSync,
+};
 use crate::shortcuts;
 use crate::state::{lock, AppState};
 use crate::stems_service::{self, StemsService};
@@ -28,6 +30,8 @@ pub enum Setting {
     AutoGain(bool),
     DeckCount(usize),
     KnobMagnet(bool),
+    /// The steps cues and manual loops land on with quantize on.
+    QuantizeStep(QuantizeStep),
     LockControls(bool),
     CueOnLoad(bool),
     ProtectPlaying(bool),
@@ -70,6 +74,8 @@ enum Then {
     Rechoose,
     /// A new version found is downloaded now.
     LookForUpdate,
+    /// The engine takes the steps of the quantize.
+    QuantizeStep(QuantizeStep),
 }
 
 impl Setting {
@@ -91,6 +97,10 @@ impl Setting {
                 return Ok(then);
             }
             Setting::KnobMagnet(on) => p.dj.knob_magnet = on,
+            Setting::QuantizeStep(step) => {
+                p.dj.quantize_step = step;
+                return Ok(Then::QuantizeStep(step));
+            }
             Setting::LockControls(on) => p.dj.lock_controls = on,
             Setting::CueOnLoad(on) => p.dj.cue_on_load = on,
             Setting::ProtectPlaying(on) => p.dj.protect_playing = on,
@@ -166,6 +176,9 @@ pub async fn set_preference(app: AppHandle, setting: Setting) -> AppResult<()> {
             Then::WriteTags => app.state::<TagWriter>().wake(),
             Then::Route => crate::actions::mixer::route(&state)?,
             Then::Rechoose => app.state::<StemsService>().rechosen(),
+            Then::QuantizeStep(step) => {
+                state.send_if_running(prisme_engine::Command::SetQuantizeStep { beats: step.beats() })?
+            }
             Then::LookForUpdate => {
                 #[cfg(desktop)]
                 let _ = app.state::<crate::updates::Updates>().look();

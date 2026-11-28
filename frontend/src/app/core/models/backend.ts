@@ -805,6 +805,10 @@ export type DjPreferences = {
   vinylSync: VinylSyncMode;
   quantize: boolean;
   /**
+   * The steps of the grid cues and manual loops land on with quantize on.
+   */
+  quantizeStep: QuantizeStep;
+  /**
    * Range of the tempo faders of the decks without one of their own (0.08 = ±8 %).
    */
   pitchRange: number;
@@ -1812,6 +1816,12 @@ export type ProfileCounts = { all: number; updated: number; own: number };
 export type ProfileSource = "shipped" | "updated" | "own";
 
 /**
+ * How finely quantize divides the beat: the steps cues and manual loops land on. Finer, hot
+ * cues pressed in a row follow each other faster.
+ */
+export type QuantizeStep = "beat" | "half" | "quarter" | "eighth";
+
+/**
  * What a knob reads under it: its setting as the DJ reads it, which the screen only words.
  */
 export type Readout = { "db": number | null } | { "percent": number } | {
@@ -2011,6 +2021,7 @@ export type Setting =
   | { "setting": "autoGain"; "value": boolean }
   | { "setting": "deckCount"; "value": number }
   | { "setting": "knobMagnet"; "value": boolean }
+  | { "setting": "quantizeStep"; "value": QuantizeStep }
   | { "setting": "lockControls"; "value": boolean }
   | { "setting": "cueOnLoad"; "value": boolean }
   | { "setting": "protectPlaying"; "value": boolean }

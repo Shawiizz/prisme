@@ -509,6 +509,20 @@
                   <span></span>
                 </button>
               </app-setting-row>
+              <app-setting-row id="dj.quantizeStep">
+                <div class="pr-seg pr-seg--lg" role="radiogroup" settingControl>
+                  @for (step of quantizeSteps; track step.value) {
+                    <button
+                      role="radio"
+                      [attr.aria-checked]="dj().quantizeStep === step.value"
+                      [disabled]="!quantize()"
+                      (click)="set('quantizeStep', step.value)"
+                    >
+                      {{ step.label }}
+                    </button>
+                  }
+                </div>
+              </app-setting-row>
             </div>
             @if (!search.found()) {
               <h4 class="pr-label category">{{ 'Decks' | t }}</h4>

@@ -218,6 +218,15 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
       t('Cues, loops and jumps land on the beat; stems are cut and brought back on the bar.'),
   },
   {
+    id: 'dj.quantizeStep',
+    page: 'dj',
+    label: () => t('Quantize resolution'),
+    description: () =>
+      t(
+        'What the cues and the loops set by hand land on: the beat, or a half, a quarter or an eighth of it. Finer, hot cues pressed in a row follow each other faster.',
+      ),
+  },
+  {
     id: 'dj.decks',
     page: 'dj',
     label: () => t('Decks'),

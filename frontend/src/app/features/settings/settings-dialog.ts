@@ -53,6 +53,7 @@ import type {
   MixMode,
   ModelId,
   OutputNote,
+  QuantizeStep,
 } from '../../core/models/backend';
 
 /** `1, 2, … n` */
@@ -170,6 +171,12 @@ export class SettingsDialog implements OnInit {
   protected readonly dj = this.preferences.dj;
   /** What the backend keeps of the DJ's preferences as the actions change them. */
   protected readonly quantize = computed(() => this.engine.told().quantize);
+  protected readonly quantizeSteps: { value: QuantizeStep; label: string }[] = [
+    { value: 'beat', label: '1' },
+    { value: 'half', label: '1/2' },
+    { value: 'quarter', label: '1/4' },
+    { value: 'eighth', label: '1/8' },
+  ];
   protected readonly pitchRange = computed(() => this.engine.told().pitchRange);
   /** The pairs the headphones can take on the running device, with the one chosen. */
   protected readonly headphonesPairs = computed(() => this.mixer.routing().headphonesChoices);
