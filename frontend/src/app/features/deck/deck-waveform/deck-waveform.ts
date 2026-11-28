@@ -7,15 +7,14 @@ import {
   effect,
   inject,
   input,
-  signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { invoke } from '@tauri-apps/api/core';
 import { t } from '../../../core/i18n/i18n';
 import { fitToDevicePixels, forgetCanvas } from '../../../shared/device-pixels';
 import { Showing, everyFrame } from '../../../shared/frames';
 import { EngineService } from '../../../core/services/engine.service';
+import { StemActivityService } from '../../../core/services/stem-activity.service';
 import { WaveformOverlay, WaveformPainter } from './waveform-painter';
 import { TPipe } from '../../../core/i18n/t.pipe';
 
@@ -31,8 +30,6 @@ const HAND_EVERY_MS = 4;
 const EDGE_SHARE = 0.2;
 /** A press held still this long (ms) puts the hand on the record. */
 const HOLD_MS = 280;
-/** The activity of the stems asked again this long (ms) after the asking failed. */
-const ACTIVITY_RETRY_MS = 2000;
 
 /** A press on a waveform, from where it started. */
 interface Drag {
@@ -95,12 +92,10 @@ export class DeckWaveform {
     const { passthrough, input } = this.engine.decks()[this.deck()];
     return passthrough && input !== null ? `${input + 1}-${input + 2}` : null;
   });
-  /** How strongly each part of the separated track shows along it (`stem_activity`), once
-   * it is all separated. */
-  protected readonly activity = signal<Uint8Array[] | null>(null);
-  /** The load and stems the activity was asked for. */
-  private activityOf = '';
-  private activityRetry: ReturnType<typeof setTimeout> | null = null;
+  /** How strongly each part of the separated track shows along it, once it is all
+   * separated. */
+  private readonly stemActivity = inject(StemActivityService);
+  protected readonly activity = computed(() => this.stemActivity.of(this.deck()));
   protected readonly lanesTitle = computed(() =>
     this.activity()?.length === 4
       ? t('Vocals, drums, bass and melody along the track')
@@ -116,11 +111,9 @@ export class DeckWaveform {
     everyFrame(this.redraw);
     inject(DestroyRef).onDestroy(() => {
       this.cancel();
-      if (this.activityRetry) clearTimeout(this.activityRetry);
       forgetCanvas(this.zoomCanvas().nativeElement);
       forgetCanvas(this.overviewCanvas().nativeElement);
     });
-    effect(() => this.askActivity());
     // another deck shown: the press on the one before ends
     effect(() => {
       this.deck();
@@ -131,39 +124,6 @@ export class DeckWaveform {
       const lanes = this.lanesCanvas()?.nativeElement;
       if (lanes) onCleanup(() => forgetCanvas(lanes));
     });
-  }
-
-  /** Asks the activity of the track again whenever its stems change: none until they are all
-   * there. */
-  private askActivity() {
-    const track = this.track();
-    const of = track ? `${track.loadId} ${track.separation} ${track.partial}` : '';
-    if (of === this.activityOf) return;
-    this.activityOf = of;
-    this.activity.set(null);
-    if (!track) return;
-    invoke<ArrayBuffer>('stem_activity', { deck: this.deck(), loadId: track.loadId }).then(
-      (buffer) => {
-        const bytes = new Uint8Array(buffer);
-        const parts = bytes[0] ?? 0;
-        if (this.activityOf !== of || !parts) return;
-        const slices = (bytes.length - 1) / parts;
-        this.activity.set(
-          Array.from({ length: parts }, (_, i) =>
-            bytes.subarray(1 + i * slices, 1 + (i + 1) * slices),
-          ),
-        );
-      },
-      (e) => {
-        console.error('the stems activity not read', e);
-        // asked again a moment later, unless the track changed meanwhile
-        this.activityRetry = setTimeout(() => {
-          if (this.activityOf !== of) return;
-          this.activityOf = '';
-          this.askActivity();
-        }, ACTIVITY_RETRY_MS);
-      },
-    );
   }
 
   press(event: PointerEvent, view: Drag['view']) {
