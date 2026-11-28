@@ -12,8 +12,13 @@ use crate::StemsError;
 /// How far ahead of the frame played the stems are separated before anything else (s).
 pub const LEAD_S: f64 = 20.0;
 
-/// Begins a separation saved by [`Separation::save`], in its first version.
-const SAVED: &[u8; 8] = b"PRSEP\0\0\x01";
+/// Begins a separation saved by [`Separation::save`], in its second version.
+const SAVED: &[u8; 8] = b"PRSEP\0\0\x02";
+/// The final samples saved as 16-bit at half their level, as the stems they become are
+/// stored (`track::encode`).
+const KEPT_SCALE: f32 = 16384.0;
+/// The samples converted at a time, saving or taking up a separation.
+const BLOCK: usize = 1 << 16;
 
 pub struct Separator<N: MaskNetwork> {
     net: N,
@@ -110,13 +115,15 @@ impl<N: MaskNetwork> Separator<N> {
     /// samples played from `anchor` as [`Self::begin`] has it: `None` when it was another
     /// track's, or cut otherwise (another chunk, another overlap).
     pub fn resume(&self, len: usize, anchor: usize, saved: &mut impl Read) -> io::Result<Option<Separation>> {
-        let mut separation = self.begin(len, anchor);
         let mut magic = [0; SAVED.len()];
         saved.read_exact(&mut magic)?;
-        let [saved_len, chunk, stems, count, fill_from] = [(); 5].map(|_| read_u64(saved));
-        let cut = (saved_len?, chunk?, stems?, count?);
-        let begun = (len, separation.chunk, separation.sum.len(), separation.starts.len());
-        if &magic != SAVED || cut != begun {
+        if &magic != SAVED {
+            return Ok(None);
+        }
+        let mut separation = self.begin(len, anchor);
+        let cut = (read_u64(saved)?, read_u64(saved)?, read_u64(saved)?, read_u64(saved)?);
+        let fill_from = read_u64(saved)?;
+        if cut != (len, separation.chunk, separation.sum.len(), separation.starts.len()) {
             return Ok(None);
         }
         for &start in &separation.starts {
@@ -128,11 +135,28 @@ impl<N: MaskNetwork> Separator<N> {
         saved.read_exact(&mut through)?;
         separation.through = through.iter().map(|&t| t != 0).collect();
         separation.done = separation.through.iter().filter(|&&t| t).count();
-        separation.fill_from = fill_from?.min(len);
-        for range in separation.covered() {
-            saved.read_exact(bytemuck::cast_slice_mut(&mut separation.weight[range.clone()]))?;
+        separation.fill_from = fill_from.min(len);
+        for index in 0..separation.starts.len() {
+            if separation.through[index] {
+                separation.weigh(index);
+            }
+        }
+        let mut ints = vec![0_i16; BLOCK];
+        for (range, finished) in separation.kept() {
+            let weight = &separation.weight[range.clone()];
             for channel in separation.sum.iter_mut().flatten() {
-                saved.read_exact(bytemuck::cast_slice_mut(&mut channel[range.clone()]))?;
+                let channel = &mut channel[range.clone()];
+                if !finished {
+                    saved.read_exact(bytemuck::cast_slice_mut(channel))?;
+                    continue;
+                }
+                for (sums, weights) in channel.chunks_mut(BLOCK).zip(weight.chunks(BLOCK)) {
+                    let ints = &mut ints[..sums.len()];
+                    saved.read_exact(bytemuck::cast_slice_mut(ints))?;
+                    for ((s, &q), &w) in sums.iter_mut().zip(&*ints).zip(weights) {
+                        *s = f32::from(q) / KEPT_SCALE * w;
+                    }
+                }
             }
         }
         Ok(Some(separation))
@@ -350,8 +374,9 @@ impl Separation {
     }
 
     /// Writes what it went through, to be taken up again ([`Separator::resume`]): how it is
-    /// cut, which chunks are through, and the weights and the sums under them, as they are in
-    /// memory (little-endian on every system Prisme runs on).
+    /// cut, which chunks are through, and the stems under them, the final samples as they
+    /// will be stored, the others as summed so far (the weights follow from the chunks
+    /// through). Samples as in memory: little-endian on every system Prisme runs on.
     pub fn save(&self, out: &mut impl Write) -> io::Result<()> {
         out.write_all(SAVED)?;
         for n in [self.len, self.chunk, self.sum.len(), self.starts.len(), self.fill_from] {
@@ -361,16 +386,49 @@ impl Separation {
             out.write_all(&(start as u64).to_le_bytes())?;
         }
         out.write_all(&self.through.iter().map(|&t| u8::from(t)).collect::<Vec<u8>>())?;
-        for range in self.covered() {
-            out.write_all(bytemuck::cast_slice(&self.weight[range.clone()]))?;
+        let mut ints = Vec::with_capacity(BLOCK);
+        for (range, finished) in self.kept() {
+            let weight = &self.weight[range.clone()];
             for channel in self.sum.iter().flatten() {
-                out.write_all(bytemuck::cast_slice(&channel[range.clone()]))?;
+                let channel = &channel[range.clone()];
+                if !finished {
+                    out.write_all(bytemuck::cast_slice(channel))?;
+                    continue;
+                }
+                for (sums, weights) in channel.chunks(BLOCK).zip(weight.chunks(BLOCK)) {
+                    ints.clear();
+                    ints.extend(sums.iter().zip(weights).map(|(s, w)| {
+                        (s / w.max(1e-10) * KEPT_SCALE).round().clamp(-32768.0, 32767.0) as i16
+                    }));
+                    out.write_all(bytemuck::cast_slice(&ints))?;
+                }
             }
         }
         Ok(())
     }
 
-    /// The samples a chunk through lies over: ranges in order, apart (all that is saved).
+    /// The samples a chunk through lies over, in order, each range told whether it is final
+    /// ([`Self::finished`]): all that is saved.
+    fn kept(&self) -> Vec<(Range<usize>, bool)> {
+        let finished = self.finished();
+        let mut kept = Vec::new();
+        for range in self.covered() {
+            let mut at = range.start;
+            for island in finished.iter().filter(|i| range.start <= i.start && i.end <= range.end) {
+                if at < island.start {
+                    kept.push((at..island.start, false));
+                }
+                kept.push((island.clone(), true));
+                at = island.end;
+            }
+            if at < range.end {
+                kept.push((at..range.end, false));
+            }
+        }
+        kept
+    }
+
+    /// The samples a chunk through lies over: ranges in order, apart.
     fn covered(&self) -> Vec<Range<usize>> {
         let mut ranges: Vec<Range<usize>> = Vec::new();
         for (&start, _) in self.starts.iter().zip(&self.through).filter(|(_, &through)| through) {
@@ -407,9 +465,16 @@ impl Separation {
                 *s += o * w;
             }
         }
-        self.weight[start..start + n].iter_mut().zip(&self.window).for_each(|(a, w)| *a += w);
+        self.weigh(index);
         self.through[index] = true;
         self.done += 1;
+    }
+
+    /// Adds the weights of chunk `index`.
+    fn weigh(&mut self, index: usize) {
+        let start = self.starts[index];
+        let n = self.chunk.min(self.len - start);
+        self.weight[start..start + n].iter_mut().zip(&self.window).for_each(|(a, w)| *a += w);
     }
 }
 

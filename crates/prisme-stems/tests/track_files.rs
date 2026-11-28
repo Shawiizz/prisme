@@ -319,12 +319,12 @@ fn kept() -> (PathBuf, std::sync::MutexGuard<'static, ()>) {
     static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let guard = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let dir = std::env::temp_dir().join(format!("prisme-stems-paused-{}", std::process::id()));
-    prisme_stems::track::pause_under(dir.clone());
+    prisme_stems::track::pause_under(dir.clone(), u64::MAX);
     (dir, guard)
 }
 
 #[test]
-fn a_separation_stopped_short_goes_on_where_it_stopped_and_ends_as_if_it_never_did() {
+fn a_separation_stopped_short_goes_on_where_it_stopped_and_ends_as_stored_had_it_never() {
     let _kept = kept();
     let dir = folder("resumed");
     let track = dir.join("track.wav");
@@ -343,7 +343,13 @@ fn a_separation_stopped_short_goes_on_where_it_stopped_and_ends_as_if_it_never_d
     stopped.pause().unwrap();
     let mut again = TrackSeparation::open(separators, &track, "stopped", None, None).unwrap();
     assert_eq!(again.done(), done, "taken up where it stopped");
-    assert_eq!(through(&mut again, separators, frames), whole);
+    // what was final when it stopped was kept as it is stored: 16-bit, at half its level
+    let (step, stored) = (2.0 / 32768.0, |v: f32| v.clamp(-2.0, 32767.0 / 16384.0));
+    for (resumed, whole) in through(&mut again, separators, frames).iter().zip(&whole) {
+        let off =
+            resumed.iter().zip(whole).map(|(a, b)| (stored(*a) - stored(*b)).abs()).fold(0.0_f32, f32::max);
+        assert!(off <= step, "{off} off, over a 16-bit step");
+    }
 }
 
 #[test]

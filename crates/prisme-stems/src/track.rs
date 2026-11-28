@@ -16,7 +16,7 @@ use std::io::{BufReader, BufWriter, Read, Write};
 use std::ops::Range;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
-use std::time::UNIX_EPOCH;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use prisme_media::{DecodeStream, TrackAudio};
 use rubato::audioadapter_buffers::direct::{InterleavedSlice, SequentialSliceOfVecs};
@@ -39,15 +39,17 @@ pub fn store_under(folder: PathBuf) {
     let _ = ELSEWHERE.set(folder);
 }
 
-/// The folder the separations stopped short are kept in; none are kept without it.
-static PAUSED: OnceLock<PathBuf> = OnceLock::new();
-/// The most separations kept stopped short, the latest: each holds hundreds of megabytes.
-const MOST_PAUSED: usize = 6;
+/// The folder the separations stopped short are kept in, and the room they may take there;
+/// none are kept without it.
+static PAUSED: OnceLock<(PathBuf, u64)> = OnceLock::new();
 
 /// Keeps the separations stopped short under `folder` from now on ([`TrackSeparation::pause`]),
-/// to take them up where they stopped.
-pub fn pause_under(folder: PathBuf) {
-    let _ = PAUSED.set(folder);
+/// to take them up where they stopped: the latest, within `room` bytes. Those a write left
+/// unfinished (Prisme stopped meanwhile) go.
+pub fn pause_under(folder: PathBuf, room: u64) {
+    if PAUSED.set((folder.clone(), room)).is_ok() {
+        remove_unfinished(&folder);
+    }
 }
 
 /// What tells a separation of `track`'s `stems` by the models `made` from another.
@@ -59,7 +61,7 @@ fn paused_id(track: &Path, stems: &[String], made: &str) -> String {
 fn paused_path(id: &str) -> Option<PathBuf> {
     let hash =
         id.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3));
-    Some(PAUSED.get()?.join(format!("{hash:016x}.partial")))
+    Some(PAUSED.get()?.0.join(format!("{hash:016x}.partial")))
 }
 
 /// The file of `track` as it is now: its size, and when it was written (ns).
@@ -319,23 +321,31 @@ impl TrackSeparation {
     /// again by the next separation of the track by the same models, as long as its file
     /// stays the same: nothing of those that did not start.
     pub fn pause(&self) -> Result<(), StemsError> {
-        let Some(stamp) = file_stamp(&self.track) else { return Ok(()) };
+        let (Some(stamp), Some((folder, room))) = (file_stamp(&self.track), PAUSED.get()) else {
+            return Ok(());
+        };
         for run in &self.runs {
             let (Some(separation), Some(path)) = (&run.separation, paused_path(&run.id)) else { continue };
             if separation.done() == 0 {
                 continue;
             }
-            std::fs::create_dir_all(path.parent().expect("a kept separation has a folder"))?;
+            std::fs::create_dir_all(folder)?;
             let partial = path.with_extension("partial.part");
-            let mut out = BufWriter::new(std::fs::File::create(&partial)?);
-            out.write_all(&(run.id.len() as u64).to_le_bytes())?;
-            out.write_all(run.id.as_bytes())?;
-            out.write_all(&stamp)?;
-            separation.save(&mut out)?;
-            out.into_inner().map_err(|e| e.into_error())?.sync_all()?;
-            std::fs::rename(&partial, &path)?;
+            let written = (|| {
+                let mut out = BufWriter::new(std::fs::File::create(&partial)?);
+                out.write_all(&(run.id.len() as u64).to_le_bytes())?;
+                out.write_all(run.id.as_bytes())?;
+                out.write_all(&stamp)?;
+                separation.save(&mut out)?;
+                out.into_inner().map_err(|e| e.into_error())?.sync_all()?;
+                std::fs::rename(&partial, &path)
+            })();
+            if written.is_err() {
+                let _ = std::fs::remove_file(&partial);
+            }
+            written?;
         }
-        keep_latest_paused();
+        keep_within(folder, *room);
         Ok(())
     }
 
@@ -471,17 +481,33 @@ fn resumed<N: MaskNetwork>(
     separation
 }
 
-/// The separations kept stopped short beyond the latest [`MOST_PAUSED`] go.
-fn keep_latest_paused() {
-    let Some(entries) = PAUSED.get().and_then(|folder| std::fs::read_dir(folder).ok()) else { return };
-    let mut kept: Vec<(std::time::SystemTime, PathBuf)> = entries
+/// The separations stopped short kept in `folder` beyond `room` bytes go, the oldest first;
+/// the latest stays whatever its size.
+fn keep_within(folder: &Path, room: u64) {
+    let Ok(entries) = std::fs::read_dir(folder) else { return };
+    let mut kept: Vec<(SystemTime, u64, PathBuf)> = entries
         .flatten()
         .filter(|e| e.path().extension().is_some_and(|x| x == "partial"))
-        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .filter_map(|e| {
+            let meta = e.metadata().ok()?;
+            Some((meta.modified().ok()?, meta.len(), e.path()))
+        })
         .collect();
     kept.sort_by(|a, b| b.0.cmp(&a.0));
-    for (_, path) in kept.into_iter().skip(MOST_PAUSED) {
-        let _ = std::fs::remove_file(path);
+    let mut used = 0;
+    for (index, (_, len, path)) in kept.into_iter().enumerate() {
+        used += len;
+        if index > 0 && used > room {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+/// The separations stopped short `folder` holds half written go.
+fn remove_unfinished(folder: &Path) {
+    let Ok(entries) = std::fs::read_dir(folder) else { return };
+    for entry in entries.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "part")) {
+        let _ = std::fs::remove_file(entry.path());
     }
 }
 
@@ -613,6 +639,44 @@ mod tests {
     #[test]
     fn a_folder_seen_from_elsewhere_leaves_its_drive_out() {
         assert_eq!(mirrored(Path::new("C:/Music/House")), Path::new("Music/House"));
+    }
+
+    #[test]
+    fn the_separations_stopped_short_keep_to_their_room_the_latest_first() {
+        let folder = std::env::temp_dir().join(format!("prisme-kept-room-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let at = |s: u64| UNIX_EPOCH + std::time::Duration::from_secs(1_000_000 + s);
+        for (name, len, written) in [("old", 40, 1), ("mid", 40, 2), ("new", 40, 3), ("big", 500, 4)] {
+            let file = std::fs::File::create(folder.join(format!("{name}.partial"))).unwrap();
+            file.set_len(len).unwrap();
+            file.set_modified(at(written)).unwrap();
+        }
+        std::fs::write(folder.join("cut.partial.part"), b"half").unwrap();
+        let names = || {
+            let mut names: Vec<String> = std::fs::read_dir(&folder)
+                .unwrap()
+                .flatten()
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect();
+            names.sort();
+            names
+        };
+        remove_unfinished(&folder);
+        assert_eq!(
+            names(),
+            ["big.partial", "mid.partial", "new.partial", "old.partial"],
+            "the half written gone"
+        );
+        keep_within(&folder, 100);
+        assert_eq!(names(), ["big.partial"], "the latest kept, over the room on its own");
+        std::fs::remove_file(folder.join("big.partial")).unwrap();
+        for name in ["a", "b", "c"] {
+            std::fs::write(folder.join(format!("{name}.partial")), [0; 40]).unwrap();
+        }
+        keep_within(&folder, 100);
+        assert_eq!(names().len(), 2, "within the room");
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]

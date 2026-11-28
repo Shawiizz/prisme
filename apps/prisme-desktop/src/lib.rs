@@ -101,6 +101,9 @@ use tracing::{error, warn};
 
 /// How long quitting waits for the actions sent before to be done.
 const CLOSE_WAIT: Duration = Duration::from_secs(2);
+/// The room the separations stopped short may take, a few tracks' (each a few hundred
+/// megabytes): a phone's is short.
+const PAUSED_ROOM: u64 = if cfg!(mobile) { 1 << 30 } else { 4 << 30 };
 
 /// The keys of the browser under the page off in a release (reload, print, find, zoom, its
 /// developer tools): Prisme is an application, its keys are its own. Kept in development.
@@ -300,7 +303,7 @@ fn manage_states(app: &tauri::App, data_dir: Option<&Path>) -> Arc<LibraryServic
     // a phone lets Prisme read the shared music, not write beside it
     #[cfg(mobile)]
     prisme_stems::track::store_under(models.with_file_name("stems"));
-    prisme_stems::track::pause_under(models.with_file_name("stems-paused"));
+    prisme_stems::track::pause_under(models.with_file_name("stems-paused"), PAUSED_ROOM);
     app.manage(stems_service::StemsService::new(app.handle().clone(), models));
     app.state::<stems_service::StemsService>().show();
     stems_service::look_for_gpu(app.handle().clone());
