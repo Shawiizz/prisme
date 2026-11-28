@@ -1,5 +1,6 @@
 //! The stems of a whole track: STFT, the network's masks, inverse STFT, chunk by chunk.
 
+use std::io::{self, Read, Write};
 use std::ops::Range;
 
 use realfft::num_complex::Complex32;
@@ -10,6 +11,9 @@ use crate::StemsError;
 
 /// How far ahead of the frame played the stems are separated before anything else (s).
 pub const LEAD_S: f64 = 20.0;
+
+/// Begins a separation saved by [`Separation::save`], in its first version.
+const SAVED: &[u8; 8] = b"PRSEP\0\0\x01";
 
 pub struct Separator<N: MaskNetwork> {
     net: N,
@@ -100,6 +104,38 @@ impl<N: MaskNetwork> Separator<N> {
             done: 0,
             running: None,
         }
+    }
+
+    /// The separation `saved` ([`Separation::save`]) taken up again, of a track of `len`
+    /// samples played from `anchor` as [`Self::begin`] has it: `None` when it was another
+    /// track's, or cut otherwise (another chunk, another overlap).
+    pub fn resume(&self, len: usize, anchor: usize, saved: &mut impl Read) -> io::Result<Option<Separation>> {
+        let mut separation = self.begin(len, anchor);
+        let mut magic = [0; SAVED.len()];
+        saved.read_exact(&mut magic)?;
+        let [saved_len, chunk, stems, count, fill_from] = [(); 5].map(|_| read_u64(saved));
+        let cut = (saved_len?, chunk?, stems?, count?);
+        let begun = (len, separation.chunk, separation.sum.len(), separation.starts.len());
+        if &magic != SAVED || cut != begun {
+            return Ok(None);
+        }
+        for &start in &separation.starts {
+            if read_u64(saved)? != start {
+                return Ok(None);
+            }
+        }
+        let mut through = vec![0; separation.starts.len()];
+        saved.read_exact(&mut through)?;
+        separation.through = through.iter().map(|&t| t != 0).collect();
+        separation.done = separation.through.iter().filter(|&&t| t).count();
+        separation.fill_from = fill_from?.min(len);
+        for range in separation.covered() {
+            saved.read_exact(bytemuck::cast_slice_mut(&mut separation.weight[range.clone()]))?;
+            for channel in separation.sum.iter_mut().flatten() {
+                saved.read_exact(bytemuck::cast_slice_mut(&mut channel[range.clone()]))?;
+            }
+        }
+        Ok(Some(separation))
     }
 
     /// Separates the next chunk of `separation`, a separation of the stereo track `left`,
@@ -313,6 +349,40 @@ impl Separation {
             .map(|channel| channel[range.clone()].iter().zip(weight).map(|(v, w)| v / w.max(1e-10)).collect())
     }
 
+    /// Writes what it went through, to be taken up again ([`Separator::resume`]): how it is
+    /// cut, which chunks are through, and the weights and the sums under them, as they are in
+    /// memory (little-endian on every system Prisme runs on).
+    pub fn save(&self, out: &mut impl Write) -> io::Result<()> {
+        out.write_all(SAVED)?;
+        for n in [self.len, self.chunk, self.sum.len(), self.starts.len(), self.fill_from] {
+            out.write_all(&(n as u64).to_le_bytes())?;
+        }
+        for &start in &self.starts {
+            out.write_all(&(start as u64).to_le_bytes())?;
+        }
+        out.write_all(&self.through.iter().map(|&t| u8::from(t)).collect::<Vec<u8>>())?;
+        for range in self.covered() {
+            out.write_all(bytemuck::cast_slice(&self.weight[range.clone()]))?;
+            for channel in self.sum.iter().flatten() {
+                out.write_all(bytemuck::cast_slice(&channel[range.clone()]))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The samples a chunk through lies over: ranges in order, apart (all that is saved).
+    fn covered(&self) -> Vec<Range<usize>> {
+        let mut ranges: Vec<Range<usize>> = Vec::new();
+        for (&start, _) in self.starts.iter().zip(&self.through).filter(|(_, &through)| through) {
+            let range = start..self.end(start);
+            match ranges.last_mut() {
+                Some(last) if last.end >= range.start => last.end = last.end.max(range.end),
+                _ => ranges.push(range),
+            }
+        }
+        ranges
+    }
+
     /// The stems, each as left and right, once every chunk is through.
     pub fn into_stems(mut self) -> Vec<[Vec<f32>; 2]> {
         for s in self.sum.iter_mut().flatten() {
@@ -341,6 +411,12 @@ impl Separation {
         self.through[index] = true;
         self.done += 1;
     }
+}
+
+fn read_u64(from: &mut impl Read) -> io::Result<usize> {
+    let mut bytes = [0; 8];
+    from.read_exact(&mut bytes)?;
+    Ok(u64::from_le_bytes(bytes) as usize)
 }
 
 /// The STFT of a stereo chunk, left and right.

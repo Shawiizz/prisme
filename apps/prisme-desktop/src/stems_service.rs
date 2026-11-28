@@ -11,6 +11,9 @@
 //! The models stay open a few minutes after the queue empties: the next track loaded starts
 //! at once.
 //!
+//! A separation stopped short (given way, chosen otherwise, cancelled, Prisme quitting) is kept
+//! where it is, to be taken up there when its track is separated again.
+//!
 //! The separations are stored next to the tracks (`prisme_stems::track`), each under the
 //! models that made it: a deck plays only the stems of the models chosen, as soon as they
 //! exist, and takes them at once when the DJ chooses other models (those stored, else
@@ -51,6 +54,8 @@ const IDLE: Duration = Duration::from_secs(300);
 /// processor), where a model asking for four takes minutes: half the time for a difference
 /// a blind test hardly heard.
 const SLOW_OVERLAP: f64 = 2.0;
+/// The longest Prisme waits, quitting, for the track being separated to be kept.
+const CLOSING: Duration = Duration::from_secs(5);
 
 /// A separation model, converted by `crates/prisme-stems/tools/export_roformer.py --half` (or
 /// `export_bs_roformer.py`).
@@ -150,6 +155,8 @@ pub struct StemsService {
     /// Stops the chunk the processor works on, for the worker to look again at what it does:
     /// a chunk takes it seconds, a large model's half a minute and more.
     interrupt: Arc<AtomicBool>,
+    /// Prisme quits: the worker keeps the separation under way and stops.
+    closing: Arc<AtomicBool>,
 }
 
 #[derive(Default)]
@@ -468,6 +475,18 @@ impl StemsService {
             wake: Arc::default(),
             downloads: Arc::default(),
             interrupt: Arc::default(),
+            closing: Arc::default(),
+        }
+    }
+
+    /// Prisme quits: the track being separated is kept where it is, to be taken up there at
+    /// the next start; waited for [`CLOSING`] at most.
+    pub fn close(&self) {
+        self.closing.store(true, Ordering::Relaxed);
+        self.interrupt.store(true, Ordering::Relaxed);
+        let until = std::time::Instant::now() + CLOSING;
+        while lock(&self.queue).progress.current.is_some() && std::time::Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(20));
         }
     }
 
@@ -634,6 +653,7 @@ impl StemsService {
                 id,
                 app: self.app.clone(),
                 interrupt: self.interrupt.clone(),
+                closing: self.closing.clone(),
                 models: (0..MODELS.len()).map(|m| self.model_path(m)).collect(),
                 queue: self.queue.clone(),
                 wake: self.wake.clone(),
@@ -853,6 +873,7 @@ struct Worker {
     id: u64,
     app: AppHandle,
     interrupt: Arc<AtomicBool>,
+    closing: Arc<AtomicBool>,
     /// Where each of [`MODELS`] is (installed or not).
     models: Vec<PathBuf>,
     queue: Arc<Mutex<Queue>>,
@@ -880,8 +901,10 @@ enum Ended {
     GaveWay,
     /// Off the decks, and nobody asked for it otherwise.
     Dropped,
-    /// Other models in use since it began: back in the queue, to start again with them.
+    /// Other models in use since it began: back in the queue, to be separated by them.
     Rechosen,
+    /// Prisme quits.
+    Closing,
 }
 
 impl Worker {
@@ -953,6 +976,7 @@ impl Worker {
                     lock(&self.queue).put_back(job, false);
                 }
                 Ok(Ended::Dropped) => info!("{} left the decks before its separation", job.path.display()),
+                Ok(Ended::Closing) => break,
                 Ok(Ended::Rechosen) => {
                     info!("separation of {} starts again with the models chosen", job.path.display());
                     let played = job.played;
@@ -1016,8 +1040,9 @@ impl Worker {
         in_use(&installed, prefers_fast(&self.app.state::<AppState>()))
     }
 
-    /// Separates the job's track with `models`, its stems reaching the decks it is loaded on
-    /// as they come; other models chosen meanwhile take it over at once.
+    /// Separates the job's track with `models` from where a separation stopped short left it,
+    /// its stems reaching the decks it is loaded on as they come; other models chosen meanwhile
+    /// take it over at once. Stopped short, it is kept where it is.
     fn separate(
         &self,
         separators: &mut [&mut BoxedSeparator],
@@ -1034,8 +1059,30 @@ impl Worker {
             deck.as_ref().map(|&(_, frame)| frame),
         )?;
         self.interrupt.store(false, Ordering::Relaxed);
+        let ended = self.work_through(&mut separation, separators, job, models, made);
+        if !matches!(ended, Ok(Ended::Through)) {
+            if let Err(e) = separation.pause() {
+                warn!("the separation of {} not kept: {e}", job.path.display());
+            }
+        }
+        ended
+    }
+
+    /// Works `separation` of the job's track through, until it is or stops short.
+    fn work_through(
+        &self,
+        separation: &mut TrackSeparation,
+        separators: &mut [&mut BoxedSeparator],
+        job: &Job,
+        models: &[usize],
+        made: StemsMade,
+    ) -> Result<Ended, StemsError> {
+        self.update(|p| p.fraction = separation.done() as f64 / separation.chunks() as f64);
         let mut live: Option<Live> = None;
         while !separation.is_done() {
+            if self.closing.load(Ordering::Relaxed) {
+                return Ok(Ended::Closing);
+            }
             if lock(&self.queue).cancelled(job) {
                 return Err(StemsError::Cancelled);
             }
@@ -1053,7 +1100,7 @@ impl Worker {
                 }
             }
             if on_decks && live.is_none() {
-                live = Some(Live::start(&self.app, &separation, made, &self.queue)?);
+                live = Some(Live::start(&self.app, separation, made, &self.queue)?);
             }
             // where the deck plays when the next chunk is chosen: it may jump meanwhile
             match separation.step(separators, || self.on_decks(&job.path).map(|(_, frame)| frame)) {
@@ -1065,7 +1112,7 @@ impl Worker {
                 stepped => stepped?,
             }
             if let Some(live) = &mut live {
-                live.publish(&separation)?;
+                live.publish(separation)?;
             }
             separation.store_through()?;
             self.update(|p| p.fraction = separation.done() as f64 / separation.chunks() as f64);

@@ -300,6 +300,7 @@ fn manage_states(app: &tauri::App, data_dir: Option<&Path>) -> Arc<LibraryServic
     // a phone lets Prisme read the shared music, not write beside it
     #[cfg(mobile)]
     prisme_stems::track::store_under(models.with_file_name("stems"));
+    prisme_stems::track::pause_under(models.with_file_name("stems-paused"));
     app.manage(stems_service::StemsService::new(app.handle().clone(), models));
     app.state::<stems_service::StemsService>().show();
     stems_service::look_for_gpu(app.handle().clone());
@@ -526,6 +527,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
 /// and its tracklist written, once one ending meanwhile is.
 fn close(app: &tauri::AppHandle) {
     app.state::<Controllers>().close_all();
+    app.state::<stems_service::StemsService>().close();
     if !app.state::<Actions>().finish(CLOSE_WAIT) {
         warn!("Prisme quits with actions not done");
     }

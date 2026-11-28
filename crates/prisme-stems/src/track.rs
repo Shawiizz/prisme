@@ -8,12 +8,15 @@
 //! it is the track minus its stems.
 //!
 //! A separation is named after the models that made it (`made`): the separations of other
-//! models stay beside it.
+//! models stay beside it. One stopped short is kept apart ([`pause_under`]) and taken up again
+//! where it stopped, the next time its track is separated by the same models.
 
 use std::borrow::Cow;
+use std::io::{BufReader, BufWriter, Read, Write};
 use std::ops::Range;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
+use std::time::UNIX_EPOCH;
 
 use prisme_media::{DecodeStream, TrackAudio};
 use rubato::audioadapter_buffers::direct::{InterleavedSlice, SequentialSliceOfVecs};
@@ -34,6 +37,39 @@ static ELSEWHERE: OnceLock<PathBuf> = OnceLock::new();
 /// system that lets an application read the shared music but not write next to it.
 pub fn store_under(folder: PathBuf) {
     let _ = ELSEWHERE.set(folder);
+}
+
+/// The folder the separations stopped short are kept in; none are kept without it.
+static PAUSED: OnceLock<PathBuf> = OnceLock::new();
+/// The most separations kept stopped short, the latest: each holds hundreds of megabytes.
+const MOST_PAUSED: usize = 6;
+
+/// Keeps the separations stopped short under `folder` from now on ([`TrackSeparation::pause`]),
+/// to take them up where they stopped.
+pub fn pause_under(folder: PathBuf) {
+    let _ = PAUSED.set(folder);
+}
+
+/// What tells a separation of `track`'s `stems` by the models `made` from another.
+fn paused_id(track: &Path, stems: &[String], made: &str) -> String {
+    format!("{}\n{}\n{made}", track.display(), stems.join("+"))
+}
+
+/// Where the separation `id` is kept stopped short, under a name hashed from it (FNV-1a).
+fn paused_path(id: &str) -> Option<PathBuf> {
+    let hash =
+        id.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3));
+    Some(PAUSED.get()?.join(format!("{hash:016x}.partial")))
+}
+
+/// The file of `track` as it is now: its size, and when it was written (ns).
+fn file_stamp(track: &Path) -> Option<[u8; 24]> {
+    let meta = std::fs::metadata(track).ok()?;
+    let written = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_nanos();
+    let mut stamp = [0; 24];
+    stamp[..8].copy_from_slice(&meta.len().to_le_bytes());
+    stamp[8..].copy_from_slice(&written.to_le_bytes());
+    Some(stamp)
 }
 
 /// Where `stem` of `track`, separated by the models `made`, is stored.
@@ -110,6 +146,8 @@ struct Run {
     /// Brings what is final of its stems back to the track's rate, when it separates at
     /// another: one for every read, as building one takes longer than what it reads.
     back: Option<Mutex<Fft<f32>>>,
+    /// What tells its separation from another's, kept stopped short ([`paused_id`]).
+    id: String,
 }
 
 impl TrackSeparation {
@@ -155,8 +193,10 @@ impl TrackSeparation {
             let input = rates.iter().position(|&r| r == rate).expect("every rate has its input");
             let len = inputs[input].1[0].len();
             let anchor = around.map_or(0, |frame| at_rate(frame, sample_rate, rate));
-            let separation = separator.begin(len, anchor);
             let stems = separator.stems().to_vec();
+            let id = paused_id(track, &stems, made);
+            let separation =
+                resumed(separator, track, &id, len, anchor).unwrap_or_else(|| separator.begin(len, anchor));
             let targets = stems
                 .iter()
                 .map(|stem| stem_path(track, stem, made))
@@ -172,6 +212,7 @@ impl TrackSeparation {
                 chunks: separation.chunks(),
                 separation: Some(separation),
                 back,
+                id,
             });
         }
         Ok(Self { track: track.to_owned(), sample_rate, frames, inputs, runs, abreast: around.is_some() })
@@ -274,6 +315,30 @@ impl TrackSeparation {
         Ok(out)
     }
 
+    /// Keeps what the separators not through went through ([`pause_under`]), to be taken up
+    /// again by the next separation of the track by the same models, as long as its file
+    /// stays the same: nothing of those that did not start.
+    pub fn pause(&self) -> Result<(), StemsError> {
+        let Some(stamp) = file_stamp(&self.track) else { return Ok(()) };
+        for run in &self.runs {
+            let (Some(separation), Some(path)) = (&run.separation, paused_path(&run.id)) else { continue };
+            if separation.done() == 0 {
+                continue;
+            }
+            std::fs::create_dir_all(path.parent().expect("a kept separation has a folder"))?;
+            let partial = path.with_extension("partial.part");
+            let mut out = BufWriter::new(std::fs::File::create(&partial)?);
+            out.write_all(&(run.id.len() as u64).to_le_bytes())?;
+            out.write_all(run.id.as_bytes())?;
+            out.write_all(&stamp)?;
+            separation.save(&mut out)?;
+            out.into_inner().map_err(|e| e.into_error())?.sync_all()?;
+            std::fs::rename(&partial, &path)?;
+        }
+        keep_latest_paused();
+        Ok(())
+    }
+
     /// Stores the stems of the separators through and not stored yet, and gives their paths.
     pub fn store_through(&mut self) -> Result<Vec<PathBuf>, StemsError> {
         let mut stored = Vec::new();
@@ -287,6 +352,9 @@ impl TrackSeparation {
                 stem.resize(self.frames * 2, 0.0);
                 store(target, &encode(&stem, self.sample_rate)?)?;
                 stored.push(target.clone());
+            }
+            if let Some(path) = paused_path(&run.id) {
+                let _ = std::fs::remove_file(path);
             }
         }
         Ok(stored)
@@ -369,6 +437,52 @@ fn input_span(frames: &Range<usize>, from: u32, to: u32, len: usize) -> Range<us
 
 fn interleave(left: &[f32], right: &[f32]) -> Vec<f32> {
     left.iter().zip(right).flat_map(|(a, b)| [*a, *b]).collect()
+}
+
+/// The separation `id` of `track` kept stopped short, taken up again by `separator`, for its
+/// input of `len` samples played from `anchor`: `None` without one, or once its track's file
+/// changed or it was cut otherwise, when it goes.
+fn resumed<N: MaskNetwork>(
+    separator: &Separator<N>,
+    track: &Path,
+    id: &str,
+    len: usize,
+    anchor: usize,
+) -> Option<Separation> {
+    let path = paused_path(id)?;
+    let file = std::fs::File::open(&path).ok()?;
+    let read = || -> std::io::Result<Option<Separation>> {
+        let mut from = BufReader::new(file);
+        let mut size = [0; 8];
+        from.read_exact(&mut size)?;
+        let mut kept = vec![0; (u64::from_le_bytes(size) as usize).min(64 * 1024)];
+        from.read_exact(&mut kept)?;
+        let mut stamp = [0; 24];
+        from.read_exact(&mut stamp)?;
+        if kept != id.as_bytes() || Some(stamp) != file_stamp(track) {
+            return Ok(None);
+        }
+        separator.resume(len, anchor, &mut from)
+    };
+    let separation = read().ok().flatten();
+    if separation.is_none() {
+        let _ = std::fs::remove_file(&path);
+    }
+    separation
+}
+
+/// The separations kept stopped short beyond the latest [`MOST_PAUSED`] go.
+fn keep_latest_paused() {
+    let Some(entries) = PAUSED.get().and_then(|folder| std::fs::read_dir(folder).ok()) else { return };
+    let mut kept: Vec<(std::time::SystemTime, PathBuf)> = entries
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "partial"))
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .collect();
+    kept.sort_by(|a, b| b.0.cmp(&a.0));
+    for (_, path) in kept.into_iter().skip(MOST_PAUSED) {
+        let _ = std::fs::remove_file(path);
+    }
 }
 
 fn store(target: &Path, bytes: &[u8]) -> Result<(), StemsError> {

@@ -290,3 +290,78 @@ fn chunks_separated_out_of_order_blend_as_in_order() {
         assert!(err < 1e-6, "overlap {overlap}: {err}");
     }
 }
+
+/// Many chunks over each sample: a separation stopped halfway has some through, some not.
+fn overlapping() -> Separator<CpuNetwork> {
+    let mut weights = Weights::load(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/tiny_roformer_stems.safetensors"),
+    )
+    .unwrap();
+    weights.geometry.config.overlap = 4.0;
+    Separator::new(CpuNetwork::new(weights))
+}
+
+/// Each stem of `separation` worked through to the end, over the track's `frames`.
+fn through(
+    separation: &mut TrackSeparation,
+    separators: &mut [&mut Separator<CpuNetwork>],
+    frames: usize,
+) -> Vec<Vec<f32>> {
+    while !separation.is_done() {
+        separation.step(separators, || None).unwrap();
+    }
+    (0..separation.stems().len()).map(|stem| separation.read(stem, 0..frames).unwrap()).collect()
+}
+
+/// The separations kept stopped short, for the tests in this file, one test at a time: they
+/// share the folder.
+fn kept() -> (PathBuf, std::sync::MutexGuard<'static, ()>) {
+    static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let guard = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = std::env::temp_dir().join(format!("prisme-stems-paused-{}", std::process::id()));
+    prisme_stems::track::pause_under(dir.clone());
+    (dir, guard)
+}
+
+#[test]
+fn a_separation_stopped_short_goes_on_where_it_stopped_and_ends_as_if_it_never_did() {
+    let _kept = kept();
+    let dir = folder("resumed");
+    let track = dir.join("track.wav");
+    let frames = 90_000;
+    write_track(&track, 44_100, frames);
+    let mut separator = overlapping();
+    let separators = &mut [&mut separator];
+    let mut never = TrackSeparation::open(separators, &track, "never", None, None).unwrap();
+    let whole = through(&mut never, separators, frames);
+
+    let mut stopped = TrackSeparation::open(separators, &track, "stopped", None, None).unwrap();
+    while stopped.done() < stopped.chunks() / 2 {
+        stopped.step(separators, || None).unwrap();
+    }
+    let done = stopped.done();
+    stopped.pause().unwrap();
+    let mut again = TrackSeparation::open(separators, &track, "stopped", None, None).unwrap();
+    assert_eq!(again.done(), done, "taken up where it stopped");
+    assert_eq!(through(&mut again, separators, frames), whole);
+}
+
+#[test]
+fn a_separation_kept_goes_once_its_track_changed() {
+    let (paused, _one) = kept();
+    let dir = folder("changed");
+    let track = dir.join("track.wav");
+    write_track(&track, 44_100, 90_000);
+    let mut separator = overlapping();
+    let separators = &mut [&mut separator];
+    let mut stopped = TrackSeparation::open(separators, &track, "changed", None, None).unwrap();
+    stopped.step(separators, || None).unwrap();
+    stopped.pause().unwrap();
+    let count = || std::fs::read_dir(&paused).map_or(0, |d| d.flatten().count());
+    let before = count();
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    write_track(&track, 44_100, 90_000);
+    let again = TrackSeparation::open(separators, &track, "changed", None, None).unwrap();
+    assert_eq!(again.done(), 0, "begun again");
+    assert_eq!(count(), before - 1, "the one kept gone");
+}
