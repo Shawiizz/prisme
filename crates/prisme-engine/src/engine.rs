@@ -120,7 +120,7 @@ pub struct Engine {
     master_peaks: [f32; 2],
     held: HeldPeaks,
     quantize: bool,
-    /// The steps cues and manual loops land on with quantize on, in beats.
+    /// The steps a cue played with quantize on starts on, in beats.
     quantize_step: f64,
     /// Leader picked by the user, if any.
     chosen_leader: Option<DeckId>,
@@ -337,12 +337,8 @@ impl Engine {
             SetQuantizeStep { beats } if beats.is_finite() && beats > 0.0 => self.quantize_step = beats,
             SetLoop { deck, region, active } if valid(deck) => self.decks[deck].set_loop(region, active),
             BeatLoop { deck, beats } if valid(deck) => self.decks[deck].beat_loop(beats, self.quantize),
-            LoopIn { deck } if valid(deck) => {
-                self.decks[deck].loop_in(self.quantize.then_some(self.quantize_step))
-            }
-            LoopOut { deck } if valid(deck) => {
-                self.decks[deck].loop_out(self.quantize.then_some(self.quantize_step))
-            }
+            LoopIn { deck } if valid(deck) => self.decks[deck].loop_in(self.quantize),
+            LoopOut { deck } if valid(deck) => self.decks[deck].loop_out(self.quantize),
             LoopRoll { deck, beats } if valid(deck) => self.decks[deck].loop_roll(beats, self.quantize),
             Slice { deck, region }
                 if valid(deck) && region.is_none_or(|r| r.start_s.is_finite() && r.end_s.is_finite()) =>

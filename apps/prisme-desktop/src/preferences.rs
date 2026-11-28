@@ -197,7 +197,7 @@ pub enum VinylSync {
 pub struct DjPreferences {
     pub vinyl_sync: VinylSync,
     pub quantize: bool,
-    /// The steps of the grid cues and manual loops land on with quantize on.
+    /// The steps of the grid a cue played with quantize on starts on.
     pub quantize_step: QuantizeStep,
     /// Range of the tempo faders of the decks without one of their own (0.08 = ±8 %).
     pub pitch_range: f64,
@@ -214,8 +214,8 @@ pub struct DjPreferences {
     pub protect_playing: bool,
 }
 
-/// How finely quantize divides the beat: the steps cues and manual loops land on. Finer, hot
-/// cues pressed in a row follow each other faster.
+/// How finely quantize divides the beat for the cues played: the steps they start on, set on
+/// the beat still. Finer, cues pressed in a row follow each other faster.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]

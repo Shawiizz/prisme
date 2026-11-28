@@ -805,7 +805,7 @@ export type DjPreferences = {
   vinylSync: VinylSyncMode;
   quantize: boolean;
   /**
-   * The steps of the grid cues and manual loops land on with quantize on.
+   * The steps of the grid a cue played with quantize on starts on.
    */
   quantizeStep: QuantizeStep;
   /**
@@ -1816,8 +1816,8 @@ export type ProfileCounts = { all: number; updated: number; own: number };
 export type ProfileSource = "shipped" | "updated" | "own";
 
 /**
- * How finely quantize divides the beat: the steps cues and manual loops land on. Finer, hot
- * cues pressed in a row follow each other faster.
+ * How finely quantize divides the beat for the cues played: the steps they start on, set on
+ * the beat still. Finer, cues pressed in a row follow each other faster.
  */
 export type QuantizeStep = "beat" | "half" | "quarter" | "eighth";
 

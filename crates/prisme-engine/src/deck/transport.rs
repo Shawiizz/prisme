@@ -109,16 +109,16 @@ impl Deck {
         self.activate_loop(true);
     }
 
-    /// Marks where the next loop starts (LOOP IN), on the nearest step of `quantize` beats.
-    pub(crate) fn loop_in(&mut self, quantize: Option<f64>) {
+    /// Marks where the next loop starts (LOOP IN).
+    pub(crate) fn loop_in(&mut self, quantize: bool) {
         if self.controls_position() {
             self.transport.loop_in_s = Some(self.snapped(self.playhead.position_s(), quantize));
         }
     }
 
     /// Ends the loop here and plays it (LOOP OUT): from LOOP IN, or else from the start of
-    /// the stored loop, whose end moves; on the nearest step of `quantize` beats.
-    pub(crate) fn loop_out(&mut self, quantize: Option<f64>) {
+    /// the stored loop, whose end moves.
+    pub(crate) fn loop_out(&mut self, quantize: bool) {
         if !self.controls_position() {
             return;
         }
@@ -365,10 +365,9 @@ impl Deck {
         }
     }
 
-    /// `position_s` on the nearest step of `quantize` beats, if any.
-    fn snapped(&self, position_s: f64, quantize: Option<f64>) -> f64 {
-        match (&self.grid, quantize) {
-            (Some(grid), Some(step)) => grid.nearest_s(position_s, step),
+    fn snapped(&self, position_s: f64, quantize: bool) -> f64 {
+        match &self.grid {
+            Some(grid) if quantize => grid.nearest_beat_s(position_s),
             _ => position_s,
         }
     }

@@ -181,8 +181,8 @@ pub enum Command {
     SetQuantize {
         enabled: bool,
     },
-    /// The steps of the grid, in beats, cues and manual loops land on with quantize on (a
-    /// quarter: 0.25); beat loops, samples and stems keep to the beat.
+    /// The steps of the grid, in beats, a cue played with quantize on starts on (a quarter:
+    /// 0.25); everything else keeps to the beat.
     SetQuantizeStep {
         beats: f64,
     },

@@ -30,7 +30,7 @@ pub enum Setting {
     AutoGain(bool),
     DeckCount(usize),
     KnobMagnet(bool),
-    /// The steps cues and manual loops land on with quantize on.
+    /// The steps a cue played with quantize on starts on.
     QuantizeStep(QuantizeStep),
     LockControls(bool),
     CueOnLoad(bool),

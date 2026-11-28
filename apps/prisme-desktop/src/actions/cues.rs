@@ -83,7 +83,7 @@ impl Performing<'_> {
     /// Stores the main cue point of `deck` at `seconds` (on the nearest beat with quantize):
     /// where it went.
     fn set_main_cue(&self, deck: usize, seconds: f64) -> AppResult<f64> {
-        let quantize = self.state.preferences.read(quantized);
+        let quantize = self.state.preferences.read(|p| p.dj.quantize);
         let cue = self
             .state
             .with_track(deck, |track| Cue::point(CueSlot::Main, snapped(track.grid(), seconds, quantize)))?;
@@ -114,7 +114,7 @@ impl Performing<'_> {
     /// as a saved loop if a loop plays.
     fn set_hot_cue(&self, deck: usize, slot: usize) -> AppResult<()> {
         let status = self.state.deck_status(deck)?;
-        let quantize = self.state.preferences.read(quantized);
+        let quantize = self.state.preferences.read(|p| p.dj.quantize);
         let cue = self.state.with_track(deck, |track| {
             match status.looping.region.filter(|_| status.looping.active) {
                 Some(region) => Cue::looped(hot(slot), region.start_s, region.length_s()),
@@ -153,15 +153,9 @@ fn hot(slot: usize) -> CueSlot {
     CueSlot::Hot(slot as u8)
 }
 
-/// The steps of the grid, in beats, a cue is set on: none without quantize.
-fn quantized(p: &crate::preferences::Preferences) -> Option<f64> {
-    p.dj.quantize.then(|| p.dj.quantize_step.beats())
-}
-
-/// `position_s` on the nearest step of `quantize` beats of `grid`, if any.
-fn snapped(grid: Option<BeatGrid>, position_s: f64, quantize: Option<f64>) -> f64 {
-    match (grid, quantize) {
-        (Some(grid), Some(step)) => grid.nearest_s(position_s, step),
+fn snapped(grid: Option<BeatGrid>, position_s: f64, quantize: bool) -> f64 {
+    match grid {
+        Some(grid) if quantize => grid.nearest_beat_s(position_s),
         _ => position_s,
     }
 }

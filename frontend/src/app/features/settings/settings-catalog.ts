@@ -220,10 +220,10 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
   {
     id: 'dj.quantizeStep',
     page: 'dj',
-    label: () => t('Quantize resolution'),
+    label: () => t('Cue trigger resolution'),
     description: () =>
       t(
-        'What the cues and the loops set by hand land on: the beat, or a half, a quarter or an eighth of it. Finer, hot cues pressed in a row follow each other faster.',
+        'When a cue pressed while the track plays starts: on the next beat, or the next half, quarter or eighth of it. Finer, cues pressed in a row follow each other faster. They are set on the beat whatever this is.',
       ),
   },
   {
