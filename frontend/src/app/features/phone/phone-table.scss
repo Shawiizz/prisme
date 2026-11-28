@@ -19,6 +19,13 @@
   app-phone-deck {
     border-bottom: 1px solid var(--pr-line);
   }
+  app-phone-deck.down {
+    border-bottom: 0;
+  }
+  // between the two waveforms, as wide as them: the beats of both meet across it
+  app-phase-strip {
+    height: 20px;
+  }
 }
 // no software mixer: the waveforms take its room
 .middle.free .decks {
@@ -143,9 +150,13 @@ app-phone-stems.float {
   .middle {
     border-inline: 1px solid var(--pr-line);
   }
+  // the phase strip between them thinner: the channels keep their height
   .decks {
-    --phone-wave: clamp(60px, 14dvh, 140px);
+    --phone-wave: clamp(52px, 13dvh, 140px);
     --phone-overview: clamp(14px, 3dvh, 24px);
+    app-phase-strip {
+      height: 18px;
+    }
   }
   .cross {
     padding: 2px 10px 6px;

@@ -132,6 +132,27 @@ app-deck-waveform {
   color: var(--pr-light);
 }
 
+// over the phase strip: its name, its figures, then its waveform against the strip
+:host(.down) {
+  padding-bottom: 0;
+  .readouts {
+    order: 1;
+  }
+  app-deck-waveform {
+    order: 2;
+  }
+}
+// under it, the mirror: its waveform against the strip, its figures, then its name
+:host(.up) {
+  padding-top: 0;
+  app-deck-waveform {
+    order: -2;
+  }
+  .readouts {
+    order: -1;
+  }
+}
+
 // one line and the waveform: the thumbs have the rest of the screen
 :host(.compact) {
   gap: 6px;

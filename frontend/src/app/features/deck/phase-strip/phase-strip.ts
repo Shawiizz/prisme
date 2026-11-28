@@ -106,7 +106,8 @@ export class PhaseStrip {
     if (!ctx) return;
     ctx.clearRect(0, 0, width, height);
     const mid = Math.round(height / 2);
-    const gap = 3 * ratio;
+    // between two waveforms, the beats as tall as the strip lets them
+    const gap = (this.across() ? 1 : 3) * ratio;
     this.drawBeats(ctx, first, width, gap, mid - ratio, ratio);
     this.drawBeats(ctx, second, width, mid + ratio, height - gap, ratio);
     ctx.fillStyle = this.palette.line;

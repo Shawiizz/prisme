@@ -16,7 +16,8 @@ const VINYL_LABEL = { relative: 'REL', absolute: 'ABS', thru: 'THRU' } as const;
 /**
  * A deck on a phone, for eyes that are a step away: its track, a wide waveform, the time
  * left in large figures, its tempo and its key. Touched, it opens what is set less often.
- * `compact` leaves the waveform and one line, when the thumbs need the screen.
+ * `compact` leaves the waveform and one line, when the thumbs need the screen. Facing the
+ * other deck, it lays itself out towards it.
  */
 @Component({
   selector: 'app-phone-deck',
@@ -48,7 +49,7 @@ const VINYL_LABEL = { relative: 'REL', absolute: 'ABS', thru: 'THRU' } as const;
         <span class="time pr-num" [class]="ending() ?? ''">{{ remaining() }}</span>
       }
     </button>
-    <app-deck-waveform [deck]="deck()" />
+    <app-deck-waveform [deck]="deck()" [upward]="facing() === 'down'" />
     @if (!compact()) {
       <button class="readouts" (click)="opened.emit()" [attr.aria-label]="'Deck settings' | t">
         <span class="time pr-num" [class]="ending() ?? ''">{{ remaining() }}</span>
@@ -64,12 +65,15 @@ const VINYL_LABEL = { relative: 'REL', absolute: 'ABS', thru: 'THRU' } as const;
     }
   `,
   styleUrl: './phone-deck.scss',
-  host: { '[class.compact]': 'compact()' },
+  host: { '[class.compact]': 'compact()', '[class]': 'facing() ?? ""' },
   imports: [Cover, DeckWaveform, KeyChip, TPipe],
 })
 export class PhoneDeck {
   readonly deck = input.required<number>();
   readonly compact = input(false, { transform: booleanAttribute });
+  /** Two decks around the phase strip: `down` over it, `up` under it, their scrolling views
+   * against it and their figures beside them. */
+  readonly facing = input<'down' | 'up' | null>(null);
   readonly opened = output<void>();
 
   private readonly engine = inject(EngineService);

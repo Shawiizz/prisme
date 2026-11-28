@@ -8,6 +8,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 import { Fader } from '../../shared/fader/fader';
 import { deckLetter } from '../../shared/time';
 import { DeckControls } from '../deck/deck-controls/deck-controls';
+import { PhaseStrip } from '../deck/phase-strip/phase-strip';
 import { PhoneChannel } from './phone-channel';
 import { PhoneDeck } from './phone-deck';
 import { PhoneMixer } from './phone-mixer';
@@ -42,6 +43,7 @@ function sideDeck(decks: () => number[]) {
     DeckControls,
     Fader,
     NgTemplateOutlet,
+    PhaseStrip,
     PhoneChannel,
     PhoneDeck,
     PhoneMixer,

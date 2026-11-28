@@ -23,10 +23,11 @@ import { PhoneTable } from './phone-table';
           <app-phone-deck
             [deck]="deck"
             [compact]="low() || four()"
+            [facing]="four() ? null : deck === 0 ? 'down' : 'up'"
             (opened)="panel.set({ deck })"
           />
           @if (deck === 0) {
-            <app-phase-strip />
+            <app-phase-strip [across]="!four()" />
           }
         }
       </section>

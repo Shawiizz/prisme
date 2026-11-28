@@ -34,9 +34,12 @@
 
 <div class="middle" [class.free]="!mixer.internal()">
   <section class="decks">
-    <app-phone-deck [deck]="left()" compact (opened)="opened.emit(left())" />
     @if (rights().length) {
-      <app-phone-deck [deck]="right()" compact (opened)="opened.emit(right())" />
+      <app-phone-deck [deck]="left()" compact facing="down" (opened)="opened.emit(left())" />
+      <app-phase-strip across />
+      <app-phone-deck [deck]="right()" compact facing="up" (opened)="opened.emit(right())" />
+    } @else {
+      <app-phone-deck [deck]="left()" compact (opened)="opened.emit(left())" />
     }
   </section>
 

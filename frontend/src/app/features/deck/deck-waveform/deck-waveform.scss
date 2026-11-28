@@ -98,6 +98,18 @@
 :host-context(.phone) .waveform {
   grid-template-rows: minmax(0, 1fr) var(--phone-overview, 12px);
 }
+// upside down: the stem lanes, the overview, then the scrolling view at the bottom
+:host(.upward) .waveform {
+  display: flex;
+  flex-direction: column-reverse;
+  .zoom {
+    flex: 1;
+  }
+  .overview {
+    flex: none;
+    height: var(--phone-overview, 22px);
+  }
+}
 // a phone held sideways: no room for the stem lanes, the height to the waveform
 @media (orientation: landscape) {
   :host-context(.phone) .lanes {

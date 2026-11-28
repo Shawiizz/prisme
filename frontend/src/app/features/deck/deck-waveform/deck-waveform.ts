@@ -72,13 +72,15 @@ interface Drag {
   selector: 'app-deck-waveform',
   templateUrl: './deck-waveform.html',
   styleUrl: './deck-waveform.scss',
-  host: { '[class.compact]': 'compact()' },
+  host: { '[class.compact]': 'compact()', '[class.upward]': 'upward()' },
   imports: [TPipe],
 })
 export class DeckWaveform {
   readonly deck = input.required<number>();
   /** Half the height, for four decks. */
   readonly compact = input(false, { transform: booleanAttribute });
+  /** The scrolling view at the bottom, over the deck under it: their beats face each other. */
+  readonly upward = input(false, { transform: booleanAttribute });
 
   private readonly engine = inject(EngineService);
   private readonly zoomCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('zoom');

@@ -18,6 +18,15 @@
     height: 26px;
     padding: 4px 16px 4px 4px;
   }
+  // between the two waveforms, as wide as them: the beats of both meet across it
+  app-phase-strip.across {
+    height: 24px;
+    padding: 0;
+    border-bottom: 0;
+  }
+  app-phone-deck.down {
+    border-bottom: 0;
+  }
 }
 // four decks: a line each over a waveform, the four sharing the height of the screen
 .decks.four {
