@@ -8,6 +8,9 @@
     (lostpointercapture)="cancelled($event)"
   >
     <canvas #zoom></canvas>
+    @if (track()?.analysing) {
+      <div class="analysing">{{ 'Finding the beats and bars…' | t }}</div>
+    }
   </div>
   <div
     class="overview"

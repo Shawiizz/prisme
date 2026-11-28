@@ -153,6 +153,7 @@
   "Tempo up 0.1 % (held, on up)": "Tempo +0,1 % (maintenu, il continue)",
   "Tap: lock to the leader · hold: match its tempo and beats once": "Appui : suivre le leader · appui long : caler son tempo et ses temps une fois",
   "Load a track from the library": "Chargez un morceau depuis la bibliothèque",
+  "Finding the beats and bars…": "Calcul des temps et des mesures…",
   "Phase": "Phase",
   "Matched": "Calés",
   "{deck} ahead by {ms} ms": "{deck} en avance de {ms} ms",

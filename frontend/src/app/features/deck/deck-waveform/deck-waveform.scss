@@ -49,6 +49,37 @@
   cursor: pointer;
   touch-action: none;
 }
+// a track never analysed: its grid comes once its beats and bars are found
+.analysing {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: var(--pr-radius-sm);
+  background: color-mix(in oklab, var(--pr-void) 88%, transparent);
+  font-size: var(--pr-size-small);
+  color: var(--pr-text-2);
+  white-space: nowrap;
+  pointer-events: none;
+  &::before {
+    content: '';
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: pr-spin 0.8s linear infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .analysing::before {
+    animation: none;
+  }
+}
 .hint {
   position: absolute;
   inset: 0;
@@ -91,6 +122,11 @@
   }
   .lanes {
     display: none;
+  }
+  .analysing {
+    top: 3px;
+    left: 3px;
+    padding: 1px 6px;
   }
 }
 
