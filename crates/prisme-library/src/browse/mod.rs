@@ -90,6 +90,10 @@ pub struct Browser {
     prepare: Vec<TrackId>,
     elsewhere: Elsewhere,
     tonight: HashSet<TrackId>,
+    /// The tracks of the list a set is built in, and their songs: no longer candidates to
+    /// follow, nor their duplicates.
+    in_set: HashSet<TrackId>,
+    set_songs: HashSet<String>,
     source: List,
     /// The rows of the list browsed, in its own order.
     list: Vec<Entry>,
@@ -238,6 +242,21 @@ impl Browser {
             self.library = self.analysed();
         }
         self.remake();
+    }
+
+    /// The tracks of the list a set is built in: ranked last with their duplicates, with those
+    /// played tonight.
+    pub fn set_in_set<'p>(&mut self, paths: impl IntoIterator<Item = &'p str>) {
+        let in_set: HashSet<TrackId> =
+            paths.into_iter().filter_map(|path| self.catalogue.find(path)).collect();
+        if in_set != self.in_set {
+            self.set_songs = in_set.iter().filter_map(|&id| self.song(id)).collect();
+            self.in_set = in_set;
+            if self.sort.column == Column::Mix {
+                self.resort();
+                self.changed();
+            }
+        }
     }
 
     /// The tracks played in the set going on.

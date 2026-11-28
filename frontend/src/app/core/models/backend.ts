@@ -1340,6 +1340,10 @@ export type LibraryRow = {
    */
   inSet: number | null;
   /**
+   * While the library is ranked against the end of the set: how it would follow it.
+   */
+  link: SetLink | null;
+  /**
    * The pitch that brings it to that deck's tempo, in percent, to a tenth.
    */
   pitch: number | null;
@@ -1409,6 +1413,10 @@ export type LibraryView = {
    * Why the music folder shown at start could not be read.
    */
   unread: BackendError | null;
+  /**
+   * The track the whole library is ranked against, the last of the set built.
+   */
+  suggesting: NamedTrack | null;
   window: LibraryWindow;
 };
 

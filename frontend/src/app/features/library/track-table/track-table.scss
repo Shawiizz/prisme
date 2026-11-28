@@ -112,6 +112,35 @@
     color: var(--pr-text);
   }
 }
+// how it would follow the end of the set built: a dot of its ease, its key and its tempo
+.link {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--pr-text-3);
+  i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--pr-line-2);
+  }
+  &[data-ease='smooth'] i {
+    background: var(--pr-ok);
+  }
+  &[data-ease='possible'] i {
+    background: var(--pr-warn);
+  }
+  &[data-ease='rough'] i {
+    background: var(--pr-alert);
+  }
+  + .in-set,
+  + .to-set {
+    margin-left: 6px;
+  }
+}
 // in the list pinned: its place there
 .in-set {
   flex: none;

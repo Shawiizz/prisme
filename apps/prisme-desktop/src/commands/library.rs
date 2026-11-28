@@ -101,7 +101,10 @@ pub async fn library_sort(app: AppHandle, column: ColumnDto, order: Order) -> Ap
             let path = lock(&state.tracks)[deck].as_ref().map(|t| t.path.clone());
             browse::mix_reference(&view, deck, path.as_deref())
         });
-        state.browse(|l| l.browser.sort_by(column, mix));
+        state.browse(|l| {
+            l.suggesting = None;
+            l.browser.sort_by(column, mix);
+        });
         Ok(())
     })
     .await
@@ -137,7 +140,10 @@ pub async fn library_select_span(app: AppHandle, from: usize, to: usize, order: 
 #[tauri::command]
 pub async fn library_compare_with(app: AppHandle, deck: usize, order: Order) -> AppResult<()> {
     in_turn(app, order, move |state, _| {
-        state.browse(|l| l.browser.compare_with(deck));
+        state.browse(|l| {
+            l.suggesting = None;
+            l.browser.compare_with(deck);
+        });
         Ok(())
     })
     .await

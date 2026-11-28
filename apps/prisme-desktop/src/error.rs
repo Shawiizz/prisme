@@ -27,6 +27,9 @@ pub enum AppError {
     /// No list is pinned over the list shown for tracks to go to.
     #[error("no list is pinned")]
     NoListPinned,
+    /// The list pinned holds no track for others to follow.
+    #[error("the list pinned is empty")]
+    EmptySet,
     #[error("a smart crate needs a rule")]
     NoRule,
     /// A rule of a smart crate (counted from 0) bounding the years by other than whole years.
@@ -147,6 +150,7 @@ impl AppError {
             AppError::EmptyCrateName => ("emptyCrateName", none()),
             AppError::SmartCrate => ("smartCrate", none()),
             AppError::NoListPinned => ("noListPinned", none()),
+            AppError::EmptySet => ("emptySet", none()),
             AppError::NoRule => ("noRule", none()),
             AppError::RuleYear(rule) => ("ruleYear", json!({ "rule": rule })),
             AppError::RuleKey { rule, key } => ("ruleKey", json!({ "rule": rule, "key": key })),

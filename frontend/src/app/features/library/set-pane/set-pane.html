@@ -25,6 +25,15 @@
   <span class="spacer"></span>
   <button
     class="pr-btn pr-btn--sm"
+    [class.is-on]="library.suggesting() !== null"
+    [disabled]="set().rows.length === 0"
+    [title]="'The library under it ranked by how well each track would follow the last one' | t"
+    (click)="library.suggest()"
+  >
+    {{ 'Suggestions' | t }}
+  </button>
+  <button
+    class="pr-btn pr-btn--sm"
     [title]="'Search the library for tracks to add to this list' | t"
     (click)="navigation.openQuickAdd()"
   >

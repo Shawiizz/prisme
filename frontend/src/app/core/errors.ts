@@ -14,6 +14,7 @@ const TEXTS: Record<string, (p: Params) => string> = {
   emptyCrateName: () => t('A crate needs a name'),
   smartCrate: () => t('A smart crate picks its own tracks'),
   noListPinned: () => t('No list is pinned'),
+  emptySet: () => t('Add a track to the list first'),
   noRule: () => t('A smart crate needs a rule'),
   ruleYear: (p) => t('Rule {n}: a year is a whole number', { n: Number(p['rule']) + 1 }),
   ruleKey: (p) =>

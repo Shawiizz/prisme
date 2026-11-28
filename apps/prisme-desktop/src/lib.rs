@@ -435,6 +435,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::prepare::pin_set_list,
         commands::prepare::place_in_set,
         commands::prepare::remove_from_set,
+        commands::prepare::library_suggest,
         commands::folders::include_folder,
         commands::folders::set_music_folder,
         commands::folders::show_in_file_manager,

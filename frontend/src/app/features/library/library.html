@@ -54,6 +54,11 @@
           }
         </button>
       }
+      @if (library.suggesting(); as after) {
+        <span class="suggesting" [title]="after.title">{{
+          'What follows “{title}” best' | t: { title: after.title }
+        }}</span>
+      }
       @if (library.scope() === 'library') {
         <button
           class="pr-btn pr-btn--sm"

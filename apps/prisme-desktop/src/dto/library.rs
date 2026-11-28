@@ -146,6 +146,8 @@ pub struct LibraryViewDto {
     pub reference: usize,
     /// Why the music folder shown at start could not be read.
     pub unread: Option<crate::error::ErrorDto>,
+    /// The track the whole library is ranked against, the last of the set built.
+    pub suggesting: Option<NamedTrackDto>,
     pub window: LibraryWindowDto,
 }
 
@@ -323,6 +325,8 @@ pub struct LibraryRowDto {
     pub fits: bool,
     /// Its place in the list pinned, from 1, if it is in it.
     pub in_set: Option<usize>,
+    /// While the library is ranked against the end of the set: how it would follow it.
+    pub link: Option<LinkDto>,
     /// The pitch that brings it to that deck's tempo, in percent, to a tenth.
     pub pitch: Option<f64>,
     /// Whether the tempo fader reaches it.

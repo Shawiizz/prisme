@@ -23,6 +23,7 @@ const view = (seq: number, filter: string): LibraryView => ({
   pointed: { kind: 'prepare' },
   reference: 0,
   unread: null,
+  suggesting: null,
   window: window(seq, 0),
 });
 

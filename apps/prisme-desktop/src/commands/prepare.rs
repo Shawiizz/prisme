@@ -84,3 +84,10 @@ pub async fn place_in_set(
 pub async fn remove_from_set(app: AppHandle, paths: Vec<String>, order: Order) -> AppResult<()> {
     in_turn(app, order, move |state, db| set_list::remove(state, db, &paths)).await
 }
+
+/// The whole library ranked against the last track of the list pinned: what follows it best
+/// first.
+#[tauri::command]
+pub async fn library_suggest(app: AppHandle, order: Order) -> AppResult<()> {
+    in_turn(app, order, move |state, _| set_list::suggest(state)).await
+}

@@ -466,3 +466,27 @@ fn the_whole_library_shows_one_track_of_a_song_its_duplicates_hidden() {
     browser.set_hide_duplicates(false);
     assert_eq!(titles(&mut browser).len(), 4);
 }
+
+#[test]
+fn the_tracks_of_the_set_built_and_their_duplicates_follow_it_last() {
+    let mut browser = Browser::default();
+    browser.set_roots(vec![PathBuf::from("C:/Music")]);
+    let strobe = || tags("Strobe", Some("deadmau5"), None);
+    browser.load(Tracks::of(vec![
+        record("C:/Music/strobe.mp3", strobe(), Some(128.0), Some("8A")),
+        record("C:/Music/Old/strobe.mp3", strobe(), Some(128.0), Some("8A")),
+        record("C:/Music/alone.mp3", tags("Alone", Some("Claptone"), None), Some(126.0), Some("8A")),
+    ]));
+    browser.set_scope(Scope::Library);
+    let end = MixReference {
+        bpm: Some(128.0),
+        key: Key::from_camelot("8A"),
+        path: None,
+        range: 0.08,
+        key_lock: false,
+    };
+    browser.sort_by(Column::Mix, Some(end));
+    assert_eq!(titles(&mut browser), ["Strobe", "Strobe", "Alone"], "the same tempo first");
+    browser.set_in_set(["C:/Music/strobe.mp3"]);
+    assert_eq!(titles(&mut browser), ["Alone", "Strobe", "Strobe"], "in the set, and its copy, last");
+}

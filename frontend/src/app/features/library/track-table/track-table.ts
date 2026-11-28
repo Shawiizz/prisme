@@ -17,6 +17,7 @@ import { musicalKeyName } from '../../../shared/musical-key';
 import { KeyChip } from '../../../shared/key-chip/key-chip';
 import { Cover } from '../../../shared/cover/cover';
 import { TRACKS_DRAG_TYPE } from '../../../shared/drag';
+import { linkEaseWords, linkWords } from '../../../core/set-link';
 import { decimal, deckLetter, formatPitch } from '../../../shared/time';
 import { percent } from '../../../shared/readout';
 import { StemsService } from '../../../core/services/stems.service';
@@ -97,6 +98,8 @@ export class TrackTable {
   protected readonly allColumns = COLUMNS;
   protected readonly letter = deckLetter;
   protected readonly decimal = decimal;
+  protected readonly linkWords = linkWords;
+  protected readonly linkEaseWords = linkEaseWords;
   protected readonly keyName = musicalKeyName;
   protected readonly hexColor = hexColor;
   protected readonly parentOf = parentOf;

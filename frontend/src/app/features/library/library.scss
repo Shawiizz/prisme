@@ -27,6 +27,16 @@
 app-set-pane {
   flex: none;
 }
+// the whole library ranked against the end of the set built
+.suggesting {
+  min-width: 0;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--pr-size-small);
+  color: var(--pr-text-2);
+}
 // between the list pinned and the list shown: held, it shares the height between them
 .set-split {
   flex: none;

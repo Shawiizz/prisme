@@ -56,7 +56,9 @@ impl Browser {
     }
 
     pub(super) fn rank(&self, mix: &MixReference, id: TrackId) -> Rank {
-        Rank::of(self.catalogue.get(id), mix, self.tonight.contains(&id))
+        let in_set = self.in_set.contains(&id)
+            || !self.set_songs.is_empty() && self.song(id).is_some_and(|song| self.set_songs.contains(&song));
+        Rank::of(self.catalogue.get(id), mix, self.tonight.contains(&id) || in_set)
     }
 
     /// The rows sorted again, then searched.

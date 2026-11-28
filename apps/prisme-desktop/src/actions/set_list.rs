@@ -9,9 +9,9 @@ use crate::error::{AppError, AppResult};
 use crate::preferences::PinnedList;
 use crate::state::{lock, AppState};
 use crate::stems_service::StemsService;
-use prisme_library::browse::{Browser, List};
+use prisme_library::browse::{Browser, Column, List, Scope};
 use prisme_library::catalogue::Track;
-use prisme_library::mix::Link;
+use prisme_library::mix::{Link, MixReference};
 use prisme_library::{CrateId, LibraryDb};
 use std::path::Path;
 use tracing::error;
@@ -119,8 +119,59 @@ pub fn refresh(state: &AppState, db: &LibraryDb) {
             }
         }
     });
-    lock(&state.library).set = set;
+    let range = state.preferences.read(|p| p.dj.pitch_range);
+    state.browse(|l| {
+        l.browser.set_in_set(set.iter().flat_map(|set| set.paths.iter().map(String::as_str)));
+        // suggesting what follows the set: what follows its end now
+        let end = set.as_ref().and_then(|set| set.paths.last().cloned());
+        let ranked = l.browser.scope() == Scope::Library && l.browser.sort().column == Column::Mix;
+        l.suggesting = l.suggesting.take().filter(|_| ranked).and(end);
+        if let Some(end) = l.suggesting.clone() {
+            let mix = reference(&l.browser, &end, range);
+            l.browser.set_mix(mix);
+        }
+        l.set = set;
+    });
     state.set_changed();
+}
+
+/// The track at `path` as the tracks that would follow it are ranked against: its tempo and
+/// key, the tempo fader reaching `range`, the keys held as their tempos change (as a set is
+/// prepared, and as the links between its tracks tell).
+fn reference(browser: &Browser, path: &str, range: f64) -> MixReference {
+    let catalogue = browser.catalogue();
+    let track = catalogue.find(path).map(|id| catalogue.get(id));
+    MixReference {
+        bpm: track.and_then(|t| t.bpm),
+        key: track.and_then(|t| t.key),
+        path: Some(path.to_owned()),
+        range,
+        key_lock: true,
+    }
+}
+
+/// The whole library ranked against the last track of the list pinned, what follows it best
+/// first, those in the list last: ranked again as the list's end changes, until the rows are
+/// sorted or scoped otherwise.
+pub fn suggest(state: &AppState) -> AppResult<()> {
+    let end = {
+        let library = lock(&state.library);
+        let set = library.set.as_ref().ok_or(AppError::NoListPinned)?;
+        set.paths.last().cloned().ok_or(AppError::EmptySet)?
+    };
+    let range = state.preferences.read(|p| p.dj.pitch_range);
+    state.browse(|l| {
+        let mix = reference(&l.browser, &end, range);
+        l.suggesting = Some(end);
+        l.browser.set_scope(Scope::Library);
+        l.browser.set_mix(mix);
+        let sort = l.browser.sort();
+        // sorted by how well they follow, the best first: a sort by it the other way turns
+        if sort.column != Column::Mix || sort.descending {
+            l.browser.sort_by(Column::Mix, None);
+        }
+    });
+    Ok(())
 }
 
 /// Pins `list` over the list shown, or none; a smart crate, its tracks picked by its rules, is

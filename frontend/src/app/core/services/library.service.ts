@@ -358,6 +358,13 @@ export class LibraryService {
 
   /** The list pinned over the list shown, to build a set in. */
   readonly set = computed(() => this.lists().set);
+  /** The track the whole library is ranked against, the last of the set built. */
+  readonly suggesting = computed(() => this.view()?.suggesting ?? null, { equal: same });
+
+  /** The whole library ranked by how well each track would follow the end of the set built. */
+  suggest() {
+    return this.attempt(() => this.engine.ordered('library_suggest'));
+  }
 
   /** Pins `list` over the list shown, or none. */
   pinSet(list: PinnedList | null) {

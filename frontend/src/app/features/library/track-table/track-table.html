@@ -97,6 +97,11 @@
                 </span>
               }
               <span class="text">{{ t.title }}</span>
+              @if (t.link; as link) {
+                <span class="link" [attr.data-ease]="link.ease" [title]="linkEaseWords(link)"
+                  ><i></i>{{ linkWords(link) }}</span
+                >
+              }
               @if (t.inSet !== null) {
                 <span class="in-set" [title]="'In the list pinned, no. {n}' | t: { n: t.inSet }"
                   >✓ {{ t.inSet }}</span

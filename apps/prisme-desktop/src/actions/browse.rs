@@ -7,7 +7,7 @@
 use super::Performing;
 use crate::dto::{
     CrateDto, DeckMarkDto, FolderDto, FolderViewDto, HistorySessionDto, LibraryListsDto, LibraryRowDto,
-    LibraryViewDto, LibraryWindowDto, NamedTrackDto, RowStemsDto, SeparationDto, ShelfDto, SortDto,
+    LibraryViewDto, LibraryWindowDto, LinkDto, NamedTrackDto, RowStemsDto, SeparationDto, ShelfDto, SortDto,
     SourceDto,
 };
 use crate::error::{AppError, AppResult, ErrorDto};
@@ -20,7 +20,7 @@ use prisme_actions::view::View;
 use prisme_control::LibraryAction;
 use prisme_library::browse::{Browser, Column, Entry, Focus, List, Pick, Shelf, PAGE};
 use prisme_library::catalogue::{Track, TrackId, Tracks};
-use prisme_library::mix::{Compare, MixReference, Pitch};
+use prisme_library::mix::{Compare, Link, MixReference, Pitch};
 use prisme_library::{adopt, within, CrateId, LibraryDb, Search, SessionId, SmartRules, TrackRecord};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -45,6 +45,9 @@ pub struct Library {
     window_asked: f64,
     /// The list pinned over the list shown, to build a set in.
     pub set: Option<super::set_list::PinnedSet>,
+    /// The track the whole library is ranked against, the last of the list pinned: what
+    /// follows it best first, while the rows are sorted by `Mix`.
+    pub suggesting: Option<String>,
 }
 
 impl Library {
@@ -105,14 +108,22 @@ impl Library {
             },
             reference: effective(browser.reference(), self.around.decks_in_use),
             unread: self.unread.clone(),
+            suggesting: self.suggested(),
             window: self.window(),
         }
+    }
+
+    /// The track the rows are ranked against, the last of the set built.
+    fn suggested(&self) -> Option<NamedTrackDto> {
+        let catalogue = self.browser.catalogue();
+        let path = self.suggesting.as_ref()?;
+        catalogue.find(path).map(|id| NamedTrackDto::of(catalogue.get(id)))
     }
 
     /// The rows of the window the interface asked for (see [`Browser::set_window`]), their
     /// separations as known (see [`shown`]).
     pub fn window(&self) -> LibraryWindowDto {
-        let Library { browser, separations, around, set, .. } = self;
+        let Library { browser, separations, around, set, suggesting, .. } = self;
         let rows = browser.window().map(|row| {
             let track = row.track;
             let record = track.record.as_ref();
@@ -162,6 +173,10 @@ impl Library {
                 decks,
                 fits: seen.fits,
                 in_set: set.as_ref().and_then(|set| set.place(&track.path)),
+                link: suggesting
+                    .as_ref()
+                    .and_then(|path| browser.catalogue().find(path))
+                    .map(|id| LinkDto::of(&Link::between(browser.catalogue().get(id), track))),
                 pitch: seen.pitch.map(|p| p.percent),
                 reachable: seen.pitch.is_some_and(|p| p.reachable),
             }
