@@ -23,6 +23,14 @@
     }
   </span>
   <span class="spacer"></span>
+  <div class="pr-seg" role="radiogroup" [attr.aria-label]="'Show the list as' | t">
+    <button role="radio" [attr.aria-checked]="view() === 'list'" (click)="view.set('list')">
+      {{ 'List' | t }}
+    </button>
+    <button role="radio" [attr.aria-checked]="view() === 'curve'" (click)="view.set('curve')">
+      {{ 'Curve' | t }}
+    </button>
+  </div>
   <button
     class="pr-btn pr-btn--sm"
     [class.is-on]="library.suggesting() !== null"
@@ -47,61 +55,120 @@
   </button>
 </header>
 
-<div class="head pr-label">
-  <span>#</span>
-  <span>{{ 'Title' | t }}</span>
-  <span>{{ 'Artist' | t }}</span>
-  <span class="right">BPM</span>
-  <span>{{ 'Key' | t }}</span>
-  <span>{{ 'Follows on' | t }}</span>
-  <span></span>
-</div>
-
-<div
-  class="rows"
-  (dragover)="dragOver($event, set().rows.length)"
-  (dragleave)="leave($event)"
-  (drop)="drop($event)"
->
-  @for (row of set().rows; track row.track.path; let i = $index) {
-    <div
-      class="row"
-      [class.drop-before]="dropAt() === i"
-      [class.drop-after]="dropAt() === set().rows.length && i === set().rows.length - 1"
-      draggable="true"
-      [title]="row.track.path"
-      (dragstart)="dragStart($event, row)"
-      (dragover)="dragOver($event, i)"
-      (dblclick)="library.load(row.track.path, null)"
-    >
-      <span class="pr-num place">{{ i + 1 }}</span>
-      <span class="text title">{{ row.track.title }}</span>
-      <span class="text artist">{{ row.track.artist ?? '' }}</span>
-      <span class="pr-num bpm">{{ row.track.bpm === null ? '' : decimal(row.track.bpm, 2) }}</span>
-      <span>
-        @if (row.track.key; as k) {
+@if (view() === 'curve') {
+  <div class="curve">
+    @if (points().length) {
+      <svg
+        [attr.viewBox]="'0 0 ' + CURVE.width + ' ' + CURVE.height"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path class="guide" d="M0 50H1000M0 100H1000M0 150H1000" />
+        @for (p of points(); track p.row.track.path) {
+          @if (p.from; as from) {
+            <line
+              class="step"
+              [attr.data-ease]="from.ease"
+              [attr.x1]="from.x"
+              [attr.y1]="from.y"
+              [attr.x2]="p.x"
+              [attr.y2]="p.y"
+            />
+          }
+        }
+      </svg>
+      @for (p of points(); track p.row.track.path) {
+        <span
+          class="point"
+          [style.left.%]="(p.x / CURVE.width) * 100"
+          [style.top.%]="(p.y / CURVE.height) * 100"
+          [title]="
+            p.place + '. ' + p.row.track.title + ' · ' + decimal(p.row.track.bpm!, 1) + ' BPM'
+          "
+          (dblclick)="library.load(p.row.track.path, null)"
+        ></span>
+      }
+    } @else {
+      <p class="empty">{{ 'Drag tracks from the list below, or add them with ＋' | t }}</p>
+    }
+  </div>
+  <div class="keys">
+    @for (p of points(); track p.row.track.path) {
+      <span class="key" [style.left.%]="(p.x / CURVE.width) * 100">
+        @if (p.row.track.key; as k) {
           <app-key-chip [key]="k" />
         }
       </span>
-      @if (row.link; as link) {
-        <span class="link" [attr.data-ease]="link.ease" [title]="linkEaseWords(link)">
-          <i></i>{{ linkWords(link) }}
-        </span>
-      } @else {
-        <span></span>
-      }
-      <button
-        class="remove pr-btn pr-btn--sm pr-btn--ghost pr-btn--icon"
-        [title]="'Remove from the list' | t"
-        [attr.aria-label]="'Remove from the list' | t"
-        (click)="remove(row)"
+    }
+  </div>
+  <p class="summary">
+    @if (rough(); as n) {
+      <span class="rough">{{
+        n === 1 ? ('1 link to look at again' | t) : ('{n} links to look at again' | t: { n })
+      }}</span>
+    } @else if (points().length > 1) {
+      <span>{{ 'Every track follows the one before it' | t }}</span>
+    }
+  </p>
+} @else {
+  <div class="head pr-label">
+    <span>#</span>
+    <span>{{ 'Title' | t }}</span>
+    <span>{{ 'Artist' | t }}</span>
+    <span class="right">BPM</span>
+    <span>{{ 'Key' | t }}</span>
+    <span>{{ 'Follows on' | t }}</span>
+    <span></span>
+  </div>
+
+  <div
+    class="rows"
+    (dragover)="dragOver($event, set().rows.length)"
+    (dragleave)="leave($event)"
+    (drop)="drop($event)"
+  >
+    @for (row of set().rows; track row.track.path; let i = $index) {
+      <div
+        class="row"
+        [class.drop-before]="dropAt() === i"
+        [class.drop-after]="dropAt() === set().rows.length && i === set().rows.length - 1"
+        draggable="true"
+        [title]="row.track.path"
+        (dragstart)="dragStart($event, row)"
+        (dragover)="dragOver($event, i)"
+        (dblclick)="library.load(row.track.path, null)"
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
-      </button>
-    </div>
-  } @empty {
-    <p class="empty" [class.drop-here]="dropAt() !== null">
-      {{ 'Drag tracks from the list below, or add them with ＋' | t }}
-    </p>
-  }
-</div>
+        <span class="pr-num place">{{ i + 1 }}</span>
+        <span class="text title">{{ row.track.title }}</span>
+        <span class="text artist">{{ row.track.artist ?? '' }}</span>
+        <span class="pr-num bpm">{{
+          row.track.bpm === null ? '' : decimal(row.track.bpm, 2)
+        }}</span>
+        <span>
+          @if (row.track.key; as k) {
+            <app-key-chip [key]="k" />
+          }
+        </span>
+        @if (row.link; as link) {
+          <span class="link" [attr.data-ease]="link.ease" [title]="linkEaseWords(link)">
+            <i></i>{{ linkWords(link) }}
+          </span>
+        } @else {
+          <span></span>
+        }
+        <button
+          class="remove pr-btn pr-btn--sm pr-btn--ghost pr-btn--icon"
+          [title]="'Remove from the list' | t"
+          [attr.aria-label]="'Remove from the list' | t"
+          (click)="remove(row)"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+        </button>
+      </div>
+    } @empty {
+      <p class="empty" [class.drop-here]="dropAt() !== null">
+        {{ 'Drag tracks from the list below, or add them with ＋' | t }}
+      </p>
+    }
+  </div>
+}

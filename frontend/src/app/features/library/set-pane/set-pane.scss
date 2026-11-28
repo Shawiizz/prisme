@@ -1,6 +1,9 @@
 :host {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
+  &:has(.curve) {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
   min-height: 0;
   border-bottom: 1px solid var(--pr-line);
   --cols: 32px minmax(0, 1.4fr) minmax(0, 1fr) 64px 56px 150px 28px;
@@ -157,5 +160,78 @@
   &.drop-here {
     border-color: var(--pr-light);
     color: var(--pr-text);
+  }
+}
+
+// the tempo of the set from its first track to its last, each step coloured by how it follows
+.curve {
+  position: relative;
+  min-height: 0;
+  margin: 12px 18px 0;
+  border: 1px solid var(--pr-line);
+  border-radius: var(--pr-radius-sm);
+  background: var(--pr-base);
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .guide {
+    stroke: var(--pr-line);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .step {
+    stroke: var(--pr-line-2);
+    stroke-width: 2.5;
+    vector-effect: non-scaling-stroke;
+    &[data-ease='smooth'] {
+      stroke: var(--pr-ok);
+    }
+    &[data-ease='possible'] {
+      stroke: var(--pr-warn);
+    }
+    &[data-ease='rough'] {
+      stroke: var(--pr-alert);
+    }
+  }
+  .empty {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    border: none;
+  }
+}
+.point {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--pr-light);
+  cursor: default;
+  &:hover {
+    transform: scale(1.4);
+  }
+}
+.keys {
+  position: relative;
+  height: 30px;
+  margin: 6px 18px 0;
+}
+.key {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+.summary {
+  margin: 4px 18px 10px;
+  font-size: var(--pr-size-small);
+  color: var(--pr-text-3);
+  .rough {
+    color: var(--pr-warn);
   }
 }
