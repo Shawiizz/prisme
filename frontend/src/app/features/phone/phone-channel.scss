@@ -120,6 +120,19 @@ app-fader {
   }
 }
 
+// lower still (a phone held sideways): the knobs as tall as the headphones and the keys under
+// them, their rows level with them
+@container stage (max-height: 130px) {
+  app-channel-strip {
+    align-self: stretch;
+    align-content: space-between;
+  }
+  .side {
+    align-self: stretch;
+    justify-content: space-between;
+  }
+}
+
 // low and narrow too (a small phone upright, the decks above): the fader alone beside the
 // headphones, the knobs smaller, so that both channels keep their width
 @container stage (max-height: 200px) and (max-width: 440px) {
