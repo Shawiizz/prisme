@@ -5,7 +5,7 @@
   grid-template-areas:
     'knobs knobs'
     'cue strip';
-  gap: 8px 4px;
+  gap: 13px 4px;
   min-width: 0;
   min-height: 0;
   padding: 10px 14px 8px;
@@ -16,7 +16,7 @@ app-channel-strip {
   grid-area: knobs;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px 0;
+  gap: 9px 0;
   justify-items: center;
   --knob-size: 52px;
   --knob-label-lift: 7px;
