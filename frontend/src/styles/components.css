@@ -807,37 +807,37 @@
     transform: translateY(100%);
   }
 }
-/* a panel floating up over what it belongs to */
+/* a panel springing up over what it belongs to, a touch past its size */
 @keyframes pr-pop-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(4px) scale(0.94);
   }
 }
 @keyframes pr-pop-out {
   to {
     opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: scale(0.97);
   }
 }
 /* a page coming in from the side it is reached from */
 @keyframes pr-push-in {
   from {
     opacity: 0;
-    transform: translateX(28px);
+    transform: translateX(16px);
   }
 }
 @keyframes pr-back-in {
   from {
     opacity: 0;
-    transform: translateX(-28px);
+    transform: translateX(-16px);
   }
 }
 /* every closing takes --pr-out: a block that closes waits for the last of its parts, and a
    part done sooner, its class taken off, would show again until then */
 .pr-fade-in,
 .pr-backdrop {
-  animation: pr-fade-in 180ms ease-out;
+  animation: pr-fade-in 90ms ease-out;
 }
 .pr-fade-out {
   animation: pr-fade-out var(--pr-out) ease-in forwards;
@@ -850,23 +850,23 @@
   z-index: var(--pr-z-dialog);
 }
 .pr-rise-in {
-  animation: pr-rise-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: pr-rise-in 190ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 .pr-rise-out {
   animation: pr-rise-out var(--pr-out) ease-in forwards;
 }
 .pr-pop-in,
 .pr-dialog {
-  animation: pr-pop-in 160ms ease-out;
+  animation: pr-pop-in 150ms cubic-bezier(0.34, 1.5, 0.64, 1);
 }
 .pr-pop-out {
   animation: pr-pop-out var(--pr-out) ease-in forwards;
 }
 .pr-push-in {
-  animation: pr-push-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: pr-push-in 160ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 .pr-back-in {
-  animation: pr-back-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: pr-back-in 160ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .pr-fade-in,
@@ -950,7 +950,7 @@
   max-height: 92%;
   border-width: 1px 0 0;
   border-radius: 12px 12px 0 0;
-  animation: pr-rise-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: pr-rise-in 190ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 .phone .pr-dialog__head,
 .phone .pr-dialog__body {

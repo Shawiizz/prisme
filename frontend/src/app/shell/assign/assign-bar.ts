@@ -44,7 +44,7 @@ import { t } from '../../core/i18n/i18n';
       padding: 0 12px 0 16px;
       background: var(--pr-light);
       color: var(--pr-on-light);
-      animation: pr-fade-in 160ms ease-out;
+      animation: pr-fade-in 100ms ease-out;
     }
     .name {
       font: 700 13.5px var(--pr-font);
