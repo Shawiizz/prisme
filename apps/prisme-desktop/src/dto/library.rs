@@ -321,6 +321,8 @@ pub struct LibraryRowDto {
     pub decks: Vec<DeckMarkDto>,
     /// Its key mixes with the one heard on the deck the tracks are compared with.
     pub fits: bool,
+    /// Its place in the list pinned, from 1, if it is in it.
+    pub in_set: Option<usize>,
     /// The pitch that brings it to that deck's tempo, in percent, to a tenth.
     pub pitch: Option<f64>,
     /// Whether the tempo fader reaches it.
@@ -347,6 +349,33 @@ pub struct LibraryListsDto {
     pub next: Option<NamedTrackDto>,
     /// How many tracks of the library are under none of the music folders.
     pub elsewhere: usize,
+    /// The list pinned over the list shown, to build a set in.
+    pub set: Option<SetPaneDto>,
+}
+
+/// The list pinned over the list shown, as its pane shows it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SetPane"))]
+pub struct SetPaneDto {
+    pub list: SetListDto,
+    pub rows: Vec<SetRowDto>,
+    /// How long its tracks last together.
+    pub duration_s: f64,
+    /// The tempo of its first and last tracks.
+    pub first_bpm: Option<f64>,
+    pub last_bpm: Option<f64>,
+}
+
+/// A track of the list pinned.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SetRow"))]
+pub struct SetRowDto {
+    pub track: NamedTrackDto,
+    pub duration_s: Option<f64>,
+    /// How it follows the track before it.
+    pub link: Option<LinkDto>,
 }
 
 /// A track by its path, its title, and what tells it apart in a list: its tempo, its key.

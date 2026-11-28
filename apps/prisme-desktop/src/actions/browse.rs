@@ -43,6 +43,8 @@ pub struct Library {
     unread: Option<ErrorDto>,
     /// When the interface asked for the window shown, on its clock.
     window_asked: f64,
+    /// The list pinned over the list shown, to build a set in.
+    pub set: Option<super::set_list::PinnedSet>,
 }
 
 impl Library {
@@ -110,7 +112,7 @@ impl Library {
     /// The rows of the window the interface asked for (see [`Browser::set_window`]), their
     /// separations as known (see [`shown`]).
     pub fn window(&self) -> LibraryWindowDto {
-        let Library { browser, separations, around, .. } = self;
+        let Library { browser, separations, around, set, .. } = self;
         let rows = browser.window().map(|row| {
             let track = row.track;
             let record = track.record.as_ref();
@@ -159,6 +161,7 @@ impl Library {
                 previewing: seen.previewing,
                 decks,
                 fits: seen.fits,
+                in_set: set.as_ref().and_then(|set| set.place(&track.path)),
                 pitch: seen.pitch.map(|p| p.percent),
                 reachable: seen.pitch.is_some_and(|p| p.reachable),
             }
@@ -190,6 +193,7 @@ impl Library {
             prepare: browser.prepare().count(),
             next: browser.prepare().next().map(NamedTrackDto::of),
             elsewhere: browser.elsewhere().count(),
+            set: self.set.as_ref().map(|set| set.pane(browser)),
         }
     }
 }
@@ -319,6 +323,7 @@ pub fn start(state: &AppState, db: &LibraryDb, roots: Vec<PathBuf>) {
     if let Err(e) = lists(state, db) {
         error!("the lists of the library not read: {e}");
     }
+    super::set_list::refresh(state, db);
     let last = state.preferences.read(|p| p.library.last_folder.clone()).map(PathBuf::from);
     if last.is_none_or(|last| open(state, db, List::Folder(last)).is_err()) {
         if let Err(e) = open(state, db, List::Folder(main.clone())) {
@@ -585,6 +590,7 @@ pub fn prepare_changed(state: &AppState, db: &LibraryDb) {
         }
         Err(e) => error!("the prepare list not read: {e}"),
     }
+    super::set_list::refresh(state, db);
 }
 
 /// Puts `paths` in the crate `id`, one filled by hand; how many were not in it.
@@ -596,7 +602,7 @@ pub fn add_to_crate(state: &AppState, db: &LibraryDb, id: CrateId, paths: &[Stri
 }
 
 /// The crates read again, and the crate `changed` shown with them.
-fn crates_changed(state: &AppState, db: &LibraryDb, changed: Option<CrateId>) -> AppResult<()> {
+pub fn crates_changed(state: &AppState, db: &LibraryDb, changed: Option<CrateId>) -> AppResult<()> {
     let crates = db.crates()?;
     let shown = state.browse(|l| {
         l.browser.set_crates(crates);
@@ -605,6 +611,7 @@ fn crates_changed(state: &AppState, db: &LibraryDb, changed: Option<CrateId>) ->
     if shown {
         refresh(state, db)?;
     }
+    super::set_list::refresh(state, db);
     Ok(())
 }
 

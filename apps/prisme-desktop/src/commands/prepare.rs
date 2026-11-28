@@ -5,6 +5,7 @@ use crate::actions::{browse, set_list};
 use crate::commands::library::in_turn;
 use crate::dto::QuickAddDto;
 use crate::error::AppResult;
+use crate::preferences::PinnedList;
 use crate::stems_service::StemsService;
 use tauri::{AppHandle, Manager};
 
@@ -53,4 +54,33 @@ pub async fn quick_add(app: AppHandle, path: String, after_cursor: bool, order: 
         set_list::put(state, db, Some(&stems.state::<StemsService>()), &path, after_cursor)
     })
     .await
+}
+
+/// Pins `list` over the list shown to build a set in, or none.
+#[tauri::command]
+pub async fn pin_set_list(app: AppHandle, list: Option<PinnedList>, order: Order) -> AppResult<()> {
+    in_turn(app, order, move |state, db| set_list::pin(state, db, list)).await
+}
+
+/// Puts the tracks at `paths` (else those selected) in the list pinned before the track at
+/// `before` (`None`: at its end), moving those in it already.
+#[tauri::command]
+pub async fn place_in_set(
+    app: AppHandle,
+    paths: Option<Vec<String>>,
+    before: Option<String>,
+    order: Order,
+) -> AppResult<()> {
+    let stems = app.clone();
+    in_turn(app, order, move |state, db| {
+        let paths = browse::tracks(state, paths);
+        set_list::place(state, db, Some(&stems.state::<StemsService>()), &paths, before.as_deref())
+    })
+    .await
+}
+
+/// Takes the tracks at `paths` out of the list pinned.
+#[tauri::command]
+pub async fn remove_from_set(app: AppHandle, paths: Vec<String>, order: Order) -> AppResult<()> {
+    in_turn(app, order, move |state, db| set_list::remove(state, db, &paths)).await
 }

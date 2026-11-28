@@ -24,6 +24,9 @@ pub enum AppError {
     EmptyCrateName,
     #[error("a smart crate picks its own tracks")]
     SmartCrate,
+    /// No list is pinned over the list shown for tracks to go to.
+    #[error("no list is pinned")]
+    NoListPinned,
     #[error("a smart crate needs a rule")]
     NoRule,
     /// A rule of a smart crate (counted from 0) bounding the years by other than whole years.
@@ -143,6 +146,7 @@ impl AppError {
             AppError::NoTrack(deck) => ("noTrack", json!({ "deck": deck })),
             AppError::EmptyCrateName => ("emptyCrateName", none()),
             AppError::SmartCrate => ("smartCrate", none()),
+            AppError::NoListPinned => ("noListPinned", none()),
             AppError::NoRule => ("noRule", none()),
             AppError::RuleYear(rule) => ("ruleYear", json!({ "rule": rule })),
             AppError::RuleKey { rule, key } => ("ruleKey", json!({ "rule": rule, "key": key })),

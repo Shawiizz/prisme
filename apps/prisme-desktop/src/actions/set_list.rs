@@ -1,14 +1,20 @@
-//! The list a set is built in, the prepare list or a crate filled by hand: the tracks found by
-//! a search go there ([`search`], [`put`]), each told how it would follow the last of it.
+//! The list a set is built in, the prepare list or a crate filled by hand. Pinned over the list
+//! shown ([`pin`]), it takes the tracks dragged into it at their place ([`place`]); the tracks
+//! found by a search go there too ([`search`], [`put`]), each told how it would follow the
+//! last of it, as each track of the list is told how it follows the one before it.
 
 use super::browse;
-use crate::dto::{FoundTrackDto, LinkDto, NamedTrackDto, QuickAddDto, SetListDto};
-use crate::error::AppResult;
+use crate::dto::{FoundTrackDto, LinkDto, NamedTrackDto, QuickAddDto, SetListDto, SetPaneDto, SetRowDto};
+use crate::error::{AppError, AppResult};
+use crate::preferences::PinnedList;
 use crate::state::{lock, AppState};
 use crate::stems_service::StemsService;
-use prisme_library::browse::List;
+use prisme_library::browse::{Browser, List};
+use prisme_library::catalogue::Track;
 use prisme_library::mix::Link;
 use prisme_library::{CrateId, LibraryDb};
+use std::path::Path;
+use tracing::error;
 
 /// The most tracks a search for the list shows.
 const FOUND: usize = 30;
@@ -20,9 +26,122 @@ pub enum SetList {
     Crate(CrateId),
 }
 
-/// The list the tracks found go to: the one shown if tracks are put in it by hand, else the
-/// prepare list.
+impl SetList {
+    fn of(pinned: PinnedList) -> Self {
+        match pinned {
+            PinnedList::Prepare => Self::Prepare,
+            PinnedList::Crate { id } => Self::Crate(CrateId(id)),
+        }
+    }
+
+    fn dto(self, browser: &Browser) -> SetListDto {
+        match self {
+            Self::Prepare => SetListDto::Prepare,
+            Self::Crate(id) => {
+                let name = browser.crates().iter().find(|c| c.id == id).map(|c| c.name.clone());
+                SetListDto::Crate { id: id.0, name: name.unwrap_or_default() }
+            }
+        }
+    }
+}
+
+/// The list pinned over the list shown, and its tracks in their order.
+#[derive(Debug, Clone)]
+pub struct PinnedSet {
+    pub list: SetList,
+    pub paths: Vec<String>,
+}
+
+impl PinnedSet {
+    /// The place of the track at `path` in it, from 1.
+    pub fn place(&self, path: &str) -> Option<usize> {
+        self.paths.iter().position(|p| p == path).map(|at| at + 1)
+    }
+
+    /// As its pane shows it: each track told how it follows the one before it.
+    pub fn pane(&self, browser: &Browser) -> SetPaneDto {
+        let catalogue = browser.catalogue();
+        let tracks: Vec<Option<&Track>> =
+            self.paths.iter().map(|path| catalogue.find(path).map(|id| catalogue.get(id))).collect();
+        let rows = self
+            .paths
+            .iter()
+            .zip(&tracks)
+            .enumerate()
+            .map(|(at, (path, track))| {
+                let before = at.checked_sub(1).and_then(|before| tracks[before]);
+                SetRowDto {
+                    track: track.map_or_else(|| unknown(path), NamedTrackDto::of),
+                    duration_s: track.and_then(|t| t.record.as_ref()).and_then(|r| r.duration_s),
+                    link: before
+                        .zip(*track)
+                        .map(|(before, track)| LinkDto::of(&Link::between(before, track))),
+                }
+            })
+            .collect();
+        let bpm = |track: Option<&Option<&Track>>| track.copied().flatten().and_then(|t| t.bpm);
+        SetPaneDto {
+            list: self.list.dto(browser),
+            duration_s: tracks
+                .iter()
+                .filter_map(|t| t.and_then(|t| t.record.as_ref()).and_then(|r| r.duration_s))
+                .sum(),
+            first_bpm: bpm(tracks.first()),
+            last_bpm: bpm(tracks.last()),
+            rows,
+        }
+    }
+}
+
+/// A track the library does not know, by its file's name.
+fn unknown(path: &str) -> NamedTrackDto {
+    let title =
+        Path::new(path).file_stem().map_or_else(|| path.to_owned(), |s| s.to_string_lossy().into_owned());
+    NamedTrackDto { path: path.to_owned(), title, artist: None, bpm: None, key: None }
+}
+
+/// The list pinned read again from the database as the preferences name it: one gone (a crate
+/// deleted) is unpinned.
+pub fn refresh(state: &AppState, db: &LibraryDb) {
+    let pinned = state.preferences.read(|p| p.library.pinned).map(SetList::of);
+    let set = pinned.and_then(|list| {
+        if let SetList::Crate(id) = list {
+            if !lock(&state.library).browser.crates().iter().any(|c| c.id == id && c.rules.is_none()) {
+                state.update_preferences(|p| p.library.pinned = None);
+                return None;
+            }
+        }
+        match paths(db, list) {
+            Ok(paths) => Some(PinnedSet { list, paths }),
+            Err(e) => {
+                error!("the list pinned not read: {e}");
+                None
+            }
+        }
+    });
+    lock(&state.library).set = set;
+    state.set_changed();
+}
+
+/// Pins `list` over the list shown, or none; a smart crate, its tracks picked by its rules, is
+/// not one to put tracks in.
+pub fn pin(state: &AppState, db: &LibraryDb, list: Option<PinnedList>) -> AppResult<()> {
+    if let Some(PinnedList::Crate { id }) = list {
+        if db.crate_rules(CrateId(id))?.is_some() {
+            return Err(AppError::SmartCrate);
+        }
+    }
+    state.update_preferences(|p| p.library.pinned = list);
+    refresh(state, db);
+    Ok(())
+}
+
+/// The list the tracks found go to: the one pinned, else the one shown if tracks are put in it
+/// by hand, else the prepare list.
 pub fn target(state: &AppState, db: &LibraryDb) -> AppResult<SetList> {
+    if let Some(set) = lock(&state.library).set.as_ref() {
+        return Ok(set.list);
+    }
     let source = state.browse(|l| l.browser.source().clone());
     Ok(match source {
         List::Crate(id) if db.crate_rules(id)?.is_none() => SetList::Crate(id),
@@ -37,6 +156,61 @@ fn paths(db: &LibraryDb, list: SetList) -> AppResult<Vec<String>> {
         SetList::Crate(id) => db.crate_tracks(id)?,
     };
     Ok(entries.into_iter().map(|e| e.path).collect())
+}
+
+/// Puts `paths` in `list` before the track at `before` (`None`: at its end), moving those in it
+/// already; in the prepare list, they are separated in the background if the DJ chose so.
+fn put_in(
+    state: &AppState,
+    db: &LibraryDb,
+    stems: Option<&StemsService>,
+    list: SetList,
+    paths: &[String],
+    before: Option<&str>,
+) -> AppResult<()> {
+    let paths_of: Vec<&Path> = paths.iter().map(Path::new).collect();
+    match list {
+        SetList::Prepare => {
+            db.place_in_prepare(&paths_of, before.map(Path::new))?;
+            // in it now: only their stems made in the background
+            browse::add_to_prepare(state, db, stems, paths)?;
+        }
+        SetList::Crate(id) => {
+            db.place_in_crate(id, &paths_of, before.map(Path::new))?;
+            browse::crates_changed(state, db, Some(id))?;
+        }
+    }
+    Ok(())
+}
+
+/// Puts `paths` in the list pinned before the track at `before` (`None`: at its end), moving
+/// those in it already.
+pub fn place(
+    state: &AppState,
+    db: &LibraryDb,
+    stems: Option<&StemsService>,
+    paths: &[String],
+    before: Option<&str>,
+) -> AppResult<()> {
+    let list = lock(&state.library).set.as_ref().map(|set| set.list).ok_or(AppError::NoListPinned)?;
+    put_in(state, db, stems, list, paths, before)
+}
+
+/// Takes `paths` out of the list pinned, their files left as they are.
+pub fn remove(state: &AppState, db: &LibraryDb, paths: &[String]) -> AppResult<()> {
+    let list = lock(&state.library).set.as_ref().map(|set| set.list).ok_or(AppError::NoListPinned)?;
+    let paths_of: Vec<&Path> = paths.iter().map(Path::new).collect();
+    match list {
+        SetList::Prepare => {
+            db.remove_from_prepare(&paths_of)?;
+            browse::prepare_changed(state, db);
+        }
+        SetList::Crate(id) => {
+            db.remove_from_crate(id, &paths_of)?;
+            browse::crates_changed(state, db, Some(id))?;
+        }
+    }
+    Ok(())
 }
 
 /// The tracks of the library a search for `query` finds, for the list they would go to: where
@@ -59,20 +233,11 @@ pub fn search(state: &AppState, db: &LibraryDb, query: &str) -> AppResult<QuickA
             track: NamedTrackDto::of(track),
         })
         .collect();
-    let list = match list {
-        SetList::Prepare => SetListDto::Prepare,
-        SetList::Crate(id) => {
-            let name =
-                browser.crates().iter().find(|c| c.id == id).map(|c| c.name.clone()).unwrap_or_default();
-            SetListDto::Crate { id: id.0, name }
-        }
-    };
-    Ok(QuickAddDto { list, after: last.map(NamedTrackDto::of), found })
+    Ok(QuickAddDto { list: list.dto(browser), after: last.map(NamedTrackDto::of), found })
 }
 
 /// Puts the track at `path` in the list the tracks found go to: at its end, or right after the
-/// track the cursor is on when that list is shown (`after_cursor`). In the prepare list, it is
-/// separated in the background if the DJ chose so.
+/// track the cursor is on when it is in that list (`after_cursor`).
 pub fn put(
     state: &AppState,
     db: &LibraryDb,
@@ -81,18 +246,13 @@ pub fn put(
     after_cursor: bool,
 ) -> AppResult<()> {
     let list = target(state, db)?;
-    let one = [path.to_owned()];
     let in_list = paths(db, list)?;
+    if !after_cursor && in_list.iter().any(|p| p == path) {
+        return Ok(());
+    }
     let cursor =
         after_cursor.then(|| lock(&state.library).browser.cursor().map(|t| t.path.clone())).flatten();
-    match (cursor.and_then(|cursor| in_list.iter().position(|p| *p == cursor)), list) {
-        (Some(at), _) => browse::place_in_list(state, db, &one, in_list.get(at + 1).map(String::as_str))?,
-        (None, SetList::Crate(id)) => drop(browse::add_to_crate(state, db, id, &one)?),
-        (None, SetList::Prepare) => {}
-    }
-    // at its end if it is not in it yet, and its stems made in the background
-    if list == SetList::Prepare {
-        browse::add_to_prepare(state, db, stems, &one)?;
-    }
-    Ok(())
+    let at = cursor.and_then(|cursor| in_list.iter().position(|p| *p == cursor));
+    let before = at.and_then(|at| in_list.get(at + 1)).map(String::as_str);
+    put_in(state, db, stems, list, &[path.to_owned()], before)
 }

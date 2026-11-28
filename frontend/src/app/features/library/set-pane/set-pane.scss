@@ -1,0 +1,161 @@
+:host {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 0;
+  border-bottom: 1px solid var(--pr-line);
+  --cols: 32px minmax(0, 1.4fr) minmax(0, 1fr) 64px 56px 150px 28px;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--pr-line);
+}
+// the list pinned, said at once: it stays over the lists opened under it
+.pinned {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: var(--pr-light);
+  color: var(--pr-on-light);
+  font: 700 9.5px / 1 var(--pr-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  svg {
+    width: 11px;
+    height: 11px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+}
+.name {
+  font: 600 15px var(--pr-font);
+}
+.facts {
+  display: flex;
+  gap: 14px;
+  color: var(--pr-text-2);
+  b {
+    color: var(--pr-text);
+    font-weight: 600;
+  }
+}
+.spacer {
+  flex: 1;
+}
+.head,
+.row {
+  display: grid;
+  grid-template-columns: var(--cols);
+  align-items: center;
+  gap: 0 12px;
+  padding: 0 12px;
+}
+.head {
+  height: 26px;
+  border-bottom: 1px solid var(--pr-line);
+}
+.right,
+.bpm {
+  text-align: right;
+}
+.rows {
+  overflow-y: auto;
+  min-height: 0;
+}
+.row {
+  position: relative;
+  height: 30px;
+  border-bottom: 1px solid var(--pr-line-soft);
+  cursor: grab;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 30px;
+  &:hover {
+    background: var(--pr-raise);
+    .remove {
+      opacity: 1;
+    }
+  }
+  // where a track dragged would go: a line over the row it would come before, or under the last
+  &.drop-before::before,
+  &.drop-after::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    height: 2px;
+    background: var(--pr-light);
+  }
+  &.drop-before::before {
+    top: -1px;
+  }
+  &.drop-after::after {
+    bottom: -1px;
+  }
+}
+.place {
+  color: var(--pr-text-3);
+}
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artist {
+  color: var(--pr-text-2);
+}
+.bpm {
+  font-size: var(--pr-size-small);
+}
+.link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--pr-text-3);
+  i {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--pr-line-2);
+  }
+  &[data-ease='smooth'] i {
+    background: var(--pr-ok);
+  }
+  &[data-ease='possible'] i {
+    background: var(--pr-warn);
+  }
+  &[data-ease='rough'] i {
+    background: var(--pr-alert);
+  }
+}
+.remove {
+  opacity: 0;
+  svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+}
+.empty {
+  margin: 12px;
+  padding: 22px;
+  border: 1px dashed var(--pr-line-2);
+  border-radius: var(--pr-radius-sm);
+  color: var(--pr-text-3);
+  text-align: center;
+  &.drop-here {
+    border-color: var(--pr-light);
+    color: var(--pr-text);
+  }
+}

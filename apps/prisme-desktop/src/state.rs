@@ -706,6 +706,13 @@ impl AppState {
         changed
     }
 
+    /// The list pinned or its tracks changed: the side panel's lists and the rows, which tell
+    /// those in it, are told again.
+    pub fn set_changed(&self) {
+        self.revisions.moved(Section::Lists);
+        self.revisions.moved(Section::Library);
+    }
+
     /// The track at `path` now separated as `stored`: its rows say it.
     pub fn separated(&self, path: &str, stored: crate::stems_service::StoredStems) {
         lock(&self.library).separated(path, stored);

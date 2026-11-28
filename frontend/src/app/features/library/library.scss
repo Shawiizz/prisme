@@ -24,6 +24,29 @@
   min-width: 0;
   min-height: 0;
 }
+app-set-pane {
+  flex: none;
+}
+// between the list pinned and the list shown: held, it shares the height between them
+.set-split {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 9px;
+  border-bottom: 1px solid var(--pr-line);
+  background: var(--pr-base);
+  cursor: row-resize;
+  &::before {
+    content: '';
+    width: 44px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--pr-line-2);
+  }
+  &:hover::before {
+    background: var(--pr-text-3);
+  }
+}
 
 .toolbar {
   display: flex;

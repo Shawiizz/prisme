@@ -97,6 +97,21 @@
                 </span>
               }
               <span class="text">{{ t.title }}</span>
+              @if (t.inSet !== null) {
+                <span class="in-set" [title]="'In the list pinned, no. {n}' | t: { n: t.inSet }"
+                  >✓ {{ t.inSet }}</span
+                >
+              } @else if (library.set()) {
+                <button
+                  class="to-set"
+                  [title]="'Add to the end of the list pinned' | t"
+                  [attr.aria-label]="'Add to the end of the list pinned' | t"
+                  (click)="library.placeInSet([t.path], null); $event.stopPropagation()"
+                  (dblclick)="$event.stopPropagation()"
+                >
+                  ＋
+                </button>
+              }
             </span>
           }
           @case ('artist') {

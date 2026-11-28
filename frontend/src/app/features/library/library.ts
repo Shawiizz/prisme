@@ -20,6 +20,7 @@ import { LibrarySidebar } from './library-sidebar/library-sidebar';
 import { PreviewStrip } from './preview-strip/preview-strip';
 import { dragSize, saveSize, savedSize } from '../../shared/resize';
 import { TrackTable } from './track-table/track-table';
+import { SetPane } from './set-pane/set-pane';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { deckLetter } from '../../shared/time';
 import { KeyboardService } from '../../core/keyboard/keyboard.service';
@@ -34,6 +35,9 @@ const RESCANNED_MS = 3000;
 const SIDE_WIDTH = 230;
 const SIDE_WIDTHS = { min: 180, max: 520 };
 const SIDE_WIDTH_KEY = 'prisme.library.sideWidth';
+const SET_HEIGHT = 300;
+const SET_HEIGHTS = { min: 140, max: 900 };
+const SET_HEIGHT_KEY = 'prisme.library.setHeight';
 
 /** Crates, history and folders (left); search, analysis progress, the way to the folder
  * browsed and tracks (right). */
@@ -41,12 +45,23 @@ const SIDE_WIDTH_KEY = 'prisme.library.sideWidth';
   selector: 'app-library',
   templateUrl: './library.html',
   styleUrl: './library.scss',
-  imports: [AutoDjBar, ExportDialog, ImportDialog, LibrarySidebar, PreviewStrip, TrackTable, TPipe],
+  imports: [
+    AutoDjBar,
+    ExportDialog,
+    ImportDialog,
+    LibrarySidebar,
+    PreviewStrip,
+    TrackTable,
+    SetPane,
+    TPipe,
+  ],
 })
 export class Library {
   protected readonly SIDE_WIDTH = SIDE_WIDTH;
   /** The width of the side panel, kept from one start to the next. */
   protected readonly sideWidth = signal(savedSize<number>(SIDE_WIDTH_KEY) ?? SIDE_WIDTH);
+  /** The height of the list pinned over the list shown. */
+  protected readonly setHeight = signal(savedSize<number>(SET_HEIGHT_KEY) ?? SET_HEIGHT);
   protected readonly keyboard = inject(KeyboardService);
   protected readonly library = inject(LibraryService);
   protected readonly preferences = inject(PreferencesService);
@@ -98,6 +113,29 @@ export class Library {
   /** There is a folder above the one browsed, inside its music folder. */
   protected readonly canGoUp = computed(() => !!this.library.currentFolder()?.up);
 
+  protected resizeSet(event: PointerEvent) {
+    dragSize(event, this.setHeight(), 'y', (height) =>
+      this.setHeight.set(Math.min(Math.max(height, SET_HEIGHTS.min), SET_HEIGHTS.max)),
+    );
+  }
+
+  /** The list shown is the one pinned. */
+  protected readonly shownPinned = computed(() => {
+    const set = this.library.set()?.list;
+    const source = this.library.source();
+    if (!set || !source) return false;
+    return set.kind === 'prepare'
+      ? source.kind === 'prepare'
+      : source.kind === 'crate' && source.id === set.id;
+  });
+
+  /** Pins the list shown, the prepare list or a crate filled by hand, over the lists opened. */
+  protected pinShown() {
+    const source = this.library.source();
+    if (source?.kind === 'prepare') void this.library.pinSet({ kind: 'prepare' });
+    else if (source?.kind === 'crate') void this.library.pinSet({ kind: 'crate', id: source.id });
+  }
+
   protected resizeSide(event: PointerEvent) {
     dragSize(event, this.sideWidth(), 'x', (width) =>
       this.sideWidth.set(Math.min(Math.max(width, SIDE_WIDTHS.min), SIDE_WIDTHS.max)),
@@ -106,6 +144,7 @@ export class Library {
 
   constructor() {
     effect(() => saveSize(SIDE_WIDTH_KEY, this.sideWidth()));
+    effect(() => saveSize(SET_HEIGHT_KEY, this.setHeight()));
     effect(() => {
       if (!this.library.searchWanted()) return;
       this.search().nativeElement.focus();

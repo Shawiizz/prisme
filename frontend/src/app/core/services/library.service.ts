@@ -25,6 +25,7 @@ import type {
   SortColumn,
   StoragePlace,
   TrackSource,
+  PinnedList,
   QuickAdd,
 } from '../models/backend';
 
@@ -353,6 +354,24 @@ export class LibraryService {
   /** Takes a folder left out back into the library, its tracks analysed again. */
   includeFolder(path: string) {
     return this.attempt(() => invoke('include_folder', { path }));
+  }
+
+  /** The list pinned over the list shown, to build a set in. */
+  readonly set = computed(() => this.lists().set);
+
+  /** Pins `list` over the list shown, or none. */
+  pinSet(list: PinnedList | null) {
+    return this.attempt(() => this.engine.ordered('pin_set_list', { list }));
+  }
+
+  /** Puts `paths` (else the selection) in the list pinned before the track at `before` (`null`:
+   * at its end), moving those in it already. */
+  placeInSet(paths: string[] | null, before: string | null) {
+    return this.attempt(() => this.engine.ordered('place_in_set', { paths, before }));
+  }
+
+  removeFromSet(paths: string[]) {
+    return this.attempt(() => this.engine.ordered('remove_from_set', { paths }));
   }
 
   /** The tracks of the library a search for `query` finds, for the list the tracks found go

@@ -214,6 +214,15 @@ pub struct DjPreferences {
     pub protect_playing: bool,
 }
 
+/// A list tracks are put in by hand, pinned over the list shown to build a set in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum PinnedList {
+    Prepare,
+    Crate { id: i64 },
+}
+
 /// How finely quantize divides the beat for the cues played: the steps they start on, set on
 /// the beat still. Finer, cues pressed in a row follow each other faster.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -437,6 +446,8 @@ pub struct LibraryPreferences {
     pub hidden_columns: Vec<String>,
     /// The whole library shows one track of each song, its duplicates hidden.
     pub hide_duplicates: bool,
+    /// The list a set is built in, pinned over the list shown.
+    pub pinned: Option<PinnedList>,
     /// Tempo and key written into the files' tags (see `tag_writer`).
     pub write_tags: bool,
     /// Those another program wrote (Mixed In Key, say) replaced as well.
@@ -483,6 +494,7 @@ impl Default for LibraryPreferences {
             last_folder: None,
             hidden_columns: Vec::new(),
             hide_duplicates: false,
+            pinned: None,
             // a phone lets an application read the music of the others, not rewrite it
             write_tags: cfg!(desktop),
             replace_tags: false,

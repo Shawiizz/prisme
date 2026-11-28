@@ -1167,6 +1167,10 @@ export type LibraryLists = {
    * How many tracks of the library are under none of the music folders.
    */
   elsewhere: number;
+  /**
+   * The list pinned over the list shown, to build a set in.
+   */
+  set: SetPane | null;
 };
 
 /**
@@ -1225,6 +1229,10 @@ export type LibraryPreferences = {
    * The whole library shows one track of each song, its duplicates hidden.
    */
   hideDuplicates: boolean;
+  /**
+   * The list a set is built in, pinned over the list shown.
+   */
+  pinned: PinnedList | null;
   /**
    * Tempo and key written into the files' tags (see `tag_writer`).
    */
@@ -1327,6 +1335,10 @@ export type LibraryRow = {
    * Its key mixes with the one heard on the deck the tracks are compared with.
    */
   fits: boolean;
+  /**
+   * Its place in the list pinned, from 1, if it is in it.
+   */
+  inSet: number | null;
   /**
    * The pitch that brings it to that deck's tempo, in percent, to a tenth.
    */
@@ -1764,6 +1776,14 @@ export type PhysicalControl =
   | { "kind": "hid" } & HidField;
 
 /**
+ * A list tracks are put in by hand, pinned over the list shown to build a set in.
+ */
+export type PinnedList = { "kind": "prepare" } | {
+  "kind": "crate";
+  id: number;
+};
+
+/**
  * What the DJ is told of a controller plugged in while Prisme runs.
  */
 export type PluggedIn = { "kind": "opened"; device: string; model: string } | {
@@ -2073,6 +2093,35 @@ export type SetList = { "kind": "prepare" } | {
   "kind": "crate";
   id: number;
   name: string;
+};
+
+/**
+ * The list pinned over the list shown, as its pane shows it.
+ */
+export type SetPane = {
+  list: SetList;
+  rows: Array<SetRow>;
+  /**
+   * How long its tracks last together.
+   */
+  durationS: number;
+  /**
+   * The tempo of its first and last tracks.
+   */
+  firstBpm: number | null;
+  lastBpm: number | null;
+};
+
+/**
+ * A track of the list pinned.
+ */
+export type SetRow = {
+  track: NamedTrack;
+  durationS: number | null;
+  /**
+   * How it follows the track before it.
+   */
+  link: SetLink | null;
 };
 
 /**

@@ -8,6 +8,14 @@
   ></div>
 
   <div class="tracks">
+    @if (library.set(); as set) {
+      <app-set-pane [set]="set" [style.height.px]="setHeight()" />
+      <div
+        class="set-split"
+        [title]="'Drag to share the height between the two lists' | t"
+        (pointerdown)="resizeSet($event)"
+      ></div>
+    }
     <div class="toolbar">
       <div class="pr-seg" role="radiogroup" [attr.aria-label]="'Search in' | t">
         <button
@@ -25,7 +33,16 @@
           {{ 'Library' | t }}
         </button>
       </div>
-      @if (takesTracks()) {
+      @if (takesTracks() && !shownPinned()) {
+        <button
+          class="pr-btn pr-btn--sm"
+          [title]="'Keep this list over the lists you open, to drag tracks into it' | t"
+          (click)="pinShown()"
+        >
+          {{ 'Pin' | t }}
+        </button>
+      }
+      @if (takesTracks() && !library.set()) {
         <button
           class="pr-btn pr-btn--sm"
           [title]="'Search the library for tracks to add to this list' | t"

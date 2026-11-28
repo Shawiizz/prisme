@@ -112,6 +112,37 @@
     color: var(--pr-text);
   }
 }
+// in the list pinned: its place there
+.in-set {
+  flex: none;
+  margin-left: auto;
+  font: 600 10.5px / 1 var(--pr-font);
+  color: var(--pr-ok);
+}
+// one press puts it at the end of the list pinned: shown under the pointer
+.to-set {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--pr-line-2);
+  border-radius: 3px;
+  background: var(--pr-raise);
+  color: var(--pr-text-2);
+  font-size: 12px;
+  opacity: 0;
+  &:hover {
+    color: var(--pr-text);
+    border-color: var(--pr-text-3);
+  }
+}
+.row:hover .to-set,
+.to-set:focus-visible {
+  opacity: 1;
+}
 // a track from outside the music folders: the dashed folder of their list
 .elsewhere {
   flex: none;
