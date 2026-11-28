@@ -110,13 +110,11 @@ app-fader {
     justify-content: center;
     gap: 4px;
   }
+  // the touch fader is 44px wide: its column as wide, for its cap to clear its marks
   .strip {
     height: 100%;
-    grid-template-columns: 1fr 36px 1fr;
+    grid-template-columns: 1fr 44px 1fr;
     gap: 6px;
-  }
-  app-fader {
-    width: 36px;
   }
 }
 
@@ -133,16 +131,16 @@ app-fader {
   }
 }
 
-// low and narrow too (a small phone upright, the decks above): the fader alone beside the
-// headphones, the knobs smaller, so that both channels keep their width
+// low and narrow too (a small phone upright, the decks above): the fader and its level beside
+// the headphones, without its marks, the knobs smaller, so that both channels keep their width
 @container stage (max-height: 200px) and (max-width: 440px) {
   :host {
-    grid-template-columns: minmax(0, 1fr) 30px 40px;
+    grid-template-columns: minmax(0, 1fr) 30px 54px;
     gap: 4px;
     padding: 4px 6px;
   }
   :host(.b) {
-    grid-template-columns: 40px 30px minmax(0, 1fr);
+    grid-template-columns: 54px 30px minmax(0, 1fr);
   }
   app-cue-button {
     width: 30px;
@@ -168,11 +166,13 @@ app-fader {
     }
   }
   .strip {
-    grid-template-columns: 36px;
-    justify-content: center;
+    grid-template-columns: 44px 6px;
+    gap: 4px;
   }
-  .marks,
-  .pr-meter {
+  :host(.b) .strip {
+    grid-template-columns: 6px 44px;
+  }
+  .marks {
     display: none;
   }
 }
