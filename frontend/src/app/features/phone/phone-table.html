@@ -92,6 +92,7 @@
         <app-fader
           touch
           centered
+          magnet
           [value]="mixer.knobs().crossfader.at"
           [defaultValue]="mixer.knobs().crossfader.home"
           (valueChange)="mixer.setCrossfader($event)"

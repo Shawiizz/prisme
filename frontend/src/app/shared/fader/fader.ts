@@ -18,13 +18,17 @@ const FINE = 0.25;
 /** Steps of the keyboard and the wheel, as a share of the travel. */
 const STEP = 0.01;
 const PAGE = 0.1;
+/** With a magnet, the cap held at the middle this near it (pixels), farther under a finger. */
+const MAGNET = 6;
+const TOUCH_MAGNET = 10;
 
 /**
  * A fader like a mixer's: a thin track, a cap with a line of light, the travel filled from
  * the start or, when `centered`, from the middle where it has a detent. Drag it (Shift for
  * fine moves), click the track to jump, scroll, use the arrow keys, double-click to go back
  * to `defaultValue`. With `touch`, the cap of a real fader in a recessed slot, which a
- * finger moves from where it lands without making it jump there.
+ * finger moves from where it lands without making it jump there. With `magnet`, a hand
+ * bringing the cap near the middle leaves it there, unless Shift moves it finely.
  */
 @Component({
   selector: 'app-fader',
@@ -247,6 +251,8 @@ export class Fader {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** For a finger. */
   readonly touch = input(false, { transform: booleanAttribute });
+  /** Held at the middle near it (crossfader). */
+  readonly magnet = input(false, { transform: booleanAttribute });
   readonly label = input('');
   readonly valueChange = output<number>();
 
@@ -268,7 +274,7 @@ export class Fader {
     const onCap = this.touch() || (event.target as Element).closest('.cap') !== null;
     const pointer = this.pointerFraction(event);
     // grabbing the cap keeps it under the pointer; the track makes it jump there
-    if (!onCap) this.setFraction(pointer);
+    if (!onCap) this.setFraction(this.attracted(pointer, event));
     this.grabbed = { pointer, fraction: onCap ? this.fraction() : pointer };
   }
 
@@ -276,7 +282,7 @@ export class Fader {
     if (!this.grabbed) return;
     const moved =
       (this.pointerFraction(event) - this.grabbed.pointer) * (event.shiftKey ? FINE : 1);
-    this.setFraction(this.grabbed.fraction + moved);
+    this.setFraction(this.attracted(this.grabbed.fraction + moved, event));
   }
 
   release(event: PointerEvent) {
@@ -332,6 +338,15 @@ export class Fader {
   private toFraction(value: number): number {
     const span = this.max() - this.min();
     return span > 0 ? Math.min(Math.max((value - this.min()) / span, 0), 1) : 0;
+  }
+
+  /** The middle where the hand brings the cap near it, with a magnet. */
+  private attracted(fraction: number, event: PointerEvent): number {
+    if (!this.magnet() || event.shiftKey) return fraction;
+    const rect = this.host.nativeElement.getBoundingClientRect();
+    const travel = (this.orientation() === 'vertical' ? rect.height : rect.width) - this.cap();
+    const reach = (this.touch() ? TOUCH_MAGNET : MAGNET) / travel;
+    return Math.abs(fraction - 0.5) < reach ? 0.5 : fraction;
   }
 
   /** Where the pointer is along the travel, 0 at the start (left, or bottom). */
