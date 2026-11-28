@@ -21,7 +21,7 @@ use prisme_control::LibraryAction;
 use prisme_library::browse::{Browser, Column, Entry, Focus, List, Pick, Shelf, PAGE};
 use prisme_library::catalogue::{Track, TrackId, Tracks};
 use prisme_library::mix::{Compare, MixReference, Pitch};
-use prisme_library::{adopt, CrateId, LibraryDb, Search, SessionId, SmartRules, TrackRecord};
+use prisme_library::{adopt, within, CrateId, LibraryDb, Search, SessionId, SmartRules, TrackRecord};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use tauri::Manager;
@@ -425,13 +425,18 @@ pub fn files_changed(state: &AppState, db: &LibraryDb, changed: &[PathBuf]) {
     }
 }
 
-/// The music folders are `roots` now: a folder shown that left them gives way to the main one.
+/// The music folders are `roots` now: a folder shown that left them, or is left out of the
+/// library, gives way to the main one.
 pub fn folders_changed(state: &AppState, db: &LibraryDb, roots: Vec<PathBuf>) {
     let main = roots[0].clone();
-    let left = state.browse(|l| {
+    let shown = state.browse(|l| {
         l.browser.set_roots(roots);
-        matches!(l.browser.source(), List::Folder(path) if l.browser.root_of(path).is_none())
+        match l.browser.source() {
+            List::Folder(path) => Some((path.clone(), l.browser.root_of(path).is_some())),
+            _ => None,
+        }
     });
+    let left = shown.is_some_and(|(path, in_roots)| !in_roots || excluded(state, &path));
     if left {
         if let Err(e) = open(state, db, List::Folder(main)) {
             error!("the music folder not listed: {e}");
@@ -457,6 +462,7 @@ fn read(state: &AppState, db: &LibraryDb, source: &List) -> AppResult<Read> {
         return Ok(Read { rows, ..Read::default() });
     }
     let rows = match source {
+        List::Folder(path) if excluded(state, path) => Vec::new(),
         List::Folder(path) => {
             let roots = lock(&state.library).browser.roots().to_vec();
             let listing = folders::listing(path, &roots)?;
@@ -472,6 +478,11 @@ fn read(state: &AppState, db: &LibraryDb, source: &List) -> AppResult<Read> {
         List::Prepare | List::Elsewhere | List::Duplicates => Vec::new(),
     };
     Ok(Read { rows, ..Read::default() })
+}
+
+/// Whether `path` is in a folder left out of the library.
+fn excluded(state: &AppState, path: &Path) -> bool {
+    lock(&state.folders).excluded.iter().any(|folder| within(path, Path::new(folder)))
 }
 
 /// What the library knows of `files` of a folder, those it does not know as they are now read

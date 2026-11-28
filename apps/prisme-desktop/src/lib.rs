@@ -287,15 +287,16 @@ fn manage_states(app: &tauri::App, data_dir: Option<&Path>) -> Arc<LibraryServic
     }
     app.manage(Controllers::new(open_json(data_dir, "controllers.json")));
     Controllers::keep_profiles_up_to_date(app.handle().clone());
-    let (chosen, added) = app
+    let (chosen, added, excluded) = app
         .state::<AppState>()
         .preferences
-        .read(|p| (p.library.music_folder.clone(), p.library.folders.clone()));
+        .read(|p| (p.library.music_folder.clone(), p.library.folders.clone(), p.library.excluded.clone()));
     let root = folders::music_root(chosen.as_deref());
     // iOS lets Prisme read its own documents only: no folder is added next to them
     let added =
         if cfg!(target_os = "ios") { Vec::new() } else { added.into_iter().map(Into::into).collect() };
-    let library = Arc::new(LibraryService::open(app.handle(), data_dir, root, added));
+    let excluded = excluded.into_iter().map(Into::into).collect();
+    let library = Arc::new(LibraryService::open(app.handle(), data_dir, root, added, excluded));
     app.manage(library.clone());
     app.manage(TagWriter::start(app.handle().clone()));
     app.manage(preview::Previews::default());
@@ -428,6 +429,8 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::folders::audio_extensions,
         commands::folders::list_dir,
         commands::folders::remove_music_folder,
+        commands::folders::exclude_folder,
+        commands::folders::include_folder,
         commands::folders::set_music_folder,
         commands::folders::show_in_file_manager,
         commands::folders::sort_dropped,

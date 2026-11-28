@@ -43,15 +43,15 @@ impl Scan {
 /// recycle bin) and symbolic links to folders are skipped (no loops), but for the copies tag
 /// writes left behind. Stops early, with what it found so far, when `cancel` is set.
 pub fn scan_folder(root: &Path, cancel: &AtomicBool) -> Scan {
-    scan_folder_at(root, cancel, SystemTime::now())
+    scan_folder_at(root, &[], cancel, SystemTime::now())
 }
 
-/// [`scan_folder`] of each of `roots`, together: a file under two of them (one inside the
-/// other) is found once.
-pub fn scan_folders(roots: &[PathBuf], cancel: &AtomicBool) -> Scan {
+/// [`scan_folder`] of each of `roots`, together, but for the folders `excluded` and what they
+/// hold: a file under two of them (one inside the other) is found once.
+pub fn scan_folders(roots: &[PathBuf], excluded: &[PathBuf], cancel: &AtomicBool) -> Scan {
     let mut all = Scan::default();
     for root in roots {
-        let scan = scan_folder(root, cancel);
+        let scan = scan_folder_at(root, excluded, cancel, SystemTime::now());
         all.files.extend(scan.files);
         all.online_only.extend(scan.online_only);
         all.unreadable.extend(scan.unreadable);
@@ -88,7 +88,7 @@ pub fn root_of<'r>(path: &Path, roots: &'r [PathBuf]) -> Option<&'r PathBuf> {
     roots.iter().filter(|root| within(path, root)).max_by_key(|root| root.components().count())
 }
 
-fn scan_folder_at(root: &Path, cancel: &AtomicBool, now: SystemTime) -> Scan {
+fn scan_folder_at(root: &Path, excluded: &[PathBuf], cancel: &AtomicBool, now: SystemTime) -> Scan {
     let mut scan = Scan::default();
     let mut folders = vec![root.to_path_buf()];
     while let Some(dir) = folders.pop() {
@@ -113,7 +113,9 @@ fn scan_folder_at(root: &Path, cancel: &AtomicBool, now: SystemTime) -> Scan {
             let path = entry.path();
             let attributes = Attributes::of(&meta);
             if kind.is_dir() {
-                if !(attributes.hidden && attributes.system) {
+                let left_out =
+                    attributes.hidden && attributes.system || excluded.iter().any(|e| within(&path, e));
+                if !left_out {
                     folders.push(path);
                 }
             } else if attributes.hidden {
@@ -219,9 +221,12 @@ mod tests {
             std::fs::write(f, b"x").unwrap();
         }
         let cancel = AtomicBool::new(false);
-        assert!(scan_folder_at(&root, &cancel, SystemTime::now()).tag_copies.is_empty(), "being written");
+        assert!(
+            scan_folder_at(&root, &[], &cancel, SystemTime::now()).tag_copies.is_empty(),
+            "being written"
+        );
         let later = SystemTime::now() + 2 * TAG_COPY_LEFT_AFTER;
-        let scan = scan_folder_at(&root, &cancel, later);
+        let scan = scan_folder_at(&root, &[], &cancel, later);
         assert_eq!(scan.tag_copies, [copy]);
         assert!(scan.files.is_empty());
         std::fs::remove_dir_all(root).ok();
@@ -245,16 +250,23 @@ mod tests {
     }
 
     #[test]
-    fn folders_scanned_together_find_a_file_once() {
+    fn folders_scanned_together_find_a_file_once_and_none_of_those_excluded() {
         let root = std::env::temp_dir().join(format!("prisme-scan-together-{}", std::process::id()));
         std::fs::create_dir_all(root.join("Music/House")).unwrap();
+        std::fs::create_dir_all(root.join("Music/Recorded/Old")).unwrap();
         std::fs::create_dir_all(root.join("Key")).unwrap();
-        for f in ["Music/a.mp3", "Music/House/b.flac", "Key/c.wav"] {
+        for f in [
+            "Music/a.mp3",
+            "Music/House/b.flac",
+            "Key/c.wav",
+            "Music/Recorded/d.mp3",
+            "Music/Recorded/Old/e.mp3",
+        ] {
             std::fs::write(root.join(f), b"x").unwrap();
         }
         let (music, key, missing) = (root.join("Music"), root.join("Key"), root.join("Unplugged"));
         let roots = [music.clone(), key, music.join("House"), missing.clone()];
-        let scan = scan_folders(&roots, &AtomicBool::new(false));
+        let scan = scan_folders(&roots, &[music.join("Recorded")], &AtomicBool::new(false));
         let found: Vec<String> = scan
             .files
             .iter()

@@ -461,6 +461,8 @@ pub struct FoldersStateDto {
     pub rescans: u64,
     /// The library's database could not be opened: what changes is lost at exit.
     pub in_memory: bool,
+    /// The folders left out of the library, with what they hold.
+    pub excluded: Vec<String>,
 }
 
 /// A music folder: the main one, or one added next to it (a USB key, a drive, a sets

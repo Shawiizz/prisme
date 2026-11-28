@@ -31,9 +31,9 @@ pub async fn import_serato(
     grids: bool,
 ) -> AppResult<ImportSummaryDto> {
     let library = library.inner().clone();
-    let roots = library.roots();
+    let (roots, excluded) = (library.roots(), library.excluded());
     run(library, grids, move || {
-        let files: Vec<PathBuf> = prisme_library::scan_folders(&roots, &AtomicBool::new(false))
+        let files: Vec<PathBuf> = prisme_library::scan_folders(&roots, &excluded, &AtomicBool::new(false))
             .files
             .into_iter()
             .map(|f| f.path)

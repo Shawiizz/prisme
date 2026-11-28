@@ -7,6 +7,10 @@
 //! sets folder). They are watched ([`FolderWatch`]): new and changed files are analysed as
 //! they come. One added or chosen is watched and scanned at once; the tracks of one removed
 //! or left are handled as files gone from the library.
+//!
+//! A folder in them may be left out ([`LibraryService::exclude`]): it is no longer analysed
+//! nor watched, and its tracks leave the library, what the DJ set of them kept for when it
+//! comes back.
 
 use crate::actions::browse;
 use crate::dto::{FoldersStateDto, MusicFolderDto};
@@ -33,6 +37,8 @@ pub struct LibraryService {
     app: AppHandle,
     /// The music folders: the main one first, then those added, in the order they were.
     roots: Mutex<Vec<PathBuf>>,
+    /// The folders in them left out of the library.
+    excluded: Mutex<Vec<PathBuf>>,
     /// Told when the music folders change.
     changed: Condvar,
     /// Music folders left whose tracks were not handled yet (a run stopped before).
@@ -47,8 +53,15 @@ pub struct LibraryService {
 impl LibraryService {
     /// Opens the database in the app data folder. If it cannot be opened the app still
     /// works, with a database in memory (analyses are then redone at each start). `root` is
-    /// the main music folder, `added` those added next to it.
-    pub fn open(app: &AppHandle, data_dir: Option<&Path>, root: PathBuf, added: Vec<PathBuf>) -> Self {
+    /// the main music folder, `added` those added next to it, `excluded` the folders in them
+    /// left out.
+    pub fn open(
+        app: &AppHandle,
+        data_dir: Option<&Path>,
+        root: PathBuf,
+        added: Vec<PathBuf>,
+        excluded: Vec<PathBuf>,
+    ) -> Self {
         let opened = data_dir
             .ok_or_else(|| "no data folder".to_string())
             .and_then(|dir| LibraryDb::open(&dir.join("library.sqlite")).map_err(|e| e.to_string()));
@@ -61,6 +74,7 @@ impl LibraryService {
             db: Arc::new(db),
             app: app.clone(),
             roots: Mutex::new(std::iter::once(root).chain(added).collect()),
+            excluded: Mutex::new(excluded),
             changed: Condvar::new(),
             left: Arc::default(),
             analyzer: Mutex::new(None),
@@ -73,8 +87,9 @@ impl LibraryService {
     pub fn show_folders(&self) {
         let folders = self.folders();
         let state = self.app.state::<AppState>();
+        let excluded = self.excluded().iter().map(|folder| folder.display().to_string()).collect();
         let mut shown = lock(&state.folders);
-        (shown.folders, shown.in_memory) = (folders, self.in_memory);
+        (shown.folders, shown.in_memory, shown.excluded) = (folders, self.in_memory, excluded);
     }
 
     /// The main music folder.
@@ -85,6 +100,16 @@ impl LibraryService {
     /// The music folders, the main one first.
     pub fn roots(&self) -> Vec<PathBuf> {
         lock(&self.roots).clone()
+    }
+
+    /// The folders left out of the library.
+    pub fn excluded(&self) -> Vec<PathBuf> {
+        lock(&self.excluded).clone()
+    }
+
+    /// Whether `path` is in a folder left out of the library.
+    pub fn is_excluded(&self, path: &Path) -> bool {
+        lock(&self.excluded).iter().any(|folder| within(path, folder))
     }
 
     /// The music folders as the interface shows them, the main one first.
@@ -161,6 +186,44 @@ impl LibraryService {
         info!("{} is no longer a music folder", folder.display());
         self.leave(folder.to_path_buf());
         Ok(())
+    }
+
+    /// Leaves `folder`, in one of the music folders, out of the library with the folders in it:
+    /// no longer analysed nor watched, its tracks leave the library. Its files stay as they
+    /// are, and what the DJ set of its tracks (cues, grids, crates) waits for it to come back.
+    pub fn exclude(&self, folder: &Path) -> AppResult<()> {
+        let folder: PathBuf = folder.components().collect();
+        {
+            let roots = lock(&self.roots);
+            let mut excluded = lock(&self.excluded);
+            let Some(now) = excluding(&roots, &excluded, &folder)? else { return Ok(()) };
+            *excluded = now;
+            self.save_excluded(&excluded);
+        }
+        info!("{} is left out of the library", folder.display());
+        self.changed();
+        Ok(())
+    }
+
+    /// Takes `folder`, left out, back into the library: analysed and watched again at once.
+    pub fn include(&self, folder: &Path) -> AppResult<()> {
+        {
+            let mut excluded = lock(&self.excluded);
+            let count = excluded.len();
+            excluded.retain(|out| !(within(out, folder) && within(folder, out)));
+            if excluded.len() == count {
+                return Ok(());
+            }
+            self.save_excluded(&excluded);
+        }
+        info!("{} is back in the library", folder.display());
+        self.changed();
+        Ok(())
+    }
+
+    fn save_excluded(&self, excluded: &[PathBuf]) {
+        let excluded = excluded.iter().map(|folder| folder.display().to_string()).collect();
+        self.app.state::<AppState>().update_settings(|p| p.library.excluded = excluded);
     }
 
     /// Handles the tracks of `folder`, a music folder no longer, as files gone from the
@@ -247,6 +310,7 @@ impl LibraryService {
             self.db.clone(),
             self.roots(),
             lock(&self.left).clone(),
+            self.excluded(),
             prisme_library::default_workers(),
             AnalysisOptions::default(),
             listener,
@@ -301,8 +365,12 @@ impl LibraryService {
         browse::reread(&self.app.state::<AppState>(), &self.db, [path]);
     }
 
-    /// Stores a track analysed outside the background run (on load): its rows show it.
+    /// Stores a track analysed outside the background run (on load): its rows show it. One of
+    /// a folder left out stays out of the library.
     pub fn store(&self, record: &TrackRecord, cover: Option<&[u8]>) {
+        if self.is_excluded(Path::new(&record.path)) {
+            return;
+        }
         let saved = self.db.save(record).and_then(|()| match cover {
             Some(jpeg) => self.db.save_cover(Path::new(&record.path), jpeg),
             None => Ok(()),
@@ -441,9 +509,40 @@ fn may_join(roots: &[PathBuf], folder: &Path) -> AppResult<()> {
     Ok(())
 }
 
+/// The folders left out once `folder` is too, those in it with it: `None` when it already
+/// is. Refused for a folder in none of the music folders `roots`, or one of them.
+fn excluding(roots: &[PathBuf], excluded: &[PathBuf], folder: &Path) -> AppResult<Option<Vec<PathBuf>>> {
+    if !roots.iter().any(|root| within(folder, root) && !within(root, folder)) {
+        return Err(AppError::FolderNotFound(folder.display().to_string()));
+    }
+    if excluded.iter().any(|out| within(folder, out)) {
+        return Ok(None);
+    }
+    let kept = excluded.iter().filter(|out| !within(out, folder)).cloned();
+    Ok(Some(kept.chain([folder.to_path_buf()]).collect()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_left_out_is_in_a_music_folder_and_takes_those_in_it_along() {
+        let roots = [PathBuf::from("C:/Music"), PathBuf::from("E:/Sets")];
+        let out = |excluded: &[&str], folder: &str| {
+            let excluded: Vec<PathBuf> = excluded.iter().map(PathBuf::from).collect();
+            excluding(&roots, &excluded, Path::new(folder))
+        };
+        assert_eq!(out(&[], "C:/Music/Recorded").unwrap(), Some(vec![PathBuf::from("C:/Music/Recorded")]));
+        assert_eq!(out(&["C:/Music/Recorded"], "C:/Music/Recorded/Old").unwrap(), None, "already out");
+        assert_eq!(
+            out(&["C:/Music/Recorded/Old", "E:/Sets/Old"], "C:/Music/Recorded").unwrap(),
+            Some(vec![PathBuf::from("E:/Sets/Old"), PathBuf::from("C:/Music/Recorded")]),
+            "those in it go with it"
+        );
+        assert!(out(&[], "C:/Music").is_err(), "a music folder is removed, not left out");
+        assert!(out(&[], "D:/Downloads").is_err(), "in no music folder");
+    }
 
     #[test]
     fn a_rescan_asked_for_ends_with_the_run_that_ends() {

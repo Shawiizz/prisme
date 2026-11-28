@@ -160,7 +160,8 @@ section > .pr-resize {
       color: var(--pr-text-3);
     }
   }
-  .main-tag {
+  .main-tag,
+  .tag {
     flex: none;
     padding: 1px 5px;
     font: 600 9.5px / 1.4 var(--pr-font);
@@ -179,8 +180,10 @@ section > .pr-resize {
       stroke-dasharray: 3 2;
     }
   }
-  // on a drive not plugged in: listed, dimmed, until it is back
-  .absent {
+  // on a drive not plugged in: listed, dimmed, until it is back; left out of the library:
+  // listed, dimmed, to be taken back
+  .absent,
+  .excluded {
     color: var(--pr-text-3);
     cursor: default;
   }

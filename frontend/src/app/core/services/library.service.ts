@@ -56,6 +56,8 @@ export class LibraryService {
   readonly folders = computed(() => this.told().folders);
   /** The main music folder. */
   readonly root = computed(() => this.folders().find((f) => f.main)?.path ?? null);
+  /** The folders in them left out of the library, with what they hold. */
+  readonly excluded = computed(() => this.told().excluded);
   readonly error = signal<string | null>(null);
   readonly progress = computed<AnalysisProgress>(() => this.told().progress);
   /** A rescan the DJ asked for runs. */
@@ -339,6 +341,17 @@ export class LibraryService {
     });
     if (!yes) return;
     await this.attempt(() => invoke('remove_music_folder', { path: folder.path }));
+  }
+
+  /** Leaves a folder of the music folders out of the library, and the folders in it: their
+   * tracks leave it, the files stay where they are. */
+  excludeFolder(path: string) {
+    return this.attempt(() => invoke('exclude_folder', { path }));
+  }
+
+  /** Takes a folder left out back into the library, its tracks analysed again. */
+  includeFolder(path: string) {
+    return this.attempt(() => invoke('include_folder', { path }));
   }
 
   /** Shows a folder in the computer's file manager, or a file selected in its folder. */

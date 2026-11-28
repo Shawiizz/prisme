@@ -10,7 +10,7 @@
 use crate::db::{path_key, FileStamp, LibraryDb, RecordVersion, TrackRecord};
 use crate::identity::{adopt_unless, drive_is_there, drive_of, Search};
 use crate::metadata::read_metadata;
-use crate::scan::{is_online_only, scan_folders, Scan, ScannedFile};
+use crate::scan::{is_online_only, scan_folders, within, Scan, ScannedFile};
 pub use prisme_analysis::background_priority;
 use prisme_analysis::{AnalysisOptions, ANALYSIS_VERSION};
 use prisme_media::MediaError;
@@ -68,16 +68,18 @@ impl BackgroundAnalyzer {
         options: AnalysisOptions,
         listener: Arc<dyn AnalysisListener>,
     ) -> Self {
-        Self::leaving(db, roots, Vec::new(), workers, options, listener)
+        Self::leaving(db, roots, Vec::new(), Vec::new(), workers, options, listener)
     }
 
     /// [`BackgroundAnalyzer::start`] once the music folders `left` are no longer among
     /// `roots`: their tracks are handled as files gone from the music folders, found again
-    /// in `roots` when they were moved or copied there, else forgotten.
+    /// in `roots` when they were moved or copied there, else forgotten. The folders
+    /// `excluded`, in `roots`, are left out: their tracks are forgotten, never followed.
     pub fn leaving(
         db: Arc<LibraryDb>,
         roots: Vec<PathBuf>,
         left: Vec<PathBuf>,
+        excluded: Vec<PathBuf>,
         workers: usize,
         options: AnalysisOptions,
         listener: Arc<dyn AnalysisListener>,
@@ -88,7 +90,7 @@ impl BackgroundAnalyzer {
             std::thread::Builder::new()
                 .name("prisme-library".into())
                 .spawn(move || {
-                    let folders = Folders { roots: &roots, left: &left };
+                    let folders = Folders { roots: &roots, left: &left, excluded: &excluded };
                     run(&db, folders, workers.max(1), &options, listener.as_ref(), &cancel)
                 })
                 .expect("cannot spawn the library thread")
@@ -133,17 +135,23 @@ fn full_speed_workers(workers: usize) -> usize {
     std::thread::available_parallelism().map_or(workers, |n| (n.get() - 1).clamp(workers, 8))
 }
 
-/// The music folders, and those they no longer are.
+/// The music folders, those they no longer are, and the folders left out of them.
 #[derive(Clone, Copy)]
 struct Folders<'a> {
     roots: &'a [PathBuf],
     left: &'a [PathBuf],
+    excluded: &'a [PathBuf],
 }
 
 impl Folders<'_> {
     /// Whether `path` is under one of the music folders.
     fn hold(&self, path: &Path) -> bool {
         self.roots.iter().any(|root| path.starts_with(root))
+    }
+
+    /// Whether `path` is under a folder left out of them.
+    fn exclude(&self, path: &Path) -> bool {
+        self.excluded.iter().any(|folder| within(path, folder))
     }
 }
 
@@ -159,7 +167,7 @@ fn run(
     listener.progress(AnalysisProgress { running: true, ..Default::default() });
 
     let mut stored = db.versions().unwrap_or_default();
-    let found = scan_folders(folders.roots, cancel);
+    let found = scan_folders(folders.roots, folders.excluded, cancel);
     for copy in &found.tag_copies {
         if let Err(e) = std::fs::remove_file(copy) {
             error!("{} left behind by a tag write, not removed: {e}", copy.display());
@@ -326,11 +334,16 @@ fn follow_moves(
         .map(|f| path_key(&f.path))
         .chain(found.online_only.iter().map(|p| path_key(p)))
         .collect();
+    // the tracks of a folder left out are not followed: a copy of one elsewhere is another
+    let mut unmatched: Vec<String> =
+        stored.keys().filter(|p| folders.exclude(Path::new(p))).cloned().collect();
     let gone: Vec<String> = stored
         .keys()
         .filter(|p| {
             let path = Path::new(p);
-            if folders.hold(path) {
+            if folders.exclude(path) {
+                false
+            } else if folders.hold(path) {
                 !present.contains(*p) && !found.may_hold(path)
             } else {
                 folders.left.iter().any(|dir| path.starts_with(dir))
@@ -355,7 +368,6 @@ fn follow_moves(
             false
         }
     };
-    let mut unmatched = Vec::new();
     for old in gone {
         // two arrivals with the same stamp cannot be told apart
         let version = stored[&old];

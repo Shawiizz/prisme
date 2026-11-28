@@ -61,6 +61,20 @@ pub async fn remove_music_folder(app: AppHandle, path: String) -> AppResult<()> 
     blocking(move || app.state::<Arc<LibraryService>>().remove(Path::new(&path))).await
 }
 
+/// Leaves `path`, a folder in the music folders, out of the library; its files stay as they
+/// are. Off the main thread: the analysis running stops first.
+#[tauri::command]
+pub async fn exclude_folder(app: AppHandle, path: String) -> AppResult<()> {
+    blocking(move || app.state::<Arc<LibraryService>>().exclude(Path::new(&path))).await
+}
+
+/// Takes `path`, left out, back into the library. Off the main thread: the analysis running
+/// stops first.
+#[tauri::command]
+pub async fn include_folder(app: AppHandle, path: String) -> AppResult<()> {
+    blocking(move || app.state::<Arc<LibraryService>>().include(Path::new(&path))).await
+}
+
 /// Shows `path` in the system's file manager: a folder opened, a file selected in its own.
 #[tauri::command]
 pub fn show_in_file_manager(path: String) -> AppResult<()> {

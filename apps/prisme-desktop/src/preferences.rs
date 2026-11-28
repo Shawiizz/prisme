@@ -403,6 +403,8 @@ pub struct LibraryPreferences {
     /// The music folders added next to it (a USB key, a drive, a sets folder), in the order
     /// they were added. None on a phone.
     pub folders: Vec<String>,
+    /// Folders in the music folders left out of the library, with what they hold.
+    pub excluded: Vec<String>,
     pub last_folder: Option<String>,
     /// Columns of the track list the DJ hid (frontend ids).
     pub hidden_columns: Vec<String>,
@@ -448,6 +450,7 @@ impl Default for LibraryPreferences {
         Self {
             music_folder: None,
             folders: Vec::new(),
+            excluded: Vec::new(),
             last_folder: None,
             hidden_columns: Vec::new(),
             // a phone lets an application read the music of the others, not rewrite it

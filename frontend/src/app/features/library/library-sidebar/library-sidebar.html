@@ -66,11 +66,13 @@
         class="item"
         [class.root]="row.root"
         [class.absent]="row.root?.present === false"
+        [class.excluded]="row.excluded"
         [class.current]="currentFolder() === row.path"
-        [class.menu-open]="row.root && folderMenu()?.folder === row.root"
+        [class.menu-open]="folderMenu()?.row?.path === row.path"
         [style.--depth]="row.depth"
         [title]="row.path"
         (click)="openFolder(row)"
+        (contextmenu)="openFolderMenuAt($event, row)"
       >
         @if (row.leaf) {
           <span class="twisty"></span>
@@ -98,7 +100,7 @@
             class="more"
             [title]="'Actions on the folder' | t"
             [attr.aria-label]="'Actions on the folder' | t"
-            (click)="openFolderMenu($event, root); $event.stopPropagation()"
+            (click)="openFolderMenu($event, row); $event.stopPropagation()"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="5" cy="12" r="1.8" />
@@ -108,6 +110,9 @@
           </button>
         } @else {
           <span class="name">{{ row.name }}</span>
+          @if (row.excluded) {
+            <span class="tag">{{ 'Left out' | t }}</span>
+          }
         }
       </div>
     }
@@ -348,16 +353,26 @@
     [style.top.px]="menu.top"
     [style.bottom.px]="menu.bottom"
   >
-    @if (menu.folder.present && !PHONE) {
+    @if (menu.row.root?.present !== false && !PHONE) {
       <button role="menuitem" (click)="fromFolderMenu('show')">
         {{ 'Open in the file manager' | t }}
       </button>
     }
-    <button role="menuitem" (click)="fromFolderMenu('rescan')">{{ 'Rescan' | t }}</button>
-    @if (!menu.folder.main) {
-      <hr />
-      <button role="menuitem" class="danger" (click)="fromFolderMenu('remove')">
-        {{ 'Remove from Prisme' | t }}
+    @if (menu.row.root; as root) {
+      <button role="menuitem" (click)="fromFolderMenu('rescan')">{{ 'Rescan' | t }}</button>
+      @if (!root.main) {
+        <hr />
+        <button role="menuitem" class="danger" (click)="fromFolderMenu('remove')">
+          {{ 'Remove from Prisme' | t }}
+        </button>
+      }
+    } @else if (menu.row.excluded) {
+      <button role="menuitem" (click)="fromFolderMenu('include')">
+        {{ 'Take back into the library' | t }}
+      </button>
+    } @else {
+      <button role="menuitem" (click)="fromFolderMenu('exclude')">
+        {{ 'Leave out of the library' | t }}
       </button>
     }
   </div>

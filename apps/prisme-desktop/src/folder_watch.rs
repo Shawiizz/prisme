@@ -44,7 +44,8 @@ impl FolderWatch {
                             Err(RecvTimeoutError::Disconnected) => return,
                         }
                     }
-                    let folders = changes.folders(|file| library.knows_current(file));
+                    let mut folders = changes.folders(|file| library.knows_current(file));
+                    folders.retain(|folder| !library.is_excluded(folder));
                     if folders.is_empty() {
                         continue;
                     }

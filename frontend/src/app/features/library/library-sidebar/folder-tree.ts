@@ -13,8 +13,10 @@ export interface FolderRow {
   /** The music folder, on the line at the top of its tree. */
   root: MusicFolder | null;
   open: boolean;
-  /** Known to hold no folder, or not there: nothing to open. */
+  /** Known to hold no folder, not there, or left out of the library: nothing to open. */
   leaf: boolean;
+  /** Left out of the library, with what it holds. */
+  excluded: boolean;
 }
 
 /** The folders opened, as left last time. */
@@ -43,11 +45,21 @@ export class FolderTree {
 
   readonly rows = computed(() => {
     const rows: FolderRow[] = [];
+    const excluded = new Set(this.library.excluded());
     const add = (path: string, name: string, depth: number, root: MusicFolder | null) => {
       const children = this.children().get(path);
-      const absent = root?.present === false;
-      const open = !absent && this.expanded().has(path);
-      rows.push({ path, name, depth, root, open, leaf: absent || children?.length === 0 });
+      const out = excluded.has(path);
+      const closed = root?.present === false || out;
+      const open = !closed && this.expanded().has(path);
+      rows.push({
+        path,
+        name,
+        depth,
+        root,
+        open,
+        leaf: closed || children?.length === 0,
+        excluded: out,
+      });
       if (open) for (const c of children ?? []) add(c.path, c.name, depth + 1, null);
     };
     for (const folder of this.library.folders()) add(folder.path, folderName(folder), 0, folder);

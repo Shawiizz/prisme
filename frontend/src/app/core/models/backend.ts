@@ -959,6 +959,10 @@ export type FoldersState = {
    * The library's database could not be opened: what changes is lost at exit.
    */
   inMemory: boolean;
+  /**
+   * The folders left out of the library, with what they hold.
+   */
+  excluded: Array<string>;
 };
 
 /**
@@ -1189,6 +1193,10 @@ export type LibraryPreferences = {
    * they were added. None on a phone.
    */
   folders: Array<string>;
+  /**
+   * Folders in the music folders left out of the library, with what they hold.
+   */
+  excluded: Array<string>;
   lastFolder: string | null;
   /**
    * Columns of the track list the DJ hid (frontend ids).

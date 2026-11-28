@@ -16,7 +16,7 @@ import { FileDropService, fileDropAttribute } from '../../../core/services/file-
 import { shortPath } from '../../../core/folders';
 import { PHONE } from '../../../core/platform';
 import { Dismiss, overlay } from '../../../shared/overlay';
-import { Popover, popoverBeside } from '../../../shared/popover';
+import { Popover, popoverAtPointer, popoverBeside } from '../../../shared/popover';
 import { FolderRow, FolderTree } from './folder-tree';
 import { SmartCrateDialog } from '../smart-crate-dialog/smart-crate-dialog';
 import { locale, t } from '../../../core/i18n/i18n';
@@ -27,7 +27,7 @@ import type { Crate, MusicFolder } from '../../../core/models/backend';
 type Deletable = 'crate' | 'session';
 type DropTarget = number | 'prepare';
 type Foldable = 'folders' | 'crates' | 'history';
-type FolderAction = 'show' | 'rescan' | 'remove';
+type FolderAction = 'show' | 'rescan' | 'remove' | 'exclude' | 'include';
 
 const FOLDED_KEY = 'prisme.sidebar.folded';
 
@@ -118,7 +118,7 @@ export class LibrarySidebar {
   private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   /** The menu of a music folder, opened from its button. */
-  protected readonly folderMenu = signal<(Popover & { folder: MusicFolder }) | null>(null);
+  protected readonly folderMenu = signal<(Popover & { row: FolderRow }) | null>(null);
 
   /** The folder browsed, lit in the tree. */
   protected readonly currentFolder = computed(() => this.library.currentFolder()?.path ?? null);
@@ -203,23 +203,32 @@ export class LibrarySidebar {
     return folder.present ? path : `${path} · ${t('unplugged')}`;
   }
 
-  /** A folder on a drive not plugged in cannot be browsed. */
+  /** A folder on a drive not plugged in, or left out of the library, cannot be browsed. */
   openFolder(row: FolderRow) {
-    if (row.root?.present !== false) this.library.openFolder(row.path);
+    if (row.root?.present !== false && !row.excluded) this.library.openFolder(row.path);
   }
 
-  openFolderMenu(event: MouseEvent, folder: MusicFolder) {
-    this.folderMenu.set({ ...popoverBeside(event.currentTarget as HTMLElement), folder });
+  /** The menu of a folder, beside its ⋯ key. */
+  openFolderMenu(event: MouseEvent, row: FolderRow) {
+    this.folderMenu.set({ ...popoverBeside(event.currentTarget as HTMLElement), row });
   }
 
-  /** Does what was chosen in the menu of a music folder, and closes it. */
+  /** The menu of a folder, where it was clicked with the right button. */
+  openFolderMenuAt(event: MouseEvent, row: FolderRow) {
+    event.preventDefault();
+    this.folderMenu.set({ ...popoverAtPointer(event), row });
+  }
+
+  /** Does what was chosen in the menu of a folder, and closes it. */
   fromFolderMenu(action: FolderAction) {
-    const folder = this.folderMenu()?.folder;
+    const row = this.folderMenu()?.row;
     this.folderMenu.set(null);
-    if (!folder) return;
-    if (action === 'show') this.library.showInFileManager(folder.path);
+    if (!row) return;
+    if (action === 'show') this.library.showInFileManager(row.path);
     else if (action === 'rescan') void this.library.rescan();
-    else this.library.removeFolder(folder);
+    else if (action === 'exclude') void this.library.excludeFolder(row.path);
+    else if (action === 'include') void this.library.includeFolder(row.path);
+    else if (row.root) this.library.removeFolder(row.root);
   }
 
   newCrate() {
