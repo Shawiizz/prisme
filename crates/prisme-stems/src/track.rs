@@ -7,8 +7,8 @@
 //! mastered over full scale leaves stems above it too). What no stem holds is never stored:
 //! it is the track minus its stems.
 //!
-//! A separation is named after the models that made it (`made`), so that the separations of
-//! other models stay beside it; `None` names those stored before they were told apart.
+//! A separation is named after the models that made it (`made`): the separations of other
+//! models stay beside it.
 
 use std::borrow::Cow;
 use std::ops::Range;
@@ -37,18 +37,14 @@ pub fn store_under(folder: PathBuf) {
 }
 
 /// Where `stem` of `track`, separated by the models `made`, is stored.
-pub fn stem_path(track: &Path, stem: &str, made: Option<&str>) -> Option<PathBuf> {
+pub fn stem_path(track: &Path, stem: &str, made: &str) -> Option<PathBuf> {
     let name = track.file_name()?.to_string_lossy();
     let parent = track.parent()?;
     let folder = match ELSEWHERE.get() {
         Some(root) => root.join(mirrored(parent)),
         None => parent.join(FOLDER),
     };
-    let file = match made {
-        Some(made) => format!("{name}.{stem}.{made}.flac"),
-        None => format!("{name}.{stem}.flac"),
-    };
-    Some(folder.join(file))
+    Some(folder.join(format!("{name}.{stem}.{made}.flac")))
 }
 
 /// `folder` as a relative path: its drive and root left out.
@@ -58,7 +54,7 @@ fn mirrored(folder: &Path) -> PathBuf {
 
 /// Whether `track` has `stem` stored by the models `made` (not checking that it still matches
 /// the track).
-pub fn has_stem(track: &Path, stem: &str, made: Option<&str>) -> bool {
+pub fn has_stem(track: &Path, stem: &str, made: &str) -> bool {
     stem_path(track, stem, made).is_some_and(|p| p.is_file())
 }
 
@@ -163,7 +159,7 @@ impl TrackSeparation {
             let stems = separator.stems().to_vec();
             let targets = stems
                 .iter()
-                .map(|stem| stem_path(track, stem, Some(made)))
+                .map(|stem| stem_path(track, stem, made))
                 .collect::<Option<Vec<_>>>()
                 .ok_or_else(|| StemsError::Track(format!("{} is not a file", track.display())))?;
             let back =
@@ -389,7 +385,7 @@ fn store(target: &Path, bytes: &[u8]) -> Result<(), StemsError> {
 pub fn load_stem(
     track: &Path,
     stem: &str,
-    made: Option<&str>,
+    made: &str,
     frames: usize,
     sample_rate: u32,
 ) -> Result<Option<TrackAudio>, StemsError> {
@@ -488,14 +484,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_stems_live_in_a_folder_beside_the_track() {
-        let path = stem_path(Path::new("C:/Music/House/a b.mp3"), "vocals", None).unwrap();
-        assert_eq!(path, Path::new("C:/Music/House/.prisme/a b.mp3.vocals.flac"));
-    }
-
-    #[test]
-    fn the_stems_of_other_models_live_beside_them() {
-        let path = stem_path(Path::new("C:/Music/House/a b.mp3"), "vocals", Some("fast")).unwrap();
+    fn the_stems_live_in_a_folder_beside_the_track_under_their_models() {
+        let path = stem_path(Path::new("C:/Music/House/a b.mp3"), "vocals", "fast").unwrap();
         assert_eq!(path, Path::new("C:/Music/House/.prisme/a b.mp3.vocals.fast.flac"));
     }
 

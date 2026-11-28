@@ -2128,11 +2128,6 @@ export type StemMix = {
 export type StemPart = "vocals" | "instrumental" | "drums" | "bass" | "melody";
 
 /**
- * The models a separation was made with: the large ones, or the small one, faster.
- */
-export type StemsMade = "quality" | "fast";
-
-/**
  * The separation queue.
  */
 export type StemsProgress = {
@@ -2383,11 +2378,6 @@ export type TrackInfo = {
    */
   keyShift: number;
   stemMix: StemMix;
-  /**
-   * The models that made the stems it plays: unknown for those stored before they were told
-   * apart.
-   */
-  stemsMade: StemsMade | null;
   /**
    * Never analysed before its load: its grid and key are being found.
    */

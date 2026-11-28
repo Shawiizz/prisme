@@ -118,15 +118,12 @@ impl Library {
             let tag =
                 |pick: fn(&prisme_media::TrackTags) -> &Option<String>| tags.and_then(|t| pick(t).clone());
             let stored = separations.get(&row.entry.track).copied().unwrap_or_default();
-            let (_, separation) = stored.played(around.stems.fast);
+            let separation = stored.chosen(around.stems.fast);
             let seen = around.sees(track);
             let stems = match seen.separating {
                 Some(percent) => RowStemsDto::Separating { fraction: f64::from(percent) / 100.0 },
                 None if seen.queued => RowStemsDto::Queued,
-                None if record.is_some()
-                    && !track.failed()
-                    && around.stems.reach > stored.chosen(around.stems.fast) =>
-                {
+                None if record.is_some() && !track.failed() && around.stems.reach > separation => {
                     RowStemsDto::Addable { separation }
                 }
                 None => RowStemsDto::Separated { separation },
@@ -890,7 +887,7 @@ pub fn select(state: &AppState, path: &str, played_at_ms: Option<i64>, pick: Pic
 mod tests {
     use super::*;
     use crate::actions::bench::Bench;
-    use crate::dto::StemsMadeDto;
+    use crate::stems_service::StemsMade;
     use prisme_actions::input::Input;
     use prisme_library::{FileStamp, TrackRecord};
     use prisme_media::TrackTags;
@@ -1120,7 +1117,7 @@ mod tests {
         let bench = library();
         lock(&bench.state.library).browser.set_window(0, 10);
         let unknown = lock(&bench.state.library).unknown();
-        bench.state.separated("C:/Music/b.mp3", StoredStems::only(None, SeparationDto::Full));
+        bench.state.separated("C:/Music/b.mp3", StoredStems::only(StemsMade::Quality, SeparationDto::Full));
         look_for_separations(&bench.state, unknown);
         let window = lock(&bench.state.library).window();
         let stems = |path: &str| window.rows.iter().find(|r| r.path == path).map(|r| r.stems);
@@ -1169,11 +1166,11 @@ mod tests {
                 RowStemsDto::Addable { separation: SeparationDto::None }
             ]
         );
-        library.separated("C:/Music/c.mp3", StoredStems::only(Some(StemsMadeDto::Fast), SeparationDto::Full));
+        library.separated("C:/Music/c.mp3", StoredStems::only(StemsMade::Fast, SeparationDto::Full));
         assert_eq!(
             stems(&mut library)[2],
-            RowStemsDto::Addable { separation: SeparationDto::Full },
-            "separated by the small model, for the large ones to separate again"
+            RowStemsDto::Addable { separation: SeparationDto::None },
+            "separated by the small model only, for the large ones to separate"
         );
         around.stems.fast = true;
         assert!(library.look_around(&around));

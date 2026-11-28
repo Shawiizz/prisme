@@ -7,7 +7,7 @@ use crate::audio_host::{deck_pair, layer_partner, AudioSession};
 use crate::dto::{
     AudioInfo, AutoDjStatusDto, BackendDto, ChannelStripDto, CueDto, DeckPadsDto, DeckStemsDto,
     FoldersStateDto, FxChainDto, HeadphonesOutputDto, InputChannelsDto, KeyDto, MixModeDto, PreviewStateDto,
-    RecordingDto, RpmDto, SeparationDto, StemMixDto, StemsMadeDto, TempoDto, TrackInfoDto, VinylModeDto,
+    RecordingDto, RpmDto, SeparationDto, StemMixDto, TempoDto, TrackInfoDto, VinylModeDto,
 };
 use crate::error::{AppError, AppResult};
 use crate::folders;
@@ -73,8 +73,8 @@ pub struct LoadedTrack {
     pub loudness: Option<prisme_analysis::Loudness>,
     /// Never analysed before its load: its grid and key are being found.
     pub analysing: bool,
-    /// The models that made its stems, if they are known.
-    pub stems_made: Option<StemsMadeDto>,
+    /// The models that made the stems it plays.
+    pub stems_made: Option<crate::stems_service::StemsMade>,
 }
 
 impl LoadedTrack {
@@ -138,7 +138,6 @@ impl LoadedTrack {
             key_shift: self.key_shift,
             stems: DeckStemsDto::of(&self.stems),
             stem_mix: self.stem_mix,
-            stems_made: self.stems_made,
             analysing: self.analysing,
         }
     }
