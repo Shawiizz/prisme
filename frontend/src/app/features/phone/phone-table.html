@@ -28,7 +28,7 @@
         STEMS
       </button>
     </div>
-    <app-deck-controls [deck]="left()" />
+    <app-deck-controls [deck]="left()" [push]="!mixer.internal()" />
   </aside>
 }
 
@@ -141,7 +141,7 @@
         </button>
         <ng-container *ngTemplateOutlet="which; context: { $implicit: 'b' }" />
       </div>
-      <app-deck-controls class="b" [deck]="right()" />
+      <app-deck-controls class="b" [deck]="right()" [push]="!mixer.internal()" />
     </aside>
   }
 } @else {
@@ -196,9 +196,9 @@
         </button>
       </div>
     }
-    <app-deck-controls [deck]="left()" />
+    <app-deck-controls [deck]="left()" [push]="!mixer.internal()" />
     @if (rights().length) {
-      <app-deck-controls class="b" [deck]="right()" />
+      <app-deck-controls class="b" [deck]="right()" [push]="!mixer.internal()" />
     }
   </div>
 }

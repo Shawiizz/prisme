@@ -9,6 +9,7 @@ import { Knob } from '../../../shared/knob/knob';
 import { percent } from '../../../shared/readout';
 import { Press } from '../../../shared/press';
 import { AssignTarget, deckAction } from '../../../shared/assign/assign';
+import { PushKeys } from '../push-keys/push-keys';
 
 /**
  * What plays a deck, at the start of its rail: the transport (a record has its own), the
@@ -18,11 +19,13 @@ import { AssignTarget, deckAction } from '../../../shared/assign/assign';
   selector: 'app-deck-controls',
   templateUrl: './deck-controls.html',
   styleUrl: './deck-controls.scss',
-  imports: [Knob, TPipe, Press, AssignTarget],
+  imports: [Knob, TPipe, Press, AssignTarget, PushKeys],
   host: { '[class.plays]': '!vinyl()' },
 })
 export class DeckControls {
   readonly deck = input.required<number>();
+  /** With the keys that push the deck faster or hold it back (a phone's channel has them). */
+  readonly push = input(true);
   /** The action `name` of this deck, for the assigning mode. */
   protected action(name: string): string {
     return deckAction(this.deck(), name);

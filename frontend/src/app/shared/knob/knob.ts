@@ -174,6 +174,8 @@ function arc(from: number, to: number): string {
       stroke-linecap: round;
     }
     .label {
+      // up into the gap the ring leaves open at the bottom, where a big knob is
+      margin-top: calc(-1 * var(--knob-label-lift, 0px));
       min-width: var(--knob-label-width, 40px);
       height: auto;
       padding: 1px var(--knob-label-pad, 4px);

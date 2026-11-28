@@ -11,21 +11,33 @@
   padding: 10px 14px 8px;
 }
 
+// each name tucked under its knob, the rows apart
 app-channel-strip {
   grid-area: knobs;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px 0;
+  gap: 14px 0;
   justify-items: center;
   --knob-size: 52px;
+  --knob-label-lift: 7px;
 }
 
-// the headphones beside the top of the fader
-app-cue-button {
+// the headphones beside the top of the fader, the keys that push the deck under them
+.side {
   grid-area: cue;
-  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+app-cue-button {
   width: 34px;
   height: 34px;
+}
+app-push-keys {
+  flex-direction: column;
+  gap: 4px;
+  --push-key-width: 34px;
+  --push-key-height: 34px;
 }
 
 // the fader between its marks and its level
@@ -92,9 +104,11 @@ app-fader {
   app-channel-strip {
     gap: 2px 0;
     --knob-size: 40px;
+    --knob-label-lift: 5px;
   }
-  app-cue-button {
-    align-self: center;
+  .side {
+    justify-content: center;
+    gap: 4px;
   }
   .strip {
     height: 100%;
@@ -121,10 +135,15 @@ app-fader {
     width: 30px;
     height: 30px;
   }
+  app-push-keys {
+    --push-key-width: 30px;
+    --push-key-height: 30px;
+  }
   app-channel-strip {
     min-width: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     --knob-size: 32px;
+    --knob-label-lift: 4px;
     --knob-label-width: 0px;
     --knob-label-pad: 0px;
     // a knob as wide as its column, its reading cut rather than pushing the channel out
