@@ -47,10 +47,10 @@ fn stored_vocals_read_back_as_separated() {
     let (left, right): (Vec<f32>, Vec<f32>) = samples.chunks_exact(2).map(|f| (f[0], f[1])).unzip();
     let [l, r] = separator.separate(&left, &right, |_, _| true).unwrap().remove(0);
 
-    assert!(!has_stem(&track, "vocals"));
-    separate_file(&mut [&mut separator], &track, |_, _| true).unwrap();
-    assert!(has_stem(&track, "vocals"));
-    let vocals = load_stem(&track, "vocals", 3000, 44_100).unwrap().expect("vocals stored");
+    assert!(!has_stem(&track, "vocals", Some("test")));
+    separate_file(&mut [&mut separator], &track, "test", |_, _| true).unwrap();
+    assert!(has_stem(&track, "vocals", Some("test")));
+    let vocals = load_stem(&track, "vocals", Some("test"), 3000, 44_100).unwrap().expect("vocals stored");
     assert_eq!((vocals.frames(), vocals.sample_rate()), (3000, 44_100));
     // 16 bits at half level: steps of 2 / 32768, and nothing beyond twice full scale
     let stored = |v: f32| v.clamp(-2.0, 32767.0 / 16384.0);
@@ -69,8 +69,8 @@ fn vocals_keep_the_rate_and_length_of_their_track() {
     let dir = folder("other-rate");
     let track = dir.join("track.wav");
     write_track(&track, 48_000, 4321);
-    separate_file(&mut [&mut separator()], &track, |_, _| true).unwrap();
-    let vocals = load_stem(&track, "vocals", 4321, 48_000).unwrap().expect("vocals stored");
+    separate_file(&mut [&mut separator()], &track, "test", |_, _| true).unwrap();
+    let vocals = load_stem(&track, "vocals", Some("test"), 4321, 48_000).unwrap().expect("vocals stored");
     assert_eq!((vocals.frames(), vocals.sample_rate()), (4321, 48_000));
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -80,10 +80,10 @@ fn vocals_of_another_version_of_the_file_are_ignored() {
     let dir = folder("stale");
     let track = dir.join("track.wav");
     write_track(&track, 44_100, 3000);
-    separate_file(&mut [&mut separator()], &track, |_, _| true).unwrap();
-    assert!(load_stem(&track, "vocals", 2999, 44_100).unwrap().is_none());
-    assert!(load_stem(&track, "vocals", 3000, 48_000).unwrap().is_none());
-    assert!(stem_path(&track, "vocals").unwrap().is_file());
+    separate_file(&mut [&mut separator()], &track, "test", |_, _| true).unwrap();
+    assert!(load_stem(&track, "vocals", Some("test"), 2999, 44_100).unwrap().is_none());
+    assert!(load_stem(&track, "vocals", Some("test"), 3000, 48_000).unwrap().is_none());
+    assert!(stem_path(&track, "vocals", Some("test")).unwrap().is_file());
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -92,8 +92,8 @@ fn a_cancelled_separation_stores_nothing() {
     let dir = folder("cancelled");
     let track = dir.join("track.wav");
     write_track(&track, 44_100, 3000);
-    assert!(separate_file(&mut [&mut separator()], &track, |_, _| false).is_err());
-    assert!(!has_stem(&track, "vocals"));
+    assert!(separate_file(&mut [&mut separator()], &track, "test", |_, _| false).is_err());
+    assert!(!has_stem(&track, "vocals", Some("test")));
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -105,7 +105,7 @@ fn several_separators_store_all_their_stems_and_count_all_their_chunks() {
     let (mut vocals, mut others) = (separator(), load("tiny_roformer_stems.safetensors"));
     let chunks = vocals.chunks(3000) + others.chunks(3000);
     let mut seen = Vec::new();
-    let stored = separate_file(&mut [&mut vocals, &mut others], &track, |done, total| {
+    let stored = separate_file(&mut [&mut vocals, &mut others], &track, "test", |done, total| {
         seen.push((done, total));
         true
     })
@@ -114,7 +114,7 @@ fn several_separators_store_all_their_stems_and_count_all_their_chunks() {
     assert_eq!(seen.last(), Some(&(chunks, chunks)));
     assert!(seen.windows(2).all(|w| w[1].0 == w[0].0 + 1));
     for stem in ["vocals", "drums", "bass"] {
-        assert!(load_stem(&track, stem, 3000, 44_100).unwrap().is_some(), "{stem}");
+        assert!(load_stem(&track, stem, Some("test"), 3000, 44_100).unwrap().is_some(), "{stem}");
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -136,7 +136,7 @@ fn a_played_track_gets_its_stems_around_where_it_plays() {
         let (mut vocals, mut others) = (separator(), Separator::new(CpuNetwork::new(overlapping)));
         let separators = &mut [&mut vocals, &mut others];
         let (around, jumped) = (50_000, 5_000);
-        let mut separation = TrackSeparation::open(separators, &track, None, Some(around)).unwrap();
+        let mut separation = TrackSeparation::open(separators, &track, "test", None, Some(around)).unwrap();
 
         let holds =
             |islands: &[std::ops::Range<usize>], frame: usize| islands.iter().any(|i| i.contains(&frame));
@@ -200,7 +200,7 @@ fn a_played_track_gets_its_stems_around_where_it_plays() {
         let wholes: Vec<Vec<f32>> = (0..3).map(|stem| separation.read(stem, 0..frames).unwrap()).collect();
         assert_eq!(separation.store_through().unwrap().len(), 3);
         for (name, whole) in names.iter().zip(&wholes) {
-            let stored = load_stem(&track, name, frames, rate).unwrap().expect("stored");
+            let stored = load_stem(&track, name, Some("test"), frames, rate).unwrap().expect("stored");
             let err = (0..frames)
                 .map(|i| {
                     let (a, b) = stored.frame(i as isize);
@@ -226,7 +226,8 @@ fn a_decoded_track_separates_as_its_file() {
         let stems = |audio: Option<&prisme_media::TrackAudio>| {
             let mut separator = separator();
             let separators = &mut [&mut separator];
-            let mut separation = TrackSeparation::open(separators, &track, audio, Some(frames / 2)).unwrap();
+            let mut separation =
+                TrackSeparation::open(separators, &track, "test", audio, Some(frames / 2)).unwrap();
             while !separation.is_done() {
                 separation.step(separators, || None).unwrap();
             }

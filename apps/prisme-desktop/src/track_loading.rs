@@ -137,6 +137,7 @@ fn prepare(path: PathBuf, library: &LibraryDb) -> AppResult<(LoadedTrack, Comple
         stem_mix: Default::default(),
         loudness: None,
         analysing: completion.analysis_missing,
+        stems_made: None,
     };
     Ok((track, completion))
 }

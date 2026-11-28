@@ -284,9 +284,10 @@ impl Clock {
         }
         if moved(Section::Stems) || moved(Section::Settings) {
             self.stems = lock(&state.stems).clone();
-            let reach = self.stems.reach(state.preferences.read(|p| p.library.stems_fast));
+            let fast = state.preferences.read(|p| p.library.stems_fast);
+            let reach = self.stems.reach(fast);
             self.around.stems =
-                RowsStems { current: self.stems.current(), queued: self.stems.queued.clone(), reach };
+                RowsStems { current: self.stems.current(), queued: self.stems.queued.clone(), reach, fast };
         }
         self.around.read(view, self.compared.0);
         // what the rows show of the decks, sent again only where it shows

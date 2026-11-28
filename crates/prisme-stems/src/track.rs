@@ -6,6 +6,9 @@
 //! Each stem is a 16-bit FLAC at the track's own rate and length, at half its level (a track
 //! mastered over full scale leaves stems above it too). What no stem holds is never stored:
 //! it is the track minus its stems.
+//!
+//! A separation is named after the models that made it (`made`), so that the separations of
+//! other models stay beside it; `None` names those stored before they were told apart.
 
 use std::borrow::Cow;
 use std::ops::Range;
@@ -33,15 +36,19 @@ pub fn store_under(folder: PathBuf) {
     let _ = ELSEWHERE.set(folder);
 }
 
-/// Where `stem` of `track` is stored.
-pub fn stem_path(track: &Path, stem: &str) -> Option<PathBuf> {
+/// Where `stem` of `track`, separated by the models `made`, is stored.
+pub fn stem_path(track: &Path, stem: &str, made: Option<&str>) -> Option<PathBuf> {
     let name = track.file_name()?.to_string_lossy();
     let parent = track.parent()?;
     let folder = match ELSEWHERE.get() {
         Some(root) => root.join(mirrored(parent)),
         None => parent.join(FOLDER),
     };
-    Some(folder.join(format!("{name}.{stem}.flac")))
+    let file = match made {
+        Some(made) => format!("{name}.{stem}.{made}.flac"),
+        None => format!("{name}.{stem}.flac"),
+    };
+    Some(folder.join(file))
 }
 
 /// `folder` as a relative path: its drive and root left out.
@@ -49,21 +56,24 @@ fn mirrored(folder: &Path) -> PathBuf {
     folder.components().filter(|c| matches!(c, Component::Normal(_))).collect()
 }
 
-/// Whether `track` has `stem` stored (not checking that it still matches the track).
-pub fn has_stem(track: &Path, stem: &str) -> bool {
-    stem_path(track, stem).is_some_and(|p| p.is_file())
+/// Whether `track` has `stem` stored by the models `made` (not checking that it still matches
+/// the track).
+pub fn has_stem(track: &Path, stem: &str, made: Option<&str>) -> bool {
+    stem_path(track, stem, made).is_some_and(|p| p.is_file())
 }
 
-/// Separates `track` with each separator in turn and stores every stem next to it.
+/// Separates `track` with each separator in turn and stores every stem next to it, as made by
+/// `made`.
 ///
 /// `progress(done, total)` counts the chunks of all the separators: returning `false` cancels,
 /// keeping the stems of the separators already through.
 pub fn separate_file<N: MaskNetwork>(
     separators: &mut [&mut Separator<N>],
     track: &Path,
+    made: &str,
     mut progress: impl FnMut(usize, usize) -> bool,
 ) -> Result<Vec<PathBuf>, StemsError> {
-    let mut separation = TrackSeparation::open(separators, track, None, None)?;
+    let mut separation = TrackSeparation::open(separators, track, made, None, None)?;
     let mut stored = Vec::new();
     while !separation.is_done() {
         separation.step(separators, || None)?;
@@ -107,11 +117,13 @@ struct Run {
 }
 
 impl TrackSeparation {
-    /// The separation of `track` by `separators`: `audio` is the track decoded already,
-    /// else it is decoded here; `around` is the frame it is played from.
+    /// The separation of `track` by `separators`, its stems stored as made by `made`: `audio`
+    /// is the track decoded already, else it is decoded here; `around` is the frame it is
+    /// played from.
     pub fn open<N: MaskNetwork>(
         separators: &[&mut Separator<N>],
         track: &Path,
+        made: &str,
         audio: Option<&TrackAudio>,
         around: Option<usize>,
     ) -> Result<Self, StemsError> {
@@ -151,7 +163,7 @@ impl TrackSeparation {
             let stems = separator.stems().to_vec();
             let targets = stems
                 .iter()
-                .map(|stem| stem_path(track, stem))
+                .map(|stem| stem_path(track, stem, Some(made)))
                 .collect::<Option<Vec<_>>>()
                 .ok_or_else(|| StemsError::Track(format!("{} is not a file", track.display())))?;
             let back =
@@ -371,15 +383,17 @@ fn store(target: &Path, bytes: &[u8]) -> Result<(), StemsError> {
     Ok(())
 }
 
-/// The stored `stem` of a track whose decoded audio has `frames` frames at `sample_rate`:
-/// `None` when there is none, or when it was made from a different version of the file.
+/// The `stem` of a track stored by the models `made`, its decoded audio `frames` frames at
+/// `sample_rate`: `None` when there is none, or when it was made from a different version of
+/// the file.
 pub fn load_stem(
     track: &Path,
     stem: &str,
+    made: Option<&str>,
     frames: usize,
     sample_rate: u32,
 ) -> Result<Option<TrackAudio>, StemsError> {
-    let Some(path) = stem_path(track, stem).filter(|p| p.is_file()) else { return Ok(None) };
+    let Some(path) = stem_path(track, stem, made).filter(|p| p.is_file()) else { return Ok(None) };
     let (rate, mut samples) = decode(&path)?;
     if rate != sample_rate || samples.len() != frames * 2 {
         return Ok(None);
@@ -475,8 +489,14 @@ mod tests {
 
     #[test]
     fn the_stems_live_in_a_folder_beside_the_track() {
-        let path = stem_path(Path::new("C:/Music/House/a b.mp3"), "vocals").unwrap();
+        let path = stem_path(Path::new("C:/Music/House/a b.mp3"), "vocals", None).unwrap();
         assert_eq!(path, Path::new("C:/Music/House/.prisme/a b.mp3.vocals.flac"));
+    }
+
+    #[test]
+    fn the_stems_of_other_models_live_beside_them() {
+        let path = stem_path(Path::new("C:/Music/House/a b.mp3"), "vocals", Some("fast")).unwrap();
+        assert_eq!(path, Path::new("C:/Music/House/.prisme/a b.mp3.vocals.fast.flac"));
     }
 
     #[test]

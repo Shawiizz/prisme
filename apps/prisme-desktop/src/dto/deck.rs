@@ -137,8 +137,38 @@ pub struct TrackInfoDto {
     #[serde(flatten)]
     pub stems: DeckStemsDto,
     pub stem_mix: StemMixDto,
+    /// The models that made the stems it plays: unknown for those stored before they were told
+    /// apart.
+    pub stems_made: Option<StemsMadeDto>,
     /// Never analysed before its load: its grid and key are being found.
     pub analysing: bool,
+}
+
+/// The models a separation was made with: the large ones, or the small one, faster.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "StemsMade"))]
+pub enum StemsMadeDto {
+    Quality,
+    Fast,
+}
+
+impl StemsMadeDto {
+    pub fn of(fast: bool) -> Self {
+        if fast {
+            Self::Fast
+        } else {
+            Self::Quality
+        }
+    }
+
+    /// The name its stems' files carry (`prisme_stems::track::stem_path`).
+    pub fn tag(self) -> &'static str {
+        match self {
+            Self::Quality => "quality",
+            Self::Fast => "fast",
+        }
+    }
 }
 
 /// The stems on a deck, which it can mute.

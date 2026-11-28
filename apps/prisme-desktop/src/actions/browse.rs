@@ -13,7 +13,7 @@ use crate::dto::{
 use crate::error::{AppError, AppResult, ErrorDto};
 use crate::folders;
 use crate::state::{lock, AppState};
-use crate::stems_service::stored_separation;
+use crate::stems_service::StoredStems;
 use crate::stems_service::{self, Queued, StemsService};
 use prisme_actions::input::Given;
 use prisme_actions::view::View;
@@ -36,7 +36,7 @@ const TONIGHT_MS: i64 = 12 * 3600 * 1000;
 pub struct Library {
     pub browser: Browser,
     pub folders: Vec<PathBuf>,
-    separations: HashMap<TrackId, SeparationDto>,
+    separations: HashMap<TrackId, StoredStems>,
     /// As the clock last read it (see [`Around`]).
     pub around: Around,
     /// Why the music folder shown at start could not be read, until a list is read.
@@ -62,10 +62,10 @@ impl Library {
         }
     }
 
-    /// The track at `path` now separated as far as `separation`.
-    pub fn separated(&mut self, path: &str, separation: SeparationDto) {
+    /// The track at `path` now separated as `stored`.
+    pub fn separated(&mut self, path: &str, stored: StoredStems) {
         let id = self.browser.track_id(path);
-        self.separations.insert(id, separation);
+        self.separations.insert(id, stored);
     }
 
     /// The list browsed as the interface shows it, the separations of its window as known (see
@@ -117,12 +117,16 @@ impl Library {
             let tags = record.map(|r| &r.tags);
             let tag =
                 |pick: fn(&prisme_media::TrackTags) -> &Option<String>| tags.and_then(|t| pick(t).clone());
-            let separation = separations.get(&row.entry.track).copied().unwrap_or_default();
+            let stored = separations.get(&row.entry.track).copied().unwrap_or_default();
+            let (_, separation) = stored.played(around.stems.fast);
             let seen = around.sees(track);
             let stems = match seen.separating {
                 Some(percent) => RowStemsDto::Separating { fraction: f64::from(percent) / 100.0 },
                 None if seen.queued => RowStemsDto::Queued,
-                None if record.is_some() && !track.failed() && around.stems.reach > separation => {
+                None if record.is_some()
+                    && !track.failed()
+                    && around.stems.reach > stored.chosen(around.stems.fast) =>
+                {
                     RowStemsDto::Addable { separation }
                 }
                 None => RowStemsDto::Separated { separation },
@@ -215,6 +219,8 @@ pub struct RowsStems {
     pub current: Option<(PathBuf, u8)>,
     pub queued: Queued,
     pub reach: SeparationDto,
+    /// The small model is the one chosen.
+    pub fast: bool,
 }
 
 impl Around {
@@ -241,10 +247,12 @@ struct Seen {
     previewing: bool,
     fits: bool,
     pitch: Option<Pitch>,
-    /// Being separated, so far (in hundredths), or queued; and how far the models reach.
+    /// Being separated, so far (in hundredths), or queued; how far the models reach, and
+    /// whether the small one is chosen.
     separating: Option<u8>,
     queued: bool,
     reach: SeparationDto,
+    fast: bool,
 }
 
 impl Around {
@@ -262,6 +270,7 @@ impl Around {
             separating: self.stems.current.as_ref().filter(|(current, _)| current == path).map(|(_, p)| *p),
             queued: self.stems.queued.0.contains(path),
             reach: self.stems.reach,
+            fast: self.stems.fast,
         }
     }
 }
@@ -293,7 +302,7 @@ pub fn shown<T>(state: &AppState, look: impl Fn(&Library) -> T) -> T {
 /// where none was told meanwhile (see [`Library::separated`]).
 pub fn look_for_separations(state: &AppState, unknown: Vec<(TrackId, String)>) {
     let found: Vec<_> =
-        unknown.into_iter().map(|(id, path)| (id, stored_separation(Path::new(&path)))).collect();
+        unknown.into_iter().map(|(id, path)| (id, StoredStems::of(Path::new(&path)))).collect();
     let mut library = lock(&state.library);
     for (id, separation) in found {
         library.separations.entry(id).or_insert(separation);
@@ -881,6 +890,7 @@ pub fn select(state: &AppState, path: &str, played_at_ms: Option<i64>, pick: Pic
 mod tests {
     use super::*;
     use crate::actions::bench::Bench;
+    use crate::dto::StemsMadeDto;
     use prisme_actions::input::Input;
     use prisme_library::{FileStamp, TrackRecord};
     use prisme_media::TrackTags;
@@ -1110,7 +1120,7 @@ mod tests {
         let bench = library();
         lock(&bench.state.library).browser.set_window(0, 10);
         let unknown = lock(&bench.state.library).unknown();
-        bench.state.separated("C:/Music/b.mp3", SeparationDto::Full);
+        bench.state.separated("C:/Music/b.mp3", StoredStems::only(None, SeparationDto::Full));
         look_for_separations(&bench.state, unknown);
         let window = lock(&bench.state.library).window();
         let stems = |path: &str| window.rows.iter().find(|r| r.path == path).map(|r| r.stems);
@@ -1144,6 +1154,7 @@ mod tests {
                 current: Some((PathBuf::from("C:/Music/a.mp3"), 40)),
                 queued: Queued(Arc::new(queued)),
                 reach: SeparationDto::Full,
+                fast: false,
             },
             ..Around::default()
         };
@@ -1158,10 +1169,17 @@ mod tests {
                 RowStemsDto::Addable { separation: SeparationDto::None }
             ]
         );
+        library.separated("C:/Music/c.mp3", StoredStems::only(Some(StemsMadeDto::Fast), SeparationDto::Full));
+        assert_eq!(
+            stems(&mut library)[2],
+            RowStemsDto::Addable { separation: SeparationDto::Full },
+            "separated by the small model, for the large ones to separate again"
+        );
+        around.stems.fast = true;
+        assert!(library.look_around(&around));
+        assert_eq!(stems(&mut library)[2], RowStemsDto::Separated { separation: SeparationDto::Full });
         around.stems = RowsStems::default();
         assert!(library.look_around(&around), "no model: nothing to add");
-        assert!(stems(&mut library)
-            .iter()
-            .all(|s| *s == RowStemsDto::Separated { separation: SeparationDto::None }));
+        assert_eq!(stems(&mut library)[0], RowStemsDto::Separated { separation: SeparationDto::None });
     }
 }

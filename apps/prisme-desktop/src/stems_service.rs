@@ -11,8 +11,10 @@
 //! The models stay open a few minutes after the queue empties: the next track loaded starts
 //! at once.
 //!
-//! The separations are stored next to the tracks (`prisme_stems::track`): a track loaded
-//! on a deck gets its stems as soon as they exist.
+//! The separations are stored next to the tracks (`prisme_stems::track`), each under the
+//! models that made it: a track loaded on a deck gets its stems as soon as they exist, those
+//! of the models chosen first, and a track separated by other models is separated again by
+//! these while it plays the others' ([`StoredStems`]).
 //!
 //! Tracks asked for while no model is installed are offered the models; once the DJ downloads
 //! them, they wait for the downloads and go into the queue as they end. What the interface shows
@@ -20,7 +22,7 @@
 
 use crate::dto::{
     ChoiceDto, DeckStemsDto, ModelId, ModelRowDto, ModelStatusDto, SeparateDto, SeparationDto, StemMixDto,
-    StemsProgressDto, StemsStateDto,
+    StemsMadeDto, StemsProgressDto, StemsStateDto,
 };
 use crate::error::{AppError, AppResult};
 use crate::preferences::Preferences;
@@ -137,7 +139,7 @@ struct Queue {
     awaiting: Vec<PathBuf>,
     progress: StemsProgressDto,
     /// The track being separated and its stems as the decks play them while they come.
-    live: Option<(PathBuf, StemTracks)>,
+    live: Option<(PathBuf, StemTracks, StemsMadeDto)>,
     /// The worker running (separating, or waiting for a track with the models open), by
     /// number: one that stopped tells it apart from the one started after it.
     worker: Option<u64>,
@@ -258,9 +260,70 @@ pub fn separates_on_load(state: &AppState) -> bool {
     state.preferences.read(|p| p.library.separate_on_load).unwrap_or_else(|| has_gpu(state))
 }
 
-/// The stems stored next to `track`: how far it is separated (a file looked for per stem).
-pub fn stored_separation(track: &Path) -> SeparationDto {
-    SeparationDto::of(|stem| prisme_stems::track::has_stem(track, stem.name()))
+/// How far each separation stored next to a track goes (a file looked for per stem): the large
+/// models', the small one's, and the one stored before they were told apart, whose models are
+/// unknown.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct StoredStems {
+    quality: SeparationDto,
+    fast: SeparationDto,
+    unknown: SeparationDto,
+}
+
+impl StoredStems {
+    pub fn of(track: &Path) -> Self {
+        let made = |made: Option<StemsMadeDto>| {
+            SeparationDto::of(|stem| {
+                prisme_stems::track::has_stem(track, stem.name(), made.map(StemsMadeDto::tag))
+            })
+        };
+        Self {
+            quality: made(Some(StemsMadeDto::Quality)),
+            fast: made(Some(StemsMadeDto::Fast)),
+            unknown: made(None),
+        }
+    }
+
+    /// Stored as far as `separation` by the models `made` only.
+    #[cfg(test)]
+    pub fn only(made: Option<StemsMadeDto>, separation: SeparationDto) -> Self {
+        let mut stored = Self::default();
+        match made {
+            Some(StemsMadeDto::Quality) => stored.quality = separation,
+            Some(StemsMadeDto::Fast) => stored.fast = separation,
+            None => stored.unknown = separation,
+        }
+        stored
+    }
+
+    fn by(&self, made: Option<StemsMadeDto>) -> SeparationDto {
+        match made {
+            Some(StemsMadeDto::Quality) => self.quality,
+            Some(StemsMadeDto::Fast) => self.fast,
+            None => self.unknown,
+        }
+    }
+
+    /// The separation a deck plays, the models chosen (`fast`) being the small one or not:
+    /// the one going furthest, theirs before the others' and those before the unknown.
+    pub fn played(&self, fast: bool) -> (Option<StemsMadeDto>, SeparationDto) {
+        let chosen = StemsMadeDto::of(fast);
+        let other = StemsMadeDto::of(!fast);
+        [Some(chosen), Some(other), None]
+            .into_iter()
+            .map(|made| (made, self.by(made)))
+            .fold((None, SeparationDto::None), |best, next| if next.1 > best.1 { next } else { best })
+    }
+
+    /// How far the models chosen separated the track: a whole separation of unknown models
+    /// counts as theirs, never made again.
+    pub fn chosen(&self, fast: bool) -> SeparationDto {
+        if self.unknown == SeparationDto::Full {
+            SeparationDto::Full
+        } else {
+            self.by(Some(StemsMadeDto::of(fast)))
+        }
+    }
 }
 
 /// What the interface shows of the separation (see [`StemsService::show`]): the models, the
@@ -597,9 +660,10 @@ impl StemsService {
         self.show();
     }
 
-    /// The stems of `path` as they come, if it is being separated.
-    fn live(&self, path: &Path) -> Option<StemTracks> {
-        lock(&self.queue).live.as_ref().filter(|(p, _)| p == path).map(|(_, stems)| stems.clone())
+    /// The stems of `path` as they come, and the models making them, if it is being separated.
+    fn live(&self, path: &Path) -> Option<(StemTracks, StemsMadeDto)> {
+        let queue = lock(&self.queue);
+        queue.live.as_ref().filter(|(p, ..)| p == path).map(|(_, stems, made)| (stems.clone(), *made))
     }
 
     /// The DJ chose the other models, or one was installed: the track being separated starts
@@ -653,12 +717,20 @@ fn wait_for_models(queue: &mut Queue, paths: &[PathBuf]) {
     }
 }
 
-/// The models of `installed` with stems `track` lacks.
+/// The models of `installed` (all of one choice) with stems `track` lacks of theirs, but for
+/// a track separated whole by unknown models (see [`StoredStems::chosen`]).
 fn missing(installed: &[usize], track: &Path) -> Vec<usize> {
+    let Some(&first) = installed.first() else { return Vec::new() };
+    let made = StemsMadeDto::of(MODELS[first].fast).tag();
+    if StoredStems::of(track).unknown == SeparationDto::Full {
+        return Vec::new();
+    }
     installed
         .iter()
         .copied()
-        .filter(|&m| MODELS[m].stems.iter().any(|s| !prisme_stems::track::has_stem(track, s.name())))
+        .filter(|&m| {
+            MODELS[m].stems.iter().any(|s| !prisme_stems::track::has_stem(track, s.name(), Some(made)))
+        })
         .collect()
 }
 
@@ -845,8 +917,8 @@ impl Worker {
             match result {
                 Ok(Ended::Through) => {
                     self.update(|p| p.done += 1);
-                    let separation = stored_separation(&job.path);
-                    self.app.state::<AppState>().separated(&job.path.display().to_string(), separation);
+                    let stored = StoredStems::of(&job.path);
+                    self.app.state::<AppState>().separated(&job.path.display().to_string(), stored);
                     attach_stems(&self.app, &job.path);
                 }
                 Ok(Ended::GaveWay) => {
@@ -918,8 +990,10 @@ impl Worker {
     }
 
     /// Separates the job's track with `models`, its stems reaching the decks it is loaded on
-    /// as they come; other models chosen meanwhile take it over, unless a deck plays it with
-    /// a part set apart ([`Self::heard_apart`]): it goes on with these until it no longer does.
+    /// as they come, but for those playing a whole separation of other models, which keep it
+    /// until this one is through; other models chosen meanwhile take it over, unless a deck
+    /// plays it with a part set apart ([`Self::heard_apart`]): it goes on with these until it
+    /// no longer does.
     fn separate(
         &self,
         separators: &mut [&mut BoxedSeparator],
@@ -927,9 +1001,11 @@ impl Worker {
         models: &[usize],
     ) -> Result<Ended, StemsError> {
         let deck = self.on_decks(&job.path);
+        let made = StemsMadeDto::of(models.iter().any(|&m| MODELS[m].fast));
         let mut separation = TrackSeparation::open(
             separators,
             &job.path,
+            made.tag(),
             deck.as_ref().map(|(audio, _)| &**audio),
             deck.as_ref().map(|&(_, frame)| frame),
         )?;
@@ -952,8 +1028,8 @@ impl Worker {
                     return Ok(Ended::GaveWay);
                 }
             }
-            if on_decks && live.is_none() {
-                live = Some(Live::start(&self.app, &separation, &self.queue)?);
+            if on_decks && live.is_none() && !self.plays_others(&job.path, made) {
+                live = Some(Live::start(&self.app, &separation, made, &self.queue)?);
             }
             // where the deck plays when the next chunk is chosen: it may jump meanwhile
             match separation.step(separators, || self.on_decks(&job.path).map(|(_, frame)| frame)) {
@@ -971,6 +1047,18 @@ impl Worker {
             self.update(|p| p.fraction = separation.done() as f64 / separation.chunks() as f64);
         }
         Ok(Ended::Through)
+    }
+
+    /// Whether a deck plays `path` with the whole separation of models other than `made`.
+    fn plays_others(&self, path: &Path, made: StemsMadeDto) -> bool {
+        let state = self.app.state::<AppState>();
+        let tracks = lock(&state.tracks);
+        tracks.iter().flatten().any(|t| {
+            t.path == path
+                && t.stems_made != Some(made)
+                && DeckStemsDto::of(&t.stems).separation != SeparationDto::None
+                && t.stems.iter().flatten().all(|s| s.is_complete())
+        })
     }
 
     /// Whether a deck plays `path` with a part of it set apart (turned down, muted, or under
@@ -1099,6 +1187,7 @@ impl Live {
     fn start(
         app: &AppHandle,
         separation: &TrackSeparation,
+        made: StemsMadeDto,
         queue: &Mutex<Queue>,
     ) -> Result<Self, StemsError> {
         let path = separation.track();
@@ -1111,7 +1200,7 @@ impl Live {
             let filled =
                 separated.iter().position(|(name, _)| *name == stem.name()).and_then(|i| filling[i].clone());
             filled.or_else(|| {
-                prisme_stems::track::load_stem(path, stem.name(), frames, rate)
+                prisme_stems::track::load_stem(path, stem.name(), Some(made.tag()), frames, rate)
                     .unwrap_or_else(|e| {
                         warn!("{} of {} not read: {e}", stem.name(), path.display());
                         None
@@ -1119,7 +1208,7 @@ impl Live {
                     .map(Arc::new)
             })
         });
-        lock(queue).live = Some((path.to_owned(), stems.clone()));
+        lock(queue).live = Some((path.to_owned(), stems.clone(), made));
         let mut live = Self { published: vec![Vec::new(); filling.len()], filling };
         live.publish(separation)?;
         let state = app.state::<AppState>();
@@ -1129,7 +1218,7 @@ impl Live {
             .filter_map(|(deck, t)| t.as_ref().filter(|t| t.path == path).map(|t| (deck, t.load_id)))
             .collect();
         for (deck, load_id) in decks {
-            give(app, deck, load_id, &stems, frames, rate);
+            give(app, deck, load_id, &stems, Some(made), frames, rate);
         }
         Ok(live)
     }
@@ -1212,8 +1301,8 @@ fn idle(progress: &mut StemsProgressDto) {
 /// otherwise the end of its loading does it), but for those that got them as they came,
 /// which are told they have them whole.
 pub fn attach_stems(app: &AppHandle, path: &Path) {
-    let stored = stored_separation(path);
     let state = app.state::<AppState>();
+    let (made, stored) = StoredStems::of(path).played(prefers_fast(&state));
     let mut audio = None;
     // stems filled where they played: their decks' tracks show them whole
     let mut whole = false;
@@ -1222,7 +1311,7 @@ pub fn attach_stems(app: &AppHandle, path: &Path) {
         .enumerate()
         .filter_map(|(deck, t)| {
             let t = t.as_ref().filter(|t| t.path == path && t.audio.is_complete())?;
-            if plays_whole(&t.stems, stored) {
+            if t.stems_made == made && plays_whole(&t.stems, stored) {
                 whole = true;
                 return None;
             }
@@ -1273,22 +1362,39 @@ pub fn give_stems(app: &AppHandle, loads: &[(usize, u64)], path: &Path, audio: &
         return;
     }
     let (frames, rate) = (audio.frames(), audio.sample_rate());
-    let stems = app.state::<StemsService>().live(path).unwrap_or_else(|| {
-        Stem::ALL.map(|stem| match prisme_stems::track::load_stem(path, stem.name(), frames, rate) {
-            Ok(stem) => stem.map(Arc::new),
-            Err(e) => {
-                warn!("{} of {} not read: {e}", stem.name(), path.display());
-                None
-            }
-        })
-    });
+    let (stems, made) = match app.state::<StemsService>().live(path) {
+        Some((stems, made)) => (stems, Some(made)),
+        None => {
+            let (made, _) = StoredStems::of(path).played(prefers_fast(&app.state::<AppState>()));
+            let tag = made.map(StemsMadeDto::tag);
+            let stems = Stem::ALL.map(|stem| {
+                match prisme_stems::track::load_stem(path, stem.name(), tag, frames, rate) {
+                    Ok(stem) => stem.map(Arc::new),
+                    Err(e) => {
+                        warn!("{} of {} not read: {e}", stem.name(), path.display());
+                        None
+                    }
+                }
+            });
+            (stems, made)
+        }
+    };
     for &(deck, load_id) in loads {
-        give(app, deck, load_id, &stems, frames, rate);
+        give(app, deck, load_id, &stems, made, frames, rate);
     }
 }
 
-/// Gives `stems` to the deck playing `load_id` if they fit its track and separate it at all.
-fn give(app: &AppHandle, deck: usize, load_id: u64, stems: &StemTracks, frames: usize, rate: u32) {
+/// Gives `stems`, made by the models `made`, to the deck playing `load_id` if they fit its
+/// track and separate it at all.
+fn give(
+    app: &AppHandle,
+    deck: usize,
+    load_id: u64,
+    stems: &StemTracks,
+    made: Option<StemsMadeDto>,
+    frames: usize,
+    rate: u32,
+) {
     if DeckStemsDto::of(stems).separation == SeparationDto::None {
         return;
     }
@@ -1297,6 +1403,7 @@ fn give(app: &AppHandle, deck: usize, load_id: u64, stems: &StemTracks, frames: 
         let fits = t.audio.frames() == frames && t.audio.sample_rate() == rate;
         if fits {
             t.stems = stems.clone();
+            t.stems_made = made;
         }
         fits
     });
@@ -1420,6 +1527,32 @@ mod tests {
         wait_for_models(&mut queue, &[a.clone(), b.clone()]);
         wait_for_models(&mut queue, std::slice::from_ref(&b));
         assert_eq!(queue.awaiting, [a, b]);
+    }
+
+    #[test]
+    fn a_deck_plays_the_separation_going_furthest_the_models_chosen_first() {
+        use SeparationDto::{Full, Vocals};
+        let quality = StoredStems::only(Some(StemsMadeDto::Quality), Full);
+        assert_eq!(
+            quality.played(true),
+            (Some(StemsMadeDto::Quality), Full),
+            "the others' while theirs is missing"
+        );
+        let both = StoredStems { fast: Full, ..quality };
+        assert_eq!(both.played(true), (Some(StemsMadeDto::Fast), Full));
+        assert_eq!(both.played(false), (Some(StemsMadeDto::Quality), Full));
+        let partly = StoredStems { fast: Vocals, ..quality };
+        assert_eq!(partly.played(true), (Some(StemsMadeDto::Quality), Full), "further");
+        let unknown = StoredStems::only(None, Vocals);
+        assert_eq!(unknown.played(false), (None, Vocals));
+    }
+
+    #[test]
+    fn the_models_chosen_separate_again_what_others_did_but_not_a_whole_unknown_separation() {
+        use SeparationDto::{Full, Vocals};
+        assert_eq!(StoredStems::only(Some(StemsMadeDto::Fast), Full).chosen(false), SeparationDto::None);
+        assert_eq!(StoredStems::only(None, Full).chosen(false), Full);
+        assert_eq!(StoredStems::only(None, Vocals).chosen(true), SeparationDto::None);
     }
 
     #[test]
