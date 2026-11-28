@@ -234,11 +234,22 @@ export class EngineService {
     this.controls.set(controls);
   }
 
+  /** Where a hand moving each deck's track on the screen has it, drawn there by every view
+   * at once rather than as the statuses follow it. */
+  private held: (number | null)[] = [];
+
+  /** The track of `deck` where a hand on the screen moves it, `null` once let go. */
+  showHeld(deck: number, positionS: number | null) {
+    this.held[deck] = positionS;
+  }
+
   /**
    * Position of a deck extrapolated to this instant, for smooth 60 fps drawing between
-   * two status updates.
+   * two status updates; where a hand on the screen has it while it moves it.
    */
   livePosition(deck: number): number | null {
+    const held = this.held[deck];
+    if (held !== null && held !== undefined) return held;
     const playhead = this.playheads[deck];
     if (!playhead) return null;
     const elapsed = Math.min((performance.now() - playhead.at) / 1000, 0.05);

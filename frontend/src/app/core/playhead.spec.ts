@@ -21,6 +21,19 @@ describe('followPlayhead', () => {
     expect(followPlayhead(null, deck(3, 1), 1016)!.positionS).toBe(3);
   });
 
+  it('stops where it was seen, not a step back, until the stopped track jumps', () => {
+    const playing = { at: 1000, positionS: 10, speed: 1 };
+    // told 20 ms after it was drawn at 10.02 that it stopped at 10.005
+    const stopped = followPlayhead(playing, deck(10.005, 0), 1020)!;
+    expect(stopped.positionS).toBeCloseTo(10.02, 6);
+    expect(followPlayhead(stopped, deck(10.005, 0), 1050)!.positionS).toBeCloseTo(10.02, 6);
+    expect(followPlayhead(stopped, deck(10.01, 0), 1050)!.positionS).toBeCloseTo(10.025, 6);
+    expect(followPlayhead(stopped, deck(32, 0), 1050)!.positionS).toBe(32);
+    // played again from there, the gap closing as it plays
+    const again = followPlayhead(stopped, deck(10.009, 1), 1070)!;
+    expect(again.positionS).toBeCloseTo(10.02 + (10.009 - 10.02) * 0.1, 6);
+  });
+
   it('draws nothing without a track', () => {
     expect(followPlayhead({ at: 0, positionS: 1, speed: 1 }, deck(0, 0, false))).toBeNull();
   });

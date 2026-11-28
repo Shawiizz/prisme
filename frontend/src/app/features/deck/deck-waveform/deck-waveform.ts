@@ -195,7 +195,7 @@ export class DeckWaveform {
       drag.view === 'overview'
         ? this.overviewTime(event)
         : drag.startS - ((event.clientX - drag.startX) / width) * this.zoomSpan();
-    drag.shownS = at;
+    this.show(drag, at);
     if (event.timeStamp - drag.sentAt < HAND_EVERY_MS) return;
     drag.sentAt = event.timeStamp;
     this.engine.hand(this.deck(), at, event.timeStamp);
@@ -216,7 +216,14 @@ export class DeckWaveform {
     if (!drag) return;
     this.stopHolding();
     this.drag = null;
+    this.engine.showHeld(drag.deck, null);
     if (drag.held) this.engine.hand(drag.deck, null);
+  }
+
+  /** The track shown at `positionS` while the hand moves it, by the phase strip too. */
+  private show(drag: Drag, positionS: number) {
+    drag.shownS = positionS;
+    this.engine.showHeld(drag.deck, positionS);
   }
 
   /** The press has stayed still: once it moves, it takes the record. */
@@ -232,7 +239,7 @@ export class DeckWaveform {
     drag.startS = this.engine.livePosition(this.deck()) ?? drag.startS;
     drag.startX = event.clientX;
     drag.sentAt = event.timeStamp;
-    drag.shownS = drag.startS;
+    this.show(drag, drag.startS);
     this.engine.hand(this.deck(), drag.startS, event.timeStamp);
   }
 
@@ -251,7 +258,7 @@ export class DeckWaveform {
     // a stopped track moves by what the edge turns; a playing one is only pushed or held back
     if (!this.engine.deckStatus(this.deck())?.playing) {
       const from = drag.shownS ?? this.engine.livePosition(this.deck()) ?? 0;
-      drag.shownS = Math.min(Math.max(from + seconds, 0), this.track()?.durationS ?? 0);
+      this.show(drag, Math.min(Math.max(from + seconds, 0), this.track()?.durationS ?? 0));
     }
     this.engine.jog(this.deck(), seconds, event.timeStamp);
   }
