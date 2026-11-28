@@ -31,7 +31,7 @@ describe('Fader', () => {
 
   it('leaves the cap at the middle when the hand brings it near', () => {
     const { sent, slid } = shown(0.4);
-    slid(15);
+    slid(19);
     expect(sent).toEqual([0.5]);
   });
 

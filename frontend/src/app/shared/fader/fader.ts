@@ -19,8 +19,8 @@ const FINE = 0.25;
 const STEP = 0.01;
 const PAGE = 0.1;
 /** With a magnet, the cap held at the middle this near it (pixels), farther under a finger. */
-const MAGNET = 6;
-const TOUCH_MAGNET = 10;
+const MAGNET = 2;
+const TOUCH_MAGNET = 3;
 
 /**
  * A fader like a mixer's: a thin track, a cap with a line of light, the travel filled from
