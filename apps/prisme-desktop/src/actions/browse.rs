@@ -4,6 +4,8 @@
 //! edits of the library, on the tracks they name or on those selected; and the browsing the
 //! controllers and the keys do ([`Performing::browse`]).
 
+use super::list_edits::changing;
+use super::set_list::SetList;
 use super::Performing;
 use crate::dto::{
     CrateDto, DeckMarkDto, FolderDto, FolderViewDto, HistorySessionDto, LibraryListsDto, LibraryRowDto,
@@ -45,6 +47,8 @@ pub struct Library {
     window_asked: f64,
     /// The list pinned over the list shown, to build a set in.
     pub set: Option<super::set_list::PinnedSet>,
+    /// The changes to the lists, to undo and do again.
+    pub edits: super::list_edits::ListEdits,
     /// The track the whole library is ranked against, the last of the list pinned: what
     /// follows it best first, while the rows are sorted by `Mix`.
     pub suggesting: Option<String>,
@@ -551,7 +555,7 @@ pub fn add_to_prepare(
     stems: Option<&StemsService>,
     paths: &[String],
 ) -> AppResult<usize> {
-    let added = db.add_to_prepare(&as_paths(paths))?;
+    let added = changing(state, db, SetList::Prepare, || Ok(db.add_to_prepare(&as_paths(paths))?))?;
     if let Some(stems) = stems.filter(|_| stems_service::separates_on_load(state)) {
         match stems.enqueue(paths.iter().map(PathBuf::from)) {
             // without a model there is nothing to do, and nothing to tell
@@ -570,7 +574,9 @@ pub fn place_in_prepare(
     paths: &[String],
     before: Option<&str>,
 ) -> AppResult<()> {
-    db.place_in_prepare(&as_paths(paths), before.map(Path::new))?;
+    changing(state, db, SetList::Prepare, || {
+        Ok(db.place_in_prepare(&as_paths(paths), before.map(Path::new))?)
+    })?;
     prepare_changed(state, db);
     Ok(())
 }
@@ -587,7 +593,9 @@ pub fn place_in_list(
     match source {
         List::Crate(id) => {
             filled_by_hand(db, id)?;
-            db.place_in_crate(id, &as_paths(paths), before.map(Path::new))?;
+            changing(state, db, SetList::Crate(id), || {
+                Ok(db.place_in_crate(id, &as_paths(paths), before.map(Path::new))?)
+            })?;
             crates_changed(state, db, Some(id))
         }
         List::Prepare => place_in_prepare(state, db, paths, before),
@@ -611,7 +619,7 @@ pub fn prepare_changed(state: &AppState, db: &LibraryDb) {
 /// Puts `paths` in the crate `id`, one filled by hand; how many were not in it.
 pub fn add_to_crate(state: &AppState, db: &LibraryDb, id: CrateId, paths: &[String]) -> AppResult<usize> {
     filled_by_hand(db, id)?;
-    let added = db.add_to_crate(id, &as_paths(paths))?;
+    let added = changing(state, db, SetList::Crate(id), || Ok(db.add_to_crate(id, &as_paths(paths))?))?;
     crates_changed(state, db, Some(id))?;
     Ok(added)
 }
@@ -653,11 +661,11 @@ pub fn remove_from_list(state: &AppState, db: &LibraryDb, paths: Option<Vec<Stri
     let paths = paths.unwrap_or_else(|| lock(&state.library).browser.paths_of(&entries));
     match source {
         List::Prepare => {
-            db.remove_from_prepare(&as_paths(&paths))?;
+            changing(state, db, SetList::Prepare, || Ok(db.remove_from_prepare(&as_paths(&paths))?))?;
             prepare_changed(state, db);
         }
         List::Crate(id) => {
-            db.remove_from_crate(id, &as_paths(&paths))?;
+            changing(state, db, SetList::Crate(id), || Ok(db.remove_from_crate(id, &as_paths(&paths))?))?;
             crates_changed(state, db, Some(id))?;
         }
         _ => return Ok(()),
@@ -832,6 +840,8 @@ impl Performing<'_> {
             LibraryAction::ListNext => return self.open_list(|b| b.next_list(1)),
             LibraryAction::ListPrevious => return self.open_list(|b| b.next_list(-1)),
             LibraryAction::Remove => return self.in_library(|db| remove_from_list(state, db, None)),
+            LibraryAction::Undo => return self.in_library(|db| super::list_edits::undo(state, db)),
+            LibraryAction::Redo => return self.in_library(|db| super::list_edits::redo(state, db)),
             LibraryAction::Prepare => {
                 let stems = self.app.map(|app| app.state::<StemsService>());
                 return self.in_library(|db| {

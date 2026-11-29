@@ -20,6 +20,7 @@ pub mod edits;
 pub mod fx;
 pub mod general;
 mod keys;
+mod list_edits;
 pub mod loads;
 mod loops;
 pub mod mixer;

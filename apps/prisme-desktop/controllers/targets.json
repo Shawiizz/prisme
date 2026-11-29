@@ -9132,6 +9132,18 @@
   "kind": "button"
  },
  {
+  "id": "library.undo",
+  "group": "Library",
+  "label": "Undo the last change to a list",
+  "kind": "button"
+ },
+ {
+  "id": "library.redo",
+  "group": "Library",
+  "label": "Redo the change undone",
+  "kind": "button"
+ },
+ {
   "id": "library.focus",
   "group": "Library",
   "label": "Browse the lists or the tracks",

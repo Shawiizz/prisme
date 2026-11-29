@@ -59,7 +59,7 @@ struct DeckKeys {
 }
 
 /// The library's and the windows' keys: code, Control, Shift, action.
-const OTHER_KEYS: [(&str, bool, bool, &str); 19] = [
+const OTHER_KEYS: [(&str, bool, bool, &str); 22] = [
     ("ArrowUp", false, false, "library.previous"),
     ("ArrowDown", false, false, "library.next"),
     ("ArrowLeft", false, true, "library.load1"),
@@ -74,6 +74,9 @@ const OTHER_KEYS: [(&str, bool, bool, &str); 19] = [
     ("Escape", false, false, "library.clearSelection"),
     ("KeyF", true, false, "library.search"),
     ("KeyA", true, true, "library.add"),
+    ("KeyZ", true, false, "library.undo"),
+    ("KeyZ", true, true, "library.redo"),
+    ("KeyY", true, false, "library.redo"),
     ("F1", false, false, "general.help"),
     ("KeyK", true, false, "general.palette"),
     ("KeyP", true, true, "general.palette"),

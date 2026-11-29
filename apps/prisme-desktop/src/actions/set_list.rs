@@ -4,6 +4,7 @@
 //! last of it, as each track of the list is told how it follows the one before it.
 
 use super::browse;
+use super::list_edits::changing;
 use crate::dto::{FoundTrackDto, LinkDto, NamedTrackDto, QuickAddDto, SetListDto, SetPaneDto, SetRowDto};
 use crate::error::{AppError, AppResult};
 use crate::preferences::PinnedList;
@@ -201,7 +202,7 @@ pub fn target(state: &AppState, db: &LibraryDb) -> AppResult<SetList> {
 }
 
 /// The tracks of `list`, in its order.
-fn paths(db: &LibraryDb, list: SetList) -> AppResult<Vec<String>> {
+pub(super) fn paths(db: &LibraryDb, list: SetList) -> AppResult<Vec<String>> {
     let entries = match list {
         SetList::Prepare => db.prepare_list()?,
         SetList::Crate(id) => db.crate_tracks(id)?,
@@ -222,12 +223,12 @@ fn put_in(
     let paths_of: Vec<&Path> = paths.iter().map(Path::new).collect();
     match list {
         SetList::Prepare => {
-            db.place_in_prepare(&paths_of, before.map(Path::new))?;
+            changing(state, db, list, || Ok(db.place_in_prepare(&paths_of, before.map(Path::new))?))?;
             // in it now: only their stems made in the background
             browse::add_to_prepare(state, db, stems, paths)?;
         }
         SetList::Crate(id) => {
-            db.place_in_crate(id, &paths_of, before.map(Path::new))?;
+            changing(state, db, list, || Ok(db.place_in_crate(id, &paths_of, before.map(Path::new))?))?;
             browse::crates_changed(state, db, Some(id))?;
         }
     }
@@ -253,11 +254,11 @@ pub fn remove(state: &AppState, db: &LibraryDb, paths: &[String]) -> AppResult<(
     let paths_of: Vec<&Path> = paths.iter().map(Path::new).collect();
     match list {
         SetList::Prepare => {
-            db.remove_from_prepare(&paths_of)?;
+            changing(state, db, list, || Ok(db.remove_from_prepare(&paths_of)?))?;
             browse::prepare_changed(state, db);
         }
         SetList::Crate(id) => {
-            db.remove_from_crate(id, &paths_of)?;
+            changing(state, db, list, || Ok(db.remove_from_crate(id, &paths_of)?))?;
             browse::crates_changed(state, db, Some(id))?;
         }
     }

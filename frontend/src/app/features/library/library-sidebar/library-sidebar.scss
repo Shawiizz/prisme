@@ -5,6 +5,8 @@
   // the sections share the column, each scrolling its own rows
   overflow: hidden;
   border-right: 1px solid var(--pr-line);
+  // the last section folded keeps clear of the window's bottom edge
+  padding-bottom: var(--pr-space-3);
 }
 section {
   display: flex;

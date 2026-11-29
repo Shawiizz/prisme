@@ -962,6 +962,8 @@
   "Open in the file manager": "Ouvrir dans l'explorateur",
   "Remove from Prisme": "Retirer de Prisme",
   "Hide duplicates": "Masquer les doublons",
+  "Undo the last change to a list": "Annuler le dernier changement d'une liste",
+  "Redo the change undone": "Refaire le changement annulé",
   "Show the list as": "Afficher la liste en",
   "List": "Liste",
   "Curve": "Courbe",
