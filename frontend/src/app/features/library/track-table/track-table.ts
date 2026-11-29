@@ -304,7 +304,8 @@ export class TrackTable {
     this.endMarquee();
     table.setPointerCapture(event.pointerId);
     let pointer = { x: event.clientX, y: event.clientY };
-    let picked = '';
+    // a press without a drag lets the selection go, as on the desktop
+    let picked: string | null = null;
     let frame = 0;
     const follow = () => {
       const past =

@@ -74,10 +74,12 @@ impl Browser {
         self.changed();
     }
 
-    /// Nothing picked: the cursor's row alone is selected.
+    /// Nothing selected, the cursor's row neither, as a press in the empty space of a list of
+    /// the desktop leaves it: the keys move from the first row again.
     pub fn clear_selection(&mut self) {
         self.picked.clear();
         self.anchor = None;
+        self.set_cursor(None);
         self.changed();
     }
 

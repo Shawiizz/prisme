@@ -222,6 +222,10 @@ fn rows_are_picked_alone_added_or_by_range_and_the_cursor_moves_through_those_sh
     assert_eq!(browser.selected(), [cafe, strobe], "the picks hidden by the search left out");
     browser.clear_selection();
     assert_eq!(browser.selected(), [], "the cursor's row is hidden");
+    browser.set_filter("");
+    assert_eq!((browser.selected(), browser.cursor_index()), (vec![], None), "nothing, the cursor neither");
+    browser.move_cursor(1);
+    assert_eq!(browser.cursor_index(), Some(0), "the keys from the first row again");
 }
 
 #[test]
