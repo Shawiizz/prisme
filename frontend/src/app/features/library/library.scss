@@ -23,6 +23,8 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  // its toolbar fitted to its width, not the window's
+  container-type: inline-size;
 }
 app-set-pane {
   flex: none;
@@ -92,15 +94,43 @@ app-set-pane {
     color: var(--pr-warn);
   }
 }
-// its buttons as tall as the choices and the search beside them
-.toolbar .pr-btn {
+// its buttons as tall as the choices and the search beside them, never squeezed
+.toolbar .pr-btn,
+.toolbar .pr-seg {
+  flex: none;
   height: 28px;
+}
+.toolbar .short {
+  display: none;
+}
+// a narrow list: the add key's words and key shortened, then the count and the comparison's
+// word go; the search gives way down to its narrowest, the import and export keys never
+@container (width < 1300px) {
+  .toolbar {
+    .long,
+    .pr-btn .pr-kbd {
+      display: none;
+    }
+    .short {
+      display: inline;
+    }
+  }
+}
+@container (width < 1150px) {
+  .toolbar .count {
+    display: none;
+  }
+}
+@container (width < 1020px) {
+  .toolbar > .pr-label {
+    display: none;
+  }
 }
 // as wide as the room left, up to 380px: the first to give way to a progress
 .search {
   position: relative;
   flex: 1 1 0;
-  min-width: 160px;
+  min-width: 120px;
   max-width: 380px;
   container-type: inline-size;
   svg {
@@ -145,7 +175,8 @@ app-set-pane {
   align-items: center;
   gap: 10px;
   flex: 0 1 auto;
-  min-width: 0;
+  // its words and its bar give way, its keys never
+  min-width: min-content;
   .status {
     min-width: 0;
     font-size: var(--pr-size-small);
