@@ -984,7 +984,7 @@
   "track": "morceau",
   "tracks": "morceaux",
   "Remove from the list": "Retirer de la liste",
-  "Drag tracks from the list below, or add them with ＋": "Glissez des morceaux depuis la liste du dessous, ou ajoutez-les avec ＋",
+  "Drag tracks from the list below, or add them with +": "Glissez des morceaux depuis la liste du dessous, ou ajoutez-les avec +",
   "Add tracks to the list": "Ajouter des morceaux à la liste",
   "after “{title}”": "après « {title} »",
   "in it · no. {n}": "déjà dedans · n° {n}",

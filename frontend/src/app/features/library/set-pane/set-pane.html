@@ -45,7 +45,7 @@
     [title]="'Search the library for tracks to add to this list' | t"
     (click)="navigation.openQuickAdd()"
   >
-    ＋ {{ 'Add tracks' | t }}
+    + {{ 'Add tracks' | t }}
     @if (keyboard.firstKey('library.add'); as key) {
       <span class="pr-kbd">{{ key }}</span>
     }
@@ -89,7 +89,7 @@
         ></span>
       }
     } @else {
-      <p class="empty">{{ 'Drag tracks from the list below, or add them with ＋' | t }}</p>
+      <p class="empty">{{ 'Drag tracks from the list below, or add them with +' | t }}</p>
     }
   </div>
   <div class="keys">
@@ -167,7 +167,7 @@
       </div>
     } @empty {
       <p class="empty" [class.drop-here]="dropAt() !== null">
-        {{ 'Drag tracks from the list below, or add them with ＋' | t }}
+        {{ 'Drag tracks from the list below, or add them with +' | t }}
       </p>
     }
   </div>

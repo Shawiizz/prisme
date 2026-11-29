@@ -51,6 +51,10 @@
 .spacer {
   flex: 1;
 }
+// its buttons as tall as the choice of the view beside them
+.bar .pr-btn {
+  height: 28px;
+}
 .head,
 .row {
   display: grid;

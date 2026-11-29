@@ -67,6 +67,11 @@
   padding: 0 9px;
   font-size: var(--pr-size-small);
 }
+/* a key told in a small button: smaller, the button keeping its height around it */
+.pr-btn--sm .pr-kbd {
+  padding: 1px 4px;
+  font-size: 10px;
+}
 /* the main action of a zone, and every toggle that is on */
 .pr-btn--light,
 .pr-btn.is-on {

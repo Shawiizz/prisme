@@ -31,7 +31,7 @@ interface Point {
 /**
  * The list a set is built in, pinned over the list shown: its tracks in their order, each told
  * how it follows the one before it. Tracks dragged from the list shown under it, or within it,
- * go where they are dropped; ＋ searches the library for more.
+ * go where they are dropped; + searches the library for more.
  */
 @Component({
   selector: 'app-set-pane',

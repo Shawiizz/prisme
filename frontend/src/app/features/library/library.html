@@ -48,7 +48,7 @@
           [title]="'Search the library for tracks to add to this list' | t"
           (click)="navigation.openQuickAdd()"
         >
-          ＋ {{ 'Add tracks' | t }}
+          + {{ 'Add tracks' | t }}
           @if (keyboard.firstKey('library.add'); as key) {
             <span class="pr-kbd">{{ key }}</span>
           }
