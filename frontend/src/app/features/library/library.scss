@@ -92,6 +92,10 @@ app-set-pane {
     color: var(--pr-warn);
   }
 }
+// its buttons as tall as the choices and the search beside them
+.toolbar .pr-btn {
+  height: 28px;
+}
 // as wide as the room left, up to 380px: the first to give way to a progress
 .search {
   position: relative;
