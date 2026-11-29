@@ -32,8 +32,9 @@
 .health {
   // grows into the free room; short of it, once the palette's key is at its narrowest, the
   // device's chip and then the notices are cut, and the least needed chips go (below): the
-  // window buttons never leave the bar
-  flex: 1 0.01 auto;
+  // window buttons never leave the bar (a factor under 1, alone, would give up a share of
+  // what overflows only)
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   display: flex;
@@ -46,14 +47,18 @@
   .pr-chip--alert .pr-sig {
     border-width: 1.5px;
   }
+  // as tall as the palette's key beside them
+  .pr-chip {
+    height: 26px;
+  }
   .device {
     flex: 0 1 auto;
-    min-width: 110px;
+    min-width: 70px;
     max-width: 260px;
   }
   .notice {
-    flex: 0 0.01 auto;
-    min-width: 110px;
+    flex: 0 1 auto;
+    min-width: 70px;
   }
   // the master's level, named, in segments as a mixer shows it
   .master {
@@ -79,7 +84,7 @@
     inset: calc((26px - var(--pr-titlebar)) / 2) 0;
   }
   // gives up its width first
-  flex: 0 20 300px;
+  flex: 0 1000 300px;
   min-width: 120px;
   display: flex;
   align-items: center;
@@ -122,6 +127,33 @@
 }
 @container (max-width: 1360px) {
   .health .minor {
+    display: none;
+  }
+}
+// narrower still: the palette's key a magnifier, the recording's its dot, then the buffer and
+// the dropouts while there are none go; the window's buttons, the assigning mode's and the
+// settings' always stay
+@container (max-width: 1280px) {
+  .palette {
+    flex: none;
+    min-width: 0;
+    width: 30px;
+    justify-content: center;
+    padding: 0;
+    span,
+    kbd {
+      display: none;
+    }
+  }
+}
+@container (max-width: 1220px) {
+  .rec .pr-btn--ghost .label {
+    display: none;
+  }
+}
+@container (max-width: 1160px) {
+  .health .buffer,
+  .health .quiet {
     display: none;
   }
 }

@@ -116,6 +116,7 @@
         <span
           class="pr-chip"
           [class.pr-chip--warn]="h.overBudget > 0"
+          [class.quiet]="h.overBudget === 0"
           [title]="
             'Slowest period: {us} µs. Raise the buffer in the settings.'
               | t: { us: h.worstCallbackUs.toFixed(0) }
@@ -210,7 +211,7 @@
           [title]="lastTitle()"
           [disabled]="!engine.audioRunning()"
         >
-          <span class="pr-btn__dot"></span>{{ 'Rec' | t }}
+          <span class="pr-btn__dot"></span><span class="label">{{ 'Rec' | t }}</span>
         </button>
         @if (recordMenu()) {
           <div class="pr-veil" (dismiss)="recordMenu.set(false)"></div>
