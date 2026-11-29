@@ -42,10 +42,11 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px 4px;
+  // two rows clear of the rail's edges, as the modes beside them
   .pr-pad {
     container: pad / inline-size;
     position: relative;
-    height: 20px;
+    height: 18px;
     padding: 0 3px;
     display: grid;
     place-items: center;
