@@ -38,15 +38,19 @@
 
 // the eight effects on two rows of four beside the chain's knobs, each named in four
 // letters on a pad too narrow for its name
+// as tall as the modes and the slots beside them (40 px, theirs), set rather than summed: a
+// sum of borders and gaps rounds otherwise at 110 % or 125 %, a pixel apart
 .pads.rows {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  align-self: center;
+  height: 40px;
   gap: 2px 4px;
-  // two rows as tall as the modes and the slots beside them, clear of the rail's edges
   .pr-pad {
     container: pad / inline-size;
     position: relative;
-    height: 19px;
+    height: auto;
     padding: 0 3px;
     display: grid;
     place-items: center;
@@ -78,6 +82,9 @@
 // under each one sounding
 .slots {
   flex: none;
+  // as tall as the modes and the effects' rows beside it, set as theirs
+  align-self: center;
+  height: 40px;
   > button {
     display: grid;
     align-content: center;
@@ -232,6 +239,9 @@
   .modes {
     display: grid;
     grid-template-columns: repeat(4, auto);
+    align-content: center;
+    align-self: center;
+    height: 40px;
     > button {
       height: 16px;
       padding: 0 4px;
@@ -258,6 +268,12 @@
   flex-wrap: wrap;
   gap: 8px;
   height: auto;
+  // as tall as their keys, made for a finger
+  .modes,
+  .slots,
+  .pads.rows {
+    height: auto;
+  }
   .modes {
     flex: 1 0 100%;
     display: grid;
