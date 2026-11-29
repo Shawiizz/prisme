@@ -17,6 +17,7 @@ import { musicalKeyName } from '../../../shared/musical-key';
 import { KeyChip } from '../../../shared/key-chip/key-chip';
 import { Cover } from '../../../shared/cover/cover';
 import { TRACKS_DRAG_TYPE } from '../../../shared/drag';
+import { rowHeight } from '../../../shared/row-height';
 import { linkEaseWords, linkWords } from '../../../core/set-link';
 import { decimal, deckLetter, formatPitch } from '../../../shared/time';
 import { percent } from '../../../shared/readout';
@@ -72,24 +73,22 @@ export class TrackTable {
   private readonly keyboard = inject(KeyboardService);
   private readonly table = viewChild.required<ElementRef<HTMLElement>>('table');
 
-  private readonly rowHeight =
-    parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pr-row')) || 29;
   private readonly scrollTop = signal(0);
   /** The frame that reads the scroll, asked for. */
   private scrollRead = 0;
   private readonly viewHeight = signal(0);
   /** The rows in view. */
   private readonly inView = computed(() => ({
-    first: Math.floor(this.scrollTop() / this.rowHeight),
-    count: Math.ceil(this.viewHeight() / this.rowHeight) + 1,
+    first: Math.floor(this.scrollTop() / rowHeight()),
+    count: Math.ceil(this.viewHeight() / rowHeight()) + 1,
   }));
   protected readonly shown = computed(() => {
     const { first, rows } = this.library.window();
     const count = this.library.count();
     return {
       rows,
-      before: first * this.rowHeight,
-      after: Math.max(0, count - first - rows.length) * this.rowHeight,
+      before: first * rowHeight(),
+      after: Math.max(0, count - first - rows.length) * rowHeight(),
     };
   });
   protected readonly deckIndexes = this.engine.deckIndexes;
@@ -218,11 +217,11 @@ export class TrackTable {
   private scrollTo(index: number) {
     const table = this.table().nativeElement;
     const head = table.querySelector<HTMLElement>('.head')?.offsetHeight ?? 0;
-    const top = index * this.rowHeight;
+    const top = index * rowHeight();
     if (top < table.scrollTop) {
       table.scrollTop = top;
-    } else if (head + top + this.rowHeight > table.scrollTop + table.clientHeight) {
-      table.scrollTop = head + top + this.rowHeight - table.clientHeight;
+    } else if (head + top + rowHeight() > table.scrollTop + table.clientHeight) {
+      table.scrollTop = head + top + rowHeight() - table.clientHeight;
     }
   }
 
@@ -293,7 +292,7 @@ export class TrackTable {
       y: Math.min(Math.max(y - box.top, head) + table.scrollTop, table.scrollHeight),
     });
     const start = inContent(event.clientX, event.clientY);
-    const under = start.y >= head + count * this.rowHeight;
+    const under = start.y >= head + count * rowHeight();
     if (
       event.button !== 0 ||
       count === 0 ||
@@ -316,9 +315,9 @@ export class TrackTable {
       const end = inContent(pointer.x, pointer.y);
       this.marquee.set({ x0: start.x, y0: start.y, x1: end.x, y1: end.y });
       // the rows the frame covers, the one nearest where it started first
-      const row = (y: number) => Math.min(Math.floor((y - head) / this.rowHeight), count - 1);
+      const row = (y: number) => Math.min(Math.floor((y - head) / rowHeight()), count - 1);
       const [from, to] = [row(start.y), row(end.y)];
-      const span = end.y < head + count * this.rowHeight ? `${from}:${to}` : '';
+      const span = end.y < head + count * rowHeight() ? `${from}:${to}` : '';
       if (span !== picked) {
         picked = span;
         void (span ? this.library.selectSpan(from, to) : this.library.clearSelection());
