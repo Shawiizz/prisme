@@ -1,14 +1,16 @@
 import { Component, DestroyRef, ElementRef, inject, viewChild } from '@angular/core';
 
 /** The mouse rests this long on an element (ms) before its tip shows. */
-const SHOW_MS = 450;
+const SHOW_MS = 400;
 /** Room between the tip, the element it tells of and the edges of the window (px). */
 const GAP = 6;
 
 /**
  * The tips of the page, in its own look: what an element's `title` says, under it (over it
  * near the bottom of the window) while the mouse rests on it. The title is held aside
- * meanwhile, so that the system does not show its own tip too.
+ * meanwhile, so that the system never shows its own tip too: given again by the page, it is
+ * held aside at once, and an element drawn anew under the mouse (a row of a list that
+ * changed) is taken up in its place.
  */
 @Component({
   selector: 'app-tooltip',
@@ -17,20 +19,28 @@ const GAP = 6;
     .tip {
       position: fixed;
       z-index: var(--pr-z-tip);
-      max-width: 300px;
-      padding: 5px 8px;
-      font: 400 var(--pr-size-small) / 1.4 var(--pr-font);
+      max-width: 320px;
+      padding: 6px 10px;
+      font: 500 12px / 1.4 var(--pr-font);
+      letter-spacing: 0.01em;
       color: var(--pr-text);
       white-space: pre-line;
-      background: var(--pr-base);
+      background: var(--pr-raise-2);
       border: 1px solid var(--pr-line-2);
       border-radius: var(--pr-radius-sm);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
       pointer-events: none;
-      animation: tip-in 120ms ease-out;
+      animation: tip-in 130ms cubic-bezier(0.34, 1.5, 0.64, 1);
     }
     @keyframes tip-in {
       from {
         opacity: 0;
+        transform: translateY(-3px) scale(0.96);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tip {
+        animation: none;
       }
     }
   `,
@@ -41,12 +51,17 @@ export class Tooltip {
   private over: HTMLElement | null = null;
   private title = '';
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** Where the mouse is, to find the element drawn anew under it. */
+  private at = { x: 0, y: 0 };
+  /** Watches the page while the mouse rests on an element: its title given again, or it
+   * drawn anew. */
+  private readonly watch = new MutationObserver(() => this.follow());
 
   constructor() {
     const listeners: [string, (event: Event) => void][] = [
       ['pointerover', (e) => this.enter(e as PointerEvent)],
       ['pointerout', (e) => this.out(e as PointerEvent)],
-      ['pointermove', () => this.follow()],
+      ['pointermove', (e) => this.moved(e as PointerEvent)],
       ['pointerdown', () => this.hide()],
       ['wheel', () => this.hide()],
       ['keydown', () => this.hide()],
@@ -63,13 +78,24 @@ export class Tooltip {
   }
 
   private enter(event: PointerEvent) {
+    this.at = { x: event.clientX, y: event.clientY };
     const target = event.target as Element;
     if (this.over?.contains(target)) return;
     this.leave();
     const over = event.pointerType === 'mouse' ? target.closest<HTMLElement>('[title]') : null;
-    if (!over?.title) return;
+    if (over?.title) this.rest(over);
+  }
+
+  /** The mouse resting on `over`: its title held aside, its tip shown in a moment. */
+  private rest(over: HTMLElement) {
     this.over = over;
     this.holdTitle();
+    this.watch.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['title'],
+    });
     this.timer = setTimeout(() => this.show(), SHOW_MS);
   }
 
@@ -78,12 +104,29 @@ export class Tooltip {
     if (this.over && !(to && this.over.contains(to))) this.leave();
   }
 
-  /** A title given again meanwhile is held aside too; an element gone takes its tip along. */
+  private moved(event: PointerEvent) {
+    this.at = { x: event.clientX, y: event.clientY };
+    this.follow();
+  }
+
+  /** A title given again is held aside too; an element gone is followed by the one drawn in
+   * its place under the mouse, if it has a title, else takes its tip along. */
   private follow() {
-    if (!this.over) return;
-    if (!this.over.isConnected) {
+    const over = this.over;
+    if (!over) return;
+    if (!over.isConnected) {
+      const shown = !this.tip().nativeElement.hidden;
+      const under = document
+        .elementFromPoint(this.at.x, this.at.y)
+        ?.closest<HTMLElement>('[title]');
       this.leave();
-    } else if (this.over.hasAttribute('title')) {
+      if (!under?.title) return;
+      this.rest(under);
+      if (shown) {
+        clearTimeout(this.timer);
+        this.show();
+      }
+    } else if (over.hasAttribute('title')) {
       this.holdTitle();
       if (!this.tip().nativeElement.hidden) this.show();
     }
@@ -117,6 +160,7 @@ export class Tooltip {
   /** The title given back, unless the page gave it again meanwhile. */
   private leave() {
     this.hide();
+    this.watch.disconnect();
     if (this.over && !this.over.hasAttribute('title')) this.over.title = this.title;
     this.over = null;
   }
