@@ -213,7 +213,9 @@ export class DeckPads {
         const slot = this.first() + pad;
         return this.samplePad(this.samples()[slot] ?? null, slot);
       });
-    const { lit, marked } = this.status()?.lights.pads[mode] ?? this.NO_LIGHTS;
+    const { lit, marked: shown } = this.status()?.lights.pads[mode] ?? this.NO_LIGHTS;
+    // the size marked means nothing over pads that cannot be pressed
+    const marked = this.padsEnabled() ? shown : 0;
     return (this.named() ?? []).map((p, pad) => {
       const effect = p.effect && EFFECT_PADS[p.effect];
       return effect
