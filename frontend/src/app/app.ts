@@ -1,3 +1,4 @@
+import { showFocusFromKeysOnly } from './shared/focus-ring';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { PreviewService } from './core/services/preview.service';
@@ -132,6 +133,7 @@ export class App implements OnInit {
   constructor() {
     // a touch screen, a phone's or a laptop's, takes several fingers at once
     clickWithEveryFinger();
+    showFocusFromKeysOnly();
   }
 
   protected resized(window: Window) {

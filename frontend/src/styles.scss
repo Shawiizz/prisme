@@ -108,3 +108,8 @@ input[type='range'] {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* the focus shown while the keyboard moves it only (shared/focus-ring.ts) */
+html.pointing :focus-visible {
+  outline: none;
+}
