@@ -5,7 +5,7 @@
 //! what the controllers are sent back, their lights and values, read where they would be
 //! written.
 
-use super::{ControllerSetup, Controllers, JogSteps, Link, UI_ACTION_EVENT};
+use super::{ControllerSetup, Controllers, JogSteps, Link, Use, UI_ACTION_EVENT};
 use crate::actions::bench::{track, Bench, TRACK_S};
 use crate::actions::{Source, DONE_EVENT, FAILED_EVENT};
 use crate::controller_hid::{self, simulated};
@@ -23,7 +23,7 @@ use std::time::{Duration, Instant};
 /// Controllers with `device` in use, as Prisme keeps them.
 fn controllers(device: &str) -> Arc<Controllers> {
     let controllers = Controllers::new(JsonFile::in_memory(ControllerSetup::default()));
-    controllers.save(|s| s.enabled.push(device.to_owned()));
+    controllers.save(|s| s.device(device).used = Use::Always);
     Arc::new(controllers)
 }
 

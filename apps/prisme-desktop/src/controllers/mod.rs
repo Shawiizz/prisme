@@ -34,8 +34,8 @@ use prisme_audio_io::base_device_name;
 use prisme_control::driver::Driver;
 use prisme_control::hid::{self, Field, Learnt};
 use prisme_control::{
-    nearest, Control, Event, Hold, LightValue, Mapping, Mappings, Model, Owner, Reader, ShownRoom, Target,
-    TargetId,
+    nearest, Control, Event, Hold, LightValue, Mapping, Mappings, Model, Owner, ProfileControl, Reader,
+    ShownRoom, Target, TargetId,
 };
 use prisme_session::JsonFile;
 use serde::{Deserialize, Serialize};
@@ -63,24 +63,85 @@ const MOST_KEY_STEPS: i32 = 16;
 /// The state a light shows while its key is held, if its profile gives it one.
 const PRESSED: &str = "pressed";
 
+/// What the DJ chose of the controllers, kept in `controllers.json`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ControllerSetup {
-    /// Controllers in use, by their MIDI port or the name Prisme gives a HID device
-    /// (`hid::device_name`): Windows lets a single program open a port, so a controller is
-    /// taken by itself only when plugged in, and only of a model Prisme knows.
-    pub enabled: Vec<String>,
-    /// Controllers the DJ turned off, or chose not to use when plugged in: never opened, nor
-    /// offered, by themselves.
-    pub declined: Vec<String>,
-    pub mappings: Mappings,
+    /// Each controller the DJ chose something of, by its MIDI port or the name Prisme gives a HID
+    /// device (`hid::device_name`).
+    pub devices: BTreeMap<String, DeviceSetup>,
     /// Where the MIDI clock goes (see `midi_clock`).
     pub clock_output: Option<String>,
-    /// Actions the DJ took off a controller: its profile's controls no longer drive them.
-    pub unmapped: Vec<Unmapped>,
-    /// The profile the DJ chose for a controller among those offered for it (a variant of its
-    /// model's), by file.
-    pub profiles: BTreeMap<String, String>,
+}
+
+/// What the DJ chose of a controller.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct DeviceSetup {
+    #[serde(rename = "use")]
+    pub used: Use,
+    /// The profile chosen among those offered for it (a variant of its model's), by file: else
+    /// its model's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub profile: Option<String>,
+    /// The controls learnt on it, over its profile's.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub learnt: Vec<ProfileControl>,
+    /// The actions taken off it: its profile's controls no longer drive them.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub off: Vec<String>,
+}
+
+/// Whether a controller is in use. Windows lets a single program open a port: a controller is
+/// taken by itself only when plugged in, and only of a model Prisme knows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Use {
+    /// Nothing said yet.
+    #[default]
+    Unsaid,
+    /// Opened whenever it is plugged in.
+    Always,
+    /// Turned off, or not wanted when plugged in: never opened, nor offered, by itself.
+    Never,
+}
+
+impl ControllerSetup {
+    /// The controllers in use.
+    pub fn in_use(&self) -> Vec<String> {
+        self.devices.iter().filter(|(_, d)| d.used == Use::Always).map(|(name, _)| name.clone()).collect()
+    }
+
+    pub fn uses(&self, device: &str) -> bool {
+        self.devices.get(device).is_some_and(|d| d.used == Use::Always)
+    }
+
+    /// The profile chosen for `device`, if the DJ chose one.
+    pub fn profile(&self, device: &str) -> Option<&str> {
+        self.devices.get(device)?.profile.as_deref()
+    }
+
+    /// What the DJ chose of `device`, nothing yet if the DJ chose nothing.
+    pub fn device(&mut self, device: &str) -> &mut DeviceSetup {
+        self.devices.entry(device.to_owned()).or_default()
+    }
+
+    /// What was learnt on the controllers, each on its own.
+    pub fn learnt(&self) -> Mappings {
+        let learnt =
+            self.devices.iter().flat_map(|(name, d)| d.learnt.iter().map(|b| Mapping::new(name, b.clone())));
+        Mappings::from(learnt.collect::<Vec<_>>())
+    }
+
+    /// What was learnt on `device`, changed by `change`.
+    pub fn change_learnt(&mut self, device: &str, change: impl FnOnce(&mut Mappings)) {
+        let setup = self.device(device);
+        let bindings = std::mem::take(&mut setup.learnt);
+        let mut learnt =
+            Mappings::from(bindings.into_iter().map(|b| Mapping::new(device, b)).collect::<Vec<_>>());
+        change(&mut learnt);
+        setup.learnt = Vec::from(learnt).into_iter().map(|m| m.binding).collect();
+    }
 }
 
 pub const PLUGGED_EVENT: &str = "controller-plugged";
@@ -98,18 +159,6 @@ pub enum PluggedIn {
     Offered { device: String, model: String },
     /// Of a model Prisme knows, held by another program: taken as soon as it lets go.
     Waiting { device: String, model: String },
-}
-
-/// An action taken off a controller.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum Unmapped {
-    On {
-        device: String,
-        target: String,
-    },
-    /// Off every controller: what an action taken off was before it could be taken off one alone.
-    Everywhere(String),
 }
 
 /// The next control moved will drive `target`, an action taking `learnt`; an encoder's steps
@@ -524,7 +573,7 @@ mod tests {
     #[test]
     fn a_controller_numbered_anew_by_windows_is_listed_once_as_it_was_saved() {
         let c = controllers();
-        c.save(|s| s.enabled = vec!["2- DDJ-SB2".into(), "DDJ-SB2".into()]);
+        use_only(&c, &["2- DDJ-SB2", "DDJ-SB2"]);
         *lock(&c.plugged) = vec!["DDJ-SB2".into(), "Other".into()];
         let listed: Vec<_> = c.listed().controllers.into_iter().map(|c| (c.name, c.plugged)).collect();
         assert_eq!(
@@ -532,7 +581,7 @@ mod tests {
             [("DDJ-SB2".into(), true), ("Other".into(), true), ("2- DDJ-SB2".into(), false)],
             "the one of its very name on it, the other missing"
         );
-        c.save(|s| s.enabled = vec!["2- DDJ-SB2".into()]);
+        use_only(&c, &["2- DDJ-SB2"]);
         let listed: Vec<_> = c.listed().controllers.into_iter().map(|c| (c.name, c.plugged)).collect();
         assert_eq!(listed, [("2- DDJ-SB2".into(), true), ("Other".into(), true)], "alone, it is that one");
     }
@@ -699,9 +748,17 @@ mod tests {
         assert_eq!(route(&c, &[0x90, 36, 127]), input("deck1.cue", 1.0));
     }
 
+    /// `c` using the controllers `devices` alone.
+    fn use_only(c: &Controllers, devices: &[&str]) {
+        c.save(|s| {
+            s.devices.clear();
+            devices.iter().for_each(|device| s.device(device).used = Use::Always);
+        });
+    }
+
     fn sb2() -> Controllers {
         let c = controllers();
-        c.save(|s| s.enabled.push("DDJ-SB2".into()));
+        c.save(|s| s.device("DDJ-SB2").used = Use::Always);
         c
     }
 
@@ -718,10 +775,7 @@ mod tests {
         c.forget("DDJ-SB2", "deck1.cue");
         c.forget("DDJ-SB2", "deck1.play");
         assert_eq!(play(&c), None);
-        assert!(c
-            .setup()
-            .unmapped
-            .contains(&Unmapped::On { device: "DDJ-SB2".into(), target: "deck1.play".into() }));
+        assert!(c.setup().devices["DDJ-SB2"].off.contains(&"deck1.play".to_owned()));
         // learnt again, it is mapped again
         c.learn("deck1.play".into());
         play(&c);
@@ -731,7 +785,7 @@ mod tests {
     #[test]
     fn an_action_taken_off_a_controller_stays_on_the_others() {
         let c = sb2();
-        c.save(|s| s.enabled.push("DDJ-SB2 MIDI 2".into()));
+        c.save(|s| s.device("DDJ-SB2 MIDI 2").used = Use::Always);
         let play = |c: &Controllers, device| c.route(device, parse(&[0x90, 0x0b, 127]).unwrap(), 0.0);
         c.forget("DDJ-SB2", "deck1.play");
         assert_eq!(play(&c, "DDJ-SB2"), None);
@@ -770,60 +824,20 @@ mod tests {
             .any(|(control, _, _, target)| *control == Control::note(0, 11) && target == "deck1.cue"));
     }
 
-    /// A `controllers.json` as 0.4.0 wrote it, with what the DJ learnt (a key, a hold driving
-    /// another key too, a chord in the shift layer, an encoder read another way), and a HID
-    /// controller's control as Prisme writes one since.
-    const SAVED_0_4_0: &str = r#"{
-        "enabled": ["DDJ-SB2", "Traktor Kontrol S4 MK2 (HID 17cc:baff)"],
-        "declined": ["Launchpad Mini"],
-        "mappings": [
-            { "device": "DDJ-SB2", "control": { "kind": "note", "channel": 0, "number": 11 },
-              "target": "deck1.cue" },
-            { "device": "DDJ-SB2", "control": { "kind": "note", "channel": 0, "number": 12 },
-              "target": "deck1.sync", "also": ["deck2.sync"],
-              "hold": { "ms": 450, "target": "deck1.sync.once" } },
-            { "device": "DDJ-SB2", "control": { "kind": "note", "channel": 0, "number": 13 },
-              "target": "deck1.hotcue1", "shift": true,
-              "chord": { "with": { "kind": "note", "channel": 0, "number": 64 },
-                         "target": "deck1.hotcue1.delete" } },
-            { "device": "DDJ-SB2", "control": { "kind": "controlChange", "channel": 0, "number": 33 },
-              "target": "library.browse", "encoding": "relativeOffset" },
-            { "device": "Traktor Kontrol S4 MK2 (HID 17cc:baff)",
-              "control": { "kind": "hid", "report": 1, "byte": 13, "bit": 2 },
-              "target": "deck2.play" }
-        ],
-        "clockOutput": null,
-        "unmapped": [{ "device": "DDJ-SB2", "target": "deck2.cue" }]
-    }"#;
-
     #[test]
-    fn a_controllers_file_of_0_4_0_drives_what_was_learnt_and_is_written_back_as_it_was() {
-        let setup: ControllerSetup = serde_json::from_str(SAVED_0_4_0).unwrap();
-        assert_eq!(setup.mappings.all().len(), 5);
-        let c = controllers();
-        c.save(|s| *s = setup.clone());
-        let pressed = |number| c.route("DDJ-SB2", parse(&[0x90, number, 127]).unwrap(), 0.0);
-        assert_eq!(pressed(11), input("deck1.cue", 1.0), "learnt over the profile");
-        assert_eq!(pressed(12), None, "waits to know whether it is held");
-        let mut written = serde_json::to_value(&setup).unwrap();
-        assert_eq!(written["profiles"], serde_json::json!({}), "the choice of profiles, new");
-        written.as_object_mut().unwrap().remove("profiles");
-        assert_eq!(written, serde_json::from_str::<serde_json::Value>(SAVED_0_4_0).unwrap());
-    }
-
-    #[test]
-    fn an_action_taken_off_before_controllers_were_told_apart_stays_off_them_all() {
-        let setup: ControllerSetup =
-            serde_json::from_str(r#"{ "enabled": ["DDJ-SB2"], "unmapped": ["deck1.play"] }"#).unwrap();
-        assert_eq!(setup.unmapped, [Unmapped::Everywhere("deck1.play".into())]);
-        let c = controllers();
-        c.save(|s| *s = setup);
-        assert_eq!(c.route("DDJ-SB2", parse(&[0x90, 0x0b, 127]).unwrap(), 0.0), None);
-        let unmapped = |c: &Controllers| serde_json::to_value(c.setup()).unwrap()["unmapped"].clone();
-        assert_eq!(unmapped(&c), serde_json::json!(["deck1.play"]));
-        c.forget("DDJ-SB2", "deck1.cue");
-        let forgotten = serde_json::json!(["deck1.play", { "device": "DDJ-SB2", "target": "deck1.cue" }]);
-        assert_eq!(unmapped(&c), forgotten);
+    fn what_the_dj_chose_of_a_controller_is_kept_together() {
+        let c = sb2();
+        c.learn("deck1.cue".into());
+        c.route("DDJ-SB2", parse(&[0x90, 0x0b, 127]).unwrap(), 0.0);
+        c.forget("DDJ-SB2", "deck1.reverse");
+        let saved = serde_json::to_value(c.setup()).unwrap();
+        let sb2 = &saved["devices"]["DDJ-SB2"];
+        assert_eq!(sb2["use"], "always");
+        assert_eq!(sb2["off"], serde_json::json!(["deck1.reverse"]));
+        assert_eq!(sb2["learnt"][0]["target"], "deck1.cue");
+        assert!(sb2.get("profile").is_none(), "its model's");
+        let read: ControllerSetup = serde_json::from_value(saved).unwrap();
+        assert_eq!(read.devices, c.setup().devices);
     }
 
     #[test]
@@ -833,11 +847,11 @@ mod tests {
             let jog = |m: &&Mapping| m.device == "DDJ-SB2" && m.target == "deck1.jog";
             mappings.iter().filter(jog).map(|m| m.encoding).collect()
         };
-        assert!(c.setup().mappings.all().is_empty());
+        assert!(c.setup().learnt().all().is_empty());
         let profiled = jogs(c.mappings().all()).len();
         assert!(profiled > 0);
         c.set_encoding("DDJ-SB2", "deck1.jog", Encoding::Relative);
-        assert_eq!(jogs(c.setup().mappings.all()), vec![Encoding::Relative; profiled], "learnt");
+        assert_eq!(jogs(c.setup().learnt().all()), vec![Encoding::Relative; profiled], "learnt");
         assert_eq!(jogs(c.mappings().all()), vec![Encoding::Relative; profiled], "in use");
     }
 
@@ -857,13 +871,11 @@ mod tests {
     #[test]
     fn a_controller_plays_by_the_variant_chosen_for_it() {
         let c = controllers();
-        c.save(|s| s.enabled.push("VCI-100".into()));
+        c.save(|s| s.device("VCI-100").used = Use::Always);
         let touch = |c: &Controllers, note| c.route("VCI-100", parse(&[0x90, note, 127]).unwrap(), 0.0);
         assert_eq!(c.model_name("VCI-100"), "Vestax VCI-100");
         assert_eq!(touch(&c, 48), direct("deck1.jog.touch", Input::Value(1.0)));
-        c.save(|s| {
-            s.profiles.insert("VCI-100".into(), "vestax-vci-100-hile.json".into());
-        });
+        c.save(|s| s.device("VCI-100").profile = Some("vestax-vci-100-hile.json".into()));
         assert_eq!(c.model_name("VCI-100"), "Vestax VCI-100 (Hile Mod)");
         assert_eq!(c.jog_steps_per_turn("VCI-100"), 256.0);
         assert_eq!(touch(&c, 46), direct("deck1.jog.touch", Input::Value(1.0)));
@@ -876,9 +888,7 @@ mod tests {
         let link = Link::Sent(Vec::new());
         let connection = Connection::new("VCI-100", "VCI-100".into(), None, jog.clone(), link);
         lock(&c.connections).push(connection);
-        c.save(|s| {
-            s.profiles.insert("VCI-100".into(), "vestax-vci-100-hile.json".into());
-        });
+        c.save(|s| s.device("VCI-100").profile = Some("vestax-vci-100-hile.json".into()));
         c.profiles_changed();
         assert_eq!(jog.get(), 256.0);
     }
@@ -886,9 +896,7 @@ mod tests {
     #[test]
     fn a_profile_chosen_that_is_not_offered_for_a_controller_leaves_it_its_models() {
         let c = sb2();
-        c.save(|s| {
-            s.profiles.insert("DDJ-SB2".into(), "pioneer-ddj-400.json".into());
-        });
+        c.save(|s| s.device("DDJ-SB2").profile = Some("pioneer-ddj-400.json".into()));
         assert_eq!(c.model_name("DDJ-SB2"), "Pioneer DDJ-SB2");
         assert_eq!(c.route("DDJ-SB2", parse(&[0x90, 0x0b, 127]).unwrap(), 0.0), input("deck1.play", 1.0));
     }
@@ -906,13 +914,18 @@ mod tests {
         c.learn("deck1.play".into());
         c.cancel_learning();
         assert_eq!(c.route("DDJ", parse(&[0x90, 36, 127]).unwrap(), 0.0), None);
-        assert!(c.setup().mappings.all().is_empty());
+        assert!(c.setup().learnt().all().is_empty());
     }
 
     /// Controllers whose `DDJ` has `mappings`.
     fn with_mappings(mappings: impl IntoIterator<Item = Mapping>) -> Controllers {
         let c = controllers();
-        c.save(|s| mappings.into_iter().for_each(|m| s.mappings.learn(m)));
+        c.save(|s| {
+            for mapping in mappings {
+                let device = mapping.device.clone();
+                s.change_learnt(&device, |learnt| learnt.learn(mapping));
+            }
+        });
         c
     }
 
@@ -1377,7 +1390,7 @@ mod tests {
     fn s4() -> (Controllers, String, prisme_control::hid::Reports) {
         let device = hid::device_name("Traktor Kontrol S4 MK2", 0x17cc, 0x1310);
         let c = controllers();
-        c.save(|s| s.enabled.push(device.clone()));
+        c.save(|s| s.device(&device).used = Use::Always);
         let modes = controller_profiles::of(&device).map(|p| p.first_modes()).unwrap_or_default();
         lock(&c.reader).set_modes(&device, modes);
         let mut reports = prisme_control::hid::Reports::new(true);

@@ -50,9 +50,9 @@ Timecode records: {records:?}"
     let setup = controllers.setup();
     let _ = writeln!(
         report,
-        "\nControllers in use: {:?}\nMappings: {}\nMIDI clock out: {:?}",
-        setup.enabled,
-        setup.mappings.all().len(),
+        "\nControllers in use: {:?}\nControls learnt: {}\nMIDI clock out: {:?}",
+        setup.in_use(),
+        setup.learnt().all().len(),
         clock.output_name()
     );
     let log = app.path().app_log_dir().ok().and_then(|dir| logging::latest_file(&dir));

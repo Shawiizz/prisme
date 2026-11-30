@@ -1,6 +1,6 @@
 //! A control learnt by moving it.
 
-use super::{Controllers, Learning, Unmapped, FINE_HALF_WITHIN};
+use super::{Controllers, Learning, FINE_HALF_WITHIN};
 use crate::state::lock;
 use prisme_control::hid::Learnt;
 use prisme_control::{Control, Encoding, Event, Kind, Mapping, Modes, ProfileControl, Shifts, Target};
@@ -42,9 +42,8 @@ impl Controllers {
         drop(reader);
         let mapping = Mapping::new(device, binding);
         self.save(|s| {
-            let unmapped = Unmapped::On { device: device.to_owned(), target: mapping.target.to_string() };
-            s.unmapped.retain(|u| *u != unmapped);
-            s.mappings.learn(mapping.clone());
+            s.device(device).off.retain(|t| t != mapping.target.as_str());
+            s.change_learnt(device, |learnt| learnt.learn(mapping.clone()));
         });
         *lock(&self.just_learnt) = Some((mapping.clone(), Instant::now()));
         Some(mapping)
@@ -66,7 +65,7 @@ impl Controllers {
             *just_learnt = Some((mapping, at));
             return None;
         };
-        self.save(|s| s.mappings.make_fine(&mapping, fine));
+        self.save(|s| s.change_learnt(device, |learnt| learnt.make_fine(&mapping, fine)));
         let mut fine_mapping = mapping;
         fine_mapping.fine = Some(fine);
         Some(fine_mapping)

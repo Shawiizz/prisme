@@ -3,8 +3,8 @@
 
 use super::{
     base_port_name, driven, find_port, hid_plugged, in_order, input_ports, light_of, midi, midi_error,
-    open_output, port_of, with_hid, Connection, Controllers, JogSteps, Lighting, Link, Lit, MidiWriter,
-    PluggedIn, Shade, CLIENT, PLUGGED_EVENT, WATCH_EVERY, WATCH_WITHOUT_MIDI_EVERY,
+    open_output, port_of, with_hid, Connection, ControllerSetup, Controllers, JogSteps, Lighting, Link, Lit,
+    MidiWriter, PluggedIn, Shade, Use, CLIENT, PLUGGED_EVENT, WATCH_EVERY, WATCH_WITHOUT_MIDI_EVERY,
 };
 use crate::actions::{Host, InTurn, Moved, Source};
 use crate::controller_hid;
@@ -36,7 +36,7 @@ impl Controllers {
     /// unless the DJ turned them off.
     fn open_at_start(&self, app: &AppHandle) {
         let plugged = Self::plugged();
-        for device in in_order(&self.setup.read(|s| s.enabled.clone()), &plugged) {
+        for device in in_order(&self.setup.read(ControllerSetup::in_use), &plugged) {
             if let Err(e) = self.open(app, &device) {
                 warn!("controller {device} not opened: {e}");
             }
@@ -84,14 +84,14 @@ impl Controllers {
                 for device in &unplugged {
                     controllers.let_go(&app, device);
                 }
-                for device in in_order(&controllers.setup.read(|s| s.enabled.clone()), &plugged) {
+                for device in in_order(&controllers.setup.read(ControllerSetup::in_use), &plugged) {
                     let open = lock(&controllers.connections).iter().any(|c| c.device == device);
                     if open || port_of(&plugged, &device, &controllers.ports_open()).is_none() {
                         continue;
                     }
                     match controllers.open(&app, &device) {
                         // turned off meanwhile
-                        Ok(()) if !controllers.setup.read(|s| s.enabled.contains(&device)) => {
+                        Ok(()) if !controllers.setup.read(|s| s.uses(&device)) => {
                             drop(controllers.take_connections(|c| c.device == device));
                         }
                         Ok(()) => {
@@ -154,7 +154,7 @@ impl Controllers {
         let base = base_port_name(port);
         let same = |d: &String| base_port_name(d) == base;
         !base.starts_with("midi through")
-            && self.setup.read(|s| !s.enabled.iter().any(same) && !s.declined.iter().any(same))
+            && self.setup.read(|s| !s.devices.iter().any(|(d, setup)| setup.used != Use::Unsaid && same(d)))
     }
 
     /// Puts the controller on `port` in use; whether it could be opened. Held by another
@@ -165,12 +165,7 @@ impl Controllers {
             Ok(()) => true,
             Err(e) => {
                 info!("controller {port} held elsewhere ({e}), taken once free");
-                self.save(|s| {
-                    s.declined.retain(|d| d != port);
-                    if !s.enabled.iter().any(|d| d == port) {
-                        s.enabled.push(port.to_owned());
-                    }
-                });
+                self.save(|s| s.device(port).used = Use::Always);
                 false
             }
         }
@@ -183,7 +178,7 @@ impl Controllers {
         let open: Vec<String> = lock(&self.connections).iter().map(|c| c.device.clone()).collect();
         let taken = self.ports_open();
         self.setup
-            .read(|s| s.enabled.clone())
+            .read(ControllerSetup::in_use)
             .into_iter()
             .filter(|device| port_of(&plugged, device, &taken).is_some() && !open.contains(device))
             .map(|device| self.model_name(&device))

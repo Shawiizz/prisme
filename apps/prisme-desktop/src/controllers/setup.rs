@@ -1,9 +1,7 @@
 //! The controllers in use and what drives what: the profiles, what was learnt over them, the
 //! choices of the DJ kept in `controllers.json`; what the interface is shown of them.
 
-use super::{
-    base_port_name, in_order, port_of, ControllerSetup, Controllers, KeyWays, Models, Shown, Unmapped,
-};
+use super::{base_port_name, in_order, port_of, ControllerSetup, Controllers, KeyWays, Models, Shown, Use};
 use crate::controller_profiles;
 use crate::dto::{ControllerDto, ControllersDto, OfferedProfileDto};
 use crate::error::{AppError, AppResult};
@@ -49,7 +47,7 @@ impl Controllers {
     /// on top, and the actions of its model no control drives any more (taken off, or learnt
     /// on another control).
     pub fn as_profile(&self, device: &str) -> Profile {
-        let chosen = self.setup.read(|s| s.profiles.get(device).cloned());
+        let chosen = self.setup.read(|s| s.profile(device).map(str::to_owned));
         let known = controller_profiles::current().chosen(device, chosen.as_deref()).cloned();
         let name = base_port_name(device);
         let mut profile = known.as_ref().map_or_else(
@@ -57,7 +55,7 @@ impl Controllers {
             |k| (*k.profile).clone(),
         );
         (profile.verified, profile.variant) = (false, false);
-        let learnt: Vec<Mapping> = self.setup.read(|s| s.mappings.of(device).cloned().collect());
+        let learnt: Vec<Mapping> = self.setup.read(|s| s.learnt().of(device).cloned().collect());
         let layered = lock(&self.mappings);
         let driven: Vec<&Mapping> = layered.of(device).collect();
         let learnt_on = |m: &Mapping| learnt.iter().any(|l| l.control == m.control && l.shift == m.shift);
@@ -82,7 +80,7 @@ impl Controllers {
 
     /// The profile of `device`: the one the DJ chose for it, else its model's.
     pub(super) fn profile(&self, device: &str) -> Option<Arc<Model>> {
-        let chosen = self.setup.read(|s| s.profiles.get(device).cloned());
+        let chosen = self.setup.read(|s| s.profile(device).map(str::to_owned));
         controller_profiles::current().chosen(device, chosen.as_deref()).map(|k| k.model.clone())
     }
 
@@ -147,7 +145,7 @@ impl Controllers {
         let setup = self.setup();
         let found: Vec<String> = lock(&self.plugged)
             .iter()
-            .filter_map(|name| library.chosen(name, setup.profiles.get(name).map(String::as_str)))
+            .filter_map(|name| library.chosen(name, setup.profile(name)))
             .filter(|known| known.model.mixes_in_software())
             .map(|known| known.model.name.clone())
             .collect();
@@ -171,7 +169,7 @@ impl Controllers {
         let mut plugged = ports.clone();
         let mut missing = Vec::new();
         let mut taken: Vec<String> = Vec::new();
-        for saved in in_order(&setup.enabled, &ports) {
+        for saved in in_order(&setup.in_use(), &ports) {
             match port_of(&ports, &saved, &taken) {
                 Some(at) => {
                     taken.push(ports[at].clone());
@@ -182,9 +180,9 @@ impl Controllers {
         }
         let library = controller_profiles::current();
         let dto = |name: String, plugged: bool| {
-            let known = library.chosen(&name, setup.profiles.get(&name).map(String::as_str));
+            let known = library.chosen(&name, setup.profile(&name));
             let models = known.map(|k| &k.file) == library.of(&name).map(|k| &k.file);
-            let (enabled, hid) = (setup.enabled.contains(&name), hid::ids_of(&name).is_some());
+            let (enabled, hid) = (setup.uses(&name), hid::ids_of(&name).is_some());
             ControllerDto {
                 listed: !hid || known.is_some() || enabled,
                 can_export: enabled && plugged,
@@ -220,11 +218,7 @@ impl Controllers {
 
     /// The DJ chose not to use the controller on `device`: it is not offered again.
     pub fn decline(&self, device: &str) {
-        self.save(|s| {
-            if !s.declined.iter().any(|d| d == device) {
-                s.declined.push(device.to_owned());
-            }
-        });
+        self.save(|s| s.device(device).used = Use::Never);
     }
 
     pub fn set_enabled(&self, app: &AppHandle, device: &str, enabled: bool) -> AppResult<()> {
@@ -234,13 +228,8 @@ impl Controllers {
             self.close(device);
             self.let_go(app, device);
         }
-        self.save(|s| {
-            s.enabled.retain(|d| d != device);
-            s.declined.retain(|d| d != device);
-            // turned off, it is not taken again by itself when plugged in
-            let list = if enabled { &mut s.enabled } else { &mut s.declined };
-            list.push(device.to_owned());
-        });
+        // turned off, it is not taken again by itself when plugged in
+        self.save(|s| s.device(device).used = if enabled { Use::Always } else { Use::Never });
         // its profile's lights, now that it is among the controllers in use
         self.show_lights(app, device);
         Ok(())
@@ -259,13 +248,7 @@ impl Controllers {
             self.close(device);
             self.let_go(app, device);
         }
-        self.save(|s| {
-            if model {
-                s.profiles.remove(device);
-            } else {
-                s.profiles.insert(device.to_owned(), file.to_owned());
-            }
-        });
+        self.save(|s| s.device(device).profile = (!model).then(|| file.to_owned()));
         if open {
             self.open(app, device)?;
         }
@@ -278,13 +261,15 @@ impl Controllers {
         let of_target = |m: &&Mapping| m.device == device && m.target == target;
         let profiled: Vec<Mapping> = lock(&self.mappings).all().iter().filter(of_target).cloned().collect();
         self.save(|s| {
-            if !s.mappings.all().iter().any(|m| of_target(&m)) {
-                // each of the profile's controls of the action, as many as it has
-                for mapping in profiled {
-                    s.mappings.learn_another(mapping);
+            s.change_learnt(device, |learnt| {
+                if !learnt.all().iter().any(|m| of_target(&m)) {
+                    // each of the profile's controls of the action, as many as it has
+                    for mapping in profiled {
+                        learnt.learn_another(mapping);
+                    }
                 }
-            }
-            s.mappings.set_encoding(device, target, encoding);
+                learnt.set_encoding(device, target, encoding);
+            })
         });
     }
 
@@ -295,10 +280,10 @@ impl Controllers {
     /// Takes `target` off `device`: neither what was learnt nor its profile drives it there.
     pub fn forget(&self, device: &str, target: &str) {
         self.save(|s| {
-            s.mappings.forget(device, target);
-            let unmapped = Unmapped::On { device: device.to_owned(), target: target.to_owned() };
-            if !s.unmapped.contains(&unmapped) {
-                s.unmapped.push(unmapped);
+            s.change_learnt(device, |learnt| learnt.forget(device, target));
+            let off = &mut s.device(device).off;
+            if !off.iter().any(|t| t == target) {
+                off.push(target.to_owned());
             }
         });
     }
@@ -313,16 +298,19 @@ impl Controllers {
         let library = controller_profiles::current();
         let layered = self.setup.read(|s| {
             let profiled: Vec<Mapping> = s
-                .enabled
+                .in_use()
                 .iter()
                 .filter_map(|device| {
-                    let chosen = s.profiles.get(device).map(String::as_str);
-                    Some(library.chosen(device, chosen)?.model.mappings(device).collect::<Vec<_>>())
+                    Some(
+                        library.chosen(device, s.profile(device))?.model.mappings(device).collect::<Vec<_>>(),
+                    )
                 })
                 .flatten()
                 .collect();
-            let unmapped = |m: &Mapping| s.unmapped.iter().any(|u| u.covers(m));
-            Mappings::layered(profiled, &s.mappings, unmapped)
+            let off = |m: &Mapping| {
+                s.devices.get(&m.device).is_some_and(|d| d.off.iter().any(|t| t == m.target.as_str()))
+            };
+            Mappings::layered(profiled, &s.learnt(), off)
         });
         let mut fields: HashMap<String, BTreeSet<Field>> = HashMap::new();
         for m in layered.all() {
@@ -335,15 +323,5 @@ impl Controllers {
         *lock(&self.mappings) = layered;
         *lock(&self.hid_fields) =
             fields.into_iter().map(|(device, fields)| (device, Arc::new(fields))).collect();
-    }
-}
-
-impl Unmapped {
-    /// Whether `mapping` is taken off by this.
-    pub(super) fn covers(&self, mapping: &Mapping) -> bool {
-        match self {
-            Unmapped::On { device, target } => mapping.device == *device && mapping.target == *target,
-            Unmapped::Everywhere(target) => mapping.target == *target,
-        }
     }
 }
