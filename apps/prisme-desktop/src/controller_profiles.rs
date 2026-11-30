@@ -12,7 +12,7 @@
 //! this Prisme reads.
 
 use prisme_control::hid::HidInfo;
-use prisme_control::{Profile, PROFILE_FORMAT, SCHEMA_URL};
+use prisme_control::{read_profile, Profile, PROFILE_FORMAT, SCHEMA_URL};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -412,7 +412,7 @@ fn read_library(folders: Option<&Folders>) -> Library {
         }
     };
     for (file, text) in SHIPPED {
-        match serde_json::from_str(text) {
+        match read_profile(text) {
             Ok(profile) => take(file, Source::Shipped, profile),
             Err(e) => warn!("controller profile {file} unreadable: {e}"),
         }
@@ -425,13 +425,13 @@ fn read_library(folders: Option<&Folders>) -> Library {
                 continue;
             }
             let text = std::fs::read_to_string(folders.updates.join(&file)).unwrap_or_default();
-            match serde_json::from_str(&text) {
+            match read_profile(&text) {
                 Ok(profile) if digest(&text) == published.sha256 => take(&file, Source::Updated, profile),
                 _ => warn!("controller profile {file} fetched is damaged: the shipped one stays"),
             }
         }
         for (file, read) in own_files(&folders.own) {
-            match read.and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string())) {
+            match read.and_then(|text| read_profile(&text)) {
                 Ok(profile) => take(&file, Source::Own, profile),
                 Err(e) => unreadable.push(format!("{file}: {e}")),
             }
@@ -532,7 +532,7 @@ fn keep(folder: &Path, index: &Index, had: &Index, texts: Vec<(&str, String)>) -
     let (mut came, mut written) = (0, Ok(()));
     for (file, text) in texts {
         let Some(published) = index.profiles.get(file) else { continue };
-        if digest(&text) != published.sha256 || serde_json::from_str::<Profile>(&text).is_err() {
+        if digest(&text) != published.sha256 || read_profile(&text).is_err() {
             warn!("controller profile {file} published is not the one its index tells");
             continue;
         }
@@ -607,7 +607,7 @@ fn index_of(files: &[(&str, &str)], before: &Index) -> Index {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use prisme_control::{listed_targets, profile_schema, Kind, Target};
+    use prisme_control::{layout_schema, listed_targets, profile_schema, Kind, Target};
 
     const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/controllers");
 
@@ -1007,7 +1007,9 @@ mod tests {
         let index = format!("{}\n", serde_json::to_string_pretty(&index).unwrap());
         let targets = listed_targets();
         let schema = format!("{}\n", serde_json::to_string_pretty(&profile_schema(&targets)).unwrap());
-        for (file, text) in [(INDEX, index), ("profile.schema.json", schema)] {
+        let layout = format!("{}\n", serde_json::to_string_pretty(&layout_schema()).unwrap());
+        for (file, text) in [(INDEX, index), ("profile.schema.json", schema), ("layout.schema.json", layout)]
+        {
             let path = format!("{FOLDER}/{file}");
             if std::env::var_os("PRISME_WRITE_PROFILES").is_some() {
                 std::fs::write(&path, &text).unwrap();

@@ -6,10 +6,12 @@
 //! action back into the message that lights the control. A controller's [`Profile`] maps a
 //! known model before anything is learnt on it.
 
+pub mod driver;
 pub mod hid;
 mod id;
 mod label;
 mod labels;
+mod layout;
 mod light;
 mod listed;
 mod mapping;
@@ -24,6 +26,10 @@ mod target;
 pub use id::{Id, SourceId, TargetId};
 pub use label::{Label, Param};
 pub use labels::beats_text;
+pub use layout::{
+    read_profile, Actions, Channel, ChordKey, Entry, Key, Later, Layout, Numbers, Side as LayoutSide,
+    DOUBLE_MS, HOLD_MS,
+};
 pub use light::{light, nearest, LightValue, LightValues, OFF, ON};
 pub use listed::{listed_targets, CUT_BEATS, ROLL_BEATS};
 pub use mapping::{
@@ -37,7 +43,7 @@ pub use profile::{
     ModeSelect, Output, Profile, ProfileLight, JOG_STEPS_PER_TURN, PROFILE_FORMAT,
 };
 pub use reader::{Reader, Seen, StepCarry};
-pub use schema::{profile_schema, ListedTarget, SCHEMA_URL};
+pub use schema::{layout_schema, profile_schema, ListedTarget, LAYOUT_SCHEMA_URL, SCHEMA_URL};
 pub use source::{Measure, Source};
 pub use target::{
     AutoDjAction, Band, Beats, DeckAction, DeckSwitch, Effect, FxAction, GeneralAction, Kind, LibraryAction,

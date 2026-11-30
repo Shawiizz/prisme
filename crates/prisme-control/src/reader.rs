@@ -118,7 +118,7 @@ impl Reader {
             return Some((mapping, value));
         }
         if !released {
-            if let Some(when) = &mapping.when {
+            for when in &mapping.when {
                 if reader.for_once.remove(&when.group) {
                     reader.back_to_first(&when.group);
                 }

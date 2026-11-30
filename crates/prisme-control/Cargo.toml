@@ -8,7 +8,8 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
-schemars = "1"
+indexmap = { version = "2", features = ["serde"] }
+schemars = { version = "1", features = ["indexmap2"] }
 serde.workspace = true
 serde_json.workspace = true
 ts-rs = { workspace = true, optional = true }

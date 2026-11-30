@@ -129,6 +129,25 @@ pub struct When {
     pub mode: String,
 }
 
+/// Whether `modes` has each group of `when` in its mode.
+pub(crate) fn in_modes(when: &[When], modes: &Modes) -> bool {
+    when.iter().all(|w| modes.get(&w.group) == Some(&w.mode))
+}
+
+/// A condition or several: a profile of the first format writes one alone.
+pub(crate) fn one_or_many<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<When>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Written {
+        One(When),
+        Many(Vec<When>),
+    }
+    Ok(match Written::deserialize(deserializer)? {
+        Written::One(when) => vec![when],
+        Written::Many(when) => when,
+    })
+}
+
 /// How a control's values are read. The steps are told here in 7-bit values; a HID field's
 /// are read the same over its own bits (a 4-bit counter wraps at 16).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -214,9 +233,9 @@ pub struct ProfileControl {
     /// named shift.
     #[serde(default, skip_serializing_if = "Shift::is_none")]
     pub shift: Shift,
-    /// Drives its action only while its group is in this mode.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub when: Option<When>,
+    /// Drives its action only while each group named is in its mode.
+    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "one_or_many")]
+    pub when: Vec<When>,
     /// A fader whose lowest value is at its top.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub invert: bool,
@@ -294,7 +313,7 @@ impl Default for ProfileControl {
             encoding: Encoding::Absolute,
             fine: None,
             shift: Shift::None,
-            when: None,
+            when: Vec::new(),
             invert: false,
             light: LightValues::default(),
             on_value: None,
@@ -327,7 +346,7 @@ impl ProfileControl {
 
     /// Whether it drives its action in `modes`.
     pub fn applies(&self, modes: &Modes) -> bool {
-        self.when.as_ref().is_none_or(|w| modes.get(&w.group) == Some(&w.mode))
+        in_modes(&self.when, modes)
     }
 
     /// Whether `event` is one of its own: a switch's mapping takes its position only.
@@ -366,7 +385,7 @@ impl Mapping {
     fn replaced_by(&self, learnt: &Mapping, several: bool) -> bool {
         let same_control = self.control == learnt.control
             && self.shift == learnt.shift
-            && learnt.when.as_ref().is_none_or(|when| self.when.as_ref() == Some(when))
+            && learnt.when.iter().all(|when| self.when.contains(when))
             && self.on_value == learnt.on_value;
         self.device == learnt.device && (same_control || (self.target == learnt.target && !several))
     }
@@ -769,8 +788,8 @@ mod tests {
     fn a_control_learnt_over_a_profile_drives_its_action_in_every_mode() {
         let mode = |name: &str| When { group: "beatFx".into(), mode: name.into() };
         let model = [
-            with(mapping("DDJ", PAD, "deck1.fx"), |b| b.when = Some(mode("1"))),
-            with(mapping("DDJ", PAD, "deck1.fx2"), |b| b.when = Some(mode("2"))),
+            with(mapping("DDJ", PAD, "deck1.fx"), |b| b.when = vec![mode("1")]),
+            with(mapping("DDJ", PAD, "deck1.fx2"), |b| b.when = vec![mode("2")]),
         ];
         let mut learnt = Mappings::default();
         learnt.learn(mapping("DDJ", PAD, "deck1.censor"));
@@ -790,8 +809,8 @@ mod tests {
     fn the_controls_learnt_for_one_action_are_all_laid_over_the_model() {
         let mode = |name: &str| When { group: "decks".into(), mode: name.into() };
         let model = [
-            with(mapping("DDJ", KNOB, "deck1.pitch"), |b| b.when = Some(mode("1-2"))),
-            with(mapping("DDJ", KNOB, "deck1.pitch"), |b| b.when = Some(mode("1-4"))),
+            with(mapping("DDJ", KNOB, "deck1.pitch"), |b| b.when = vec![mode("1-2")]),
+            with(mapping("DDJ", KNOB, "deck1.pitch"), |b| b.when = vec![mode("1-4")]),
         ];
         let mut learnt = Mappings::default();
         for mapping in model.iter().cloned() {
@@ -808,8 +827,8 @@ mod tests {
         let mut mappings = Mappings::default();
         mappings.learn(mapping("DDJ", Control::note(0, 0), "mode.padsA.hotcue"));
         mappings.learn(mapping("DDJ", roll_key, "mode.padsA.roll"));
-        mappings.learn(with(mapping("DDJ", PAD, "deck1.hotcue1"), |b| b.when = Some(mode("hotcue"))));
-        mappings.learn(with(mapping("DDJ", PAD, "deck1.roll1"), |b| b.when = Some(mode("roll"))));
+        mappings.learn(with(mapping("DDJ", PAD, "deck1.hotcue1"), |b| b.when = vec![mode("hotcue")]));
+        mappings.learn(with(mapping("DDJ", PAD, "deck1.roll1"), |b| b.when = vec![mode("roll")]));
         assert_eq!(mappings.all().len(), 4, "one pad, a use in each mode");
         let mut reader = Reader::default();
         reader.set_modes("DDJ", Modes::from([("padsA".into(), "hotcue".into())]));
@@ -1016,7 +1035,7 @@ mod tests {
         let key = Control::note(0, 9);
         let mut mappings = Mappings::default();
         mappings.learn(with(mapping("DDJ", key, "mode.pads.delete"), |b| b.once = true));
-        let when = |mode: &str| Some(When { group: "pads".into(), mode: mode.into() });
+        let when = |mode: &str| vec![When { group: "pads".into(), mode: mode.into() }];
         mappings.learn(with(mapping("DDJ", PAD, "deck1.hotcue1"), |b| b.when = when("cues")));
         mappings.learn(with(mapping("DDJ", PAD, "deck1.hotcue1.delete"), |b| b.when = when("delete")));
         let mut reader = Reader::default();

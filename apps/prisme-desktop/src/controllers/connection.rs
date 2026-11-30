@@ -2,9 +2,9 @@
 //! closed, let go.
 
 use super::{
-    base_port_name, find_port, hid_plugged, in_order, input_ports, light_of, midi, midi_error, open_output,
-    port_of, with_hid, Connection, Controllers, JogSteps, Lighting, Link, Lit, MidiWriter, PluggedIn, Shade,
-    CLIENT, PLUGGED_EVENT, WATCH_EVERY, WATCH_WITHOUT_MIDI_EVERY,
+    base_port_name, driven, find_port, hid_plugged, in_order, input_ports, light_of, midi, midi_error,
+    open_output, port_of, with_hid, Connection, Controllers, JogSteps, Lighting, Link, Lit, MidiWriter,
+    PluggedIn, Shade, CLIENT, PLUGGED_EVENT, WATCH_EVERY, WATCH_WITHOUT_MIDI_EVERY,
 };
 use crate::actions::{Host, InTurn, Moved, Source};
 use crate::controller_hid;
@@ -229,6 +229,7 @@ impl Controllers {
                 connection.send(message);
             }
         }
+        connection.drive(|driver, out| driver.close(out));
     }
 
     /// Closes every controller, as Prisme quits, and waits for what was learnt to be saved.
@@ -308,6 +309,7 @@ impl Controllers {
                 connection.later.push((at, message.to_vec()));
             }
         }
+        connection.drive(|driver, out| driver.open(out));
         lock(&self.reader).set_modes(device, profile.map(|p| p.first_modes()).unwrap_or_default());
         lock(&self.connections).push(connection);
         self.show_lights(host, device);
@@ -414,6 +416,7 @@ impl Connection {
         Connection {
             device: device.to_owned(),
             port,
+            driver: driven::driver_of(profile.as_deref()),
             profile,
             jog_steps,
             link,
@@ -423,6 +426,7 @@ impl Connection {
             later: Vec::new(),
             clipped: Vec::new(),
             displayed: Vec::new(),
+            levels: None,
         }
     }
 

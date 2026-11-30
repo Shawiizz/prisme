@@ -908,15 +908,11 @@
           "$ref": "#/$defs/Target"
         },
         "when": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/When"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Drives its action only while its group is in this mode."
+          "description": "Drives its action only while each group named is in its mode.",
+          "items": {
+            "$ref": "#/$defs/When"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -948,15 +944,11 @@
           "$ref": "#/$defs/Target"
         },
         "when": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/When"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "While its group is in this mode only."
+          "description": "While each group named is in its mode only.",
+          "items": {
+            "$ref": "#/$defs/When"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -4203,6 +4195,13 @@
         "$ref": "#/$defs/Display"
       },
       "type": "array"
+    },
+    "driver": {
+      "description": "The code that speaks to it beyond its notes and controllers (see [`crate::driver`]).",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "hid": {
       "anyOf": [

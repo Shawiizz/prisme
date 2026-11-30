@@ -1,0 +1,789 @@
+//! The second profile format: what a controller has and what each control does, by name; how
+//! the controller speaks is its driver's. A layout is read into the [`Profile`] the
+//! controllers run on, its sides and pad pages into modes.
+
+use crate::id::TargetId;
+use crate::light::LightValues;
+use crate::mapping::{Chord, Encoding, FaderSet, Hold, ProfileControl, Shift, When};
+use crate::message::Control;
+use crate::profile::{ModeGroup, Profile, ProfileLight, JOG_STEPS_PER_TURN};
+use crate::target::Target;
+use indexmap::IndexMap;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// How long a key is held before its `hold` action, when the profile does not tell.
+pub const HOLD_MS: u32 = 500;
+/// How soon a second press is a double one, when the profile does not tell.
+pub const DOUBLE_MS: u32 = 300;
+
+/// The first parts of the actions that are no deck's: a deck's control naming one drives it
+/// as it is.
+const NO_DECKS: [&str; 7] = ["general", "mixer", "library", "autodj", "sampler", "main", "mode"];
+
+/// A controller model: its controls, by name, and the action of each.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Layout {
+    /// The schema of the format, for editors.
+    #[serde(rename = "$schema", default, skip_serializing_if = "Option::is_none")]
+    pub schema: Option<String>,
+    /// The model, as the settings show it.
+    pub name: String,
+    /// The controller is the MIDI port whose name holds one of these (case aside); of
+    /// several models, the one whose name is the longest.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ports: Vec<String>,
+    /// The code that speaks to the controller, when it does more than notes and controllers
+    /// lit by their own values: its screens, meters, colours, HID reports.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub driver: Option<String>,
+    /// Where the mapping comes from, when it is not Prisme's own.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub credits: String,
+    /// Tried on the controller itself.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub verified: bool,
+    /// Another profile for the ports of a model, offered in the settings, never found by
+    /// itself.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub variant: bool,
+    /// Steps in a turn of its jog wheels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jog_steps: Option<f64>,
+    /// The MIDI channel of each deck, from deck 1 (`"deck"`: the deck's controls'), and others
+    /// a deck's controls name (`"pads": [7, 9]`). Without `"deck"`, each side has a channel and
+    /// changes decks by a key.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub channels: IndexMap<String, Vec<u8>>,
+    /// Its halves, each driving one deck at a time.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sides: Vec<Side>,
+    /// The controls of each side, their actions the deck's (`play`).
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub deck: IndexMap<String, Key>,
+    /// The pages of a control repeated (a side's pads): its actions in each page, in order,
+    /// the first page shown first.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub pages: IndexMap<String, IndexMap<String, Vec<Option<Entry>>>>,
+    /// The controls of no side: mixer, library, effects.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub controls: IndexMap<String, Key>,
+    /// The values of its lights by state, for those that do not tell their own.
+    #[serde(default, skip_serializing_if = "LightValues::is_empty")]
+    pub lights: LightValues,
+}
+
+/// The profile a file holds, in either format: a layout (its controls by name) is read into
+/// one.
+pub fn read_profile(text: &str) -> Result<Profile, String> {
+    let value: serde_json::Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    let named = value.get("controls").is_none_or(serde_json::Value::is_object);
+    if !named {
+        return serde_json::from_value(value).map_err(|e| e.to_string());
+    }
+    let layout: Layout = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    layout.profile().map_err(|problems| problems.join("; "))
+}
+
+/// A half of a controller: the decks it drives, the first at first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Side {
+    pub name: String,
+    pub decks: Vec<u8>,
+    /// Its MIDI channel, when the decks have none of their own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<u8>,
+}
+
+/// One number, or one per control of a row (a side's eight pads).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Numbers {
+    One(u8),
+    Row(Vec<u8>),
+}
+
+impl Numbers {
+    fn all(&self) -> &[u8] {
+        match self {
+            Numbers::One(n) => std::slice::from_ref(n),
+            Numbers::Row(row) => row,
+        }
+    }
+}
+
+/// A MIDI channel, or the name of a list of `channels` (one per deck).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Channel {
+    Number(u8),
+    Named(String),
+}
+
+/// An action, or several driven together.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Actions {
+    One(String),
+    Several(Vec<String>),
+}
+
+impl Actions {
+    fn all(&self) -> &[String] {
+        match self {
+            Actions::One(action) => std::slice::from_ref(action),
+            Actions::Several(actions) => actions,
+        }
+    }
+}
+
+/// An action after a while: the action alone, or with its time.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Later {
+    Action(String),
+    Timed {
+        #[serde(rename = "do")]
+        action: String,
+        ms: u32,
+    },
+}
+
+impl Later {
+    fn parts(&self, default_ms: u32) -> (&str, u32) {
+        match self {
+            Later::Action(action) => (action, default_ms),
+            Later::Timed { action, ms } => (action, *ms),
+        }
+    }
+}
+
+/// Another action for a key pressed while the control `with` is held.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ChordKey {
+    pub with: String,
+    #[serde(rename = "do")]
+    pub action: String,
+}
+
+/// A page's action of a pad: the action alone, or with its gestures.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Entry {
+    Action(String),
+    Key(Box<Key>),
+}
+
+/// A control: where it is (a plain MIDI controller's note or controller; a driver's controls
+/// have none), and what it does.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Key {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<Numbers>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cc: Option<Numbers>,
+    /// The channel's pitch bend.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pitch_bend: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<Channel>,
+    /// What it is called on the controller, as printed there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    /// Its action, or its actions together.
+    #[serde(rename = "do", default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<Actions>,
+    /// Its action while shift is held.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shift: Option<Actions>,
+    /// Its action held down a while.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hold: Option<Later>,
+    /// Its action pressed twice in a row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub double: Option<Later>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chord: Option<ChordKey>,
+    /// A shift key's action pressed and let go alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alone: Option<String>,
+    /// An encoder pressing keys: a step to the left presses this one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub left: Option<String>,
+    /// … and a step to the right this one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right: Option<String>,
+    /// A switch: the action of each of its values.
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub positions: IndexMap<u16, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub encoding: Option<Encoding>,
+    /// The controller number of the low half of a 14-bit control.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fine: Option<u8>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub invert: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub set: Option<FaderSet>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub latch: bool,
+    /// A page key showing its page while held.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub held: bool,
+    /// A page key showing its page for one press of a pad.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub once: bool,
+    #[serde(default, skip_serializing_if = "LightValues::is_empty")]
+    pub light: LightValues,
+    /// The action whose state its light shows, when it is not its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shows: Option<String>,
+}
+
+/// Where the controls of a part of the layout are read: on a side and its deck, or on none.
+#[derive(Clone, Copy)]
+struct Unit<'l> {
+    side: Option<&'l Side>,
+    deck: Option<u8>,
+    /// The side's other decks share its controls: they drive the deck it is on.
+    switched: bool,
+    /// The layer of the side's shift, or of the controller's.
+    shift: &'l Shift,
+}
+
+impl Layout {
+    /// The profile the controllers run on: each deck's controls on its channel, a side's that
+    /// changes decks in its deck's mode, a pad in its page's.
+    pub fn profile(&self) -> Result<Profile, Vec<String>> {
+        let mut compiled = Compiled::default();
+        let mut problems = Vec::new();
+        let side_shift = self.deck.values().any(|k| k.action.as_ref().is_some_and(|a| a.all() == ["shift"]));
+        let shifts: Vec<Shift> = self
+            .sides
+            .iter()
+            .map(|s| if side_shift { Shift::Named(s.name.clone()) } else { Shift::Any })
+            .collect();
+        let switched = !self.channels.contains_key("deck");
+        if !self.deck.is_empty() && self.sides.is_empty() {
+            problems.push("deck controls with no sides".to_owned());
+        }
+        for (side, shift) in self.sides.iter().zip(&shifts) {
+            if switched && side.channel.is_none() {
+                problems.push(format!("side {} has no channel, and the decks none", side.name));
+            }
+            if switched && side.decks.len() > 1 {
+                let modes = side.decks.iter().map(u8::to_string).collect();
+                compiled.groups.push(ModeGroup { group: deck_group(side), modes, select: Vec::new() });
+            }
+            for (name, pages) in self.pages.iter().filter(|(name, _)| self.deck.contains_key(*name)) {
+                let modes = pages.keys().cloned().collect();
+                compiled.groups.push(ModeGroup {
+                    group: page_group(name, Some(side)),
+                    modes,
+                    select: Vec::new(),
+                });
+            }
+            for &deck in &side.decks {
+                let unit = Unit {
+                    side: Some(side),
+                    deck: Some(deck),
+                    switched: switched && side.decks.len() > 1,
+                    shift,
+                };
+                for (name, key) in &self.deck {
+                    self.compile(&mut compiled, &mut problems, unit, name, key);
+                }
+            }
+        }
+        for (name, pages) in self.pages.iter().filter(|(name, _)| self.controls.contains_key(*name)) {
+            let modes = pages.keys().cloned().collect();
+            compiled.groups.push(ModeGroup { group: page_group(name, None), modes, select: Vec::new() });
+        }
+        for name in
+            self.pages.keys().filter(|n| !self.deck.contains_key(*n) && !self.controls.contains_key(*n))
+        {
+            problems.push(format!("pages of {name}, which is no control"));
+        }
+        let unit = Unit { side: None, deck: None, switched: false, shift: &Shift::Any };
+        for (name, key) in &self.controls {
+            self.compile(&mut compiled, &mut problems, unit, name, key);
+        }
+        if !problems.is_empty() {
+            return Err(problems);
+        }
+        Ok(Profile {
+            schema: None,
+            name: self.name.clone(),
+            ports: self.ports.clone(),
+            hid: None,
+            driver: self.driver.clone(),
+            jog_steps_per_turn: self.jog_steps.unwrap_or(JOG_STEPS_PER_TURN),
+            credits: self.credits.clone(),
+            verified: self.verified,
+            variant: self.variant,
+            init: Vec::new(),
+            close: Vec::new(),
+            keep_alive: None,
+            modes: compiled.groups,
+            controls: compiled.controls,
+            lights: compiled.lights,
+            meters: Vec::new(),
+            outputs: Vec::new(),
+            displays: Vec::new(),
+        })
+    }
+
+    /// The controls `key` is on `unit`, with their actions in each of its pages.
+    fn compile(&self, out: &mut Compiled, problems: &mut Vec<String>, unit: Unit, name: &str, key: &Key) {
+        let addresses = match self.addresses(unit, key) {
+            Ok(addresses) => addresses,
+            Err(problem) => return problems.push(format!("{name}: {problem}")),
+        };
+        let mut when = Vec::new();
+        if let (true, Some(side), Some(deck)) = (unit.switched, unit.side, unit.deck) {
+            when.push(When { group: deck_group(side), mode: deck.to_string() });
+        }
+        let Some(pages) = self.pages.get(name) else {
+            for &control in &addresses {
+                Binder::new(self, unit, name, problems).bind(out, control, key, &when);
+            }
+            return;
+        };
+        for (page, entries) in pages {
+            if entries.len() > addresses.len() {
+                problems.push(format!(
+                    "{name}: page {page} has {} actions for {} controls",
+                    entries.len(),
+                    addresses.len()
+                ));
+            }
+            let mut when = when.clone();
+            when.push(When { group: page_group(name, unit.side), mode: page.clone() });
+            for (&control, entry) in addresses.iter().zip(entries) {
+                let paged = match entry {
+                    None => continue,
+                    Some(Entry::Action(action)) => {
+                        Key { action: Some(Actions::One(action.clone())), ..key.clone() }
+                    }
+                    Some(Entry::Key(own)) => Key { light: lit(&key.light, &own.light), ..(**own).clone() },
+                };
+                Binder::new(self, unit, name, problems).bind(out, control, &paged, &when);
+            }
+        }
+    }
+
+    /// Where `key` is on `unit`: its notes or controllers on its channel.
+    fn addresses(&self, unit: Unit, key: &Key) -> Result<Vec<Control>, String> {
+        let channel = match (&key.channel, unit.deck) {
+            (Some(Channel::Number(channel)), _) => *channel,
+            (Some(Channel::Named(list)), Some(deck)) => self.channel_of(list, deck)?,
+            (Some(Channel::Named(list)), None) => {
+                return Err(format!("channel {list} is a deck's, on no deck"))
+            }
+            (None, Some(deck)) => match unit.side.and_then(|s| s.channel) {
+                Some(channel) if unit.switched || !self.channels.contains_key("deck") => channel,
+                _ => self.channel_of("deck", deck)?,
+            },
+            (None, None) => 0,
+        };
+        if channel > 15 {
+            return Err(format!("channel {channel} is above 15"));
+        }
+        let numbers = |numbers: &Numbers, make: fn(u8, u8) -> Control| -> Vec<Control> {
+            numbers.all().iter().map(|&n| make(channel, n)).collect()
+        };
+        match (&key.note, &key.cc, key.pitch_bend) {
+            (Some(notes), None, false) => Ok(numbers(notes, Control::note)),
+            (None, Some(ccs), false) => Ok(numbers(ccs, Control::control_change)),
+            (None, None, true) => Ok(vec![Control::pitch_bend(channel)]),
+            (None, None, false) => Err("no note, controller or pitch bend".to_owned()),
+            _ => Err("more than one of note, controller and pitch bend".to_owned()),
+        }
+    }
+
+    fn channel_of(&self, list: &str, deck: u8) -> Result<u8, String> {
+        let channels = self.channels.get(list).ok_or_else(|| format!("no channels {list}"))?;
+        channels
+            .get(usize::from(deck).wrapping_sub(1))
+            .copied()
+            .ok_or_else(|| format!("channels {list} have none for deck {deck}"))
+    }
+
+    /// The first control `name` is on `unit` (the unit's own, else the controller's).
+    fn chord_key(&self, unit: Unit, name: &str) -> Option<Control> {
+        let key = match unit.side {
+            Some(_) => self.deck.get(name).or_else(|| self.controls.get(name)),
+            None => self.controls.get(name),
+        }?;
+        let unit = if self.deck.contains_key(name) { unit } else { Unit { side: None, deck: None, ..unit } };
+        self.addresses(unit, key).ok()?.first().copied()
+    }
+
+    /// The action `action` names on `unit`: a deck's for a side's control, a page or a deck
+    /// chosen, the side's shift.
+    fn target(&self, unit: Unit, action: &str) -> Result<TargetId, String> {
+        let id = match (unit.side, unit.deck) {
+            (Some(side), Some(deck)) => match action {
+                "shift" => match unit.shift {
+                    Shift::Named(name) => format!("shift.{name}"),
+                    _ => "shift".to_owned(),
+                },
+                _ if action.starts_with("page.") => self.page_target(action, Some(side))?,
+                "deck.next" => {
+                    let at = side.decks.iter().position(|&d| d == deck).unwrap_or(0);
+                    let next = side.decks[(at + 1) % side.decks.len()];
+                    format!("mode.{}.{next}", deck_group(side))
+                }
+                _ if action.starts_with("deck.") => {
+                    let chosen = &action["deck.".len()..];
+                    if !side.decks.iter().any(|d| d.to_string() == chosen) {
+                        return Err(format!("deck {chosen} is not one of side {}", side.name));
+                    }
+                    format!("mode.{}.{chosen}", deck_group(side))
+                }
+                _ if action.contains("{deck}") => action.replace("{deck}", &deck.to_string()),
+                _ if action.starts_with("shift.") => action.to_owned(),
+                _ if NO_DECKS.contains(&action.split('.').next().unwrap_or("")) => action.to_owned(),
+                _ => format!("deck{deck}.{action}"),
+            },
+            _ if action.starts_with("page.") => self.page_target(action, None)?,
+            _ => action.to_owned(),
+        };
+        let target = TargetId::from(id);
+        let chosen = action.starts_with("page.") || action.starts_with("deck.");
+        if let (Some(Target::Mode { group, mode }), false) = (target.target(), chosen) {
+            return Err(format!("mode.{group}.{mode} is the layout's own: name a page or a deck"));
+        }
+        Ok(target)
+    }
+
+    /// The mode target of `page.<name>` on `side`: of the first control of its scope having
+    /// that page.
+    fn page_target(&self, action: &str, side: Option<&Side>) -> Result<String, String> {
+        let page = &action["page.".len()..];
+        let in_scope = |name: &&String| match side {
+            Some(_) => self.deck.contains_key(*name),
+            None => self.controls.contains_key(*name),
+        };
+        let (name, _) = self
+            .pages
+            .iter()
+            .filter(|(name, _)| in_scope(name))
+            .find(|(_, pages)| pages.contains_key(page))
+            .ok_or_else(|| format!("no page {page} here"))?;
+        Ok(format!("mode.{}.{page}", page_group(name, side)))
+    }
+}
+
+/// What binds a control of a layout on a unit to its actions, and the problems it meets.
+struct Binder<'b> {
+    layout: &'b Layout,
+    unit: Unit<'b>,
+    name: &'b str,
+    problems: &'b mut Vec<String>,
+}
+
+impl<'b> Binder<'b> {
+    fn new(layout: &'b Layout, unit: Unit<'b>, name: &'b str, problems: &'b mut Vec<String>) -> Self {
+        Self { layout, unit, name, problems }
+    }
+
+    fn problem(&mut self, problem: impl std::fmt::Display) {
+        self.problems.push(format!("{}: {problem}", self.name));
+    }
+
+    /// The target of `action`, the problem noted when there is none.
+    fn target(&mut self, action: &str) -> Option<TargetId> {
+        match self.layout.target(self.unit, action) {
+            Ok(target) => Some(target),
+            Err(problem) => {
+                self.problem(problem);
+                None
+            }
+        }
+    }
+
+    /// The targets of `actions`: the first, and the others it drives along.
+    fn targets(&mut self, actions: &Actions) -> Option<(TargetId, Vec<TargetId>)> {
+        let mut targets: Vec<TargetId> = actions.all().iter().filter_map(|a| self.target(a)).collect();
+        (!targets.is_empty()).then(|| {
+            let first = targets.remove(0);
+            (first, targets)
+        })
+    }
+
+    fn later(&mut self, later: &Option<Later>, default_ms: u32) -> Option<Hold> {
+        let (action, ms) = later.as_ref()?.parts(default_ms);
+        Some(Hold { ms, target: self.target(action)? })
+    }
+
+    /// The mappings of `key` on `control`: its own action and gestures, its switch's
+    /// positions, its steps pressing keys, and its second layer.
+    fn bind(mut self, out: &mut Compiled, control: Control, key: &Key, when: &[When]) {
+        let base = ProfileControl {
+            control,
+            name: key.label.clone(),
+            encoding: key.encoding.unwrap_or_default(),
+            fine: key.fine,
+            when: when.to_vec(),
+            invert: key.invert,
+            light: lit(&self.layout.lights, &key.light),
+            scale: key.scale.unwrap_or(1.0),
+            step: key.step,
+            ..Default::default()
+        };
+        let start = out.controls.len();
+        if let Some((target, also)) = key.action.as_ref().and_then(|a| self.targets(a)) {
+            let chord =
+                key.chord.as_ref().and_then(|chord| match self.layout.chord_key(self.unit, &chord.with) {
+                    Some(with) => Some(Chord { with, target: self.target(&chord.action)? }),
+                    None => {
+                        self.problem(format_args!("chord with {}, which is no control here", chord.with));
+                        None
+                    }
+                });
+            out.controls.push(ProfileControl {
+                target,
+                also,
+                hold: self.later(&key.hold, HOLD_MS),
+                double: self.later(&key.double, DOUBLE_MS),
+                chord,
+                alone: key.alone.as_deref().and_then(|a| self.target(a)),
+                set: key.set,
+                latch: key.latch,
+                held: key.held,
+                once: key.once,
+                ..base.clone()
+            });
+        }
+        match (&key.left, &key.right) {
+            (Some(left), Some(right)) => {
+                if let (Some(left), Some(right)) = (self.target(left), self.target(right)) {
+                    out.controls.push(ProfileControl { target: right, down: Some(left), ..base.clone() });
+                }
+            }
+            (None, None) => {}
+            _ => self.problem("an encoder pressing keys needs both left and right"),
+        }
+        for (&value, action) in &key.positions {
+            if let Some(target) = self.target(action) {
+                out.controls.push(ProfileControl { target, on_value: Some(value), ..base.clone() });
+            }
+        }
+        if let Some(shown) = key.shows.as_deref().and_then(|a| self.target(a)) {
+            let values = base.light.clone();
+            out.lights.push(ProfileLight {
+                target: shown,
+                control,
+                when: base.when.clone(),
+                palette: Default::default(),
+                values,
+            });
+        }
+        if let Some((target, also)) = key.shift.as_ref().and_then(|a| self.targets(a)) {
+            let shift = if is_shift_key(key) { Shift::None } else { self.unit.shift.clone() };
+            out.controls.push(ProfileControl { target, also, shift, ..base });
+        }
+        if out.controls.len() == start && key.action.is_none() && key.shows.is_none() {
+            self.problem("does nothing");
+        }
+    }
+}
+
+fn is_shift_key(key: &Key) -> bool {
+    key.action.as_ref().is_some_and(|a| a.all().iter().any(|a| a == "shift" || a.starts_with("shift.")))
+}
+
+/// What a layout is read into.
+#[derive(Default)]
+struct Compiled {
+    groups: Vec<ModeGroup>,
+    controls: Vec<ProfileControl>,
+    lights: Vec<ProfileLight>,
+}
+
+fn deck_group(side: &Side) -> String {
+    format!("deck-{}", side.name)
+}
+
+fn page_group(control: &str, side: Option<&Side>) -> String {
+    match side {
+        Some(side) => format!("page-{control}-{}", side.name),
+        None => format!("page-{control}"),
+    }
+}
+
+/// The values of `own`, and of `common` for the states it does not name.
+fn lit(common: &LightValues, own: &LightValues) -> LightValues {
+    common.iter().chain(own.iter()).map(|(state, value)| (state.clone(), value.clone())).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mapping::{Mapping, Mappings};
+    use crate::message::Event;
+    use crate::reader::Reader;
+
+    fn layout(json: &str) -> Layout {
+        serde_json::from_str(json).expect("a layout")
+    }
+
+    /// The actions the presses of `notes` (channel, number) drive in turn, on a controller run
+    /// by `profile`.
+    fn pressed(profile: &Profile, notes: &[(u8, u8)]) -> Vec<String> {
+        let mappings = Mappings::from(profile.mappings("C").collect::<Vec<Mapping>>());
+        let mut reader = Reader::default();
+        reader.set_modes("C", profile.first_modes());
+        let mut driven = Vec::new();
+        for &(channel, number) in notes {
+            for raw in [127, 0] {
+                let event = Event { control: Control::note(channel, number), raw };
+                if let Some((mapping, _)) = reader.read(&mappings, "C", event) {
+                    if raw > 0 {
+                        driven.push(mapping.target.as_str().to_owned());
+                    }
+                }
+            }
+        }
+        driven
+    }
+
+    #[test]
+    fn a_deck_control_is_on_each_decks_channel() {
+        let profile = layout(
+            r#"{ "name": "C", "channels": { "deck": [0, 1, 2, 3] },
+                 "sides": [{ "name": "left", "decks": [1, 3] }, { "name": "right", "decks": [2, 4] }],
+                 "deck": { "play": { "note": 11, "do": "play" }, "load": { "note": 70, "do": "library.load{deck}" } },
+                 "controls": { "quantize": { "note": 92, "do": "general.quantize" } } }"#,
+        )
+        .profile()
+        .unwrap();
+        assert!(profile.modes.is_empty());
+        let notes = [(0, 11), (1, 11), (2, 11), (3, 11), (2, 70), (0, 92)];
+        let driven = pressed(&profile, &notes);
+        let expected =
+            ["deck1.play", "deck2.play", "deck3.play", "deck4.play", "library.load3", "general.quantize"];
+        assert_eq!(driven, expected);
+    }
+
+    #[test]
+    fn a_side_on_one_channel_changes_decks_by_a_key() {
+        let profile = layout(
+            r#"{ "name": "C", "sides": [{ "name": "left", "decks": [1, 3], "channel": 0 }],
+                 "deck": { "play": { "note": 11, "do": "play" }, "switch": { "note": 50, "do": "deck.next" } } }"#,
+        )
+        .profile()
+        .unwrap();
+        let driven = pressed(&profile, &[(0, 11), (0, 50), (0, 11), (0, 50), (0, 11)]);
+        assert_eq!(
+            driven,
+            ["deck1.play", "mode.deck-left.3", "deck3.play", "mode.deck-left.1", "deck1.play"]
+        );
+    }
+
+    #[test]
+    fn page_keys_choose_the_pads_actions() {
+        let profile = layout(
+            r#"{ "name": "C", "channels": { "deck": [0, 1], "pads": [7, 8] },
+                 "sides": [{ "name": "left", "decks": [1] }, { "name": "right", "decks": [2] }],
+                 "deck": {
+                   "pad": { "note": [0, 1], "channel": "pads" },
+                   "cues": { "note": 27, "do": "page.cues" },
+                   "roll": { "note": 30, "do": "page.roll" }
+                 },
+                 "pages": { "pad": {
+                   "cues": ["hotcue1", { "do": "hotcue2", "shift": "hotcue2.delete" }],
+                   "roll": ["roll1", null]
+                 } } }"#,
+        )
+        .profile()
+        .unwrap();
+        let driven = pressed(&profile, &[(7, 0), (0, 30), (8, 0), (7, 1), (0, 27), (7, 1)]);
+        assert_eq!(
+            driven,
+            [
+                "deck1.hotcue1",
+                "mode.page-pad-left.roll",
+                "deck2.hotcue1",
+                "mode.page-pad-left.cues",
+                "deck1.hotcue2"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_sides_shift_shifts_its_controls() {
+        let profile = layout(
+            r#"{ "name": "C", "channels": { "deck": [0, 1] },
+                 "sides": [{ "name": "left", "decks": [1] }, { "name": "right", "decks": [2] }],
+                 "deck": { "shift": { "note": 63, "do": "shift" }, "play": { "note": 11, "do": "play", "shift": "start" } } }"#,
+        )
+        .profile()
+        .unwrap();
+        let mappings = Mappings::from(profile.mappings("C").collect::<Vec<Mapping>>());
+        let mut reader = Reader::default();
+        let mut read = |channel, number, raw| {
+            let event = Event { control: Control::note(channel, number), raw };
+            reader.read(&mappings, "C", event).map(|(m, _)| m.target.as_str().to_owned())
+        };
+        read(0, 63, 127);
+        assert_eq!(read(0, 11, 127).as_deref(), Some("deck1.start"));
+        assert_eq!(read(1, 11, 127).as_deref(), Some("deck2.play"));
+    }
+
+    #[test]
+    fn switches_and_encoders_pressing_keys() {
+        let profile = layout(
+            r#"{ "name": "C", "controls": {
+                 "range": { "cc": 5, "positions": { "0": "general.tempoRange", "127": "general.tempoRange.previous" } },
+                 "browse": { "cc": 6, "encoding": "relative", "left": "library.previous", "right": "library.next" } } }"#,
+        )
+        .profile()
+        .unwrap();
+        let targets: Vec<_> = profile
+            .controls
+            .iter()
+            .map(|c| (c.target.as_str(), c.on_value, c.down.as_ref().map(TargetId::as_str)))
+            .collect();
+        assert_eq!(
+            targets,
+            [
+                ("general.tempoRange", Some(0), None),
+                ("general.tempoRange.previous", Some(127), None),
+                ("library.next", None, Some("library.previous")),
+            ]
+        );
+    }
+
+    #[test]
+    fn what_does_not_hold_together_is_told() {
+        let problems = layout(
+            r#"{ "name": "C", "sides": [{ "name": "left", "decks": [1] }],
+                 "deck": { "play": { "note": 11, "do": "play" }, "jog": { "do": "jog" }, "mute": { "note": 3 },
+                           "pick": { "note": 4, "do": "deck.2" } },
+                 "pages": { "pads": { "cues": [] } } }"#,
+        )
+        .profile()
+        .unwrap_err();
+        assert_eq!(
+            problems,
+            [
+                "side left has no channel, and the decks none",
+                "play: no channels deck",
+                "jog: no channels deck",
+                "mute: no channels deck",
+                "pick: no channels deck",
+                "pages of pads, which is no control",
+            ]
+        );
+    }
+}

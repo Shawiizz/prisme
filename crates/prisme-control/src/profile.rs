@@ -1,7 +1,7 @@
 use crate::hid::{self, Field, HidDevice};
 use crate::id::{SourceId, TargetId};
 use crate::light::{LightValue, LightValues, OFF, ON};
-use crate::mapping::{Mapping, Modes, ProfileControl, Shift, When};
+use crate::mapping::{in_modes, Mapping, Modes, ProfileControl, Shift, When};
 use crate::message::Control;
 use crate::target::Target;
 use schemars::JsonSchema;
@@ -9,8 +9,9 @@ use serde::{de, Deserialize, Deserializer, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The version of the profile format, raised when profiles may use what an older Prisme does
-/// not read: a profile published after it was raised is left to the Prisme that reads it.
-pub const PROFILE_FORMAT: u32 = 4;
+/// not read: a profile published after it was raised is left to the Prisme that reads it. 5:
+/// layouts, their controls by name and their protocol in a driver.
+pub const PROFILE_FORMAT: u32 = 5;
 
 /// Steps in a turn of a jog wheel whose model does not tell. Most controllers send
 /// hundreds; the number only scales scratches and nudges.
@@ -35,6 +36,9 @@ pub struct Profile {
     /// fields of its reports.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hid: Option<HidDevice>,
+    /// The code that speaks to it beyond its notes and controllers (see [`crate::driver`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub driver: Option<String>,
     /// Steps in a turn of its jog wheels, measured on the controller.
     #[serde(default = "jog_steps_per_turn", skip_serializing_if = "is_jog_steps_per_turn")]
     pub jog_steps_per_turn: f64,
@@ -339,9 +343,13 @@ impl MeterLed {
 pub struct ProfileLight {
     pub target: TargetId,
     pub control: Control,
-    /// While its group is in this mode only.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub when: Option<When>,
+    /// While each group named is in its mode only.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "crate::mapping::one_or_many"
+    )]
+    pub when: Vec<When>,
     /// Its values by the colour of its action, the nearest colour's (see the controls').
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub palette: BTreeMap<String, u8>,
@@ -554,8 +562,7 @@ impl Profile {
 impl ProfileLight {
     /// Its value in `state`, while its group is in `modes`.
     pub fn value(&self, state: &str, modes: &Modes) -> Option<&LightValue> {
-        let applies = self.when.as_ref().is_none_or(|w| modes.get(&w.group) == Some(&w.mode));
-        applies.then(|| self.values.value(state))
+        in_modes(&self.when, modes).then(|| self.values.value(state))
     }
 }
 

@@ -106,6 +106,10 @@ impl Controllers {
             self.show_on(connection, view);
             connection.blink();
             connection.send_due();
+            if let Some(levels) = levels {
+                connection.heard(levels, now_s);
+            }
+            connection.show_driven(view);
             let Some(profile) = connection.profile.clone() else { continue };
             let reader = lock(&self.reader);
             let modes = reader.seen(&connection.device).modes;

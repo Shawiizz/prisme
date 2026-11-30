@@ -35,6 +35,11 @@ impl LightValues {
         self.0.is_empty()
     }
 
+    /// The states it names, and their values.
+    pub fn iter(&self) -> impl Iterator<Item = (&String, &LightValue)> {
+        self.0.iter()
+    }
+
     /// Whether it names `state`.
     pub fn has(&self, state: &str) -> bool {
         self.0.contains_key(state)

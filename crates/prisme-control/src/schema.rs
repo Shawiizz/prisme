@@ -1,6 +1,7 @@
 //! The JSON Schema of the profiles, for the editors that check and complete them: the format
 //! as Prisme reads it, its actions named.
 
+use crate::layout::Layout;
 use crate::profile::Profile;
 use crate::target::Kind;
 use serde::{Deserialize, Serialize};
@@ -9,6 +10,18 @@ use serde_json::{json, Value};
 /// Where the schema is published: a profile names it as its `$schema`.
 pub const SCHEMA_URL: &str =
     "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json";
+
+/// Where the schema of the layouts is published.
+pub const LAYOUT_SCHEMA_URL: &str =
+    "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json";
+
+/// The schema of a layout: its fields; its actions are written for a deck or for none.
+pub fn layout_schema() -> Value {
+    let mut schema = serde_json::to_value(schemars::schema_for!(Layout)).expect("a schema is JSON");
+    schema["$id"] = LAYOUT_SCHEMA_URL.into();
+    schema["title"] = "Prisme controller layout".into();
+    schema
+}
 
 /// An action of Prisme a control can drive, as the application lists them.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
