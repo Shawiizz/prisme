@@ -116,9 +116,6 @@ impl Controllers {
             let Some(profile) = connection.profile.clone() else { continue };
             let reader = lock(&self.reader);
             let modes = reader.seen(&connection.device).modes;
-            let shown = |when: &Option<prisme_control::When>| {
-                when.as_ref().is_none_or(|w| modes.get(&w.group) == Some(&w.mode))
-            };
             if let Some(keep) = &profile.keep_alive {
                 if connection.kept_alive.elapsed() >= Duration::from_millis(u64::from(keep.every_ms)) {
                     connection.kept_alive = Instant::now();
@@ -126,18 +123,18 @@ impl Controllers {
                 }
             }
             connection.clipped.resize(profile.meters.len(), ClipHold::default());
-            for (at, meter) in profile.meters.iter().enumerate().filter(|(_, m)| shown(&m.when)) {
+            for (at, meter) in profile.meters.iter().enumerate().filter(|(_, m)| m.shown_in(modes)) {
                 let Some(level) = levels.and_then(|l| l.of_source(&meter.source)) else { continue };
                 let clipping = connection.clipped[at].heard(level, now_s);
                 meter.show(level, clipping, |control, value| connection.light(control, Shade::Given(value)));
             }
             let value_of = |source: &prisme_control::SourceId| output(source.named()?, view);
-            for output in profile.outputs.iter().filter(|o| shown(&o.when)) {
+            for output in profile.outputs.iter().filter(|o| o.shown_in(modes)) {
                 let value = value_of(&output.source).map_or(output.off(), |v| output.value(v as f32));
                 connection.light(output.control, Shade::Steady(value));
             }
             connection.displayed.resize(profile.displays.len(), None);
-            for (at, display) in profile.displays.iter().enumerate().filter(|(_, d)| shown(&d.when)) {
+            for (at, display) in profile.displays.iter().enumerate().filter(|(_, d)| d.shown_in(modes)) {
                 let Some(value) = value_of(&display.source) else { continue };
                 let number = Some(display.number(value));
                 if connection.displayed[at] != number {

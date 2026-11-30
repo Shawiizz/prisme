@@ -3,6 +3,8 @@
 //! model of its family by the profile's name, and sends what the model wants when it is opened
 //! and closed, and what it shows of the decks at each tick: meters, rings, screens.
 
+mod messages;
+mod models;
 mod native_instruments;
 mod numark;
 mod pioneer;
@@ -55,9 +57,9 @@ pub trait Driver: Send {
 pub fn driver(name: &str, model: &str) -> Option<Box<dyn Driver>> {
     match name {
         "native-instruments" => native_instruments::driver(model),
-        "numark" => numark::driver(model),
-        "pioneer-ddj" => pioneer::driver(model),
-        _ => None,
+        "numark" => numark::driver(model).or_else(|| messages::driver(models::family(name)?, model)),
+        "pioneer" => pioneer::driver(model).or_else(|| messages::driver(models::family(name)?, model)),
+        _ => messages::driver(models::family(name)?, model),
     }
 }
 
@@ -87,15 +89,11 @@ impl Hardware {
 pub fn hardware(name: &str, model: &str) -> Option<Hardware> {
     match name {
         "native-instruments" => native_instruments::hardware(model),
-        _ => None,
+        _ => messages::hardware(models::family(name)?, model),
     }
 }
 
-/// A level on the scale of the meters of most controllers' own scripts (Mixxx's): the level
-/// of the moment, 0 to 1, as its decibels are spread over the meter.
-pub fn meter_scale(level: f32) -> f32 {
-    (9.0 * level.clamp(0.0, 1.0) + 1.0).log10()
-}
+pub use crate::profile::meter_scale;
 
 /// What a driver sent, and what it is shown, for its tests.
 #[cfg(test)]

@@ -607,7 +607,7 @@ fn index_of(files: &[(&str, &str)], before: &Index) -> Index {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use prisme_control::{layout_schema, listed_targets, profile_schema, Kind, Target};
+    use prisme_control::{layout_schema, listed_targets, profile_schema, Kind, Layout, Target};
 
     const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/controllers");
 
@@ -625,9 +625,9 @@ mod tests {
     /// The DDJ-400's profile renamed, as text.
     fn ddj_400_named(name: &str) -> String {
         let text = SHIPPED.iter().find(|(f, _)| *f == "pioneer-ddj-400.json").expect("shipped").1;
-        let mut profile: Profile = serde_json::from_str(text).unwrap();
-        profile.name = name.into();
-        serde_json::to_string(&profile).unwrap()
+        let mut layout: Layout = serde_json::from_str(text).unwrap();
+        layout.name = name.into();
+        serde_json::to_string(&layout).unwrap()
     }
 
     /// `text` fetched as `file`, published at `revision` in `format`.
@@ -796,10 +796,10 @@ mod tests {
 
     /// The DDJ-400's profile renamed, a variant for `ports`, as text.
     fn ddj_400_variant(name: &str, ports: &[&str]) -> String {
-        let mut profile: Profile = serde_json::from_str(&ddj_400_named(name)).unwrap();
-        profile.ports = ports.iter().map(|&p| p.into()).collect();
-        profile.variant = true;
-        serde_json::to_string(&profile).unwrap()
+        let mut layout: Layout = serde_json::from_str(&ddj_400_named(name)).unwrap();
+        layout.ports = ports.iter().map(|&p| p.into()).collect();
+        layout.variant = true;
+        serde_json::to_string(&layout).unwrap()
     }
 
     #[test]
@@ -873,7 +873,7 @@ mod tests {
     fn a_profile_of_the_djs_that_takes_the_place_of_prismes_is_told() {
         let folders = scratch("replaced");
         std::fs::create_dir_all(&folders.own).unwrap();
-        let mut pads: Profile = serde_json::from_str(&ddj_400_named("My pads")).unwrap();
+        let mut pads: Layout = serde_json::from_str(&ddj_400_named("My pads")).unwrap();
         pads.ports = vec!["MY-PADS".into()];
         std::fs::write(folders.own.join("my-pads.json"), serde_json::to_string(&pads).unwrap()).unwrap();
         let library = read_library(Some(&folders));
@@ -902,7 +902,7 @@ mod tests {
 
     #[test]
     fn an_export_is_the_profile_with_its_schema() {
-        let profile: Profile = serde_json::from_str(&ddj_400_named("Pioneer DDJ-400")).unwrap();
+        let profile = read_profile(&ddj_400_named("Pioneer DDJ-400")).unwrap();
         let mut out = Vec::new();
         export(&profile, &mut out).unwrap();
         let written: Profile = serde_json::from_slice(&out).unwrap();

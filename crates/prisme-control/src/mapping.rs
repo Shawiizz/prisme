@@ -291,7 +291,7 @@ pub struct ProfileControl {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub palette: BTreeMap<String, u8>,
     /// Its light shows another action's state (a light of its profile), not its own.
-    #[serde(skip)]
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub unlit: bool,
 }

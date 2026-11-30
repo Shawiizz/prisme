@@ -39,8 +39,8 @@ pub use mapping::{
 pub use message::{parse, Control, Event, Midi};
 pub use pickup::Pickup;
 pub use profile::{
-    Display, DisplayPart, InitMessage, KeepAlive, LaterMessage, Meter, MeterLed, MeterOn, ModeGroup,
-    ModeSelect, Output, Profile, ProfileLight, JOG_STEPS_PER_TURN, PROFILE_FORMAT,
+    meter_scale, Display, DisplayPart, InitMessage, KeepAlive, LaterMessage, Meter, MeterLed, MeterOn,
+    ModeGroup, ModeSelect, Output, Profile, ProfileLight, JOG_STEPS_PER_TURN, PROFILE_FORMAT,
 };
 pub use reader::{Reader, Seen, StepCarry};
 pub use schema::{layout_schema, profile_schema, ListedTarget, LAYOUT_SCHEMA_URL, SCHEMA_URL};

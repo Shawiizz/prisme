@@ -118,9 +118,13 @@ pub struct Output {
     pub min: u8,
     #[serde(default = "full", skip_serializing_if = "is_full")]
     pub max: u8,
-    /// While its group is in this mode only.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub when: Option<When>,
+    /// While each group named is in its mode only.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "crate::mapping::one_or_many"
+    )]
+    pub when: Vec<When>,
 }
 
 impl Output {
@@ -163,9 +167,13 @@ pub struct Display {
     pub nibbles: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sign: Option<[u8; 2]>,
-    /// While its group is in this mode only.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub when: Option<When>,
+    /// While each group named is in its mode only.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "crate::mapping::one_or_many"
+    )]
+    pub when: Vec<When>,
 }
 
 /// A byte of a display's message, or the place of its value.
@@ -256,9 +264,43 @@ pub struct Meter {
     #[serde(default = "straight", skip_serializing_if = "is_straight", deserialize_with = "curve")]
     #[schemars(extend("exclusiveMinimum" = 0))]
     pub curve: f32,
-    /// While its group is in this mode only.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub when: Option<When>,
+    /// On the scale of Mixxx's meters (see [`meter_scale`]), in place of `curve`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub vu: bool,
+    /// While each group named is in its mode only.
+    #[serde(
+        default,
+        skip_serializing_if = "Vec::is_empty",
+        deserialize_with = "crate::mapping::one_or_many"
+    )]
+    pub when: Vec<When>,
+}
+
+/// A level on the scale of the meters of most controllers' own scripts (Mixxx's): the level
+/// of the moment, 0 to 1, as its decibels are spread over the meter.
+pub fn meter_scale(level: f32) -> f32 {
+    (9.0 * level.clamp(0.0, 1.0) + 1.0).log10()
+}
+
+impl Meter {
+    /// Whether it shows in `modes`.
+    pub fn shown_in(&self, modes: &Modes) -> bool {
+        in_modes(&self.when, modes)
+    }
+}
+
+impl Output {
+    /// Whether it shows in `modes`.
+    pub fn shown_in(&self, modes: &Modes) -> bool {
+        in_modes(&self.when, modes)
+    }
+}
+
+impl Display {
+    /// Whether it shows in `modes`.
+    pub fn shown_in(&self, modes: &Modes) -> bool {
+        in_modes(&self.when, modes)
+    }
 }
 
 /// Where a meter shows its level.
@@ -303,7 +345,7 @@ impl Meter {
     /// What its controls show at `level` (full scale 1), `clipping` for a while after the
     /// level reached full scale: each given to `show`, in turn.
     pub fn show(&self, level: f32, clipping: bool, mut show: impl FnMut(Control, &LightValue)) {
-        let shaped = level.clamp(0.0, 1.0).powf(self.curve);
+        let shaped = if self.vu { meter_scale(level) } else { level.clamp(0.0, 1.0).powf(self.curve) };
         match &self.on {
             MeterOn::Control { control, clip: Some(clip), .. } if clipping => {
                 show(*control, &LightValue::Steady(*clip))

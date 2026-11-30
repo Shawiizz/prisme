@@ -1,0 +1,53 @@
+//! What the electrix models are sent beyond their lights, and their lights' colours.
+
+use crate::driver::messages::Messages;
+use crate::driver::messages::Step::{Message, Sweep};
+
+pub(crate) const MODELS: &[(&str, Messages)] = &[(
+    "Electrix Tweaker",
+    Messages {
+        open: &[
+            Sweep { status: 0xbf, first: 57, last: 62, value: 64 },
+            Sweep { status: 0xbf, first: 79, last: 84, value: 98 },
+            Message(&[0x90, 0x13, 0x08]),
+            Message(&[0x90, 0x17, 0x08]),
+            Message(&[0x90, 0x27, 0x7f]),
+            Message(&[0x90, 0x28, 0x7f]),
+            Message(&[0x90, 0x29, 0x7f]),
+            Message(&[0x90, 0x19, 0x01]),
+            Message(&[0x90, 0x11, 0x01]),
+            Message(&[0x90, 0x1d, 0x01]),
+            Message(&[0x90, 0x15, 0x01]),
+        ],
+        close: &[
+            Message(&[0xbf, 0x39, 0x76]),
+            Message(&[0xbf, 0x4f, 0x46]),
+            Message(&[0xb0, 0x39, 0x40]),
+            Message(&[0x90, 0x2d, 0x00]),
+            Message(&[0xbf, 0x3a, 0x76]),
+            Message(&[0xbf, 0x50, 0x46]),
+            Message(&[0xb0, 0x3a, 0x40]),
+            Message(&[0x90, 0x2e, 0x00]),
+            Message(&[0xbf, 0x3b, 0x76]),
+            Message(&[0xbf, 0x51, 0x46]),
+            Message(&[0xb0, 0x3b, 0x40]),
+            Message(&[0x90, 0x2f, 0x00]),
+            Message(&[0xbf, 0x3c, 0x76]),
+            Message(&[0xbf, 0x52, 0x46]),
+            Message(&[0xb0, 0x3c, 0x40]),
+            Message(&[0x90, 0x30, 0x00]),
+            Message(&[0xbf, 0x3d, 0x76]),
+            Message(&[0xbf, 0x53, 0x46]),
+            Message(&[0xb0, 0x3d, 0x40]),
+            Message(&[0x90, 0x31, 0x00]),
+            Message(&[0xbf, 0x3e, 0x76]),
+            Message(&[0xbf, 0x54, 0x46]),
+            Message(&[0xb0, 0x3e, 0x40]),
+            Message(&[0x90, 0x32, 0x00]),
+            Sweep { status: 0x90, first: 0, last: 70, value: 0 },
+        ],
+        palette: &[],
+        later: &[],
+        keep_alive: None,
+    },
+)];

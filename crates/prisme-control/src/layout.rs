@@ -7,7 +7,9 @@ use crate::id::TargetId;
 use crate::light::{LightValues, OFF, ON};
 use crate::mapping::{Chord, Encoding, FaderSet, Hold, ProfileControl, Shift, When};
 use crate::message::Control;
-use crate::profile::{ModeGroup, Profile, ProfileLight, JOG_STEPS_PER_TURN};
+use crate::profile::{
+    Meter, MeterLed, MeterOn, ModeGroup, Output, Profile, ProfileLight, JOG_STEPS_PER_TURN,
+};
 use crate::target::Target;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
@@ -66,7 +68,7 @@ pub struct Layout {
     /// The pages of a control repeated (a side's pads): its actions in each page, in order,
     /// the first page shown first.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
-    pub pages: IndexMap<String, IndexMap<String, Vec<Option<Entry>>>>,
+    pub pages: IndexMap<String, PageSets>,
     /// The controls of no side: mixer, library, effects.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub controls: IndexMap<String, Key>,
@@ -97,6 +99,27 @@ pub fn read_profile(text: &str) -> Result<Profile, String> {
     }
     let layout: Layout = serde_json::from_str(text).map_err(|e| e.to_string())?;
     layout.profile().map_err(|problems| problems.join("; "))
+}
+
+/// The actions of a control (a row of pads) in each page, in order; `null` where it does nothing.
+pub type Pages = IndexMap<String, Vec<Option<Entry>>>;
+
+/// The pages of a control: one set, or several, each turned by keys of its own; where none
+/// gives it an action, it does its own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum PageSets {
+    One(Pages),
+    Several(Vec<Pages>),
+}
+
+impl PageSets {
+    pub fn sets(&self) -> &[Pages] {
+        match self {
+            PageSets::One(pages) => std::slice::from_ref(pages),
+            PageSets::Several(sets) => sets,
+        }
+    }
 }
 
 /// A half of a controller: the decks it drives, the first at first.
@@ -271,7 +294,7 @@ pub struct Key {
     /// A switch, or a knob in steps: the action of each of its values (`"127"`), or of a
     /// range of them (`"13-46"`).
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
-    pub positions: IndexMap<String, String>,
+    pub positions: IndexMap<String, Shifted>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encoding: Option<Encoding>,
     /// The controller number of the low half of a 14-bit control.
@@ -304,6 +327,55 @@ pub struct Key {
     /// The action whose state its light shows, when it is not its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shows: Option<String>,
+    /// A level it shows: its value, or its LED lit from a share of the level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub meter: Option<MeterKey>,
+    /// A value it shows: a fader's position on its ring of lights, a deck's track.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ring: Option<RingKey>,
+}
+
+/// A level a control shows: of a deck (`"deck"` on a side, `"deck1"`), or `main`,
+/// `main.left`, `main.right`; as its value from `min` to `max`, or one of `steps`, `clip` a
+/// while after it reached full scale; or, an LED (`from`), lit from that share of the level up.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MeterKey {
+    pub of: String,
+    /// `"vu"`: on the scale of Mixxx's meters, as most controllers' scripts show it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scale: Option<MeterScale>,
+    /// The level raised to this, in place of a scale.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub curve: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<u8>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<f32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum MeterScale {
+    Vu,
+}
+
+/// A value a control shows from `min` to `max`: a fader's position (its action's, `pitch` on
+/// a side), or a deck's track's `position` or record's `turn`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RingKey {
+    pub of: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<u8>,
 }
 
 /// Where the controls of a part of the layout are read: on a side and its deck, or on none.
@@ -424,8 +496,8 @@ impl Layout {
             modes: compiled.groups,
             controls: compiled.controls,
             lights: compiled.lights,
-            meters: Vec::new(),
-            outputs: Vec::new(),
+            meters: compiled.meters,
+            outputs: compiled.outputs,
             displays: Vec::new(),
         })
     }
@@ -443,48 +515,67 @@ impl Layout {
         if key.toggle {
             return self.compile_toggle(out, problems, unit, name, key, &addresses, &when);
         }
-        let Some(pages) = self.pages.get(name) else {
+        let sets = self.pages.get(name).map_or(&[][..], PageSets::sets);
+        let own = key.action.is_some()
+            || !key.positions.is_empty()
+            || key.left.is_some()
+            || key.shift.is_some()
+            || !key.while_held.is_empty()
+            || key.shows.is_some()
+            || key.meter.is_some()
+            || key.ring.is_some();
+        for pages in sets {
+            let group = self.page_group(pages, unit.scope().as_deref());
+            for (page, entries) in pages {
+                if entries.len() > addresses.len() {
+                    problems.push(format!(
+                        "{name}: page {page} has {} actions for {} controls",
+                        entries.len(),
+                        addresses.len()
+                    ));
+                }
+                let mut when = when.clone();
+                when.push(When { group: group.clone(), mode: page.clone() });
+                for (&control, entry) in addresses.iter().zip(entries) {
+                    let paged = match entry {
+                        // a key with nothing to do in its page, and nothing else, shows dark there
+                        None if control.is_key() && sets.len() == 1 && !own => {
+                            self.dark(out, unit, control, key, &group, page, &when);
+                            continue;
+                        }
+                        None => continue,
+                        Some(Entry::Action(action)) => Shifted::Actions(Actions::One(action.clone())).of(key),
+                        Some(Entry::Key(own)) => Shifted::Key(own.clone()).of(key),
+                    };
+                    Binder::new(self, unit, name, problems).bind(out, control, &paged, &when);
+                }
+            }
+        }
+        if sets.is_empty() || own {
             for &control in &addresses {
                 Binder::new(self, unit, name, problems).bind(out, control, key, &when);
             }
-            return;
-        };
-        for (page, entries) in pages {
-            if entries.len() > addresses.len() {
-                problems.push(format!(
-                    "{name}: page {page} has {} actions for {} controls",
-                    entries.len(),
-                    addresses.len()
-                ));
-            }
-            let mut when = when.clone();
-            when.push(When { group: self.page_group(name, unit.scope().as_deref()), mode: page.clone() });
-            for (&control, entry) in addresses.iter().zip(entries) {
-                let paged = match entry {
-                    None if !control.is_key() => continue,
-                    None => {
-                        // a key with nothing to do in its page shows dark there
-                        let dark = lit(&self.lights, &key.light).value(OFF).clone();
-                        let values =
-                            [(ON.to_owned(), dark.clone()), (OFF.to_owned(), dark)].into_iter().collect();
-                        let target = TargetId::from(format!(
-                            "mode.{}.{page}",
-                            self.page_group(name, unit.scope().as_deref())
-                        ));
-                        if let Some(control) = unit.light_of(control) {
-                            let when = when.clone();
-                            let palette = Default::default();
-                            out.lights.push(ProfileLight { target, control, when, palette, values });
-                        }
-                        continue;
-                    }
-                    Some(Entry::Action(action)) => {
-                        Key { action: Some(Actions::One(action.clone())), ..key.clone() }
-                    }
-                    Some(Entry::Key(own)) => Key { light: lit(&key.light, &own.light), ..(**own).clone() },
-                };
-                Binder::new(self, unit, name, problems).bind(out, control, &paged, &when);
-            }
+        }
+    }
+
+    /// `control`'s light dark in `page` of `group`, where it does nothing.
+    #[allow(clippy::too_many_arguments)]
+    fn dark(
+        &self,
+        out: &mut Compiled,
+        unit: Unit,
+        control: Control,
+        key: &Key,
+        group: &str,
+        page: &str,
+        when: &[When],
+    ) {
+        let dark = lit(&self.lights, &key.light).value(OFF).clone();
+        let values = [(ON.to_owned(), dark.clone()), (OFF.to_owned(), dark)].into_iter().collect();
+        let target = TargetId::from(format!("mode.{group}.{page}"));
+        if let Some(control) = unit.light_of(control) {
+            let when = when.to_vec();
+            out.lights.push(ProfileLight { target, control, when, palette: Default::default(), values });
         }
     }
 
@@ -516,11 +607,12 @@ impl Layout {
             Some(_) => self.deck.contains_key(control),
             None => self.controls.contains_key(control),
         };
-        let Some((paged, pages)) = self.pages.iter().find(|(c, p)| in_scope(c) && p.contains_key(&own))
-        else {
+        let mut in_scope_sets =
+            self.pages.iter().filter(|(c, _)| in_scope(c)).flat_map(|(_, sets)| sets.sets());
+        let Some(pages) = in_scope_sets.find(|pages| pages.contains_key(&own)) else {
             return problems.push(format!("{name}: no page {own} here"));
         };
-        let group = self.page_group(paged, unit.scope().as_deref());
+        let group = self.page_group(pages, unit.scope().as_deref());
         let first = pages.keys().next().cloned().unwrap_or_default();
         let next = |shown: &str, page: &str| if shown == page { first.clone() } else { page.to_owned() };
         for shown in pages.keys() {
@@ -583,6 +675,15 @@ impl Layout {
             .get(usize::from(deck).wrapping_sub(1))
             .copied()
             .ok_or_else(|| format!("channels {list} have none for deck {deck}"))
+    }
+
+    /// Whether the control `name` is a key other controls are pressed with (a chord's).
+    fn is_chord_key(&self, name: &str) -> bool {
+        let chorded = |key: &Key| key.chord.as_ref().is_some_and(|chord| chord.with == name);
+        let in_pages =
+            self.pages.values().flat_map(PageSets::sets).flat_map(|pages| pages.values().flatten().flatten());
+        self.deck.values().chain(self.controls.values()).any(chorded)
+            || in_pages.into_iter().any(|entry| matches!(entry, Entry::Key(key) if chorded(key)))
     }
 
     /// The first control `name` is on `unit` (the unit's own, else the controller's).
@@ -653,8 +754,10 @@ impl Layout {
         let mut groups: Vec<String> = self
             .pages
             .iter()
-            .filter(|(name, pages)| in_scope(name) && pages.contains_key(page))
-            .map(|(name, _)| self.page_group(name, scope.as_deref()))
+            .filter(|(name, _)| in_scope(name))
+            .flat_map(|(_, sets)| sets.sets())
+            .filter(|pages| pages.contains_key(page))
+            .map(|pages| self.page_group(pages, scope.as_deref()))
             .collect();
         groups.sort();
         groups.dedup();
@@ -664,11 +767,10 @@ impl Layout {
         Ok(groups.into_iter().map(|group| TargetId::from(format!("mode.{group}.{page}"))).collect())
     }
 
-    /// The group of the pages of `control` in `scope` (see [`Unit::scope`]): the controls of a
-    /// scope with the same pages turn them together.
-    fn page_group(&self, control: &str, scope: Option<&str>) -> String {
-        let pages = self.pages.get(control).map(|p| p.keys().map(String::as_str).collect::<Vec<_>>());
-        let pages = pages.unwrap_or_default().join("-");
+    /// The group of a set of `pages` in `scope` (see [`Unit::scope`]): the controls of a scope
+    /// with the same pages turn them together.
+    fn page_group(&self, pages: &Pages, scope: Option<&str>) -> String {
+        let pages = pages.keys().map(String::as_str).collect::<Vec<_>>().join("-");
         match scope {
             Some(scope) => format!("page-{pages}-{scope}"),
             None => format!("page-{pages}"),
@@ -679,8 +781,10 @@ impl Layout {
     /// once, in its first page at first.
     fn page_groups(&self, groups: &mut Vec<ModeGroup>, scope: Option<&str>) {
         let controls = if scope.is_some() { &self.deck } else { &self.controls };
-        for (name, pages) in self.pages.iter().filter(|(name, _)| controls.contains_key(*name)) {
-            let group = self.page_group(name, scope);
+        let sets =
+            self.pages.iter().filter(|(name, _)| controls.contains_key(*name)).flat_map(|(_, s)| s.sets());
+        for pages in sets {
+            let group = self.page_group(pages, scope);
             if !groups.iter().any(|g| g.group == group) {
                 groups.push(ModeGroup { group, modes: pages.keys().cloned().collect(), select: Vec::new() });
             }
@@ -764,7 +868,12 @@ impl<'b> Binder<'b> {
             };
             self.bind_layer(out, control, &held.of(key), when, layer);
         }
-        if out.controls.len() == start && key.action.is_none() && key.shows.is_none() {
+        let shows = key.shows.is_some() || key.meter.is_some() || key.ring.is_some();
+        if out.controls.len() == start
+            && key.action.is_none()
+            && !shows
+            && !self.layout.is_chord_key(self.name)
+        {
             self.problem("does nothing");
         }
     }
@@ -819,24 +928,28 @@ impl<'b> Binder<'b> {
             (None, None) => {}
             _ => self.problem("an encoder pressing keys needs both left and right"),
         }
-        for (values, action) in &key.positions {
+        for (values, position) in &key.positions {
             let Some(values) = values_of(values) else {
                 self.problem(format_args!("position {values} is no value nor range of values"));
                 continue;
             };
-            if let Some((target, also)) = self.targets(std::slice::from_ref(action)) {
-                // a knob in steps has no light of its own; a switch's key may have one
-                let unlit = base.unlit || !control.is_key();
-                for value in values {
-                    let (target, also) = (target.clone(), also.clone());
-                    out.controls.push(ProfileControl {
-                        target,
-                        also,
-                        on_value: Some(value),
-                        unlit,
-                        ..base.clone()
-                    });
-                }
+            let position = position.of(key);
+            let Some((target, also)) = position.action.as_ref().and_then(|a| self.targets(a.all())) else {
+                continue;
+            };
+            // a knob in steps has no light of its own; a switch's key may have one
+            let unlit = base.unlit || !control.is_key();
+            let light = if position.light.is_empty() { base.light.clone() } else { self.light(&position) };
+            for value in values {
+                out.controls.push(ProfileControl {
+                    target: target.clone(),
+                    also: also.clone(),
+                    on_value: Some(value),
+                    set: position.set,
+                    light: light.clone(),
+                    unlit,
+                    ..base.clone()
+                });
             }
         }
         let shown = key.shows.as_deref().filter(|_| base.shift.is_none());
@@ -852,6 +965,66 @@ impl<'b> Binder<'b> {
                 values,
             });
         }
+        if base.shift.is_none() {
+            if let Some(meter) = &key.meter {
+                self.meter(out, control, meter, &base);
+            }
+            if let Some(ring) = &key.ring {
+                self.ring(out, control, ring, &base.when);
+            }
+        }
+    }
+
+    /// The source of a value shown on a side's control: its deck's (`deck`, `turn`,
+    /// `pitch`), or as written.
+    fn source(&self, of: &str) -> String {
+        match self.unit.deck {
+            Some(deck) if of == "deck" => format!("deck{deck}"),
+            Some(deck)
+                if !of.starts_with("deck") && !NO_DECKS.contains(&of.split('.').next().unwrap_or("")) =>
+            {
+                format!("deck{deck}.{of}")
+            }
+            _ => of.to_owned(),
+        }
+    }
+
+    fn meter(&mut self, out: &mut Compiled, control: Control, meter: &MeterKey, base: &ProfileControl) {
+        let Some(light) = self.unit.light_of(control) else {
+            return self.problem("a meter on a key without a light");
+        };
+        let on = match meter.from {
+            Some(from) => {
+                MeterOn::Leds { leds: vec![MeterLed { control: light, from, values: base.light.clone() }] }
+            }
+            None => MeterOn::Control {
+                control: light,
+                min: meter.min.unwrap_or(0),
+                max: meter.max.unwrap_or(127),
+                steps: meter.steps.clone(),
+                clip: meter.clip,
+            },
+        };
+        out.meters.push(Meter {
+            source: self.source(&meter.of),
+            on,
+            curve: meter.curve.unwrap_or(1.0),
+            vu: meter.scale == Some(MeterScale::Vu),
+            when: base.when.clone(),
+        });
+    }
+
+    fn ring(&mut self, out: &mut Compiled, control: Control, ring: &RingKey, when: &[When]) {
+        let Some(light) = self.unit.light_of(control) else {
+            return self.problem("a ring on a key without a light");
+        };
+        out.outputs.push(Output {
+            source: self.source(&ring.of).into(),
+            control: light,
+            min: ring.min.unwrap_or(0),
+            max: ring.max.unwrap_or(127),
+            when: when.to_vec(),
+        });
     }
 }
 
@@ -873,6 +1046,8 @@ struct Compiled {
     groups: Vec<ModeGroup>,
     controls: Vec<ProfileControl>,
     lights: Vec<ProfileLight>,
+    meters: Vec<Meter>,
+    outputs: Vec<Output>,
 }
 
 fn deck_group(side: &Side) -> String {
