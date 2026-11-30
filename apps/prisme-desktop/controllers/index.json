@@ -421,9 +421,9 @@
       "format": 3
     },
     "native-instruments-traktor-kontrol-s4-mk3.json": {
-      "sha256": "de92fd5e90c7f9337bde243d1cd4cfa864b19b2b3f208e6385a64ae6f9e19f7b",
-      "revision": 1,
-      "format": 3
+      "sha256": "fde359280a16d253c59a84730c44fc97db74c383edf8575d282b4d9f8b1c8011",
+      "revision": 3,
+      "format": 5
     },
     "native-instruments-traktor-kontrol-x1.json": {
       "sha256": "1b6e84e6dda02991ab8f0eececbfb31c2f117552caeae0b8b337ce9eb564422e",

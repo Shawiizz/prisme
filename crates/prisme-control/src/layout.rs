@@ -2,6 +2,7 @@
 //! the controller speaks is its driver's. A layout is read into the [`Profile`] the
 //! controllers run on, its sides and pad pages into modes.
 
+use crate::driver::{self, Hardware};
 use crate::id::TargetId;
 use crate::light::{LightValues, OFF, ON};
 use crate::mapping::{Chord, Encoding, FaderSet, Hold, ProfileControl, Shift, When};
@@ -292,6 +293,12 @@ pub struct Key {
     /// A page key showing its page for one press of a pad.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub once: bool,
+    /// A page key pressed while its page shows: back to the first page.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub toggle: bool,
+    /// What it does while a key doing `shift.<name>` is held, by that name.
+    #[serde(rename = "while", default, skip_serializing_if = "IndexMap::is_empty")]
+    pub while_held: IndexMap<String, Shifted>,
     #[serde(default, skip_serializing_if = "LightValues::is_empty")]
     pub light: LightValues,
     /// The action whose state its light shows, when it is not its own.
@@ -308,6 +315,32 @@ struct Unit<'l> {
     switched: bool,
     /// The layer of the side's shift, or of the controller's.
     shift: &'l Shift,
+    /// The controls its driver names, and how it speaks, for a controller whose driver does.
+    hardware: Option<&'l Hardware>,
+}
+
+impl Unit<'_> {
+    /// The light of `control`: itself on a MIDI controller and for a light of a HID one, the
+    /// field of its LED for a HID key (none for a key without).
+    fn light_of(&self, control: Control) -> Option<Control> {
+        match (control, self.hardware.and_then(|h| h.hid.as_ref())) {
+            (Control::Hid(field), Some(hid)) if hid.outputs.iter().any(|o| o.report == field.report) => {
+                Some(control)
+            }
+            (Control::Hid(_), Some(hid)) => hid.led(control),
+            _ => Some(control),
+        }
+    }
+
+    /// Where its pages are kept: a side changing decks by a key keeps its pages over its decks;
+    /// a deck with a channel of its own has its own.
+    fn scope(&self) -> Option<String> {
+        match (self.side, self.deck) {
+            (Some(side), Some(_)) if self.switched => Some(side.name.clone()),
+            (_, Some(deck)) => Some(format!("deck{deck}")),
+            _ => None,
+        }
+    }
 }
 
 impl Layout {
@@ -316,6 +349,8 @@ impl Layout {
     pub fn profile(&self) -> Result<Profile, Vec<String>> {
         let mut compiled = Compiled::default();
         let mut problems = Vec::new();
+        let hardware = self.driver.as_deref().and_then(|d| driver::hardware(d, &self.name));
+        let hardware = hardware.as_ref();
         let side_shift = self.deck.values().any(|k| k.action.as_ref().is_some_and(|a| a.all() == ["shift"]));
         let shifts: Vec<Shift> = self
             .sides
@@ -327,7 +362,7 @@ impl Layout {
             problems.push("deck controls with no sides".to_owned());
         }
         for (side, shift) in self.sides.iter().zip(&shifts) {
-            if switched && side.channel.is_none() {
+            if switched && side.channel.is_none() && hardware.is_none() {
                 problems.push(format!("side {} has no channel, and the decks none", side.name));
             }
             if switched && side.decks.len() > 1 {
@@ -335,7 +370,14 @@ impl Layout {
                 compiled.groups.push(ModeGroup { group: deck_group(side), modes, select: Vec::new() });
             }
             for &deck in &side.decks {
-                self.page_groups(&mut compiled.groups, Some(deck));
+                let unit = Unit {
+                    side: Some(side),
+                    deck: Some(deck),
+                    switched: switched && side.decks.len() > 1,
+                    shift,
+                    hardware,
+                };
+                self.page_groups(&mut compiled.groups, unit.scope().as_deref());
             }
             for &deck in &side.decks {
                 let unit = Unit {
@@ -343,6 +385,7 @@ impl Layout {
                     deck: Some(deck),
                     switched: switched && side.decks.len() > 1,
                     shift,
+                    hardware,
                 };
                 for (name, key) in &self.deck {
                     self.compile(&mut compiled, &mut problems, unit, name, key);
@@ -355,7 +398,7 @@ impl Layout {
         {
             problems.push(format!("pages of {name}, which is no control"));
         }
-        let unit = Unit { side: None, deck: None, switched: false, shift: &Shift::Any };
+        let unit = Unit { side: None, deck: None, switched: false, shift: &Shift::Any, hardware };
         for (name, key) in &self.controls {
             self.compile(&mut compiled, &mut problems, unit, name, key);
         }
@@ -366,9 +409,12 @@ impl Layout {
             schema: None,
             name: self.name.clone(),
             ports: self.ports.clone(),
-            hid: None,
+            hid: hardware.and_then(|h| h.hid.clone()),
             driver: self.driver.clone(),
-            jog_steps_per_turn: self.jog_steps.unwrap_or(JOG_STEPS_PER_TURN),
+            jog_steps_per_turn: self
+                .jog_steps
+                .or(hardware.and_then(|h| h.jog_steps))
+                .unwrap_or(JOG_STEPS_PER_TURN),
             credits: self.credits.clone(),
             verified: self.verified,
             variant: self.variant,
@@ -386,13 +432,16 @@ impl Layout {
 
     /// The controls `key` is on `unit`, with their actions in each of its pages.
     fn compile(&self, out: &mut Compiled, problems: &mut Vec<String>, unit: Unit, name: &str, key: &Key) {
-        let addresses = match self.addresses(unit, key) {
+        let addresses = match self.addresses(unit, name, key) {
             Ok(addresses) => addresses,
             Err(problem) => return problems.push(format!("{name}: {problem}")),
         };
         let mut when = Vec::new();
         if let (true, Some(side), Some(deck)) = (unit.switched, unit.side, unit.deck) {
             when.push(When { group: deck_group(side), mode: deck.to_string() });
+        }
+        if key.toggle {
+            return self.compile_toggle(out, problems, unit, name, key, &addresses, &when);
         }
         let Some(pages) = self.pages.get(name) else {
             for &control in &addresses {
@@ -409,7 +458,7 @@ impl Layout {
                 ));
             }
             let mut when = when.clone();
-            when.push(When { group: self.page_group(name, unit.deck), mode: page.clone() });
+            when.push(When { group: self.page_group(name, unit.scope().as_deref()), mode: page.clone() });
             for (&control, entry) in addresses.iter().zip(entries) {
                 let paged = match entry {
                     None if !control.is_key() => continue,
@@ -418,16 +467,15 @@ impl Layout {
                         let dark = lit(&self.lights, &key.light).value(OFF).clone();
                         let values =
                             [(ON.to_owned(), dark.clone()), (OFF.to_owned(), dark)].into_iter().collect();
-                        let target =
-                            TargetId::from(format!("mode.{}.{page}", self.page_group(name, unit.deck)));
-                        let when = when.clone();
-                        out.lights.push(ProfileLight {
-                            target,
-                            control,
-                            when,
-                            palette: Default::default(),
-                            values,
-                        });
+                        let target = TargetId::from(format!(
+                            "mode.{}.{page}",
+                            self.page_group(name, unit.scope().as_deref())
+                        ));
+                        if let Some(control) = unit.light_of(control) {
+                            let when = when.clone();
+                            let palette = Default::default();
+                            out.lights.push(ProfileLight { target, control, when, palette, values });
+                        }
                         continue;
                     }
                     Some(Entry::Action(action)) => {
@@ -440,8 +488,68 @@ impl Layout {
         }
     }
 
-    /// Where `key` is on `unit`: its notes or controllers on its channel.
-    fn addresses(&self, unit: Unit, key: &Key) -> Result<Vec<Control>, String> {
+    /// A page key that goes back to the first page from its own: in each page of its group, the
+    /// page it shows next, in each layer.
+    #[allow(clippy::too_many_arguments)]
+    fn compile_toggle(
+        &self,
+        out: &mut Compiled,
+        problems: &mut Vec<String>,
+        unit: Unit,
+        name: &str,
+        key: &Key,
+        addresses: &[Control],
+        when: &[When],
+    ) {
+        let page_of = |actions: Option<&Actions>| match actions.map(Actions::all) {
+            Some([action]) => action.strip_prefix("page.").map(str::to_owned),
+            _ => None,
+        };
+        let shifted = match &key.shift {
+            Some(Shifted::Actions(actions)) => page_of(Some(actions)),
+            _ => None,
+        };
+        let Some(own) = page_of(key.action.as_ref()) else {
+            return problems.push(format!("{name}: a toggle shows a page"));
+        };
+        let in_scope = |control: &String| match unit.deck {
+            Some(_) => self.deck.contains_key(control),
+            None => self.controls.contains_key(control),
+        };
+        let Some((paged, pages)) = self.pages.iter().find(|(c, p)| in_scope(c) && p.contains_key(&own))
+        else {
+            return problems.push(format!("{name}: no page {own} here"));
+        };
+        let group = self.page_group(paged, unit.scope().as_deref());
+        let first = pages.keys().next().cloned().unwrap_or_default();
+        let next = |shown: &str, page: &str| if shown == page { first.clone() } else { page.to_owned() };
+        for shown in pages.keys() {
+            let in_page = Key {
+                action: Some(Actions::One(format!("page.{}", next(shown, &own)))),
+                shift: shifted
+                    .as_ref()
+                    .map(|s| Shifted::Actions(Actions::One(format!("page.{}", next(shown, s))))),
+                toggle: false,
+                ..key.clone()
+            };
+            let mut when = when.to_vec();
+            when.push(When { group: group.clone(), mode: shown.clone() });
+            for &control in addresses {
+                Binder::new(self, unit, name, problems).bind(out, control, &in_page, &when);
+            }
+        }
+    }
+
+    /// Where `key`, named `name`, is on `unit`: its notes or controllers on its channel, or the
+    /// controls its driver names so.
+    fn addresses(&self, unit: Unit, name: &str, key: &Key) -> Result<Vec<Control>, String> {
+        let addressed = key.note.is_some() || key.cc.is_some() || key.pitch_bend;
+        if let (false, Some(hardware)) = (addressed, unit.hardware) {
+            let side = unit.side.map_or("", |s| s.name.as_str());
+            return hardware
+                .controls(side, name)
+                .ok_or_else(|| format!("{} has no control {name}", self.name));
+        }
         let channel = match (&key.channel, unit.deck) {
             (Some(Channel::Number(channel)), _) => *channel,
             (Some(Channel::Named(list)), Some(deck)) => self.channel_of(list, deck)?,
@@ -484,14 +592,14 @@ impl Layout {
             None => self.controls.get(name),
         }?;
         let unit = if self.deck.contains_key(name) { unit } else { Unit { side: None, deck: None, ..unit } };
-        self.addresses(unit, key).ok()?.first().copied()
+        self.addresses(unit, name, key).ok()?.first().copied()
     }
 
     /// The actions `action` names on `unit`: a deck's for a side's control, a page chosen (of
     /// every control of the unit that has it) or a deck, the side's shift.
     fn targets_of(&self, unit: Unit, action: &str) -> Result<Vec<TargetId>, String> {
         if let Some(page) = action.strip_prefix("page.") {
-            return self.page_targets(page, unit.deck);
+            return self.page_targets(page, unit);
         }
         self.target(unit, action).map(|target| vec![target])
     }
@@ -503,6 +611,12 @@ impl Layout {
                     Shift::Named(name) => format!("shift.{name}"),
                     _ => "shift".to_owned(),
                 },
+                "deck.first" | "deck.second" => {
+                    let at = usize::from(action == "deck.second");
+                    let chosen =
+                        side.decks.get(at).ok_or_else(|| format!("side {} has no second deck", side.name))?;
+                    format!("mode.{}.{chosen}", deck_group(side))
+                }
                 "deck.next" => {
                     let at = side.decks.iter().position(|&d| d == deck).unwrap_or(0);
                     let next = side.decks[(at + 1) % side.decks.len()];
@@ -516,7 +630,7 @@ impl Layout {
                     format!("mode.{}.{chosen}", deck_group(side))
                 }
                 _ if action.contains("{deck}") => action.replace("{deck}", &deck.to_string()),
-                _ if action.starts_with("shift.") => action.to_owned(),
+                _ if action.starts_with("shift.") => format!("{action}-{}", side.name),
                 _ if NO_DECKS.contains(&action.split('.').next().unwrap_or("")) => action.to_owned(),
                 _ => format!("deck{deck}.{action}"),
             },
@@ -529,9 +643,10 @@ impl Layout {
         Ok(target)
     }
 
-    /// The mode targets showing `page` on `deck`: of every control of its scope having it.
-    fn page_targets(&self, page: &str, deck: Option<u8>) -> Result<Vec<TargetId>, String> {
-        let in_scope = |name: &String| match deck {
+    /// The mode targets showing `page` on `unit`: of every control of its scope having it.
+    fn page_targets(&self, page: &str, unit: Unit) -> Result<Vec<TargetId>, String> {
+        let scope = unit.scope();
+        let in_scope = |name: &String| match unit.deck {
             Some(_) => self.deck.contains_key(name),
             None => self.controls.contains_key(name),
         };
@@ -539,7 +654,7 @@ impl Layout {
             .pages
             .iter()
             .filter(|(name, pages)| in_scope(name) && pages.contains_key(page))
-            .map(|(name, _)| self.page_group(name, deck))
+            .map(|(name, _)| self.page_group(name, scope.as_deref()))
             .collect();
         groups.sort();
         groups.dedup();
@@ -549,23 +664,23 @@ impl Layout {
         Ok(groups.into_iter().map(|group| TargetId::from(format!("mode.{group}.{page}"))).collect())
     }
 
-    /// The group of the pages of `control` of `deck`: the controls of a deck (or of none) with
-    /// the same pages turn them together, each deck its own.
-    fn page_group(&self, control: &str, deck: Option<u8>) -> String {
+    /// The group of the pages of `control` in `scope` (see [`Unit::scope`]): the controls of a
+    /// scope with the same pages turn them together.
+    fn page_group(&self, control: &str, scope: Option<&str>) -> String {
         let pages = self.pages.get(control).map(|p| p.keys().map(String::as_str).collect::<Vec<_>>());
         let pages = pages.unwrap_or_default().join("-");
-        match deck {
-            Some(deck) => format!("page-{pages}-deck{deck}"),
+        match scope {
+            Some(scope) => format!("page-{pages}-{scope}"),
             None => format!("page-{pages}"),
         }
     }
 
-    /// The groups of the pages of the controls of `deck` (of none: of the controller), each
+    /// The groups of the pages of the controls of `scope` (of none: of the controller), each
     /// once, in its first page at first.
-    fn page_groups(&self, groups: &mut Vec<ModeGroup>, deck: Option<u8>) {
-        let controls = if deck.is_some() { &self.deck } else { &self.controls };
+    fn page_groups(&self, groups: &mut Vec<ModeGroup>, scope: Option<&str>) {
+        let controls = if scope.is_some() { &self.deck } else { &self.controls };
         for (name, pages) in self.pages.iter().filter(|(name, _)| controls.contains_key(*name)) {
-            let group = self.page_group(name, deck);
+            let group = self.page_group(name, scope);
             if !groups.iter().any(|g| g.group == group) {
                 groups.push(ModeGroup { group, modes: pages.keys().cloned().collect(), select: Vec::new() });
             }
@@ -619,6 +734,16 @@ impl<'b> Binder<'b> {
         })
     }
 
+    /// The values of `key`'s light on its deck: in the deck's colour, if its driver gives decks
+    /// colours of their own.
+    fn light(&self, key: &Key) -> LightValues {
+        let values = lit(&self.layout.lights, &key.light);
+        match (self.unit.deck, self.unit.hardware.and_then(|h| h.deck_light)) {
+            (Some(deck), Some(deck_light)) => values.map(|value| deck_light(deck, value)),
+            _ => values,
+        }
+    }
+
     fn later(&mut self, later: &Option<Later>, default_ms: u32) -> Option<Hold> {
         let (action, ms) = later.as_ref()?.parts(default_ms);
         Some(Hold { ms, target: self.target(action)? })
@@ -631,6 +756,13 @@ impl<'b> Binder<'b> {
         if let Some(shifted) = &key.shift {
             let layer = if is_shift_key(key) { Shift::None } else { self.unit.shift.clone() };
             self.bind_layer(out, control, &shifted.of(key), when, layer);
+        }
+        for (modifier, held) in &key.while_held {
+            let layer = match self.unit.side {
+                Some(side) => Shift::Named(format!("{modifier}-{}", side.name)),
+                None => Shift::Named(modifier.clone()),
+            };
+            self.bind_layer(out, control, &held.of(key), when, layer);
         }
         if out.controls.len() == start && key.action.is_none() && key.shows.is_none() {
             self.problem("does nothing");
@@ -647,11 +779,12 @@ impl<'b> Binder<'b> {
             fine: key.fine,
             when: when.to_vec(),
             invert: key.invert,
-            light: lit(&self.layout.lights, &key.light),
+            light: self.light(key),
             scale: key.scale.unwrap_or(1.0),
             step: key.step,
             unlit: key.shows.is_some(),
             shift: layer,
+            palette: self.unit.hardware.map(|h| h.palette.clone()).unwrap_or_default(),
             ..Default::default()
         };
         if let Some((target, also)) = key.action.as_ref().and_then(|a| self.targets(a.all())) {
@@ -707,12 +840,14 @@ impl<'b> Binder<'b> {
             }
         }
         let shown = key.shows.as_deref().filter(|_| base.shift.is_none());
-        if let Some(shown) = shown.and_then(|a| self.target(a)) {
+        if let (Some(shown), Some(light)) = (shown.and_then(|a| self.target(a)), self.unit.light_of(control))
+        {
             let values = base.light.clone();
+            let when = base.when.clone();
             out.lights.push(ProfileLight {
                 target: shown,
-                control,
-                when: base.when.clone(),
+                control: light,
+                when,
                 palette: Default::default(),
                 values,
             });
@@ -727,8 +862,9 @@ fn values_of(position: &str) -> Option<std::ops::RangeInclusive<u16>> {
     (first <= last).then_some(first..=last)
 }
 
+/// Whether `key` is the shift: its own second layer is read while it is held.
 fn is_shift_key(key: &Key) -> bool {
-    key.action.as_ref().is_some_and(|a| a.all().iter().any(|a| a == "shift" || a.starts_with("shift.")))
+    key.action.as_ref().is_some_and(|a| a.all().iter().any(|a| a == "shift"))
 }
 
 /// What a layout is read into.
@@ -907,5 +1043,55 @@ mod tests {
                 "pages of pads, which is no control",
             ]
         );
+    }
+
+    #[test]
+    fn a_toggle_goes_back_to_the_first_page_and_a_side_keeps_its_page_over_its_decks() {
+        let profile = layout(
+            r#"{ "name": "C", "sides": [{ "name": "left", "decks": [1, 3], "channel": 0 }],
+                 "deck": {
+                   "pad": { "note": [0] },
+                   "hot": { "note": 27, "do": "page.hot", "toggle": true },
+                   "top": { "note": 40, "do": "deck.first" },
+                   "bottom": { "note": 41, "do": "deck.second" }
+                 },
+                 "pages": { "pad": { "base": ["play"], "hot": ["hotcue1"] } } }"#,
+        )
+        .profile()
+        .unwrap();
+        let driven = pressed(&profile, &[(0, 27), (0, 0), (0, 41), (0, 0), (0, 27), (0, 0)]);
+        let group = "page-base-hot-left";
+        let expected = [
+            format!("mode.{group}.hot"),
+            "deck1.hotcue1".to_owned(),
+            "mode.deck-left.3".to_owned(),
+            "deck3.hotcue1".to_owned(),
+            format!("mode.{group}.base"),
+            "deck3.play".to_owned(),
+        ];
+        assert_eq!(driven, expected);
+    }
+
+    #[test]
+    fn a_key_held_by_name_gives_controls_another_action() {
+        let profile = layout(
+            r#"{ "name": "C", "channels": { "deck": [0] }, "sides": [{ "name": "left", "decks": [1] }],
+                 "deck": {
+                   "grid": { "note": 5, "do": "shift.grid" },
+                   "nudge": { "note": 6, "do": "jump.forward", "while": { "grid": "grid.later" } }
+                 } }"#,
+        )
+        .profile()
+        .unwrap();
+        let mappings = Mappings::from(profile.mappings("C").collect::<Vec<Mapping>>());
+        let mut reader = Reader::default();
+        let mut read = |number, raw| {
+            let event = Event { control: Control::note(0, number), raw };
+            reader.read(&mappings, "C", event).map(|(m, _)| m.target.as_str().to_owned())
+        };
+        assert_eq!(read(6, 127).as_deref(), Some("deck1.jump.forward"));
+        read(6, 0);
+        read(5, 127);
+        assert_eq!(read(6, 127).as_deref(), Some("deck1.grid.later"));
     }
 }

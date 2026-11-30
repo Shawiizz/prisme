@@ -308,6 +308,17 @@
             "number",
             "null"
           ]
+        },
+        "toggle": {
+          "description": "A page key pressed while its page shows: back to the first page.",
+          "type": "boolean"
+        },
+        "while": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Shifted"
+          },
+          "description": "What it does while a key doing `shift.<name>` is held, by that name.",
+          "type": "object"
         }
       },
       "type": "object"

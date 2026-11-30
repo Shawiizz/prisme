@@ -40,6 +40,16 @@ impl LightValues {
         self.0.iter()
     }
 
+    /// Its values each changed by `change`.
+    pub fn map(&self, change: impl Fn(u8) -> u8) -> Self {
+        let changed = |value: &LightValue| match value {
+            LightValue::Steady(v) => LightValue::Steady(change(*v)),
+            LightValue::Blink { blink, ms } => LightValue::Blink { blink: blink.map(&change), ms: *ms },
+            LightValue::Message(bytes) => LightValue::Message(bytes.clone()),
+        };
+        Self(self.0.iter().map(|(state, value)| (state.clone(), changed(value))).collect())
+    }
+
     /// Whether it names `state`.
     pub fn has(&self, state: &str) -> bool {
         self.0.contains_key(state)

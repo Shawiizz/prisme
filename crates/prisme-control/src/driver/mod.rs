@@ -3,11 +3,14 @@
 //! model of its family by the profile's name, and sends what the model wants when it is opened
 //! and closed, and what it shows of the decks at each tick: meters, rings, screens.
 
+mod native_instruments;
 mod numark;
 mod pioneer;
 
+use crate::hid::HidDevice;
 use crate::message::Control;
 use crate::source::Measure;
+use std::collections::BTreeMap;
 
 /// A level a controller shows, the peak of the moment (1 at full scale).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,8 +54,39 @@ pub trait Driver: Send {
 /// not have.
 pub fn driver(name: &str, model: &str) -> Option<Box<dyn Driver>> {
     match name {
+        "native-instruments" => native_instruments::driver(model),
         "numark" => numark::driver(model),
         "pioneer-ddj" => pioneer::driver(model),
+        _ => None,
+    }
+}
+
+/// What a driver tells of its model before it is opened: its controls by name, how it is
+/// found and written to over HID, the values of its lights by colour, its jogs' steps.
+#[derive(Debug, Clone, Default)]
+pub struct Hardware {
+    pub hid: Option<HidDevice>,
+    /// Its controls, by side (`""` for none) and name: a row of pads is several.
+    pub controls: Vec<(&'static str, &'static str, Vec<Control>)>,
+    /// Its lights' values by the colour of their action (a hot cue's), the nearest's.
+    pub palette: BTreeMap<String, u8>,
+    pub jog_steps: Option<f64>,
+    /// A deck's light of a value written for deck 1 (deck, value): the deck's own colour.
+    pub deck_light: Option<fn(u8, u8) -> u8>,
+}
+
+impl Hardware {
+    /// The controls of `side` (`""` for none) named `name`.
+    pub fn controls(&self, side: &str, name: &str) -> Option<Vec<Control>> {
+        self.controls.iter().find(|(s, n, _)| *s == side && *n == name).map(|(_, _, c)| c.clone())
+    }
+}
+
+/// What the driver `name` tells of the model `model`; `None` for a driver that names no
+/// controls of its own (its controllers' are notes and controllers).
+pub fn hardware(name: &str, model: &str) -> Option<Hardware> {
+    match name {
+        "native-instruments" => native_instruments::hardware(model),
         _ => None,
     }
 }
