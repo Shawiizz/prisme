@@ -134,7 +134,7 @@ pub(crate) fn in_modes(when: &[When], modes: &Modes) -> bool {
     when.iter().all(|w| modes.get(&w.group) == Some(&w.mode))
 }
 
-/// A condition or several: a profile of the first format writes one alone.
+/// A condition or several: an export of an older Prisme writes one alone.
 pub(crate) fn one_or_many<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<When>, D::Error> {
     #[derive(Deserialize)]
     #[serde(untagged)]

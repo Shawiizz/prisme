@@ -1,5 +1,5 @@
 //! The drivers: the code that speaks to a controller beyond notes and controllers lit by their
-//! own values. A profile names its driver (`"driver": "pioneer-ddj"`); the driver knows each
+//! own values. A profile names its driver (`"driver": "pioneer"`); the driver knows each
 //! model of its family by the profile's name, and sends what the model wants when it is opened
 //! and closed, and what it shows of the decks at each tick: meters, rings, screens.
 

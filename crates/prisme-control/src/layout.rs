@@ -80,7 +80,8 @@ pub struct Layout {
 /// The profile a file holds, in either format: a layout (its controls by name) is read into
 /// one.
 pub fn read_profile(text: &str) -> Result<Profile, String> {
-    /// The shape of a file's controls: a list in the first format, by name in a layout.
+    /// The shape of a file's controls: a list in the form exports are written in, by name in a
+    /// layout.
     #[derive(Deserialize)]
     struct Shape {
         #[serde(default)]
