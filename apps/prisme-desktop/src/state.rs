@@ -1187,6 +1187,7 @@ impl AppState {
             Command::SetSyncLeader { deck: *lock(&self.sync_leader) },
             Command::SetQuantize { enabled: preferences.dj.quantize },
             Command::SetQuantizeStep { beats: preferences.dj.quantize_step.beats() },
+            Command::PlayOnPastEnd { enabled: preferences.dj.play_on_past_end },
             Command::SetRouting { routing: self.routing(info) },
             Command::SetCueMix { mix: preferences.mixer.cue_mix },
             Command::SetHeadphoneGain { gain: preferences.mixer.headphone_gain },

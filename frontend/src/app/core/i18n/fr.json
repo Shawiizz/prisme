@@ -1157,5 +1157,7 @@
   "{version} available": "{version} disponible",
   "Decks {decks}": "Decks {decks}",
   "No folder": "Aucun dossier",
-  "A deck is playing: the new version installs once they are all stopped": "Un deck joue : la nouvelle version s'installe une fois qu'ils sont tous arrêtés"
+  "A deck is playing: the new version installs once they are all stopped": "Un deck joue : la nouvelle version s'installe une fois qu'ils sont tous arrêtés",
+  "Play on past the end of the record": "Continuer seul après la fin du disque",
+  "The needle past the end of the timecode, the deck plays on by itself until a record takes it back. Off, it follows the record still and stops with it.": "Le diamant passé au-delà de la fin du timecode, le deck continue tout seul jusqu’à ce qu’un disque reprenne la main. Désactivé, il suit toujours le disque et s’arrête avec lui."
 }

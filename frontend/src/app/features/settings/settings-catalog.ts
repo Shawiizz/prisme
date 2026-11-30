@@ -125,6 +125,15 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
       t('A turntable played by Prisme on deck A, to try vinyl control without one.'),
   },
   {
+    id: 'turntables.playOn',
+    page: 'turntables',
+    label: () => t('Play on past the end of the record'),
+    description: () =>
+      t(
+        'The needle past the end of the timecode, the deck plays on by itself until a record takes it back. Off, it follows the record still and stops with it.',
+      ),
+  },
+  {
     id: 'mixing.mode',
     page: 'mixing',
     label: () => t('Mixing'),

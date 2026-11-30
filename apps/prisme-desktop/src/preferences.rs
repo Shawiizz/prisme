@@ -198,6 +198,8 @@ pub enum VinylSync {
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct DjPreferences {
     pub vinyl_sync: VinylSync,
+    /// Past the end of their records, the decks play on by themselves.
+    pub play_on_past_end: bool,
     pub quantize: bool,
     /// The steps of the grid a cue played with quantize on starts on.
     pub quantize_step: QuantizeStep,
@@ -310,6 +312,7 @@ impl Default for DjPreferences {
     fn default() -> Self {
         Self {
             vinyl_sync: VinylSync::Once,
+            play_on_past_end: false,
             quantize: true,
             quantize_step: QuantizeStep::Beat,
             pitch_range: 0.08,

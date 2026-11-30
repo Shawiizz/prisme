@@ -278,6 +278,19 @@
                 </app-setting-row>
               </div>
             }
+            <div class="pr-card">
+              <app-setting-row id="turntables.playOn">
+                <button
+                  class="pr-switch"
+                  role="switch"
+                  [attr.aria-checked]="dj().playOnPastEnd"
+                  settingControl
+                  (click)="set('playOnPastEnd', !dj().playOnPastEnd)"
+                >
+                  <span></span>
+                </button>
+              </app-setting-row>
+            </div>
             @if (!search.found() || search.found()!.pages.has('turntables')) {
               <div class="pr-card turntables">
                 @for (deck of decks(); track deck) {

@@ -859,6 +859,10 @@ export type DirListing = {
 
 export type DjPreferences = {
   vinylSync: VinylSyncMode;
+  /**
+   * Past the end of their records, the decks play on by themselves.
+   */
+  playOnPastEnd: boolean;
   quantize: boolean;
   /**
    * The steps of the grid a cue played with quantize on starts on.
@@ -2211,6 +2215,7 @@ export type SetRow = {
  */
 export type Setting =
   | { "setting": "vinylSync"; "value": VinylSyncMode }
+  | { "setting": "playOnPastEnd"; "value": boolean }
   | { "setting": "autoGain"; "value": boolean }
   | { "setting": "deckCount"; "value": DeckCount }
   | { "setting": "knobMagnet"; "value": boolean }

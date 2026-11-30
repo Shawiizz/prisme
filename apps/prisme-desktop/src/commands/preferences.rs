@@ -27,6 +27,7 @@ pub fn get_preferences(state: State<'_, AppState>) -> PreferencesDto {
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub enum Setting {
     VinylSync(VinylSync),
+    PlayOnPastEnd(bool),
     AutoGain(bool),
     DeckCount(DeckCount),
     KnobMagnet(bool),
@@ -78,6 +79,8 @@ enum Then {
     LookForUpdate,
     /// The engine takes the steps of the quantize.
     QuantizeStep(QuantizeStep),
+    /// The decks play on past the end of their records, or follow them still.
+    PlayOnPastEnd(bool),
     /// The whole library shown with its duplicates, or one track of each song.
     HideDuplicates(bool),
 }
@@ -87,6 +90,10 @@ impl Setting {
     fn put(self, p: &mut Preferences) -> AppResult<Then> {
         match self {
             Setting::VinylSync(sync) => p.dj.vinyl_sync = sync,
+            Setting::PlayOnPastEnd(on) => {
+                p.dj.play_on_past_end = on;
+                return Ok(Then::PlayOnPastEnd(on));
+            }
             Setting::AutoGain(on) => {
                 p.dj.auto_gain = on;
                 return Ok(Then::Levels);
@@ -178,6 +185,9 @@ pub async fn set_preference(app: AppHandle, setting: Setting) -> AppResult<()> {
             Then::HideDuplicates(on) => state.browse(|l| l.browser.set_hide_duplicates(on)),
             Then::QuantizeStep(step) => {
                 state.send_if_running(prisme_engine::Command::SetQuantizeStep { beats: step.beats() })?
+            }
+            Then::PlayOnPastEnd(enabled) => {
+                state.send_if_running(prisme_engine::Command::PlayOnPastEnd { enabled })?
             }
             Then::LookForUpdate => {
                 #[cfg(desktop)]
