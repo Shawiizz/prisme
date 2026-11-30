@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "ION Discover DJ Pro",
   "ports": ["Discover DJ Pro"],
   "credits": "From the Ion Discover DJ Pro mapping of Mixxx by joachim and meltedpianoman (GPL-2.0-or-later).",

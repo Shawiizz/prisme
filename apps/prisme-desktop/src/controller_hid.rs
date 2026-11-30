@@ -657,11 +657,18 @@ mod tests {
     /// report, plugged in with `fader` (a field of that report) at 42, and opened: its id, the
     /// link, and the values of the fader read.
     fn opened(id: u8, fader: Field) -> (u32, Link, std::sync::mpsc::Receiver<Vec<u16>>) {
-        let device: HidDevice = serde_json::from_str(&format!(
-            r#"{{ "vendorId": 6092, "productId": 4384, "inputs": [{id}], "rewrite": true,
-                 "outputs": [{{ "report": 128, "length": 3 }}] }}"#
-        ))
-        .unwrap();
+        let device = HidDevice {
+            vendor_id: 6092,
+            product_id: 4384,
+            interface: None,
+            usage_page: None,
+            usage: None,
+            inputs: vec![id],
+            outputs: vec![hid::OutputReport { report: 128, length: 3, bytes: BTreeMap::new() }],
+            rewrite: true,
+            leds: Vec::new(),
+            brightness: 127,
+        };
         let info = HidInfo { vendor_id: 6092, product_id: 4384, ..HidInfo::default() };
         let numbered = id != 0;
         let simulated = simulated::plug("F1", info, numbered, BTreeMap::from([(id, 4)]));

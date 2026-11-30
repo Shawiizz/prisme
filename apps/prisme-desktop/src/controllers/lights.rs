@@ -9,7 +9,7 @@ use prisme_actions::light::light;
 use prisme_actions::perform::ClipHold;
 use prisme_actions::position::output;
 use prisme_actions::view::View;
-use prisme_control::{Control, FaderSet, LightValue, Profile, ShownRoom, Target, TargetId, OFF, ON};
+use prisme_control::{Control, FaderSet, LightValue, Model, ShownRoom, Target, TargetId, OFF, ON};
 use std::time::Instant;
 
 impl Controllers {
@@ -40,7 +40,7 @@ impl Controllers {
     pub(super) fn lights(
         &self,
         device: &str,
-        profile: Option<&Profile>,
+        profile: Option<&Model>,
         view: &View,
         room: &mut ShownRoom,
         mut show: impl FnMut(Control, Shade),

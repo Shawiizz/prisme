@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Hercules DJ Console Mk1",
   "credits": "From the Hercules DJ Console MK1 mapping of Mixxx by zestoi, ewanuno (GPL-2.0-or-later).",
   "driver": "hercules-hid",

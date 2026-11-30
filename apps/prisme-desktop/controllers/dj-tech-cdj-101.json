@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "DJ-Tech CDJ-101",
   "ports": ["CDJ-101", "CDJ101"],
   "credits": "From the DJ-Tech CDJ-101 mapping of Mixxx by zestoi (GPL-2.0-or-later).",

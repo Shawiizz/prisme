@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Mixman DM2",
   "ports": ["DM2"],
   "credits": "From the Mixman DM2 (Linux) mapping of Mixxx by Jan Jockusch (GPL-2.0-or-later).",

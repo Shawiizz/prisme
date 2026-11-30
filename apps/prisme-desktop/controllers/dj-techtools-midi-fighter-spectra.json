@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "DJ TechTools MIDI Fighter Spectra",
   "ports": ["Midi Fighter Spectra"],
   "credits": "From the DJ TechTools MIDI Fighter Spectra mapping of Mixxx by Sam Whited (GPL-2.0-or-later).",

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "DJ-Tech DJM-101",
   "ports": ["DJM-101"],
   "credits": "From the DJ-Tech DJM-101 mapping of Mixxx by zestoi (GPL-2.0-or-later).",

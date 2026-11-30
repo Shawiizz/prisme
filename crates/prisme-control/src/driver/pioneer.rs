@@ -1,6 +1,6 @@
 //! Pioneer DDJ controllers.
 
-use super::{meter_scale, Driver, Level, Out, Shown};
+use super::{meter_scale, Driver, Level, Out, Shown, Shows};
 use crate::message::Control;
 
 pub(super) fn driver(model: &str) -> Option<Box<dyn Driver>> {
@@ -10,10 +10,18 @@ pub(super) fn driver(model: &str) -> Option<Box<dyn Driver>> {
     }
 }
 
+pub(super) fn shows(model: &str) -> Shows {
+    match model {
+        "Pioneer DDJ-SB2" => Shows { meters: usize::from(DdjSb2::DECKS), screens: Vec::new() },
+        _ => Shows::default(),
+    }
+}
+
 /// The DDJ-SB2: a meter per deck, on the controller 2 of its channel.
 struct DdjSb2;
 
 impl DdjSb2 {
+    const DECKS: u8 = 4;
     /// The meter's value at full scale; its red LED lights from 119, for a deck that clips.
     const FULL: f32 = 117.0;
     const CLIP: u8 = 119;
@@ -33,13 +41,13 @@ impl Driver for DdjSb2 {
         // back on decks 1 and 2, their lights off, and the meters at silence
         out.send(&[0x90, 0x72, 0x7f]);
         out.send(&[0x91, 0x72, 0x7f]);
-        for deck in 0..4 {
+        for deck in 0..Self::DECKS {
             out.light(Self::meter(deck), 0);
         }
     }
 
     fn show(&mut self, shown: &dyn Shown, out: &mut dyn Out) {
-        for deck in 0..4u8 {
+        for deck in 0..Self::DECKS {
             let level = Level::Deck(usize::from(deck));
             let value = match shown.level(level) {
                 _ if shown.clipping(level) => Self::CLIP,

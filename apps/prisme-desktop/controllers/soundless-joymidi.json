@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Soundless joyMIDI",
   "ports": ["joyMIDI"],
   "credits": "From the Soundless joyMIDI mapping of Mixxx by Ozzy Chiu (GPL-2.0-or-later).",

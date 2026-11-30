@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "DJ-Tech i-Mix Reload",
   "ports": ["i-Mix Reload", "iMix Reload"],
   "credits": "From the DJ-Tech i-Mix Reload mapping of Mixxx by vininim (GPL-2.0-or-later).",

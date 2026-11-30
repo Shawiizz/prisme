@@ -134,20 +134,6 @@ pub(crate) fn in_modes(when: &[When], modes: &Modes) -> bool {
     when.iter().all(|w| modes.get(&w.group) == Some(&w.mode))
 }
 
-/// A condition or several: an export of an older Prisme writes one alone.
-pub(crate) fn one_or_many<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<When>, D::Error> {
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum Written {
-        One(When),
-        Many(Vec<When>),
-    }
-    Ok(match Written::deserialize(deserializer)? {
-        Written::One(when) => vec![when],
-        Written::Many(when) => when,
-    })
-}
-
 /// How a control's values are read. The steps are told here in 7-bit values; a HID field's
 /// are read the same over its own bits (a 4-bit counter wraps at 16).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -234,7 +220,7 @@ pub struct ProfileControl {
     #[serde(default, skip_serializing_if = "Shift::is_none")]
     pub shift: Shift,
     /// Drives its action only while each group named is in its mode.
-    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "one_or_many")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub when: Vec<When>,
     /// A fader whose lowest value is at its top.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

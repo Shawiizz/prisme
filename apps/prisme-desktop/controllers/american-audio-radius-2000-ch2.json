@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "American Audio Radius 2000 (deck 2)",
   "ports": ["2- Radius 2000"],
   "credits": "From the American Audio Radius 2000 CH2 mapping of Mixxx by Markus Steinbauer (GPL-2.0-or-later).",

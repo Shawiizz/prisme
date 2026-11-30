@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Behringer BCD3000",
   "ports": ["BCD3000"],
   "credits": "From the Behringer BCD3000 Advanced mapping of Mixxx by Joachim, with the Behringer BCD3000 mapping by Aposto (GPL-2.0-or-later).",

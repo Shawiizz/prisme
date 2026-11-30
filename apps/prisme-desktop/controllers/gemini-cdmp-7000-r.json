@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Gemini CDMP-7000 (deck 2)",
   "ports": ["2- CDMP-7000"],
   "credits": "From the Gemini CDMP-7000 R mapping of Mixxx by djtrinidad (GPL-2.0-or-later).",

@@ -6,7 +6,7 @@ use prisme_actions::perform::ClipHold;
 use prisme_actions::position::output;
 use prisme_actions::view::View;
 use prisme_control::driver::{self, Driver, Level, Out, Shown};
-use prisme_control::{Control, Measure, Profile, Source, MAX_DECKS};
+use prisme_control::{Control, Measure, Model, Source, MAX_DECKS};
 use std::sync::Arc;
 
 /// The levels a driver may show.
@@ -81,7 +81,7 @@ impl Out for Sending<'_> {
 }
 
 /// The driver `profile` names, for its model.
-pub(super) fn driver_of(profile: Option<&Profile>) -> Option<Box<dyn Driver>> {
+pub(super) fn driver_of(profile: Option<&Model>) -> Option<Box<dyn Driver>> {
     let profile = profile?;
     driver::driver(profile.driver.as_deref()?, &profile.name)
 }
@@ -89,8 +89,8 @@ pub(super) fn driver_of(profile: Option<&Profile>) -> Option<Box<dyn Driver>> {
 impl Connection {
     /// Driven by `profile` from now on, and by its driver: a driver of another model starts
     /// anew.
-    pub(super) fn set_profile(&mut self, profile: Option<Arc<Profile>>) {
-        let model = |p: &Option<Arc<Profile>>| p.as_ref().map(|p| (p.driver.clone(), p.name.clone()));
+    pub(super) fn set_profile(&mut self, profile: Option<Arc<Model>>) {
+        let model = |p: &Option<Arc<Model>>| p.as_ref().map(|p| (p.driver.clone(), p.name.clone()));
         if model(&self.profile) != model(&profile) {
             self.driver = driver_of(profile.as_deref());
         }

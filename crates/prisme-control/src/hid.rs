@@ -106,60 +106,40 @@ impl Field {
 }
 
 /// How Prisme finds a HID controller among the devices plugged in, and what it writes to it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq)]
 pub struct HidDevice {
     pub vendor_id: u16,
     pub product_id: u16,
     /// The USB interface of its controls, when it has others (its sound card's).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub interface: Option<u8>,
     /// The usage page and usage of its controls' collection, when it has several.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage_page: Option<u16>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<u16>,
     /// The input reports asked of it once it is opened, by id: its faders' positions known
     /// before they move.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inputs: Vec<u8>,
     /// Its output reports, which its lights are fields of.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outputs: Vec<OutputReport>,
     /// Its output reports written again after each report it sends: a model that puts back
     /// lights of its own on a key pressed.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub rewrite: bool,
     /// The light of each key that has one, a field of an output report.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub leds: Vec<Led>,
     /// A light's value at full: the colours of three-colour lights are scaled to it.
-    #[serde(default = "full", skip_serializing_if = "is_full")]
     pub brightness: u8,
-}
-
-fn full() -> u8 {
-    127
-}
-
-fn is_full(value: &u8) -> bool {
-    *value == 127
 }
 
 /// An output report: `length` bytes, its id the first, holding `bytes` (a header, a light always
 /// on) by their place beside what its lights show.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq)]
 pub struct OutputReport {
     pub report: u8,
-    #[schemars(range(min = 1))]
     pub length: u16,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub bytes: BTreeMap<u16, u8>,
 }
 
 /// The light of `control`, a key: `led`, a field of an output report.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Led {
     pub control: Control,
     pub led: Control,
@@ -544,17 +524,24 @@ mod tests {
     }
 
     fn s4() -> HidDevice {
-        serde_json::from_str(
-            r#"{
-                "vendorId": 6092, "productId": 4880, "interface": 4, "usagePage": 65281,
-                "outputs": [
-                    { "report": 128, "length": 6, "bytes": { "5": 127 } },
-                    { "report": 129, "length": 4 }
-                ],
-                "leds": [{ "control": { "kind": "hid", "report": 1, "byte": 13 }, "led": { "kind": "hid", "report": 128, "byte": 2 } }]
-            }"#,
-        )
-        .unwrap()
+        HidDevice {
+            vendor_id: 6092,
+            product_id: 4880,
+            interface: Some(4),
+            usage_page: Some(65281),
+            usage: None,
+            inputs: Vec::new(),
+            outputs: vec![
+                OutputReport { report: 128, length: 6, bytes: BTreeMap::from([(5, 127)]) },
+                OutputReport { report: 129, length: 4, bytes: BTreeMap::new() },
+            ],
+            rewrite: false,
+            leds: vec![Led {
+                control: Control::Hid(Field { report: 1, byte: 13, bit: 0, bits: 1, big_endian: false }),
+                led: Control::Hid(field(128, 2, 0, 1)),
+            }],
+            brightness: 127,
+        }
     }
 
     #[test]

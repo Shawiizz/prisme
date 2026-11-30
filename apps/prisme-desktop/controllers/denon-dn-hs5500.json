@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Denon DN-HS5500",
   "ports": ["HS5500"],
   "credits": "From the Denon DN-HS5500 mapping of Mixxx by Owen Williams (GPL-2.0-or-later).",

@@ -1,835 +1,6 @@
 {
   "$defs": {
-    "Chord": {
-      "description": "Another action for a key pressed while the key `with` is held.",
-      "properties": {
-        "target": {
-          "type": "string"
-        },
-        "with": {
-          "$ref": "#/$defs/Control"
-        }
-      },
-      "required": [
-        "with",
-        "target"
-      ],
-      "type": "object"
-    },
-    "Control": {
-      "description": "A physical control of a controller: what one of its MIDI messages addresses, or a field of\none of its HID reports.",
-      "oneOf": [
-        {
-          "$ref": "#/$defs/Midi",
-          "description": "A note: buttons and pads.",
-          "properties": {
-            "kind": {
-              "const": "note",
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "$ref": "#/$defs/Midi",
-          "description": "A controller: knobs, faders, encoders (and the buttons of some controllers).",
-          "properties": {
-            "kind": {
-              "const": "controlChange",
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "$ref": "#/$defs/Midi",
-          "description": "The pitch bend, its number 0.",
-          "properties": {
-            "kind": {
-              "const": "pitchBend",
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "$ref": "#/$defs/Field",
-          "description": "A field of a HID report.",
-          "properties": {
-            "kind": {
-              "const": "hid",
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        }
-      ]
-    },
-    "Encoding": {
-      "description": "How a control's values are read. The steps are told here in 7-bit values; a HID field's\nare read the same over its own bits (a 4-bit counter wraps at 16).",
-      "oneOf": [
-        {
-          "const": "absolute",
-          "description": "A position, from 0 to 1 (a button: 1 pressed, 0 released).",
-          "type": "string"
-        },
-        {
-          "const": "relative",
-          "description": "An endless encoder sending steps in two's complement: 1 to 63 to the right, 127\n(one step) down to 65 to the left.",
-          "type": "string"
-        },
-        {
-          "const": "relativeOffset",
-          "description": "Steps around 64: 65 is one step to the right, 63 one to the left (Pioneer, Numark).",
-          "type": "string"
-        },
-        {
-          "const": "relativeOffsetNoZero",
-          "description": "Steps around 64 with no zero: 65 is one step to the right, 64 one to the left\n(Behringer BCD2000).",
-          "type": "string"
-        },
-        {
-          "const": "relativeSigned",
-          "description": "Steps with a sign bit: 1 to 63 to the right, 65 (one step) to 127 to the left.",
-          "type": "string"
-        },
-        {
-          "const": "relativeZero",
-          "description": "Steps from zero: 0 is one step to the right, 127 one to the left (Denon).",
-          "type": "string"
-        },
-        {
-          "const": "absoluteWrap",
-          "description": "A position that wraps around (a jog wheel's angle): its changes are the steps.",
-          "type": "string"
-        }
-      ]
-    },
-    "FaderSet": {
-      "anyOf": [
-        {
-          "format": "float",
-          "type": "number"
-        },
-        {
-          "items": {
-            "format": "float",
-            "type": "number"
-          },
-          "maxItems": 2,
-          "minItems": 2,
-          "type": "array"
-        }
-      ],
-      "description": "Where a key puts a fader's action: at a position, or at each of two in turn."
-    },
-    "Field": {
-      "description": "A value in a report: a key's bit, a fader's 12 bits, a counter's byte, a light's.",
-      "properties": {
-        "bigEndian": {
-          "description": "Its bytes from the most significant, when it has several (little-endian otherwise, as\nmost devices write them).",
-          "type": "boolean"
-        },
-        "bit": {
-          "description": "Its lowest bit in that byte.",
-          "format": "uint8",
-          "maximum": 7,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "bits": {
-          "description": "How many bits it has: 1 for a key or a light, up to 16; 24 for a light of three colours\n(its red, green and blue bytes).",
-          "format": "uint8",
-          "maximum": 24,
-          "minimum": 1,
-          "type": "integer"
-        },
-        "byte": {
-          "description": "Its first byte, counted from the report's first.",
-          "format": "uint16",
-          "maximum": 65535,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "report": {
-          "description": "The id of its report, 0 for a device that does not number its reports.",
-          "format": "uint8",
-          "maximum": 255,
-          "minimum": 0,
-          "type": "integer"
-        }
-      },
-      "required": [
-        "byte"
-      ],
-      "type": "object"
-    },
-    "HidDevice": {
-      "description": "How Prisme finds a HID controller among the devices plugged in, and what it writes to it.",
-      "properties": {
-        "brightness": {
-          "description": "A light's value at full: the colours of three-colour lights are scaled to it.",
-          "format": "uint8",
-          "maximum": 255,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "inputs": {
-          "description": "The input reports asked of it once it is opened, by id: its faders' positions known\nbefore they move.",
-          "items": {
-            "format": "uint8",
-            "maximum": 255,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "type": "array"
-        },
-        "interface": {
-          "description": "The USB interface of its controls, when it has others (its sound card's).",
-          "format": "uint8",
-          "maximum": 255,
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "leds": {
-          "description": "The light of each key that has one, a field of an output report.",
-          "items": {
-            "$ref": "#/$defs/Led"
-          },
-          "type": "array"
-        },
-        "outputs": {
-          "description": "Its output reports, which its lights are fields of.",
-          "items": {
-            "$ref": "#/$defs/OutputReport"
-          },
-          "type": "array"
-        },
-        "productId": {
-          "format": "uint16",
-          "maximum": 65535,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "rewrite": {
-          "description": "Its output reports written again after each report it sends: a model that puts back\nlights of its own on a key pressed.",
-          "type": "boolean"
-        },
-        "usage": {
-          "format": "uint16",
-          "maximum": 65535,
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "usagePage": {
-          "description": "The usage page and usage of its controls' collection, when it has several.",
-          "format": "uint16",
-          "maximum": 65535,
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "vendorId": {
-          "format": "uint16",
-          "maximum": 65535,
-          "minimum": 0,
-          "type": "integer"
-        }
-      },
-      "required": [
-        "vendorId",
-        "productId"
-      ],
-      "type": "object"
-    },
-    "Hold": {
-      "description": "A second action for a key held down for `ms` milliseconds: pressed and let go sooner, it\ndrives its own.",
-      "properties": {
-        "ms": {
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "target": {
-          "$ref": "#/$defs/Target"
-        }
-      },
-      "required": [
-        "ms",
-        "target"
-      ],
-      "type": "object"
-    },
-    "Led": {
-      "description": "The light of `control`, a key: `led`, a field of an output report.",
-      "properties": {
-        "control": {
-          "$ref": "#/$defs/Control"
-        },
-        "led": {
-          "$ref": "#/$defs/Control"
-        }
-      },
-      "required": [
-        "control",
-        "led"
-      ],
-      "type": "object"
-    },
-    "LightValue": {
-      "anyOf": [
-        {
-          "format": "uint8",
-          "maximum": 255,
-          "minimum": 0,
-          "type": "integer"
-        },
-        {
-          "description": "Each of the two values for `ms` milliseconds.",
-          "properties": {
-            "blink": {
-              "items": {
-                "format": "uint8",
-                "maximum": 255,
-                "minimum": 0,
-                "type": "integer"
-              },
-              "maxItems": 2,
-              "minItems": 2,
-              "type": "array"
-            },
-            "ms": {
-              "format": "uint32",
-              "minimum": 0,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "blink",
-            "ms"
-          ],
-          "type": "object"
-        },
-        {
-          "items": {
-            "format": "uint8",
-            "maximum": 255,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "type": "array"
-        }
-      ],
-      "description": "A light's value in a state: steady, two in turn, or a whole message of its own (for the\nmodels addressing their lights otherwise than by a value on the control's note; of a HID\nlight, its bytes: the red, green and blue of a light of three colours)."
-    },
-    "LightValues": {
-      "additionalProperties": {
-        "$ref": "#/$defs/LightValue"
-      },
-      "description": "What a light shows for each state of its action: `on` and `off`, or the action's own\n(`loaded`, `playing`…). A state it does not name shows as `on`, but `off`: 127 and 0\nwhen it names neither.",
-      "type": "object"
-    },
-    "Meter": {
-      "anyOf": [
-        {
-          "description": "On `control`, from `min` to `max`, or as one of `steps` (the values at silence, then\nat each equal share of the level); `clip` for a while after the level reached full\nscale.",
-          "properties": {
-            "clip": {
-              "format": "uint8",
-              "maximum": 255,
-              "minimum": 0,
-              "type": [
-                "integer",
-                "null"
-              ]
-            },
-            "control": {
-              "$ref": "#/$defs/Control"
-            },
-            "max": {
-              "format": "uint8",
-              "maximum": 255,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "min": {
-              "format": "uint8",
-              "maximum": 255,
-              "minimum": 0,
-              "type": "integer"
-            },
-            "steps": {
-              "items": {
-                "format": "uint8",
-                "maximum": 255,
-                "minimum": 0,
-                "type": "integer"
-              },
-              "type": "array"
-            }
-          },
-          "required": [
-            "control"
-          ],
-          "type": "object"
-        },
-        {
-          "description": "On LEDs switched one by one, each lit from its own share of the level.",
-          "properties": {
-            "leds": {
-              "items": {
-                "$ref": "#/$defs/MeterLed"
-              },
-              "type": "array"
-            }
-          },
-          "required": [
-            "leds"
-          ],
-          "type": "object"
-        }
-      ],
-      "description": "A level shown on the controller: `source`'s (`deck1`…, `main`, `main.left`,\n`main.right`) raised to `curve` (1 straight), by the value of one control or on LEDs.",
-      "properties": {
-        "curve": {
-          "exclusiveMinimum": 0,
-          "format": "float",
-          "type": "number"
-        },
-        "source": {
-          "enum": [
-            "deck1",
-            "deck2",
-            "deck3",
-            "deck4",
-            "main",
-            "main.left",
-            "main.right"
-          ],
-          "type": "string"
-        },
-        "vu": {
-          "description": "On the scale of Mixxx's meters (see [`meter_scale`]), in place of `curve`.",
-          "type": "boolean"
-        },
-        "when": {
-          "description": "While each group named is in its mode only.",
-          "items": {
-            "$ref": "#/$defs/When"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "source"
-      ],
-      "type": "object"
-    },
-    "MeterLed": {
-      "additionalProperties": {
-        "$ref": "#/$defs/LightValue"
-      },
-      "description": "An LED of a meter, lit once the level reaches `from`: its values `on` and `off` beside\nit, as a light's, and `clip` if it shows another for a while after the level reached full\nscale.",
-      "properties": {
-        "control": {
-          "$ref": "#/$defs/Control"
-        },
-        "from": {
-          "format": "float",
-          "maximum": 1,
-          "minimum": 0,
-          "type": "number"
-        }
-      },
-      "required": [
-        "control",
-        "from"
-      ],
-      "type": "object"
-    },
-    "Midi": {
-      "description": "Where a MIDI message goes.",
-      "properties": {
-        "channel": {
-          "description": "0 to 15.",
-          "format": "uint8",
-          "maximum": 15,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "number": {
-          "description": "Note or controller number; 0 for the pitch bend.",
-          "format": "uint8",
-          "maximum": 127,
-          "minimum": 0,
-          "type": "integer"
-        }
-      },
-      "required": [
-        "channel",
-        "number"
-      ],
-      "type": "object"
-    },
-    "ModeGroup": {
-      "description": "A group of controls and its modes, the first one to begin with, each chosen by a key\nwhose light shows whether it is the one (`on`, `off`).",
-      "properties": {
-        "group": {
-          "type": "string"
-        },
-        "modes": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "select": {
-          "items": {
-            "$ref": "#/$defs/ModeSelect"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "group",
-        "modes",
-        "select"
-      ],
-      "type": "object"
-    },
-    "ModeSelect": {
-      "properties": {
-        "control": {
-          "$ref": "#/$defs/Control"
-        },
-        "held": {
-          "description": "Its mode only while the key is held: let go, the group is back in the mode before.",
-          "type": "boolean"
-        },
-        "light": {
-          "$ref": "#/$defs/LightValues"
-        },
-        "mode": {
-          "type": "string"
-        },
-        "once": {
-          "description": "Its mode for one action of the group, which then goes back to its first mode.",
-          "type": "boolean"
-        },
-        "shift": {
-          "$ref": "#/$defs/Shift",
-          "description": "Chosen while the controller's shift is held, or a named shift."
-        }
-      },
-      "required": [
-        "control",
-        "mode"
-      ],
-      "type": "object"
-    },
-    "Output": {
-      "description": "A value shown on `control`: `source`'s position from 0 to 1 (`deck1.position` of its\ntrack, `deck1.turn` of its record at 33⅓, or a fader's: `deck1.fx.mix`), from `min` to\n`max`; nothing to show (no track, a stem not separated…), 0 if `min` and `max` are above\nit, else `min`.",
-      "properties": {
-        "control": {
-          "$ref": "#/$defs/Control"
-        },
-        "max": {
-          "format": "uint8",
-          "maximum": 255,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "min": {
-          "format": "uint8",
-          "maximum": 255,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "source": {
-          "type": "string"
-        },
-        "when": {
-          "description": "While each group named is in its mode only.",
-          "items": {
-            "$ref": "#/$defs/When"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "source",
-        "control"
-      ],
-      "type": "object"
-    },
-    "OutputReport": {
-      "description": "An output report: `length` bytes, its id the first, holding `bytes` (a header, a light always\non) by their place beside what its lights show.",
-      "properties": {
-        "bytes": {
-          "additionalProperties": false,
-          "patternProperties": {
-            "^\\d+$": {
-              "format": "uint8",
-              "maximum": 255,
-              "minimum": 0,
-              "type": "integer"
-            }
-          },
-          "type": "object"
-        },
-        "length": {
-          "format": "uint16",
-          "maximum": 65535,
-          "minimum": 1,
-          "type": "integer"
-        },
-        "report": {
-          "format": "uint8",
-          "maximum": 255,
-          "minimum": 0,
-          "type": "integer"
-        }
-      },
-      "required": [
-        "report",
-        "length"
-      ],
-      "type": "object"
-    },
-    "ProfileControl": {
-      "description": "A control and the action it drives, and how: a control of a profile, or one learnt.",
-      "properties": {
-        "alone": {
-          "$ref": "#/$defs/Target",
-          "description": "Another action for a shift key pressed and let go alone, no other control of its\ncontroller moved meanwhile."
-        },
-        "also": {
-          "description": "Other actions it drives along with its own.",
-          "items": {
-            "$ref": "#/$defs/Target"
-          },
-          "type": "array"
-        },
-        "chord": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Chord"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Another action for the key pressed while another is held."
-        },
-        "control": {
-          "$ref": "#/$defs/Control"
-        },
-        "double": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Hold"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Another action for the key pressed twice within `ms`."
-        },
-        "down": {
-          "description": "An encoder driving a key's action: a step to the right presses `target`, a step to the\nleft this one.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "encoding": {
-          "$ref": "#/$defs/Encoding"
-        },
-        "fine": {
-          "description": "The controller sending the low 7 bits of a 14-bit control (its high 7 bits on\n`control`, a controller, by convention the number 32 lower).",
-          "format": "uint8",
-          "maximum": 255,
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "held": {
-          "description": "A mode key choosing its mode while held: let go, its group is back in the mode before.",
-          "type": "boolean"
-        },
-        "hold": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Hold"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Another action for the key held down a while."
-        },
-        "invert": {
-          "description": "A fader whose lowest value is at its top.",
-          "type": "boolean"
-        },
-        "latch": {
-          "description": "A key driving an action while held, latched: a press holds it, the next lets it go.",
-          "type": "boolean"
-        },
-        "light": {
-          "$ref": "#/$defs/LightValues",
-          "description": "What its light shows in each state of its action, when it is not 127 and 0."
-        },
-        "name": {
-          "description": "What the control is called on the controller, as printed there (`\"STORE\"`): the\ninterface names it so.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "onValue": {
-          "description": "Drives its action, as a key pressed, when the control sends this value (a switch in\none of its positions).",
-          "format": "uint16",
-          "maximum": 65535,
-          "minimum": 0,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "once": {
-          "description": "A mode key choosing its mode for one action of its group, which then goes back to its\nfirst mode.",
-          "type": "boolean"
-        },
-        "palette": {
-          "additionalProperties": {
-            "format": "uint8",
-            "maximum": 255,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "description": "Its light's values by the colour of its action (a hot cue's, `\"#ff0000\": 5`): the\nnearest colour's.",
-          "type": "object"
-        },
-        "scale": {
-          "description": "An encoder's steps multiplied by this; below 1 they add up to whole steps.",
-          "format": "float",
-          "type": "number"
-        },
-        "set": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FaderSet"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A key putting a fader's action at a position, or at each of two in turn (lit at the\nsecond)."
-        },
-        "shift": {
-          "$ref": "#/$defs/Shift",
-          "description": "Drives its action while the controller's shift is held (its second layer), or a\nnamed shift."
-        },
-        "step": {
-          "description": "How far a step of an encoder moves a fader's action, a share of its travel.",
-          "format": "float",
-          "type": [
-            "number",
-            "null"
-          ]
-        },
-        "target": {
-          "$ref": "#/$defs/Target"
-        },
-        "unlit": {
-          "description": "Its light shows another action's state (a light of its profile), not its own.",
-          "type": "boolean"
-        },
-        "when": {
-          "description": "Drives its action only while each group named is in its mode.",
-          "items": {
-            "$ref": "#/$defs/When"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "control",
-        "target"
-      ],
-      "type": "object"
-    },
-    "ProfileLight": {
-      "additionalProperties": {
-        "$ref": "#/$defs/LightValue"
-      },
-      "description": "A light that is not the control of its action: its values by state beside it (`\"on\":\n100`, `\"playing\": {\"blink\": [9, 0], \"ms\": 250}`).",
-      "properties": {
-        "control": {
-          "$ref": "#/$defs/Control"
-        },
-        "palette": {
-          "additionalProperties": {
-            "format": "uint8",
-            "maximum": 255,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "description": "Its values by the colour of its action, the nearest colour's (see the controls').",
-          "type": "object"
-        },
-        "target": {
-          "$ref": "#/$defs/Target"
-        },
-        "when": {
-          "description": "While each group named is in its mode only.",
-          "items": {
-            "$ref": "#/$defs/When"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "target",
-        "control"
-      ],
-      "type": "object"
-    },
-    "Shift": {
-      "anyOf": [
-        {
-          "type": "boolean"
-        },
-        {
-          "type": "string"
-        }
-      ],
-      "description": "The layer of a control: the first, the second while any shift is held (`true`), or a named\nshift's while that one is held (`\"left\"`)."
-    },
-    "Target": {
+    "Action": {
       "anyOf": [
         {
           "enum": [
@@ -3970,139 +3141,814 @@
           ]
         },
         {
-          "description": "Jumps, loops or rolls of so many beats (`deck1.jump.-8`, `deck1.loop.0.25`)",
-          "pattern": "^deck[1-4]\\.(jump|loop|roll)\\.[+-]?\\d+(\\.\\d+)?$"
-        },
-        {
-          "description": "The key moved by so many semitones (`deck1.key.+2`)",
-          "pattern": "^deck[1-4]\\.key\\.[+-]?\\d+$"
-        },
-        {
-          "description": "A sample played as loud as the pad is hit",
-          "pattern": "^deck[1-4]\\.sample([1-9]|1[0-6])\\.velocity$"
-        },
-        {
-          "description": "A mode of one of the profile's groups (`mode.<group>.<mode>`)",
-          "pattern": "^mode\\.[^.]+\\.[^.]+$"
-        },
-        {
-          "description": "A named shift (`shift.left`), one per side say: a shift too",
-          "pattern": "^shift\\.[^.]+$"
+          "type": "string"
         }
       ],
-      "description": "An action of Prisme",
-      "type": "string"
+      "description": "An action of Prisme; on a side, its deck's (`play`), a page or a deck chosen"
     },
-    "When": {
-      "description": "A mode of a controller: `mode` of its group `group`.",
+    "Actions": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Action"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/Action"
+          },
+          "type": "array"
+        }
+      ]
+    },
+    "Channel": {
+      "anyOf": [
+        {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "description": "A MIDI channel, or the name of a list of `channels` (one per deck)."
+    },
+    "ChordKey": {
+      "additionalProperties": false,
+      "description": "Another action for a key pressed while the control `with` is held.",
       "properties": {
-        "group": {
+        "do": {
           "type": "string"
         },
-        "mode": {
+        "with": {
           "type": "string"
         }
       },
       "required": [
-        "group",
-        "mode"
+        "with",
+        "do"
+      ],
+      "type": "object"
+    },
+    "Encoding": {
+      "description": "How a control's values are read. The steps are told here in 7-bit values; a HID field's\nare read the same over its own bits (a 4-bit counter wraps at 16).",
+      "oneOf": [
+        {
+          "const": "absolute",
+          "description": "A position, from 0 to 1 (a button: 1 pressed, 0 released).",
+          "type": "string"
+        },
+        {
+          "const": "relative",
+          "description": "An endless encoder sending steps in two's complement: 1 to 63 to the right, 127\n(one step) down to 65 to the left.",
+          "type": "string"
+        },
+        {
+          "const": "relativeOffset",
+          "description": "Steps around 64: 65 is one step to the right, 63 one to the left (Pioneer, Numark).",
+          "type": "string"
+        },
+        {
+          "const": "relativeOffsetNoZero",
+          "description": "Steps around 64 with no zero: 65 is one step to the right, 64 one to the left\n(Behringer BCD2000).",
+          "type": "string"
+        },
+        {
+          "const": "relativeSigned",
+          "description": "Steps with a sign bit: 1 to 63 to the right, 65 (one step) to 127 to the left.",
+          "type": "string"
+        },
+        {
+          "const": "relativeZero",
+          "description": "Steps from zero: 0 is one step to the right, 127 one to the left (Denon).",
+          "type": "string"
+        },
+        {
+          "const": "absoluteWrap",
+          "description": "A position that wraps around (a jog wheel's angle): its changes are the steps.",
+          "type": "string"
+        }
+      ]
+    },
+    "Entry": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/Key"
+        }
+      ],
+      "description": "A page's action of a pad: the action alone, or with its gestures."
+    },
+    "FaderSet": {
+      "anyOf": [
+        {
+          "format": "float",
+          "type": "number"
+        },
+        {
+          "items": {
+            "format": "float",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        }
+      ],
+      "description": "Where a key puts a fader's action: at a position, or at each of two in turn."
+    },
+    "Field": {
+      "description": "A value in a report: a key's bit, a fader's 12 bits, a counter's byte, a light's.",
+      "properties": {
+        "bigEndian": {
+          "description": "Its bytes from the most significant, when it has several (little-endian otherwise, as\nmost devices write them).",
+          "type": "boolean"
+        },
+        "bit": {
+          "description": "Its lowest bit in that byte.",
+          "format": "uint8",
+          "maximum": 7,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "bits": {
+          "description": "How many bits it has: 1 for a key or a light, up to 16; 24 for a light of three colours\n(its red, green and blue bytes).",
+          "format": "uint8",
+          "maximum": 24,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "byte": {
+          "description": "Its first byte, counted from the report's first.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "report": {
+          "description": "The id of its report, 0 for a device that does not number its reports.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "byte"
+      ],
+      "type": "object"
+    },
+    "Key": {
+      "additionalProperties": false,
+      "description": "A control: where it is (a plain MIDI controller's note or controller; a driver's controls\nhave none), and what it does.",
+      "properties": {
+        "alone": {
+          "description": "A shift key's action pressed and let go alone.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cc": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Numbers"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "channel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Channel"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chord": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChordKey"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "do": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Actions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its action, or its actions together."
+        },
+        "double": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Later"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its action pressed twice in a row."
+        },
+        "encoding": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Encoding"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fine": {
+          "description": "The controller number of the low half of a 14-bit control.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "held": {
+          "description": "A page key showing its page while held.",
+          "type": "boolean"
+        },
+        "hid": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Field"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A field of a HID controller's reports its driver names not (a control learnt)."
+        },
+        "hold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Later"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its action held down a while."
+        },
+        "invert": {
+          "type": "boolean"
+        },
+        "label": {
+          "description": "What it is called on the controller, as printed there.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "latch": {
+          "type": "boolean"
+        },
+        "left": {
+          "description": "An encoder pressing keys: a step to the left presses this one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/LightValues"
+        },
+        "meter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeterKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A level it shows: its value, or its LED lit from a share of the level."
+        },
+        "note": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Numbers"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "once": {
+          "description": "A page key showing its page for one press of a pad.",
+          "type": "boolean"
+        },
+        "pitchBend": {
+          "description": "The channel's pitch bend.",
+          "type": "boolean"
+        },
+        "positions": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Shifted"
+          },
+          "description": "A switch, or a knob in steps: the action of each of its values (`\"127\"`), or of a\nrange of them (`\"13-46\"`).",
+          "type": "object"
+        },
+        "right": {
+          "description": "… and a step to the right this one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ring": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RingKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A value it shows: a fader's position on its ring of lights, a deck's track."
+        },
+        "scale": {
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "set": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FaderSet"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shift": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Shifted"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it does while shift is held: its action, or its own gestures."
+        },
+        "shows": {
+          "description": "The action whose state its light shows, when it is not its own.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "step": {
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "toggle": {
+          "description": "A page key pressed while its page shows: back to the first page.",
+          "type": "boolean"
+        },
+        "while": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Shifted"
+          },
+          "description": "What it does while a key doing `shift.<name>` is held, by that name.",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Later": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "properties": {
+            "do": {
+              "type": "string"
+            },
+            "ms": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "do",
+            "ms"
+          ],
+          "type": "object"
+        }
+      ],
+      "description": "An action after a while: the action alone, or with its time."
+    },
+    "LightValue": {
+      "anyOf": [
+        {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "description": "Each of the two values for `ms` milliseconds.",
+          "properties": {
+            "blink": {
+              "items": {
+                "format": "uint8",
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "ms": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "blink",
+            "ms"
+          ],
+          "type": "object"
+        },
+        {
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "A light's value in a state: steady, two in turn, or a whole message of its own (for the\nmodels addressing their lights otherwise than by a value on the control's note; of a HID\nlight, its bytes: the red, green and blue of a light of three colours)."
+    },
+    "LightValues": {
+      "additionalProperties": {
+        "$ref": "#/$defs/LightValue"
+      },
+      "description": "What a light shows for each state of its action: `on` and `off`, or the action's own\n(`loaded`, `playing`…). A state it does not name shows as `on`, but `off`: 127 and 0\nwhen it names neither.",
+      "type": "object"
+    },
+    "MeterKey": {
+      "additionalProperties": false,
+      "description": "A level a control shows: of a deck (`\"deck\"` on a side, `\"deck1\"`), or `main`,\n`main.left`, `main.right`; as its value from `min` to `max`, or one of `steps`, `clip` a\nwhile after it reached full scale; or, an LED (`from`), lit from that share of the level up.",
+      "properties": {
+        "clip": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "curve": {
+          "description": "The level raised to this, in place of a scale.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "from": {
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "min": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "of": {
+          "type": "string"
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeterScale"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`\"vu\"`: on the scale of Mixxx's meters, as most controllers' scripts show it."
+        },
+        "steps": {
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "of"
+      ],
+      "type": "object"
+    },
+    "MeterScale": {
+      "enum": [
+        "vu"
+      ],
+      "type": "string"
+    },
+    "Numbers": {
+      "anyOf": [
+        {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "One number, or one per control of a row (a side's eight pads)."
+    },
+    "PageSets": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Entry"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
+        {
+          "items": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Entry"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "The pages of a control: one set, or several, each turned by keys of its own; where none\ngives it an action, it does its own."
+    },
+    "RingKey": {
+      "additionalProperties": false,
+      "description": "A value a control shows from `min` to `max`: a fader's position (its action's, `pitch` on\na side), or a deck's track's `position` or record's `turn`.",
+      "properties": {
+        "max": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "min": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "of": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "of"
+      ],
+      "type": "object"
+    },
+    "Shifted": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Actions"
+        },
+        {
+          "$ref": "#/$defs/Key"
+        }
+      ],
+      "description": "What a control does while shift is held: its action alone, read as the control reads its\nown, or with gestures of its own."
+    },
+    "Side": {
+      "additionalProperties": false,
+      "description": "A half of a controller: the decks it drives, the first at first.",
+      "properties": {
+        "channel": {
+          "description": "Its MIDI channel, when the decks have none of their own.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "decks": {
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "decks"
       ],
       "type": "object"
     }
   },
   "$id": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "What Prisme knows of a controller model before anything is learnt on it: the controls\nit maps, the lights beyond those controls' own, and what it is sent once opened.",
+  "additionalProperties": false,
+  "description": "A controller model: its controls, by name, and the action of each.",
   "properties": {
     "$schema": {
-      "description": "The schema of the format, for editors: [`crate::SCHEMA_URL`].",
+      "description": "The schema of the format, for editors.",
       "type": [
         "string",
         "null"
       ]
     },
-    "controls": {
-      "items": {
-        "$ref": "#/$defs/ProfileControl"
+    "channels": {
+      "additionalProperties": {
+        "items": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": "array"
       },
-      "type": "array"
+      "description": "The MIDI channel of each deck, from deck 1 (`\"deck\"`: the deck's controls'), and others\na deck's controls name (`\"pads\": [7, 9]`). Without `\"deck\"`, each side has a channel and\nchanges decks by a key.",
+      "type": "object"
+    },
+    "controls": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Key"
+      },
+      "description": "The controls of no side: mixer, library, effects.",
+      "type": "object"
     },
     "credits": {
       "description": "Where the mapping comes from, when it is not Prisme's own.",
       "type": "string"
     },
+    "deck": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Key"
+      },
+      "description": "The controls of each side, their actions the deck's (`play`).",
+      "type": "object"
+    },
     "driver": {
-      "description": "The code that speaks to it beyond its notes and controllers (see [`crate::driver`]).",
+      "description": "The code that speaks to the controller, when it does more than notes and controllers\nlit by their own values: its screens, meters, colours, HID reports.",
       "type": [
         "string",
         "null"
       ]
     },
-    "hid": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/HidDevice"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "A HID controller: how it is found, and its output reports. Its controls and lights are\nfields of its reports."
-    },
-    "jogStepsPerTurn": {
-      "description": "Steps in a turn of its jog wheels, measured on the controller.",
+    "jogSteps": {
+      "description": "Steps in a turn of its jog wheels.",
       "format": "double",
-      "type": "number"
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "learnt": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Key"
+      },
+      "description": "The controls the DJ learnt on it, by name: before all the others, on top of them.",
+      "type": "object"
     },
     "lights": {
-      "items": {
-        "$ref": "#/$defs/ProfileLight"
-      },
-      "type": "array"
-    },
-    "meters": {
-      "items": {
-        "$ref": "#/$defs/Meter"
-      },
-      "type": "array"
-    },
-    "modes": {
-      "description": "Groups of its controls that drive other actions in each of their modes (the pad\npages of a side, chosen by its mode keys), when the controls send the same in each.",
-      "items": {
-        "$ref": "#/$defs/ModeGroup"
-      },
-      "type": "array"
+      "$ref": "#/$defs/LightValues",
+      "description": "The values of its lights by state, for those that do not tell their own."
     },
     "name": {
       "description": "The model, as the settings show it.",
       "type": "string"
     },
-    "outputs": {
-      "description": "Values shown on the controller: a ring around a jog wheel, a knob's ring of lights.",
-      "items": {
-        "$ref": "#/$defs/Output"
-      },
-      "type": "array"
-    },
-    "ports": {
-      "description": "The controller is the MIDI port whose name holds one of these (case aside); of\nseveral models, the one whose name is the longest (a DDJ-SB2 is no DDJ-SB). None for a\nHID controller.",
+    "off": {
+      "description": "The actions the DJ took off it: none of its controls drives them but those learnt.",
       "items": {
         "type": "string"
       },
       "type": "array"
     },
+    "pages": {
+      "additionalProperties": {
+        "$ref": "#/$defs/PageSets"
+      },
+      "description": "The pages of a control repeated (a side's pads): its actions in each page, in order,\nthe first page shown first.",
+      "type": "object"
+    },
+    "ports": {
+      "description": "The controller is the MIDI port whose name holds one of these (case aside); of\nseveral models, the one whose name is the longest.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "sides": {
+      "description": "Its halves, each driving one deck at a time.",
+      "items": {
+        "$ref": "#/$defs/Side"
+      },
+      "type": "array"
+    },
     "variant": {
-      "description": "Another profile for the ports of a model (a firmware or an edition of its own): never\nfound by itself, offered in the settings for a controller its ports fit.",
+      "description": "Another profile for the ports of a model, offered in the settings, never found by\nitself.",
       "type": "boolean"
     },
     "verified": {
-      "description": "Tried on the controller itself, not only read from another program's mapping.",
+      "description": "Tried on the controller itself.",
       "type": "boolean"
     }
   },
   "required": [
-    "name",
-    "controls"
+    "name"
   ],
   "title": "Prisme controller profile",
   "type": "object"

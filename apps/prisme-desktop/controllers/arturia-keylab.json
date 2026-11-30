@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Arturia KeyLab Mk1",
   "ports": ["KeyLab 25", "KeyLab 49", "KeyLab 61", "KeyLab 88"],
   "credits": "From the Arturia KeyLab Mk1 mapping of Mixxx by Sam Whited (GPL-2.0-or-later).",

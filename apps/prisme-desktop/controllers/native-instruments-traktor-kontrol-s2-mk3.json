@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Native Instruments Traktor Kontrol S2 MK3",
   "credits": "From the Traktor Kontrol S2 MK3 mapping of Mixxx by Michael Schmidt (GPL-2.0-or-later).",
   "driver": "native-instruments-hid",

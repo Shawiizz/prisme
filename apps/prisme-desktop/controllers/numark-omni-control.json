@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Numark Omni Control",
   "ports": ["Omni Control"],
   "credits": "From the Numark Omni Control mapping of Mixxx by Baxter, adapted from the work of Smashuu and David Gnedt (GPL-2.0-or-later).",

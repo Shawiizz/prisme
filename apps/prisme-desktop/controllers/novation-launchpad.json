@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Novation Launchpad",
   "ports": ["Launchpad"],
   "credits": "From the Novation Launchpad mapping of Mixxx by Midiparse (GPL-2.0-or-later).",

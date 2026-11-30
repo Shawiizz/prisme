@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "MidiTech MidiControl",
   "ports": ["MidiControl"],
   "credits": "From the MidiTech MidiControl mapping of Mixxx (GPL-2.0-or-later).",

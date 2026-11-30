@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "M-Audio X-Session Pro",
   "ports": ["X-Session Pro", "Xsession Pro"],
   "credits": "From the M-Audio X-Session Pro mapping of Mixxx by Karli (GPL-2.0-or-later).",

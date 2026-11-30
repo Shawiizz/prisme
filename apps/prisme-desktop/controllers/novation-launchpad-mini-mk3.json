@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Novation Launchpad Mini MK3",
   "ports": ["LPMiniMK3 MI", "Launchpad Mini MK3"],
   "credits": "From the Novation Launchpad Mini MK3 mapping of Mixxx by Christian Neumann (GPL-2.0-or-later).",

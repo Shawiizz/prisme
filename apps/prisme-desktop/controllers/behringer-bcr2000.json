@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Behringer B-Control BCR2000",
   "ports": ["BCR2000"],
   "credits": "From the Behringer BCR2000 mapping of Mixxx by Christian (GPL-2.0-or-later).",

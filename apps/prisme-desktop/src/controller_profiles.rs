@@ -12,7 +12,7 @@
 //! this Prisme reads.
 
 use prisme_control::hid::HidInfo;
-use prisme_control::{read_profile, Profile, PROFILE_FORMAT, SCHEMA_URL};
+use prisme_control::{Model, Profile, PROFILE_FORMAT, SCHEMA_URL};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -265,6 +265,8 @@ pub struct Known {
     pub file: String,
     pub source: Source,
     pub profile: Arc<Profile>,
+    /// What its controllers run on, read from its profile.
+    pub model: Arc<Model>,
 }
 
 /// The profiles published, by file name.
@@ -298,8 +300,8 @@ impl Library {
     fn fitting<'k>(profiles: impl IntoIterator<Item = &'k Known>, port: &str) -> Option<&'k Known> {
         let mine = |k: &Known| k.source == Source::Own;
         let mut best: Option<(usize, &Known)> = None;
-        for known in profiles.into_iter().filter(|k| !k.profile.variant) {
-            let Some(fit) = known.profile.fits(port) else { continue };
+        for known in profiles.into_iter().filter(|k| !k.model.variant) {
+            let Some(fit) = known.model.fits(port) else { continue };
             if best.is_none_or(|(longest, chosen)| {
                 fit > longest || (fit == longest && mine(known) && !mine(chosen))
             }) {
@@ -318,11 +320,11 @@ impl Library {
     /// variants whose names the port holds as closely.
     pub fn offered(&self, port: &str) -> Vec<&Known> {
         let model = self.of(port);
-        let closest = model.and_then(|k| k.profile.fits(port)).unwrap_or(0);
+        let closest = model.and_then(|k| k.model.fits(port)).unwrap_or(0);
         let variants = self
             .known
             .iter()
-            .filter(|k| k.profile.variant && k.profile.fits(port).is_some_and(|fit| fit >= closest));
+            .filter(|k| k.model.variant && k.model.fits(port).is_some_and(|fit| fit >= closest));
         model.into_iter().chain(variants).collect()
     }
 
@@ -384,35 +386,38 @@ pub fn own_folder() -> Option<PathBuf> {
 
 /// The profile of the controller on the MIDI port `port`, if Prisme knows its model (see
 /// [`Library::of`]).
-pub fn of(port: &str) -> Option<Arc<Profile>> {
-    current().of(port).map(|known| known.profile.clone())
+pub fn of(port: &str) -> Option<Arc<Model>> {
+    current().of(port).map(|known| known.model.clone())
 }
 
 /// How closely a HID device of `info` is a model Prisme knows (see `HidDevice::fits`); never
 /// by a variant.
 pub fn hid_fit(info: &HidInfo) -> Option<usize> {
     let models = current();
-    models
-        .known
-        .iter()
-        .filter(|k| !k.profile.variant)
-        .filter_map(|k| k.profile.hid.as_ref()?.fits(info))
-        .max()
+    models.known.iter().filter(|k| !k.model.variant).filter_map(|k| k.model.hid.as_ref()?.fits(info)).max()
+}
+
+/// The profile `text` holds, and the model it is read into.
+fn read(text: &str) -> Result<(Profile, Model), String> {
+    let profile = Profile::read(text)?;
+    let model = profile.model().map_err(|problems| problems.join("; "))?;
+    Ok((profile, model))
 }
 
 /// The profiles shipped, then those fetched that are later, then the DJ's own.
 fn read_library(folders: Option<&Folders>) -> Library {
     let mut files: BTreeMap<String, Known> = BTreeMap::new();
     let mut replaced = Vec::new();
-    let mut take = |file: &str, source, profile| {
-        let known = Known { file: file.to_owned(), source, profile: Arc::new(profile) };
+    let mut take = |file: &str, source, (profile, model)| {
+        let known =
+            Known { file: file.to_owned(), source, profile: Arc::new(profile), model: Arc::new(model) };
         match files.insert(file.to_owned(), known) {
             Some(prismes) if source == Source::Own => replaced.push(prismes),
             _ => {}
         }
     };
     for (file, text) in SHIPPED {
-        match read_profile(text) {
+        match read(text) {
             Ok(profile) => take(file, Source::Shipped, profile),
             Err(e) => warn!("controller profile {file} unreadable: {e}"),
         }
@@ -425,13 +430,13 @@ fn read_library(folders: Option<&Folders>) -> Library {
                 continue;
             }
             let text = std::fs::read_to_string(folders.updates.join(&file)).unwrap_or_default();
-            match read_profile(&text) {
+            match read(&text) {
                 Ok(profile) if digest(&text) == published.sha256 => take(&file, Source::Updated, profile),
                 _ => warn!("controller profile {file} fetched is damaged: the shipped one stays"),
             }
         }
-        for (file, read) in own_files(&folders.own) {
-            match read.and_then(|text| read_profile(&text)) {
+        for (file, read_text) in own_files(&folders.own) {
+            match read_text.and_then(|text| read(&text)) {
                 Ok(profile) => take(&file, Source::Own, profile),
                 Err(e) => unreadable.push(format!("{file}: {e}")),
             }
@@ -532,7 +537,7 @@ fn keep(folder: &Path, index: &Index, had: &Index, texts: Vec<(&str, String)>) -
     let (mut came, mut written) = (0, Ok(()));
     for (file, text) in texts {
         let Some(published) = index.profiles.get(file) else { continue };
-        if digest(&text) != published.sha256 || read_profile(&text).is_err() {
+        if digest(&text) != published.sha256 || read(&text).is_err() {
             warn!("controller profile {file} published is not the one its index tells");
             continue;
         }
@@ -607,7 +612,8 @@ fn index_of(files: &[(&str, &str)], before: &Index) -> Index {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use prisme_control::{layout_schema, listed_targets, profile_schema, Kind, Layout, Target};
+    use prisme_control::{driver, listed_targets, profile_schema, Kind, Target};
+    use serde_json::{json, Value};
 
     const FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/controllers");
 
@@ -625,9 +631,9 @@ mod tests {
     /// The DDJ-400's profile renamed, as text.
     fn ddj_400_named(name: &str) -> String {
         let text = SHIPPED.iter().find(|(f, _)| *f == "pioneer-ddj-400.json").expect("shipped").1;
-        let mut layout: Layout = serde_json::from_str(text).unwrap();
-        layout.name = name.into();
-        serde_json::to_string(&layout).unwrap()
+        let mut profile = Profile::read(text).unwrap();
+        profile.name = name.into();
+        serde_json::to_string(&profile).unwrap()
     }
 
     /// `text` fetched as `file`, published at `revision` in `format`.
@@ -643,7 +649,7 @@ mod tests {
     fn every_shipped_profile_reads() {
         let library = read_library(None);
         assert_eq!(library.known.len(), SHIPPED.len());
-        for Known { profile, .. } in &library.known {
+        for Known { model: profile, .. } in &library.known {
             assert!(!profile.ports.is_empty() || profile.hid.is_some(), "{} names no port", profile.name);
             assert!(!profile.controls.is_empty(), "{} maps nothing", profile.name);
             assert_eq!(profile.problems(), Vec::<String>::new(), "{}", profile.name);
@@ -653,7 +659,7 @@ mod tests {
     #[test]
     fn every_action_a_shipped_profile_names_is_known() {
         let mut unknown = Vec::new();
-        for Known { profile, .. } in &read_library(None).known {
+        for Known { model: profile, .. } in &read_library(None).known {
             for mapping in profile.mappings("") {
                 let holds = [&mapping.hold, &mapping.double].into_iter().flatten().map(|h| &h.target);
                 let targets = std::iter::once(&mapping.target)
@@ -762,7 +768,7 @@ mod tests {
 
     #[test]
     fn each_model_is_found_by_its_own_ports() {
-        for Known { profile, .. } in current().known.iter().filter(|k| !k.profile.variant) {
+        for Known { model: profile, .. } in current().known.iter().filter(|k| !k.model.variant) {
             let brand = profile.name.split(' ').next().unwrap_or_default();
             for port in &profile.ports {
                 for name in [port.clone(), format!("{brand} {port}"), format!("{brand} {port} MIDI 1")] {
@@ -779,14 +785,14 @@ mod tests {
     #[test]
     fn each_variant_is_offered_for_the_ports_of_its_model_never_found_by_itself() {
         let library = current();
-        for variant in library.known.iter().filter(|k| k.profile.variant) {
-            for port in &variant.profile.ports {
+        for variant in library.known.iter().filter(|k| k.model.variant) {
+            for port in &variant.model.ports {
                 let model = library.of(port).expect("a variant of a model Prisme knows");
                 let offered: Vec<&str> = library.offered(port).iter().map(|k| k.file.as_str()).collect();
                 assert!(offered[0] == model.file && offered.contains(&variant.file.as_str()), "{port}");
             }
         }
-        let names = |port| library.offered(port).iter().map(|k| k.profile.name.clone()).collect::<Vec<_>>();
+        let names = |port| library.offered(port).iter().map(|k| k.model.name.clone()).collect::<Vec<_>>();
         assert_eq!(
             names("VCI-100"),
             ["Vestax VCI-100", "Vestax VCI-100 (MixVibes 3DEX Edition)", "Vestax VCI-100 (Hile Mod)"]
@@ -796,10 +802,10 @@ mod tests {
 
     /// The DDJ-400's profile renamed, a variant for `ports`, as text.
     fn ddj_400_variant(name: &str, ports: &[&str]) -> String {
-        let mut layout: Layout = serde_json::from_str(&ddj_400_named(name)).unwrap();
-        layout.ports = ports.iter().map(|&p| p.into()).collect();
-        layout.variant = true;
-        serde_json::to_string(&layout).unwrap()
+        let mut profile = Profile::read(&ddj_400_named(name)).unwrap();
+        profile.ports = ports.iter().map(|&p| p.into()).collect();
+        profile.variant = true;
+        serde_json::to_string(&profile).unwrap()
     }
 
     #[test]
@@ -812,8 +818,8 @@ mod tests {
         std::fs::write(folders.own.join("ddj-sb.json"), ddj_400_variant("DDJ-SB other", &["DDJ-SB"]))
             .unwrap();
         let library = read_library(Some(&folders));
-        let names = |known: Vec<&Known>| known.iter().map(|k| k.profile.name.clone()).collect::<Vec<_>>();
-        let name = |known: Option<&Known>| known.map(|k| k.profile.name.clone());
+        let names = |known: Vec<&Known>| known.iter().map(|k| k.model.name.clone()).collect::<Vec<_>>();
+        let name = |known: Option<&Known>| known.map(|k| k.model.name.clone());
 
         assert_eq!(name(library.of("DDJ-400")).as_deref(), Some("Pioneer DDJ-400"));
         assert_eq!(names(library.offered("DDJ-400 MIDI 1")), ["Pioneer DDJ-400", "DDJ-400 firmware"]);
@@ -831,7 +837,7 @@ mod tests {
     #[test]
     fn each_hid_model_is_found_by_its_own_ids_and_no_other() {
         let library = current();
-        for Known { profile, .. } in &library.known {
+        for Known { model: profile, .. } in &library.known {
             let Some(device) = &profile.hid else { continue };
             let (vendor_id, product_id) = (device.vendor_id, device.product_id);
             let name = prisme_control::hid::device_name("A controller", vendor_id, product_id);
@@ -844,8 +850,8 @@ mod tests {
                 usage: device.usage.unwrap_or(1),
             };
             let fitting =
-                library.known.iter().filter(|k| k.profile.hid.as_ref().and_then(|d| d.fits(&info)).is_some());
-            assert_eq!(fitting.map(|k| k.profile.name.as_str()).collect::<Vec<_>>(), [profile.name.as_str()]);
+                library.known.iter().filter(|k| k.model.hid.as_ref().and_then(|d| d.fits(&info)).is_some());
+            assert_eq!(fitting.map(|k| k.model.name.as_str()).collect::<Vec<_>>(), [profile.name.as_str()]);
         }
     }
 
@@ -873,7 +879,7 @@ mod tests {
     fn a_profile_of_the_djs_that_takes_the_place_of_prismes_is_told() {
         let folders = scratch("replaced");
         std::fs::create_dir_all(&folders.own).unwrap();
-        let mut pads: Layout = serde_json::from_str(&ddj_400_named("My pads")).unwrap();
+        let mut pads: Profile = serde_json::from_str(&ddj_400_named("My pads")).unwrap();
         pads.ports = vec!["MY-PADS".into()];
         std::fs::write(folders.own.join("my-pads.json"), serde_json::to_string(&pads).unwrap()).unwrap();
         let library = read_library(Some(&folders));
@@ -884,8 +890,8 @@ mod tests {
         // the same file name as Prisme's
         std::fs::write(folders.own.join("pioneer-ddj-400.json"), ddj_400_named("Mine")).unwrap();
         let library = read_library(Some(&folders));
-        assert_eq!(library.of("DDJ-400").map(|k| k.profile.name.as_str()), Some("Mine"));
-        assert_eq!(library.replaced_on("DDJ-400").map(|k| k.profile.name.as_str()), Some("Pioneer DDJ-400"));
+        assert_eq!(library.of("DDJ-400").map(|k| k.model.name.as_str()), Some("Mine"));
+        assert_eq!(library.replaced_on("DDJ-400").map(|k| k.model.name.as_str()), Some("Pioneer DDJ-400"));
         assert_eq!(
             library.replaced.iter().map(|k| k.file.as_str()).collect::<Vec<_>>(),
             ["pioneer-ddj-400.json"]
@@ -896,18 +902,18 @@ mod tests {
         std::fs::write(folders.own.join("zz-mine.json"), ddj_400_named("Mine")).unwrap();
         let library = read_library(Some(&folders));
         assert!(library.replaced.is_empty());
-        assert_eq!(library.of("DDJ-400").map(|k| k.profile.name.as_str()), Some("Mine"));
-        assert_eq!(library.replaced_on("DDJ-400").map(|k| k.profile.name.as_str()), Some("Pioneer DDJ-400"));
+        assert_eq!(library.of("DDJ-400").map(|k| k.model.name.as_str()), Some("Mine"));
+        assert_eq!(library.replaced_on("DDJ-400").map(|k| k.model.name.as_str()), Some("Pioneer DDJ-400"));
     }
 
     #[test]
     fn an_export_is_the_profile_with_its_schema() {
-        let profile = read_profile(&ddj_400_named("Pioneer DDJ-400")).unwrap();
+        let profile = Profile::read(&ddj_400_named("Pioneer DDJ-400")).unwrap();
         let mut out = Vec::new();
         export(&profile, &mut out).unwrap();
-        let written: Profile = serde_json::from_slice(&out).unwrap();
+        let written = Profile::read(std::str::from_utf8(&out).unwrap()).unwrap();
         assert_eq!(written.schema.as_deref(), Some(SCHEMA_URL));
-        assert_eq!(written.controls, profile.controls);
+        assert_eq!(written, Profile { schema: written.schema.clone(), ..profile.clone() });
         assert_eq!(file_name(&profile.name), "pioneer-ddj-400.json");
     }
 
@@ -999,17 +1005,58 @@ mod tests {
         assert_eq!(file_stem("***"), "controller");
     }
 
-    /// The index and the schema published beside the profiles follow them and the format;
-    /// `PRISME_WRITE_PROFILES=1` writes them (`targets.json` comes from prisme-control's tests).
+    fn distinct(controls: impl Iterator<Item = prisme_control::Control>) -> usize {
+        controls.collect::<std::collections::HashSet<_>>().len()
+    }
+
+    /// What the website lists of the model `profile` drives: how many controls drive an
+    /// action or light, its meters, whether it is HID, what its screens and rings show.
+    fn listed(file: &str, profile: &Profile) -> Value {
+        let model = profile.model().unwrap();
+        let shows = profile.driver.as_deref().map(|d| driver::shows(d, &model.name)).unwrap_or_default();
+        let mut rings: Vec<String> = Vec::new();
+        for output in &model.outputs {
+            let source = output.source.to_string();
+            let measure = source.split_once('.').filter(|(deck, _)| deck.starts_with("deck"));
+            let measure = measure.map_or(source.as_str(), |(_, m)| m).to_owned();
+            if !rings.contains(&measure) {
+                rings.push(measure);
+            }
+        }
+        let lit = model.controls.iter().filter(|c| !c.light.is_empty()).map(|c| c.control);
+        let meters: std::collections::HashSet<&str> =
+            model.meters.iter().map(|m| m.source.as_str()).collect();
+        let mut screens: Vec<&str> = shows.screens.iter().map(|m| m.id()).collect();
+        screens.dedup();
+        json!({
+            "file": file,
+            "name": model.name,
+            "credits": model.credits,
+            "verified": model.verified,
+            "variant": model.variant,
+            "hid": model.hid.is_some(),
+            "controls": distinct(model.controls.iter().map(|c| c.control)),
+            "lights": distinct(lit.chain(model.lights.iter().map(|l| l.control))),
+            "meters": meters.len() + shows.meters,
+            "jog": model.controls.iter().any(|c| c.target.to_string().contains(".jog")),
+            "screens": screens,
+            "rings": rings,
+        })
+    }
+
+    /// The index, the schema and the models listed published beside the profiles follow them
+    /// and the format; `PRISME_WRITE_PROFILES=1` writes them (`targets.json` comes from
+    /// prisme-control's tests).
     #[test]
-    fn the_published_index_and_schema_are_up_to_date() {
+    fn the_files_beside_the_profiles_are_up_to_date() {
         let index = index_of(SHIPPED, &shipped_index());
         let index = format!("{}\n", serde_json::to_string_pretty(&index).unwrap());
         let targets = listed_targets();
         let schema = format!("{}\n", serde_json::to_string_pretty(&profile_schema(&targets)).unwrap());
-        let layout = format!("{}\n", serde_json::to_string_pretty(&layout_schema()).unwrap());
-        for (file, text) in [(INDEX, index), ("profile.schema.json", schema), ("layout.schema.json", layout)]
-        {
+        let models: Vec<Value> =
+            SHIPPED.iter().map(|(file, text)| listed(file, &Profile::read(text).unwrap())).collect();
+        let models = format!("{}\n", serde_json::to_string_pretty(&models).unwrap());
+        for (file, text) in [(INDEX, index), ("profile.schema.json", schema), ("models.json", models)] {
             let path = format!("{FOLDER}/{file}");
             if std::env::var_os("PRISME_WRITE_PROFILES").is_some() {
                 std::fs::write(&path, &text).unwrap();

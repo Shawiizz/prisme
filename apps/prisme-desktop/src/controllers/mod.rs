@@ -34,7 +34,7 @@ use prisme_audio_io::base_device_name;
 use prisme_control::driver::Driver;
 use prisme_control::hid::{self, Field, Learnt};
 use prisme_control::{
-    nearest, Control, Event, Hold, LightValue, Mapping, Mappings, Owner, Profile, Reader, ShownRoom, Target,
+    nearest, Control, Event, Hold, LightValue, Mapping, Mappings, Model, Owner, Reader, ShownRoom, Target,
     TargetId,
 };
 use prisme_session::JsonFile;
@@ -160,7 +160,7 @@ struct Connection {
     /// The port it was opened on: the same name, or with a number Windows added.
     port: String,
     /// Its profile, as chosen when it opened or when the profiles were read again.
-    profile: Option<Arc<Profile>>,
+    profile: Option<Arc<Model>>,
     /// The steps of a turn of its jog wheels, as its profile says, shared with its reader.
     jog_steps: JogSteps,
     link: Link,
@@ -562,7 +562,7 @@ mod tests {
         let alsa = ["X1:X1 MIDI 1 32:0".to_owned(), "X1:X1 MIDI 1 36:0".to_owned()];
         assert_eq!(port_of(&alsa, "X1:X1 MIDI 1 28:0", &alsa[..1]), Some(1));
     }
-    use prisme_control::{parse, Chord, Control, LightValues, Meter, Shift, When};
+    use prisme_control::{parse, Chord, Control, LightValues, Meter, MeterLed, MeterOn, Shift, When};
 
     const PAD: Control = Control::note(0, 36);
 
@@ -736,6 +736,38 @@ mod tests {
         c.forget("DDJ-SB2", "deck1.play");
         assert_eq!(play(&c, "DDJ-SB2"), None);
         assert_eq!(play(&c, "DDJ-SB2 MIDI 2"), input("deck1.play", 1.0));
+    }
+
+    #[test]
+    fn an_export_read_again_drives_what_the_controller_drives() {
+        let c = sb2();
+        c.learn("deck1.cue".into());
+        c.route("DDJ-SB2", parse(&[0x90, 0x0b, 127]).unwrap(), 0.0);
+        c.forget("DDJ-SB2", "deck1.reverse");
+        let exported = c.as_profile("DDJ-SB2");
+        // taken off, and learnt on another control than the model's
+        let mut off = exported.off.clone();
+        off.sort();
+        assert_eq!(off, ["deck1.cue", "deck1.reverse"]);
+        assert_eq!(exported.learnt.len(), 1);
+        // of each control in each layer and modes, the action driven: the first mapped
+        let driven = |mappings: Vec<Mapping>| {
+            let mut first: Vec<(Control, Shift, Vec<When>, String)> = Vec::new();
+            for m in mappings {
+                let at = (m.control, m.shift.clone(), m.when.clone());
+                if !first.iter().any(|(c, s, w, _)| (*c, s.clone(), w.clone()) == at) {
+                    first.push((at.0, at.1, at.2, m.target.as_str().to_owned()));
+                }
+            }
+            first.sort_by_key(|f| format!("{f:?}"));
+            first
+        };
+        let now = driven(c.mappings().of("DDJ-SB2").cloned().collect());
+        let read = driven(exported.model().unwrap().mappings("DDJ-SB2").collect());
+        assert_eq!(read, now);
+        assert!(now
+            .iter()
+            .any(|(control, _, _, target)| *control == Control::note(0, 11) && target == "deck1.cue"));
     }
 
     /// A `controllers.json` as 0.4.0 wrote it, with what the DJ learnt (a key, a hold driving
@@ -1229,14 +1261,36 @@ mod tests {
 
     #[test]
     fn a_meter_sends_only_the_leds_that_change() {
-        let meter: Meter = serde_json::from_str(
-            r#"{ "source": "deck1", "leds": [
-                { "control": { "kind": "note", "channel": 0, "number": 10 }, "from": 0.2, "on": [176, 80, 10], "off": [176, 81, 10] },
-                { "control": { "kind": "note", "channel": 0, "number": 11 }, "from": 0.5, "on": [176, 80, 11], "off": [176, 81, 11] },
-                { "control": { "kind": "controlChange", "channel": 0, "number": 89 }, "from": 1, "on": 1, "clip": 1 }
-            ] }"#,
-        )
-        .unwrap();
+        let values = |pairs: &[(&str, LightValue)]| -> LightValues {
+            pairs.iter().map(|(state, value)| ((*state).to_owned(), value.clone())).collect()
+        };
+        let message = |values: [u8; 3]| LightValue::Message(values.to_vec());
+        let led = |control, from, values| MeterLed { control, from, values };
+        let meter = Meter {
+            source: "deck1".into(),
+            on: MeterOn::Leds {
+                leds: vec![
+                    led(
+                        Control::note(0, 10),
+                        0.2,
+                        values(&[("on", message([176, 80, 10])), ("off", message([176, 81, 10]))]),
+                    ),
+                    led(
+                        Control::note(0, 11),
+                        0.5,
+                        values(&[("on", message([176, 80, 11])), ("off", message([176, 81, 11]))]),
+                    ),
+                    led(
+                        Control::control_change(0, 89),
+                        1.0,
+                        values(&[("on", LightValue::Steady(1)), ("clip", LightValue::Steady(1))]),
+                    ),
+                ],
+            },
+            curve: 1.0,
+            vu: false,
+            when: Vec::new(),
+        };
         let lit = &mut Lit::default();
         assert_eq!(sent(lit, &meter, 0.0, false), [vec![176, 81, 10], vec![176, 81, 11], vec![0xb0, 89, 0]]);
         assert_eq!(sent(lit, &meter, 0.1, false), Vec::<Vec<u8>>::new());
@@ -1283,10 +1337,19 @@ mod tests {
 
     #[test]
     fn a_meter_on_one_control_sends_its_value_when_it_changes() {
-        let meter: Meter = serde_json::from_str(
-            r#"{ "source": "main", "control": { "kind": "controlChange", "channel": 0, "number": 2 }, "max": 117, "clip": 119 }"#,
-        )
-        .unwrap();
+        let meter = Meter {
+            source: "main".into(),
+            on: MeterOn::Control {
+                control: Control::control_change(0, 2),
+                min: 0,
+                max: 117,
+                steps: Vec::new(),
+                clip: Some(119),
+            },
+            curve: 1.0,
+            vu: false,
+            when: Vec::new(),
+        };
         let lit = &mut Lit::default();
         assert_eq!(sent(lit, &meter, 1.0, false), [vec![0xb0, 2, 117]]);
         assert_eq!(sent(lit, &meter, 1.0, false), Vec::<Vec<u8>>::new());

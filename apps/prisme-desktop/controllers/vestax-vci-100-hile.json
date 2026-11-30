@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Vestax VCI-100 (Hile Mod)",
   "ports": ["VCI-100"],
   "credits": "From the Vestax VCI-100 Hile Mod mapping of Mixxx by Ilkka Tuohela (GPL-2.0-or-later).",

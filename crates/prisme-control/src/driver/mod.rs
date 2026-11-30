@@ -106,7 +106,25 @@ pub fn hardware(name: &str, model: &str) -> Option<Hardware> {
         .or_else(|| messages::hardware(models::family(name)?, model))
 }
 
-pub use crate::profile::meter_scale;
+/// What a driver shows by itself, beside its profile's lights: the decks' meters it lights,
+/// the measures its screens show.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Shows {
+    pub meters: usize,
+    pub screens: Vec<Measure>,
+}
+
+/// What the driver `name` shows by itself on the model `model`.
+pub fn shows(name: &str, model: &str) -> Shows {
+    match name {
+        "native-instruments" => native_instruments::shows(model),
+        "numark" => numark::shows(model),
+        "pioneer" => pioneer::shows(model),
+        _ => Shows::default(),
+    }
+}
+
+pub use crate::model::meter_scale;
 
 /// What a driver sent, and what it is shown, for its tests.
 #[cfg(test)]

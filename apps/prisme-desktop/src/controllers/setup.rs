@@ -9,9 +9,7 @@ use crate::dto::{ControllerDto, ControllersDto, OfferedProfileDto};
 use crate::error::{AppError, AppResult};
 use crate::state::{lock, AppState, Section};
 use prisme_control::hid::{self, Field};
-use prisme_control::{
-    Control, Encoding, Mapping, Mappings, Profile, ProfileControl, Reader, JOG_STEPS_PER_TURN,
-};
+use prisme_control::{Control, Encoding, Key, Mapping, Mappings, Model, Profile, Reader, JOG_STEPS_PER_TURN};
 use prisme_session::JsonFile;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
@@ -47,33 +45,34 @@ impl Controllers {
         }
     }
 
-    /// What `device` drives now, as the profile of its model: its own profile's, what was
-    /// learnt over it in place of what it maps.
+    /// What `device` drives now, as a profile: its model's, the controls the DJ learnt on it
+    /// on top, and the actions of its model no control drives any more (taken off, or learnt
+    /// on another control).
     pub fn as_profile(&self, device: &str) -> Profile {
-        let controls: Vec<ProfileControl> = lock(&self.mappings)
-            .all()
-            .iter()
-            .filter(|m| m.device == device && m.target.mode().is_none())
-            .map(|m| m.binding.clone())
-            .collect();
+        let chosen = self.setup.read(|s| s.profiles.get(device).cloned());
+        let known = controller_profiles::current().chosen(device, chosen.as_deref()).cloned();
         let name = base_port_name(device);
-        let profile = self.profile(device).map(|p| (*p).clone()).unwrap_or_else(|| Profile {
-            schema: None,
-            name: name.clone(),
-            ports: vec![name],
-            hid: None,
-            driver: None,
-            jog_steps_per_turn: JOG_STEPS_PER_TURN,
-            credits: String::new(),
-            verified: false,
-            variant: false,
-            modes: Vec::new(),
-            controls: Vec::new(),
-            lights: Vec::new(),
-            meters: Vec::new(),
-            outputs: Vec::new(),
-        });
-        Profile { controls, verified: false, variant: false, ..profile }
+        let mut profile = known.as_ref().map_or_else(
+            || Profile { name: name.clone(), ports: vec![name], ..Profile::default() },
+            |k| (*k.profile).clone(),
+        );
+        (profile.verified, profile.variant) = (false, false);
+        let learnt: Vec<Mapping> = self.setup.read(|s| s.mappings.of(device).cloned().collect());
+        let layered = lock(&self.mappings);
+        let driven: Vec<&Mapping> = layered.of(device).collect();
+        let learnt_on = |m: &Mapping| learnt.iter().any(|l| l.control == m.control && l.shift == m.shift);
+        for dropped in known.iter().flat_map(|k| k.model.mappings(device)) {
+            let target = dropped.target.as_str();
+            if !driven.contains(&&dropped) && !learnt_on(&dropped) && !profile.off.iter().any(|t| t == target)
+            {
+                profile.off.push(target.to_owned());
+            }
+        }
+        for (at, mapping) in learnt.iter().enumerate() {
+            let name = format!("{}-{}", mapping.target.as_str().replace('.', "-"), at + 1);
+            profile.learnt.insert(name, Key::learnt(&mapping.binding));
+        }
+        profile
     }
 
     /// The model of `device`, as its profile names it, else as its port does.
@@ -82,9 +81,9 @@ impl Controllers {
     }
 
     /// The profile of `device`: the one the DJ chose for it, else its model's.
-    pub(super) fn profile(&self, device: &str) -> Option<Arc<Profile>> {
+    pub(super) fn profile(&self, device: &str) -> Option<Arc<Model>> {
         let chosen = self.setup.read(|s| s.profiles.get(device).cloned());
-        controller_profiles::current().chosen(device, chosen.as_deref()).map(|k| k.profile.clone())
+        controller_profiles::current().chosen(device, chosen.as_deref()).map(|k| k.model.clone())
     }
 
     /// Steps in a turn of the jog wheels of `device`.
@@ -149,8 +148,8 @@ impl Controllers {
         let found: Vec<String> = lock(&self.plugged)
             .iter()
             .filter_map(|name| library.chosen(name, setup.profiles.get(name).map(String::as_str)))
-            .filter(|known| known.profile.mixes_in_software())
-            .map(|known| known.profile.name.clone())
+            .filter(|known| known.model.mixes_in_software())
+            .map(|known| known.model.name.clone())
             .collect();
         let changed = *lock(&state.all_in_one) != found;
         if !changed {
@@ -190,16 +189,16 @@ impl Controllers {
                 listed: !hid || known.is_some() || enabled,
                 can_export: enabled && plugged,
                 enabled,
-                profile: known.map(|k| k.profile.name.clone()),
+                profile: known.map(|k| k.model.name.clone()),
                 profile_file: known.map(|k| k.file.clone()),
                 offered: library
                     .offered(&name)
                     .into_iter()
-                    .map(|k| OfferedProfileDto { file: k.file.clone(), name: k.profile.name.clone() })
+                    .map(|k| OfferedProfileDto { file: k.file.clone(), name: k.model.name.clone() })
                     .collect(),
-                verified: known.is_some_and(|k| k.profile.verified),
+                verified: known.is_some_and(|k| k.model.verified),
                 profile_source: known.map(|k| k.source),
-                replaces: library.replaced_on(&name).filter(|_| models).map(|k| k.profile.name.clone()),
+                replaces: library.replaced_on(&name).filter(|_| models).map(|k| k.model.name.clone()),
                 export_file: controller_profiles::file_name(&self.model_name(&name)),
                 name,
                 plugged,
@@ -318,7 +317,7 @@ impl Controllers {
                 .iter()
                 .filter_map(|device| {
                     let chosen = s.profiles.get(device).map(String::as_str);
-                    Some(library.chosen(device, chosen)?.profile.mappings(device).collect::<Vec<_>>())
+                    Some(library.chosen(device, chosen)?.model.mappings(device).collect::<Vec<_>>())
                 })
                 .flatten()
                 .collect();

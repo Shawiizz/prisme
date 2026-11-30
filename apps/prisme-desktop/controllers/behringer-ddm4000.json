@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Behringer DDM4000",
   "ports": ["DDM4000"],
   "credits": "From the Behringer DDM4000 mapping of Mixxx by Christian (GPL-2.0-or-later).",

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Pioneer CDJ-350 (deck 2)",
   "ports": ["2- CDJ-350", "2- PIONEER CDJ-350"],
   "credits": "From the Pioneer CDJ-350 CH2 mapping of Mixxx by Kazuaki and DJ Tiger (GPL-2.0-or-later).",

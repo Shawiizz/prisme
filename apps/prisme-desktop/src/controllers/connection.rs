@@ -15,7 +15,7 @@ use crate::state::{lock, AppState};
 use midir::{Ignore, MidiInput};
 use prisme_actions::input::Input;
 use prisme_control::hid::{self};
-use prisme_control::{Control, DeckAction, Event, Profile, ShownRoom, Target, OFF};
+use prisme_control::{Control, DeckAction, Event, Model, ShownRoom, Target, OFF};
 use std::sync::mpsc::{self};
 use std::sync::Arc;
 use std::time::Instant;
@@ -398,7 +398,7 @@ impl Connection {
     pub(super) fn new(
         device: &str,
         port: String,
-        profile: Option<Arc<Profile>>,
+        profile: Option<Arc<Model>>,
         jog_steps: JogSteps,
         link: Link,
     ) -> Self {

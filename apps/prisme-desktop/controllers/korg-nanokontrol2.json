@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Korg nanoKONTROL2",
   "ports": ["nanoKONTROL2"],
   "credits": "From the Korg nanoKONTROL2 mapping of Mixxx by Rob K (GPL-2.0-or-later).",

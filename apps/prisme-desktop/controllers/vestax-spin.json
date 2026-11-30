@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Vestax Spin",
   "ports": ["Vestax Spin"],
   "credits": "From the Vestax Spin mapping of Mixxx by Bill Good, based on the work of Anders Gunnarsson (GPL-2.0-or-later).",

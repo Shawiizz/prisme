@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Electrix Tweaker",
   "ports": ["Tweaker"],
   "credits": "From the Electrix Tweaker mapping of Mixxx by Be (GPL-2.0-or-later).",

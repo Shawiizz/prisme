@@ -2,23 +2,33 @@
 //! scripts send it; beside it, what the model's table sends.
 
 use super::messages;
-use super::{models, Driver, Out, Shown};
+use super::{models, Driver, Out, Shown, Shows};
 use crate::source::Measure;
 
+fn model_of(model: &str) -> Option<&'static Model> {
+    match model {
+        "Numark Mixtrack Platinum" => Some(&PLATINUM),
+        "Numark Mixtrack Platinum FX" => Some(&PLATINUM_FX),
+        "Numark NS4FX" => Some(&NS4FX),
+        "Numark NS6II" => Some(&NS6II),
+        _ => None,
+    }
+}
+
 pub(super) fn driver(model: &str) -> Option<Box<dyn Driver>> {
-    let screens = match model {
-        "Numark Mixtrack Platinum" => &PLATINUM,
-        "Numark Mixtrack Platinum FX" => &PLATINUM_FX,
-        "Numark NS4FX" => &NS4FX,
-        "Numark NS6II" => &NS6II,
-        _ => return None,
-    };
+    let screens = model_of(model)?;
     let sent = models::family("numark").and_then(|m| m.iter().find(|(name, _)| *name == model));
     Some(Box::new(Screens {
         screens,
         sent: sent.map(|(_, m)| messages::sending(m)),
         shown: Default::default(),
     }))
+}
+
+pub(super) fn shows(model: &str) -> Shows {
+    let Some(of) = model_of(model) else { return Shows::default() };
+    let range = of.tempo_range.then_some(Measure::TempoRange);
+    Shows { meters: 0, screens: of.screens.iter().map(|s| s.measure).chain(range).collect() }
 }
 
 const DECKS: usize = 4;

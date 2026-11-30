@@ -209,7 +209,7 @@ pub struct ControllerProfileDto {
     pub name: String,
     pub source: crate::controller_profiles::Source,
     pub verified: bool,
-    /// Another profile of a model's (see `Profile::variant`): no model of its own.
+    /// Another profile of a model's (see `Model::variant`): no model of its own.
     /// Another profile of a model's: counted with it.
     #[serde(skip)]
     pub variant: bool,

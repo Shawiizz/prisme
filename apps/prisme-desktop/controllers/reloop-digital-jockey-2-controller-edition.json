@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Reloop Digital Jockey 2 Controller Edition",
   "ports": ["Digital Jockey 2 Controller", "DIGITAL JOCKEY"],
   "credits": "From the Reloop Digital Jockey 2 Controller Edition mapping of Mixxx by Tobias Rafreider and Sandor Ivicsics (GPL-2.0-or-later).",

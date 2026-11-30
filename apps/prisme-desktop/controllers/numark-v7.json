@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Numark V7",
   "ports": ["Numark V7"],
   "credits": "From the Numark V7 mapping of Mixxx by Mike Bucceroni (GPL-2.0-or-later).",

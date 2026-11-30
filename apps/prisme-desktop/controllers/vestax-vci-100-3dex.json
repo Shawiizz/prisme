@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Vestax VCI-100 (MixVibes 3DEX Edition)",
   "ports": ["VCI-100"],
   "credits": "From the Vestax VCI-100 (MixVibes 3DEX Edition) mapping of Mixxx by Julius Alexander Kohout edler von Dolnobransky (GPL-2.0-or-later).",

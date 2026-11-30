@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Pioneer CDJ-2000 (HID)",
   "credits": "From the Pioneer CDJ HID mapping of Mixxx by Ilkka Tuohela (GPL-2.0-or-later).",
   "driver": "pioneer-hid",

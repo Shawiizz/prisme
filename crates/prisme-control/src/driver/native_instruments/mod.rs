@@ -2,7 +2,7 @@
 
 mod s4_mk3_fields;
 
-use super::{meter_scale, Driver, Hardware, Level, Out, Shown};
+use super::{meter_scale, Driver, Hardware, Level, Out, Shown, Shows};
 use crate::hid::{Field, HidDevice, Led, OutputReport};
 use crate::message::Control;
 use std::collections::BTreeMap;
@@ -13,6 +13,13 @@ pub(super) fn driver(model: &str) -> Option<Box<dyn Driver>> {
     match model {
         S4_MK3 => Some(Box::new(S4Mk3)),
         _ => None,
+    }
+}
+
+pub(super) fn shows(model: &str) -> Shows {
+    match model {
+        S4_MK3 => Shows { meters: S4Mk3::DECKS, screens: Vec::new() },
+        _ => Shows::default(),
     }
 }
 
@@ -57,6 +64,7 @@ impl S4Mk3 {
     ];
     const LIGHTS: u8 = 128;
     const METERS: u8 = 129;
+    const DECKS: usize = 4;
     /// A meter's segments below its clip light, and its values: lit, and half lit.
     const SEGMENTS: usize = 13;
     const LIT: u8 = 127;
@@ -149,7 +157,7 @@ impl Driver for S4Mk3 {
     /// Each deck's meter as its script lights it: the segments up to the level, the next half lit
     /// past its half, the clip light while the deck clips.
     fn show(&mut self, shown: &dyn Shown, out: &mut dyn Out) {
-        for deck in 0..4 {
+        for deck in 0..Self::DECKS {
             let level = Level::Deck(deck);
             let scaled = shown.level(level).map_or(0.0, |peak| meter_scale(peak) * Self::SEGMENTS as f32);
             let full = scaled.floor() as usize;

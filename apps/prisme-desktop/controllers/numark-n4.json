@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Numark N4",
   "ports": ["N4 MIDI", "Numark N4"],
   "credits": "From the Numark N4 mapping of Mixxx by Swiftb0y (GPL-2.0-or-later).",

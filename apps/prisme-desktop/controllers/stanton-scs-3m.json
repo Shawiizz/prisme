@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Stanton SCS.3m",
   "ports": ["SCS.3m"],
   "credits": "From the Stanton SCS.3m mapping of Mixxx by sbalmer (GPL-2.0-or-later).",

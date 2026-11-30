@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Vestax VCI-400",
   "ports": ["VCI-400"],
   "credits": "From the Vestax VCI-400 mapping of Mixxx by Owen Williams, Tobias Rafreider (GPL-2.0-or-later).",

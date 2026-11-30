@@ -37,7 +37,7 @@ impl Measure {
         (Measure::TempoRange, "tempoRange"),
     ];
 
-    fn id(self) -> &'static str {
+    pub fn id(self) -> &'static str {
         Self::ALL.iter().find(|(m, _)| *m == self).map_or("", |(_, id)| id)
     }
 }

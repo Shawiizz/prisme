@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "American Audio VMS2",
   "ports": ["VMS2"],
   "credits": "From the American Audio VMS2 mapping of Mixxx by Stefan Nuernberger (GPL-2.0-or-later).",

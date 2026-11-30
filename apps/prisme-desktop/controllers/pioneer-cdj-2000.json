@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Pioneer CDJ-2000",
   "ports": ["CDJ-2000"],
   "credits": "From the Pioneer CDJ-2000 mapping of Mixxx by Ilkka Tuohela (GPL-2.0-or-later).",

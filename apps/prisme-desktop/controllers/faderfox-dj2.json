@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Faderfox DJ2",
   "ports": ["Faderfox DJ2", "FaderfoxDJ2"],
   "credits": "From the FaderFox DJ2 mapping of Mixxx by Sacha Berger, Gosseyn (GPL-2.0-or-later).",

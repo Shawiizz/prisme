@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Hercules DJ Console 4-Mx",
   "ports": ["DJ Console 4-Mx"],
   "credits": "From the Hercules DJ Console 4-Mx mapping of Mixxx by josepma (GPL-2.0-or-later).",

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "MixVibes U-Mix Control 2",
   "ports": ["U-Mix Control 2"],
   "credits": "From the MixVibes U-Mix Control 2 mapping of Mixxx by peper (GPL-2.0-or-later).",

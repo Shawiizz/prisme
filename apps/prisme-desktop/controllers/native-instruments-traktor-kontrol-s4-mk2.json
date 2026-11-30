@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Native Instruments Traktor Kontrol S4 MK2",
   "credits": "From the Traktor Kontrol S4 MK2 mapping of Mixxx by Owen Williams, Fayaaz Ahmed (GPL-2.0-or-later).",
   "driver": "native-instruments-hid",

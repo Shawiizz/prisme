@@ -8,8 +8,8 @@ controls too.
 A profile tells what the controller has and what each control does; how the controller speaks
 beyond its notes and controllers (HID reports, SysEx, screens, colours, what it is sent on
 opening and closing) is its **driver**, code in `crates/prisme-control/src/driver/`. A profile
-is read (`Layout::profile`, `crates/prisme-control/src/layout.rs`) into the mappings, modes and
-lights the controllers run on.
+(`crates/prisme-control/src/profile.rs`) is read into the model the controllers run on
+(`model.rs`): its mappings, the modes its sides and pages are, its lights, meters and rings.
 
 ## Where profiles come from
 
@@ -26,22 +26,23 @@ Three layers, each replacing the one before it for the same file name
    written as below).
 3. The DJ's own, in the data folder's `controllers` (Settings → Controllers → Open the
    folder): a file of the same name as a shipped one replaces it, another adds a model.
-   **Export as a profile**, beside a controller in use, writes there what it drives now, what
-   was learnt included, in the form the controllers run on (`profile.schema.json`), which is
-   read back as it is: a start for a profile of one's own, or one to send.
+   **Export as a profile**, beside a controller in use, writes there what it drives now: its
+   model's profile, with the controls the DJ learnt (`learnt`) and the actions taken off it
+   (`off`); a start for a profile of one's own, or one to send.
 
 ## Schema
 
-`layout.schema.json` is the format below as a JSON Schema, generated from the types Prisme
-reads; a profile naming it as its `"$schema"` is checked and completed by editors such as VS
-Code. `profile.schema.json` is the form the profiles are read into and exports are written in,
-with the actions of the app (`targets.json`, from `crates/prisme-control/src/listed.rs`).
+`profile.schema.json` is the format below as a JSON Schema, generated from the types Prisme
+reads, with the actions of the app (`targets.json`, from `crates/prisme-control/src/listed.rs`)
+offered where an action is written. A profile naming it as its `"$schema"` is checked and
+completed by editors such as VS Code.
 
 The tests keep the published files in step: `PRISME_WRITE_TARGETS=1 cargo test -p
 prisme-control listed` writes `targets.json`, then `PRISME_WRITE_PROFILES=1 cargo test -p
-prisme-desktop controller_profiles` writes `index.json` and the schemas. A profile changed or
-added gets a later revision in the index then. `cargo run -p prisme-control --example compiled
--- <file>` prints what a profile is read into, to compare two versions of it.
+prisme-desktop controller_profiles` writes `index.json`, the schema and `models.json` (what
+each profile drives, for the website's list of controllers). A profile changed or added gets a
+later revision in the index then. `cargo run -p prisme-control --example compiled
+-- <file>` prints the model a profile is read into, to compare two versions of it.
 
 ## Format
 
@@ -81,12 +82,15 @@ added gets a later revision in the index then. `cargo run -p prisme-control --ex
 | `controls` | The controls of no side, by name, their actions whole (`mixer.crossfader`, `deck2.filter`). |
 | `pages` | The actions of a control in each page (see Pages). |
 | `lights` | The values of the lights by state for those that tell none (`{ "on": 1, "off": 0 }`). |
+| `learnt` | The controls the DJ learnt, by name, as `controls` are written: before all the others, on top of them. |
+| `off` | The actions the DJ took off: no control drives them but those learnt. |
 
 ### Controls
 
 | Field | |
 | --- | --- |
 | `note`, `cc`, `pitchBend` | Where it is on a plain MIDI controller: a note or controller number, or a row of them (`[0, 1, 2, 3]`, a row of pads, one control each); `pitchBend: true` for the channel's pitch bend. A driver's controls have none: it names them. |
+| `hid` | A field of a HID controller's reports its driver does not name (`{ "report": 1, "byte": 13, "bit": 2 }`): a control learnt. |
 | `channel` | Its MIDI channel, or a list of `channels` (on a deck); a side's or 0 when left out. |
 | `label` | What it is called on the controller, as printed there: the interface names it so. |
 | `do` | Its action, or several driven together (`["sync.once", "sync.off"]`). On a side: `play` for its deck's, `library.load{deck}` naming the deck, an action of `general`, `mixer`, `library`, `autodj`, `sampler` or `main` as it is; `shift` the side's shift (the controller's in `controls`), `shift.<name>` a key held by name (see `while`), `page.<name>` a page shown, `deck.first`, `deck.second`, `deck.next`, `deck.<n>` a side's deck chosen. |

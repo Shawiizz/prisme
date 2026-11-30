@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
   "name": "Behringer CMD DV-1 (MIDI channel 1)",
   "ports": ["CMD DV-1"],
   "credits": "Prisme's own layout. The DV-1's MIDI messages from its Mixxx mappings by Tiger (github.com/Tikeri/mixxxstuff) and by neo post modern (github.com/neopostmodern/mixxx-instinct-p8), and from the COBRA_COMMANDER device model (github.com/generalelectrix/COBRA_COMMANDER).",
