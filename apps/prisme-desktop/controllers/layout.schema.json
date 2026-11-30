@@ -254,13 +254,10 @@
           "type": "boolean"
         },
         "positions": {
-          "additionalProperties": false,
-          "description": "A switch: the action of each of its values.",
-          "patternProperties": {
-            "^\\d+$": {
-              "type": "string"
-            }
+          "additionalProperties": {
+            "type": "string"
           },
+          "description": "A switch, or a knob in steps: the action of each of its values (`\"127\"`), or of a\nrange of them (`\"13-46\"`).",
           "type": "object"
         },
         "right": {

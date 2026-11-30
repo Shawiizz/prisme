@@ -290,6 +290,10 @@ pub struct ProfileControl {
     /// nearest colour's.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub palette: BTreeMap<String, u8>,
+    /// Its light shows another action's state (a light of its profile), not its own.
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub unlit: bool,
 }
 
 fn is_absolute(encoding: &Encoding) -> bool {
@@ -330,6 +334,7 @@ impl Default for ProfileControl {
             held: false,
             once: false,
             palette: BTreeMap::new(),
+            unlit: false,
         }
     }
 }

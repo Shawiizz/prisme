@@ -1,9 +1,9 @@
 {
   "profiles": {
     "akai-lpd8.json": {
-      "sha256": "96c1f4f04ece0a4b08bf5f1aaccd10240f25e2942344d205e5050c3673dae7d6",
-      "revision": 1,
-      "format": 2
+      "sha256": "8e03d4566bf2d5a80d64f1768a05e0b11a87724551fd06b055819e95777ce4f6",
+      "revision": 2,
+      "format": 5
     },
     "akai-mpd24.json": {
       "sha256": "9b7a47f96516707956cc2b5e31d0b81fe7d5e078c99b6b580ac2ace782b46baa",

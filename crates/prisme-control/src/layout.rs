@@ -3,7 +3,7 @@
 //! controllers run on, its sides and pad pages into modes.
 
 use crate::id::TargetId;
-use crate::light::LightValues;
+use crate::light::{LightValues, OFF, ON};
 use crate::mapping::{Chord, Encoding, FaderSet, Hold, ProfileControl, Shift, When};
 use crate::message::Control;
 use crate::profile::{ModeGroup, Profile, ProfileLight, JOG_STEPS_PER_TURN};
@@ -77,12 +77,24 @@ pub struct Layout {
 /// The profile a file holds, in either format: a layout (its controls by name) is read into
 /// one.
 pub fn read_profile(text: &str) -> Result<Profile, String> {
-    let value: serde_json::Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
-    let named = value.get("controls").is_none_or(serde_json::Value::is_object);
-    if !named {
-        return serde_json::from_value(value).map_err(|e| e.to_string());
+    /// The shape of a file's controls: a list in the first format, by name in a layout.
+    #[derive(Deserialize)]
+    struct Shape {
+        #[serde(default)]
+        controls: Option<Controls>,
     }
-    let layout: Layout = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    #[allow(dead_code)] // read for its shape alone
+    enum Controls {
+        Listed(Vec<serde::de::IgnoredAny>),
+        Named(serde::de::IgnoredAny),
+    }
+    let shape: Shape = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    if let Some(Controls::Listed(_)) = shape.controls {
+        return serde_json::from_str(text).map_err(|e| e.to_string());
+    }
+    let layout: Layout = serde_json::from_str(text).map_err(|e| e.to_string())?;
     layout.profile().map_err(|problems| problems.join("; "))
 }
 
@@ -217,9 +229,10 @@ pub struct Key {
     /// … and a step to the right this one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub right: Option<String>,
-    /// A switch: the action of each of its values.
+    /// A switch, or a knob in steps: the action of each of its values (`"127"`), or of a
+    /// range of them (`"13-46"`).
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
-    pub positions: IndexMap<u16, String>,
+    pub positions: IndexMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encoding: Option<Encoding>,
     /// The controller number of the low half of a 14-bit control.
@@ -283,14 +296,7 @@ impl Layout {
                 let modes = side.decks.iter().map(u8::to_string).collect();
                 compiled.groups.push(ModeGroup { group: deck_group(side), modes, select: Vec::new() });
             }
-            for (name, pages) in self.pages.iter().filter(|(name, _)| self.deck.contains_key(*name)) {
-                let modes = pages.keys().cloned().collect();
-                compiled.groups.push(ModeGroup {
-                    group: page_group(name, Some(side)),
-                    modes,
-                    select: Vec::new(),
-                });
-            }
+            self.page_groups(&mut compiled.groups, Some(side));
             for &deck in &side.decks {
                 let unit = Unit {
                     side: Some(side),
@@ -303,10 +309,7 @@ impl Layout {
                 }
             }
         }
-        for (name, pages) in self.pages.iter().filter(|(name, _)| self.controls.contains_key(*name)) {
-            let modes = pages.keys().cloned().collect();
-            compiled.groups.push(ModeGroup { group: page_group(name, None), modes, select: Vec::new() });
-        }
+        self.page_groups(&mut compiled.groups, None);
         for name in
             self.pages.keys().filter(|n| !self.deck.contains_key(*n) && !self.controls.contains_key(*n))
         {
@@ -366,10 +369,27 @@ impl Layout {
                 ));
             }
             let mut when = when.clone();
-            when.push(When { group: page_group(name, unit.side), mode: page.clone() });
+            when.push(When { group: self.page_group(name, unit.side), mode: page.clone() });
             for (&control, entry) in addresses.iter().zip(entries) {
                 let paged = match entry {
-                    None => continue,
+                    None if !control.is_key() => continue,
+                    None => {
+                        // a key with nothing to do in its page shows dark there
+                        let dark = lit(&self.lights, &key.light).value(OFF).clone();
+                        let values =
+                            [(ON.to_owned(), dark.clone()), (OFF.to_owned(), dark)].into_iter().collect();
+                        let target =
+                            TargetId::from(format!("mode.{}.{page}", self.page_group(name, unit.side)));
+                        let when = when.clone();
+                        out.lights.push(ProfileLight {
+                            target,
+                            control,
+                            when,
+                            palette: Default::default(),
+                            values,
+                        });
+                        continue;
+                    }
                     Some(Entry::Action(action)) => {
                         Key { action: Some(Actions::One(action.clone())), ..key.clone() }
                     }
@@ -427,8 +447,15 @@ impl Layout {
         self.addresses(unit, key).ok()?.first().copied()
     }
 
-    /// The action `action` names on `unit`: a deck's for a side's control, a page or a deck
-    /// chosen, the side's shift.
+    /// The actions `action` names on `unit`: a deck's for a side's control, a page chosen (of
+    /// every control of the unit that has it) or a deck, the side's shift.
+    fn targets_of(&self, unit: Unit, action: &str) -> Result<Vec<TargetId>, String> {
+        if let Some(page) = action.strip_prefix("page.") {
+            return self.page_targets(page, unit.side);
+        }
+        self.target(unit, action).map(|target| vec![target])
+    }
+
     fn target(&self, unit: Unit, action: &str) -> Result<TargetId, String> {
         let id = match (unit.side, unit.deck) {
             (Some(side), Some(deck)) => match action {
@@ -436,7 +463,6 @@ impl Layout {
                     Shift::Named(name) => format!("shift.{name}"),
                     _ => "shift".to_owned(),
                 },
-                _ if action.starts_with("page.") => self.page_target(action, Some(side))?,
                 "deck.next" => {
                     let at = side.decks.iter().position(|&d| d == deck).unwrap_or(0);
                     let next = side.decks[(at + 1) % side.decks.len()];
@@ -454,32 +480,56 @@ impl Layout {
                 _ if NO_DECKS.contains(&action.split('.').next().unwrap_or("")) => action.to_owned(),
                 _ => format!("deck{deck}.{action}"),
             },
-            _ if action.starts_with("page.") => self.page_target(action, None)?,
             _ => action.to_owned(),
         };
         let target = TargetId::from(id);
-        let chosen = action.starts_with("page.") || action.starts_with("deck.");
-        if let (Some(Target::Mode { group, mode }), false) = (target.target(), chosen) {
+        if let (Some(Target::Mode { group, mode }), false) = (target.target(), action.starts_with("deck.")) {
             return Err(format!("mode.{group}.{mode} is the layout's own: name a page or a deck"));
         }
         Ok(target)
     }
 
-    /// The mode target of `page.<name>` on `side`: of the first control of its scope having
-    /// that page.
-    fn page_target(&self, action: &str, side: Option<&Side>) -> Result<String, String> {
-        let page = &action["page.".len()..];
-        let in_scope = |name: &&String| match side {
-            Some(_) => self.deck.contains_key(*name),
-            None => self.controls.contains_key(*name),
+    /// The mode targets showing `page` on `side`: of every control of its scope having it.
+    fn page_targets(&self, page: &str, side: Option<&Side>) -> Result<Vec<TargetId>, String> {
+        let in_scope = |name: &String| match side {
+            Some(_) => self.deck.contains_key(name),
+            None => self.controls.contains_key(name),
         };
-        let (name, _) = self
+        let mut groups: Vec<String> = self
             .pages
             .iter()
-            .filter(|(name, _)| in_scope(name))
-            .find(|(_, pages)| pages.contains_key(page))
-            .ok_or_else(|| format!("no page {page} here"))?;
-        Ok(format!("mode.{}.{page}", page_group(name, side)))
+            .filter(|(name, pages)| in_scope(name) && pages.contains_key(page))
+            .map(|(name, _)| self.page_group(name, side))
+            .collect();
+        groups.sort();
+        groups.dedup();
+        if groups.is_empty() {
+            return Err(format!("no page {page} here"));
+        }
+        Ok(groups.into_iter().map(|group| TargetId::from(format!("mode.{group}.{page}"))).collect())
+    }
+
+    /// The group of the pages of `control` on `side`: the controls of a side (or of none) with
+    /// the same pages turn them together.
+    fn page_group(&self, control: &str, side: Option<&Side>) -> String {
+        let pages = self.pages.get(control).map(|p| p.keys().map(String::as_str).collect::<Vec<_>>());
+        let pages = pages.unwrap_or_default().join("-");
+        match side {
+            Some(side) => format!("page-{pages}-{}", side.name),
+            None => format!("page-{pages}"),
+        }
+    }
+
+    /// The groups of the pages of the controls of `side` (of none: of the controller), each
+    /// once, in its first page at first.
+    fn page_groups(&self, groups: &mut Vec<ModeGroup>, side: Option<&Side>) {
+        let controls = if side.is_some() { &self.deck } else { &self.controls };
+        for (name, pages) in self.pages.iter().filter(|(name, _)| controls.contains_key(*name)) {
+            let group = self.page_group(name, side);
+            if !groups.iter().any(|g| g.group == group) {
+                groups.push(ModeGroup { group, modes: pages.keys().cloned().collect(), select: Vec::new() });
+            }
+        }
     }
 }
 
@@ -500,20 +550,29 @@ impl<'b> Binder<'b> {
         self.problems.push(format!("{}: {problem}", self.name));
     }
 
-    /// The target of `action`, the problem noted when there is none.
-    fn target(&mut self, action: &str) -> Option<TargetId> {
-        match self.layout.target(self.unit, action) {
-            Ok(target) => Some(target),
+    /// The targets of `action`, the problem noted when there is none.
+    fn of(&mut self, action: &str) -> Vec<TargetId> {
+        match self.layout.targets_of(self.unit, action) {
+            Ok(targets) => targets,
             Err(problem) => {
                 self.problem(problem);
-                None
+                Vec::new()
             }
         }
     }
 
+    /// The one target of `action`, for a gesture that drives one.
+    fn target(&mut self, action: &str) -> Option<TargetId> {
+        let mut targets = self.of(action);
+        if targets.len() > 1 {
+            self.problem(format_args!("{action} is several actions, where one is driven"));
+        }
+        (!targets.is_empty()).then(|| targets.swap_remove(0))
+    }
+
     /// The targets of `actions`: the first, and the others it drives along.
-    fn targets(&mut self, actions: &Actions) -> Option<(TargetId, Vec<TargetId>)> {
-        let mut targets: Vec<TargetId> = actions.all().iter().filter_map(|a| self.target(a)).collect();
+    fn targets(&mut self, actions: &[String]) -> Option<(TargetId, Vec<TargetId>)> {
+        let mut targets: Vec<TargetId> = actions.iter().flat_map(|a| self.of(a)).collect();
         (!targets.is_empty()).then(|| {
             let first = targets.remove(0);
             (first, targets)
@@ -538,10 +597,11 @@ impl<'b> Binder<'b> {
             light: lit(&self.layout.lights, &key.light),
             scale: key.scale.unwrap_or(1.0),
             step: key.step,
+            unlit: key.shows.is_some(),
             ..Default::default()
         };
         let start = out.controls.len();
-        if let Some((target, also)) = key.action.as_ref().and_then(|a| self.targets(a)) {
+        if let Some((target, also)) = key.action.as_ref().and_then(|a| self.targets(a.all())) {
             let chord =
                 key.chord.as_ref().and_then(|chord| match self.layout.chord_key(self.unit, &chord.with) {
                     Some(with) => Some(Chord { with, target: self.target(&chord.action)? }),
@@ -573,9 +633,24 @@ impl<'b> Binder<'b> {
             (None, None) => {}
             _ => self.problem("an encoder pressing keys needs both left and right"),
         }
-        for (&value, action) in &key.positions {
-            if let Some(target) = self.target(action) {
-                out.controls.push(ProfileControl { target, on_value: Some(value), ..base.clone() });
+        for (values, action) in &key.positions {
+            let Some(values) = values_of(values) else {
+                self.problem(format_args!("position {values} is no value nor range of values"));
+                continue;
+            };
+            if let Some((target, also)) = self.targets(std::slice::from_ref(action)) {
+                // a knob in steps has no light of its own; a switch's key may have one
+                let unlit = base.unlit || !control.is_key();
+                for value in values {
+                    let (target, also) = (target.clone(), also.clone());
+                    out.controls.push(ProfileControl {
+                        target,
+                        also,
+                        on_value: Some(value),
+                        unlit,
+                        ..base.clone()
+                    });
+                }
             }
         }
         if let Some(shown) = key.shows.as_deref().and_then(|a| self.target(a)) {
@@ -588,7 +663,7 @@ impl<'b> Binder<'b> {
                 values,
             });
         }
-        if let Some((target, also)) = key.shift.as_ref().and_then(|a| self.targets(a)) {
+        if let Some((target, also)) = key.shift.as_ref().and_then(|a| self.targets(a.all())) {
             let shift = if is_shift_key(key) { Shift::None } else { self.unit.shift.clone() };
             out.controls.push(ProfileControl { target, also, shift, ..base });
         }
@@ -596,6 +671,13 @@ impl<'b> Binder<'b> {
             self.problem("does nothing");
         }
     }
+}
+
+/// The values a position names: `"127"`, or `"13-46"` from the first to the last.
+fn values_of(position: &str) -> Option<std::ops::RangeInclusive<u16>> {
+    let (first, last) = position.split_once('-').unwrap_or((position, position));
+    let (first, last) = (first.trim().parse().ok()?, last.trim().parse().ok()?);
+    (first <= last).then_some(first..=last)
 }
 
 fn is_shift_key(key: &Key) -> bool {
@@ -612,13 +694,6 @@ struct Compiled {
 
 fn deck_group(side: &Side) -> String {
     format!("deck-{}", side.name)
-}
-
-fn page_group(control: &str, side: Option<&Side>) -> String {
-    match side {
-        Some(side) => format!("page-{control}-{}", side.name),
-        None => format!("page-{control}"),
-    }
 }
 
 /// The values of `own`, and of `common` for the states it does not name.
@@ -712,9 +787,9 @@ mod tests {
             driven,
             [
                 "deck1.hotcue1",
-                "mode.page-pad-left.roll",
+                "mode.page-cues-roll-left.roll",
                 "deck2.hotcue1",
-                "mode.page-pad-left.cues",
+                "mode.page-cues-roll-left.cues",
                 "deck1.hotcue2"
             ]
         );

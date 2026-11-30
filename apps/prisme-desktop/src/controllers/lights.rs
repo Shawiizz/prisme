@@ -59,6 +59,9 @@ impl Controllers {
             target => light(target, view).map(|l| (l.state.name(), l.colour)),
         };
         for mapping in mappings.shown(device, seen.shifts, seen.modes, room) {
+            if mapping.unlit {
+                continue;
+            }
             let Some(light) = light_of(hid, mapping.control) else { continue };
             let lit_held = mapping.light.has(PRESSED);
             let action = shown(&mapping.target);

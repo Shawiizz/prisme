@@ -418,9 +418,9 @@ export type ControllerMapping = {
    */
   shift?: Shift;
   /**
-   * Drives its action only while its group is in this mode.
+   * Drives its action only while each group named is in its mode.
    */
-  when?: When | null;
+  when?: Array<When>;
   /**
    * A fader whose lowest value is at its top.
    */
