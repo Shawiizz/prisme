@@ -235,6 +235,17 @@
         "light": {
           "$ref": "#/$defs/LightValues"
         },
+        "meter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeterKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A level it shows: its value, or its LED lit from a share of the level."
+        },
         "note": {
           "anyOf": [
             {
@@ -255,7 +266,7 @@
         },
         "positions": {
           "additionalProperties": {
-            "type": "string"
+            "$ref": "#/$defs/Shifted"
           },
           "description": "A switch, or a knob in steps: the action of each of its values (`\"127\"`), or of a\nrange of them (`\"13-46\"`).",
           "type": "object"
@@ -266,6 +277,17 @@
             "string",
             "null"
           ]
+        },
+        "ring": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RingKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A value it shows: a fader's position on its ring of lights, a deck's track."
         },
         "scale": {
           "format": "float",
@@ -401,6 +423,87 @@
       "description": "What a light shows for each state of its action: `on` and `off`, or the action's own\n(`loaded`, `playing`…). A state it does not name shows as `on`, but `off`: 127 and 0\nwhen it names neither.",
       "type": "object"
     },
+    "MeterKey": {
+      "additionalProperties": false,
+      "description": "A level a control shows: of a deck (`\"deck\"` on a side, `\"deck1\"`), or `main`,\n`main.left`, `main.right`; as its value from `min` to `max`, or one of `steps`, `clip` a\nwhile after it reached full scale; or, an LED (`from`), lit from that share of the level up.",
+      "properties": {
+        "clip": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "curve": {
+          "description": "The level raised to this, in place of a scale.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "from": {
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "min": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "of": {
+          "type": "string"
+        },
+        "scale": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeterScale"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`\"vu\"`: on the scale of Mixxx's meters, as most controllers' scripts show it."
+        },
+        "steps": {
+          "items": {
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "of"
+      ],
+      "type": "object"
+    },
+    "MeterScale": {
+      "enum": [
+        "vu"
+      ],
+      "type": "string"
+    },
     "Numbers": {
       "anyOf": [
         {
@@ -420,6 +523,77 @@
         }
       ],
       "description": "One number, or one per control of a row (a side's eight pads)."
+    },
+    "PageSets": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Entry"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
+        {
+          "items": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Entry"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "The pages of a control: one set, or several, each turned by keys of its own; where none\ngives it an action, it does its own."
+    },
+    "RingKey": {
+      "additionalProperties": false,
+      "description": "A value a control shows from `min` to `max`: a fader's position (its action's, `pitch` on\na side), or a deck's track's `position` or record's `turn`.",
+      "properties": {
+        "max": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "min": {
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "of": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "of"
+      ],
+      "type": "object"
     },
     "Shifted": {
       "anyOf": [
@@ -534,20 +708,7 @@
     },
     "pages": {
       "additionalProperties": {
-        "additionalProperties": {
-          "items": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/Entry"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "type": "array"
-        },
-        "type": "object"
+        "$ref": "#/$defs/PageSets"
       },
       "description": "The pages of a control repeated (a side's pads): its actions in each page, in order,\nthe first page shown first.",
       "type": "object"

@@ -1,17 +1,17 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/layout.schema.json",
   "name": "Intech Studio TEK2",
   "ports": ["TEK2"],
   "credits": "From the Intech TEK2 mapping of Mixxx (GPL-2.0-or-later).",
-  "jogStepsPerTurn": 100,
-  "controls": [
-    {"control": {"kind": "note", "channel": 0, "number": 32}, "target": "deck1.play"},
-    {"control": {"kind": "note", "channel": 0, "number": 33}, "target": "deck1.cue"},
-    {"control": {"kind": "note", "channel": 0, "number": 40}, "target": "deck1.jog.touch"},
-    {"control": {"kind": "controlChange", "channel": 0, "number": 8}, "target": "deck1.jog", "encoding": "relativeOffset"},
-    {"control": {"kind": "note", "channel": 0, "number": 34}, "target": "deck2.play"},
-    {"control": {"kind": "note", "channel": 0, "number": 35}, "target": "deck2.cue"},
-    {"control": {"kind": "note", "channel": 0, "number": 41}, "target": "deck2.jog.touch"},
-    {"control": {"kind": "controlChange", "channel": 0, "number": 9}, "target": "deck2.jog", "encoding": "relativeOffset"}
-  ]
+  "jogSteps": 100,
+  "controls": {
+    "deck1-play": {"note": 32, "do": "deck1.play"},
+    "deck1-cue": {"note": 33, "do": "deck1.cue"},
+    "deck1-jog-touch": {"note": 40, "do": "deck1.jog.touch"},
+    "deck1-jog": {"cc": 8, "do": "deck1.jog", "encoding": "relativeOffset"},
+    "deck2-play": {"note": 34, "do": "deck2.play"},
+    "deck2-cue": {"note": 35, "do": "deck2.cue"},
+    "deck2-jog-touch": {"note": 41, "do": "deck2.jog.touch"},
+    "deck2-jog": {"cc": 9, "do": "deck2.jog", "encoding": "relativeOffset"}
+  }
 }

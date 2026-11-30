@@ -3,7 +3,7 @@
   "name": "Pioneer DDJ-SB2",
   "ports": ["DDJ-SB2"],
   "credits": "From the Pioneer DDJ-SB2 mapping of Mixxx by Be, Michael Stahl (DG3NEC) (GPL-2.0-or-later).",
-  "driver": "pioneer-ddj",
+  "driver": "pioneer",
   "channels": { "deck": [0, 1, 2, 3], "pads": [7, 8, 9, 10], "other": [2, 3, 0, 1] },
   "sides": [{ "name": "left", "decks": [1, 3] }, { "name": "right", "decks": [2, 4] }],
   "deck": {

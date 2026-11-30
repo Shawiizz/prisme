@@ -121,15 +121,11 @@
           "type": "string"
         },
         "when": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/When"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "While its group is in this mode only."
+          "description": "While each group named is in its mode only.",
+          "items": {
+            "$ref": "#/$defs/When"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -567,16 +563,16 @@
           ],
           "type": "string"
         },
+        "vu": {
+          "description": "On the scale of Mixxx's meters (see [`meter_scale`]), in place of `curve`.",
+          "type": "boolean"
+        },
         "when": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/When"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "While its group is in this mode only."
+          "description": "While each group named is in its mode only.",
+          "items": {
+            "$ref": "#/$defs/When"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -708,15 +704,11 @@
           "type": "string"
         },
         "when": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/When"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "While its group is in this mode only."
+          "description": "While each group named is in its mode only.",
+          "items": {
+            "$ref": "#/$defs/When"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -906,6 +898,10 @@
         },
         "target": {
           "$ref": "#/$defs/Target"
+        },
+        "unlit": {
+          "description": "Its light shows another action's state (a light of its profile), not its own.",
+          "type": "boolean"
         },
         "when": {
           "description": "Drives its action only while each group named is in its mode.",
