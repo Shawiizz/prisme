@@ -626,9 +626,9 @@
       "format": 2
     },
     "pioneer-ddj-sb2.json": {
-      "sha256": "3d22cc4393da98b135c7aa99119abbaaa267d15784dc2b9ae752a4b8547f3ee0",
-      "revision": 4,
-      "format": 2
+      "sha256": "83a1ccc849b866d3830a8aefc1573d14a2bdf7643882259798cac4630eedbd45",
+      "revision": 5,
+      "format": 5
     },
     "pioneer-ddj-sb3.json": {
       "sha256": "ee6127670baceddc2661bfe5ea3f9e529684b143cafe271b4fee5b4a7b2c931a",

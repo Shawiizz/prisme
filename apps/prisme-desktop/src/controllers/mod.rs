@@ -14,6 +14,7 @@
 //! maker's driver then speaks to the device itself.
 
 mod connection;
+mod driven;
 mod keys;
 mod learn;
 mod lights;
@@ -24,11 +25,13 @@ use crate::controller_hid;
 use crate::controller_profiles;
 use crate::dto::ControllersDto;
 use crate::error::{AppError, AppResult};
+use driven::LevelClips;
 use midir::{MidiIO, MidiInput, MidiOutput, MidiOutputPort};
 use prisme_actions::hold::Pressed;
 use prisme_actions::input::Input;
 use prisme_actions::perform::ClipHold;
 use prisme_audio_io::base_device_name;
+use prisme_control::driver::Driver;
 use prisme_control::hid::{self, Field, Learnt};
 use prisme_control::{
     nearest, Control, Event, Hold, LightValue, Mapping, Mappings, Owner, Profile, Reader, ShownRoom, Target,
@@ -172,6 +175,10 @@ struct Connection {
     clipped: Vec<ClipHold>,
     /// The number each of its screens was last sent, by its place among the displays.
     displayed: Vec<Option<i64>>,
+    /// The code speaking to it beyond its notes and controllers, its profile's.
+    driver: Option<Box<dyn Driver>>,
+    /// The levels its driver shows, as last measured, and which show clipping.
+    levels: Option<(Levels, LevelClips)>,
 }
 
 /// The steps of a turn of a controller's jog wheels, shared with the thread reading it: its
@@ -811,11 +818,11 @@ mod tests {
     #[test]
     fn an_action_on_several_controls_of_a_profile_keeps_them_all_read_another_way() {
         let c = sb2();
-        let amount = |m: &&Mapping| m.device == "DDJ-SB2" && m.target == "deck1.fx.amount";
-        let profiled: Vec<Mapping> = c.mappings().all().iter().filter(amount).cloned().collect();
+        let pitch = |m: &&Mapping| m.device == "DDJ-SB2" && m.target == "deck1.pitch";
+        let profiled: Vec<Mapping> = c.mappings().all().iter().filter(pitch).cloned().collect();
         assert!(profiled.len() > 1);
-        c.set_encoding("DDJ-SB2", "deck1.fx.amount", Encoding::RelativeOffset);
-        let read: Vec<Mapping> = c.mappings().all().iter().filter(amount).cloned().collect();
+        c.set_encoding("DDJ-SB2", "deck1.pitch", Encoding::RelativeOffset);
+        let read: Vec<Mapping> = c.mappings().all().iter().filter(pitch).cloned().collect();
         let expected: Vec<Mapping> =
             profiled.into_iter().map(|m| with(m, |b| b.encoding = Encoding::RelativeOffset)).collect();
         assert_eq!(read, expected);
@@ -1198,7 +1205,7 @@ mod tests {
 
     #[test]
     fn a_key_of_two_modes_shows_the_one_in_use() {
-        let when = |mode: &str| Some(When { group: "pads".into(), mode: mode.into() });
+        let when = |mode: &str| vec![When { group: "pads".into(), mode: mode.into() }];
         let c = with_mappings([
             with(with(mapping(PAD, "deck1.hotcue1"), lit(ON, 10)), |b| b.when = when("cues")),
             with(with(mapping(PAD, "deck1.play"), lit(ON, 20)), |b| b.when = when("transport")),
