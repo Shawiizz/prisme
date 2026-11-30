@@ -6,12 +6,16 @@ use crate::command::CrossfaderSide;
 use crate::live::{LiveInput, LiveSource, Talkover};
 use crate::status::MAX_DECKS;
 use prisme_dsp::{DelayLine, Limiter, Smoothed};
+use serde::{Deserialize, Serialize};
 use std::f32::consts::FRAC_PI_2;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum MixMode {
     /// Each deck on its own output pair, for a hardware mixer: no software volume,
     /// crossfader or headphones.
+    #[default]
     External,
     /// The software mixer: master and headphones.
     Internal,
@@ -60,7 +64,9 @@ impl Default for OutputRouting {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum CrossfaderCurve {
     /// Equal power: a smooth blend with no dip in the middle.
     #[default]

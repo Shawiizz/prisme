@@ -1,12 +1,13 @@
 use crate::audio_host;
 use crate::commands::blocking;
 use crate::dto::{
-    AudioChangeDto, AudioDraftDto, AudioInfo, AudioSettings, BackendChoiceDto, BackendDto, BufferSizeDto,
-    DeviceChoice, DeviceDto, LatencyChannelsDto, LatencyDto, MixModeDto, TimecodeMakerDto,
+    AudioChangeDto, AudioDraftDto, AudioInfo, AudioSettings, BackendChoiceDto, BufferSizeDto, DeviceChoice,
+    DeviceDto, LatencyChannelsDto, LatencyDto, TimecodeMakerDto,
 };
 use crate::error::{AppError, AppResult};
 use crate::state::{lock, AppState, Section};
 use prisme_audio_io::{latency, usb_asks, Backend, DeviceKind};
+use prisme_engine::MixMode;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State};
@@ -17,7 +18,6 @@ use tracing::{error, warn};
 pub fn audio_backends() -> Vec<BackendChoiceDto> {
     Backend::available()
         .into_iter()
-        .map(BackendDto::from)
         .map(|backend| BackendChoiceDto { backend, one_device: backend.one_device() })
         .collect()
 }
@@ -26,12 +26,12 @@ pub fn audio_backends() -> Vec<BackendChoiceDto> {
 /// listed again as the window lists them (it opens, the audio moves, another driver is
 /// drafted), not at each change of a draft (a driver may take a moment to list).
 #[derive(Default)]
-pub struct ListedDevices(Mutex<Option<(BackendDto, Vec<DeviceDto>)>>);
+pub struct ListedDevices(Mutex<Option<(Backend, Vec<DeviceDto>)>>);
 
 impl ListedDevices {
     /// The devices of `backend`, from `list` unless they were listed last: none if they could
     /// not be, asked again next time.
-    fn of(&self, backend: BackendDto, list: impl FnOnce() -> AppResult<Vec<DeviceDto>>) -> Vec<DeviceDto> {
+    fn of(&self, backend: Backend, list: impl FnOnce() -> AppResult<Vec<DeviceDto>>) -> Vec<DeviceDto> {
         if let Some((_, devices)) = lock(&self.0).as_ref().filter(|(b, _)| *b == backend) {
             return devices.clone();
         }
@@ -50,14 +50,14 @@ impl ListedDevices {
 
 /// The devices of `backend`, listed now.
 #[tauri::command]
-pub fn list_devices(listed: State<'_, ListedDevices>, backend: BackendDto) -> AppResult<Vec<DeviceDto>> {
+pub fn list_devices(listed: State<'_, ListedDevices>, backend: Backend) -> AppResult<Vec<DeviceDto>> {
     let devices = devices_of(backend)?;
     *lock(&listed.0) = Some((backend, devices.clone()));
     Ok(devices)
 }
 
-fn devices_of(backend: BackendDto) -> AppResult<Vec<DeviceDto>> {
-    let devices = prisme_audio_io::list_devices(backend.into())?
+fn devices_of(backend: Backend) -> AppResult<Vec<DeviceDto>> {
+    let devices = prisme_audio_io::list_devices(backend)?
         .into_iter()
         .map(|d| DeviceDto {
             kind: match d.kind {
@@ -102,7 +102,7 @@ pub fn change_audio_draft(
     draft: AudioSettings,
     change: Option<AudioChangeDto>,
 ) -> AudioDraftDto {
-    let listed_of = |backend: BackendDto| listed.of(backend, || devices_of(backend));
+    let listed_of = |backend: Backend| listed.of(backend, || devices_of(backend));
     let backend = draft.backend;
     let first_output = || listed_of(backend).iter().find(|d| d.kind == "output").map(DeviceChoice::from);
     let draft = match change {
@@ -120,7 +120,7 @@ pub fn change_audio_draft(
 pub async fn apply_audio_settings(
     app: AppHandle,
     settings: AudioSettings,
-    mix_mode: Option<MixModeDto>,
+    mix_mode: Option<MixMode>,
 ) -> AppResult<()> {
     blocking(move || {
         let state = app.state::<AppState>();
@@ -191,7 +191,7 @@ pub fn latency_channels(state: State<'_, AppState>) -> LatencyChannelsDto {
         running.as_ref().map_or_else(|| state.preferences.read(|p| p.audio.clone()), |r| r.0.clone());
     let (outputs, inputs) = running.map_or((0, 0), |(_, info)| (info.output_channels, info.input_channels));
     let input = settings.input.clone().or_else(|| settings.output.clone());
-    let devices = prisme_audio_io::list_devices(settings.backend.into()).unwrap_or_default();
+    let devices = prisme_audio_io::list_devices(settings.backend).unwrap_or_default();
     let listed =
         devices.iter().find(|d| d.kind == DeviceKind::Input && input.as_ref().is_some_and(|i| i.id == d.id));
     LatencyChannelsDto {
@@ -335,18 +335,18 @@ mod tests {
                 Ok(Vec::new())
             })
         };
-        of(BackendDto::Wasapi);
-        of(BackendDto::Wasapi);
+        of(Backend::Wasapi);
+        of(Backend::Wasapi);
         assert_eq!(lists.get(), 1, "a change of the draft on the same driver");
-        of(BackendDto::Asio);
-        of(BackendDto::Wasapi);
+        of(Backend::Asio);
+        of(Backend::Wasapi);
         assert_eq!(lists.get(), 3);
     }
 
     #[test]
     fn a_driver_whose_devices_could_not_be_listed_is_asked_again() {
         let listed = ListedDevices::default();
-        let failed = listed.of(BackendDto::Asio, || Err(AppError::Other("busy".into())));
+        let failed = listed.of(Backend::Asio, || Err(AppError::Other("busy".into())));
         assert!(failed.is_empty());
         let device = DeviceDto {
             id: "asio:Card".into(),
@@ -358,6 +358,6 @@ mod tests {
             buffer_sizes: Vec::new(),
             is_default: true,
         };
-        assert_eq!(listed.of(BackendDto::Asio, || Ok(vec![device])).len(), 1);
+        assert_eq!(listed.of(Backend::Asio, || Ok(vec![device])).len(), 1);
     }
 }

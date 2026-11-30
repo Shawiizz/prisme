@@ -118,7 +118,7 @@ impl Drop for AudioSession {
 
 /// Whether the devices `settings` asks for are there.
 pub fn devices_available(settings: &AudioSettings) -> bool {
-    let backend = settings.backend.into();
+    let backend = settings.backend;
     let output = settings.output.as_ref().map(DeviceRef::from);
     let input = settings.input.as_ref().filter(|_| !settings.simulate).map(DeviceRef::from);
     is_available(backend, DeviceKind::Output, output.as_ref())
@@ -128,7 +128,7 @@ pub fn devices_available(settings: &AudioSettings) -> bool {
 /// The devices `settings` open.
 pub fn stream_settings(settings: &AudioSettings) -> StreamSettings {
     StreamSettings {
-        backend: settings.backend.into(),
+        backend: settings.backend,
         output_device: settings.output.as_ref().map(DeviceRef::from),
         input_device: settings.input.as_ref().filter(|_| !settings.simulate).map(DeviceRef::from),
         buffer_frames: settings.buffer_frames,

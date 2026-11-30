@@ -3,7 +3,7 @@
 
 use super::{deck, fx, general, mixer, sampler, transport, Performing, Source};
 use crate::commands::audio::turn_turntables_on;
-use crate::dto::{AudioSettings, CrossfaderCurveDto};
+use crate::dto::AudioSettings;
 use crate::error::{AppError, AppResult};
 use crate::state::{lock, Section};
 use prisme_actions::available::available;
@@ -22,6 +22,7 @@ use prisme_control::{
     MixerAction, MixerSwitch, Target, Turn, FX_SLOTS,
 };
 use prisme_engine::Command;
+use prisme_engine::CrossfaderCurve;
 use transport::{PITCH_BEND, SMALL_BEND, TEMPO_STEP};
 
 impl Performing<'_> {
@@ -392,7 +393,7 @@ impl Performing<'_> {
             MixerAction::Aux => live(LiveSource::Aux),
             MixerAction::CrossfaderCurve => {
                 let sharp = self.memory().faders.give_stepped(&target, at, 2) == 1;
-                let curve = if sharp { CrossfaderCurveDto::Sharp } else { CrossfaderCurveDto::Smooth };
+                let curve = if sharp { CrossfaderCurve::Sharp } else { CrossfaderCurve::Smooth };
                 if state.preferences.read(|p| p.mixer.crossfader_curve) == curve {
                     return Ok(());
                 }
@@ -406,16 +407,12 @@ impl Performing<'_> {
             // a key let go
             _ if !given.pressed() => Ok(()),
             MixerAction::CrossfaderCurveNext => {
-                let sharp = mixer.crossfader_curve == CrossfaderCurveDto::Sharp;
-                let curve = if sharp { CrossfaderCurveDto::Smooth } else { CrossfaderCurveDto::Sharp };
+                let sharp = mixer.crossfader_curve == CrossfaderCurve::Sharp;
+                let curve = if sharp { CrossfaderCurve::Smooth } else { CrossfaderCurve::Sharp };
                 mixer::set_crossfader_curve(state, curve)
             }
-            MixerAction::CrossfaderCurveSmooth => {
-                mixer::set_crossfader_curve(state, CrossfaderCurveDto::Smooth)
-            }
-            MixerAction::CrossfaderCurveSharp => {
-                mixer::set_crossfader_curve(state, CrossfaderCurveDto::Sharp)
-            }
+            MixerAction::CrossfaderCurveSmooth => mixer::set_crossfader_curve(state, CrossfaderCurve::Smooth),
+            MixerAction::CrossfaderCurveSharp => mixer::set_crossfader_curve(state, CrossfaderCurve::Sharp),
             // switched by `perform`, or a light
             MixerAction::MicOn
             | MixerAction::AuxOn
@@ -455,11 +452,11 @@ impl Performing<'_> {
 mod tests {
     use crate::actions::bench::Bench;
     use crate::actions::Source;
-    use crate::dto::CrossfaderCurveDto;
     use crate::error::AppError;
     use crate::state::lock;
     use prisme_actions::input::Input;
     use prisme_control::{Owner, Target};
+    use prisme_engine::CrossfaderCurve;
     use prisme_engine::{Command, LoopRegion};
 
     /// What pressing then letting go of `id` sends the engine.
@@ -555,9 +552,9 @@ mod tests {
         assert!(!killed());
         let curve = || bench.state.preferences.read(|p| p.mixer.crossfader_curve);
         bench.press("mixer.crossfaderCurve.sharp", 1.0).unwrap();
-        assert_eq!(curve(), CrossfaderCurveDto::Sharp);
+        assert_eq!(curve(), CrossfaderCurve::Sharp);
         bench.press("mixer.crossfaderCurve.smooth", 1.0).unwrap();
-        assert_eq!(curve(), CrossfaderCurveDto::Smooth);
+        assert_eq!(curve(), CrossfaderCurve::Smooth);
     }
 
     #[test]
@@ -644,10 +641,10 @@ mod tests {
 mod faders {
     use crate::actions::bench::Bench;
     use crate::actions::Source;
-    use crate::dto::CrossfaderCurveDto;
     use crate::state::lock;
     use prisme_actions::input::Input;
     use prisme_actions::scales::eq_knob;
+    use prisme_engine::CrossfaderCurve;
 
     fn close(a: f32, b: f32) -> bool {
         (a - b).abs() < 1e-5
@@ -699,7 +696,7 @@ mod faders {
     #[test]
     fn the_software_mixer_s_knobs_turn_on_a_card_too_small_for_the_external_mixer_chosen() {
         let bench = Bench::new();
-        bench.state.update_preferences(|p| p.mixer.mode = crate::dto::MixModeDto::External);
+        bench.state.update_preferences(|p| p.mixer.mode = prisme_engine::MixMode::External);
         set(&bench, "deck1.trim", 0.9);
         assert_eq!(lock(&bench.state.decks)[0].strip.trim, 1.0, "the external mixer's");
         lock(&bench.state.session).as_mut().unwrap().info.output_channels = 2;
@@ -740,10 +737,10 @@ mod faders {
         let bench = Bench::new();
         let curve = || bench.state.preferences.read(|p| p.mixer.crossfader_curve);
         turn(&bench, "mixer.crossfaderCurve", &knob(1.0));
-        assert_eq!(curve(), CrossfaderCurveDto::Sharp);
+        assert_eq!(curve(), CrossfaderCurve::Sharp);
         let back: Vec<f32> = knob(1.0).into_iter().rev().collect();
         turn(&bench, "mixer.crossfaderCurve", &back);
-        assert_eq!(curve(), CrossfaderCurveDto::Smooth);
+        assert_eq!(curve(), CrossfaderCurve::Smooth);
     }
 
     #[test]
@@ -809,10 +806,10 @@ mod faders {
 #[cfg(test)]
 mod switches {
     use crate::actions::bench::Bench;
-    use crate::dto::{CrossfaderCurveDto, VinylModeDto};
     use crate::state::{lock, LoadedTrack};
     use prisme_actions::input::Input;
     use prisme_engine::Command;
+    use prisme_engine::{CrossfaderCurve, VinylMode};
 
     /// `id` pressed then let go.
     fn press(bench: &Bench, id: &str) {
@@ -1035,14 +1032,14 @@ mod switches {
         press(&bench, "mixer.mic.on");
         assert!(!lock(&bench.state.live)[0].on, "a toggle");
         press(&bench, "mixer.crossfaderCurve.next");
-        assert_eq!(bench.state.preferences.read(|p| p.mixer.crossfader_curve), CrossfaderCurveDto::Sharp);
+        assert_eq!(bench.state.preferences.read(|p| p.mixer.crossfader_curve), CrossfaderCurve::Sharp);
         press(&bench, "deck1.crossfader.right");
         assert_eq!(lock(&bench.state.decks)[0].side, Some(prisme_control::Side::Right));
     }
 
     fn on_a_relative_record(bench: &Bench, deck: usize) {
         let mut decks = lock(&bench.state.decks);
-        (decks[deck].vinyl_enabled, decks[deck].vinyl_mode) = (true, VinylModeDto::Relative);
+        (decks[deck].vinyl_enabled, decks[deck].vinyl_mode) = (true, VinylMode::Relative);
     }
 
     #[test]

@@ -31,12 +31,14 @@ mod tests {
     use super::*;
     use crate::state::{lock, AppState, Section};
     use prisme_actions::view::View;
+    use prisme_audio_io::Backend;
+    use prisme_engine::Rpm;
     use prisme_timecode::SignalState;
 
     #[test]
     fn a_draft_of_the_audio_settings_follows_the_rules_of_its_driver() {
         let asio = AudioSettings {
-            backend: BackendDto::Asio,
+            backend: Backend::Asio,
             output: Some("Card".into()),
             input: Some("Card".into()),
             buffer_frames: Some(256),
@@ -52,8 +54,8 @@ mod tests {
         let first = AudioSettings { output: None, ..off }
             .changed(AudioChangeDto::TurntablesOnDriver(true), || Some("First".into()));
         assert_eq!(named(&first.input), Some("First"));
-        let wasapi = asio.changed(AudioChangeDto::Backend(BackendDto::Wasapi), none);
-        assert_eq!(wasapi, AudioSettings { backend: BackendDto::Wasapi, ..AudioSettings::default() });
+        let wasapi = asio.changed(AudioChangeDto::Backend(Backend::Wasapi), none);
+        assert_eq!(wasapi, AudioSettings { backend: Backend::Wasapi, ..AudioSettings::default() });
     }
 
     fn named(device: &Option<DeviceChoice>) -> Option<&str> {
@@ -75,8 +77,7 @@ mod tests {
 
     #[test]
     fn the_turntables_turned_on_read_the_driver_or_the_inputs_of_the_card_played_on() {
-        let usb =
-            AudioSettings { backend: BackendDto::Usb, output: Some("DJM".into()), ..Default::default() };
+        let usb = AudioSettings { backend: Backend::Usb, output: Some("DJM".into()), ..Default::default() };
         assert_eq!(named(&usb.with_turntables(&[]).unwrap().input), Some("DJM"));
         let listed = [device("UMC", "umc", "output", false), device("DJM", "djm", "output", true)];
         let first = AudioSettings { output: None, ..usb.clone() }.with_turntables(&listed);
@@ -85,7 +86,7 @@ mod tests {
 
         let card = "Speakers (UMC404HD 192k)";
         let wasapi =
-            AudioSettings { backend: BackendDto::Wasapi, output: Some(card.into()), ..Default::default() };
+            AudioSettings { backend: Backend::Wasapi, output: Some(card.into()), ..Default::default() };
         let listed = [
             device(card, "umc", "output", false),
             device("Microphone (Realtek Audio)", "realtek", "input", true),
@@ -101,8 +102,8 @@ mod tests {
 
     #[test]
     fn a_decks_signal_light_shows_the_record_driving_it_and_none_with_its_cables_crossed() {
-        assert_eq!(signal_light(true, false, SignalState::Ok), Some(SignalDto::Ok));
-        assert_eq!(signal_light(true, true, SignalState::Ok), Some(SignalDto::None));
+        assert_eq!(signal_light(true, false, SignalState::Ok), Some(SignalState::Ok));
+        assert_eq!(signal_light(true, true, SignalState::Ok), Some(SignalState::None));
         assert_eq!(signal_light(false, false, SignalState::Ok), None);
     }
 
@@ -257,7 +258,7 @@ mod tests {
         let lead_in: VinylChangeDto = serde_json::from_str(r#"{"setting":"leadIn","value":null}"#).unwrap();
         assert_eq!(lead_in, VinylChangeDto::LeadIn(None));
         let rpm: VinylChangeDto = serde_json::from_str(r#"{"setting":"rpm","value":"45"}"#).unwrap();
-        assert_eq!(rpm, VinylChangeDto::Rpm(RpmDto::Rpm45));
+        assert_eq!(rpm, VinylChangeDto::Rpm(Rpm::Rpm45));
         assert!(serde_json::from_str::<VinylChangeDto>(r#"{"setting":"enabled","value":true}"#).is_err());
     }
 }

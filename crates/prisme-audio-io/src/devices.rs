@@ -2,6 +2,7 @@
 
 use crate::AudioError;
 use cpal::traits::{DeviceTrait, HostTrait};
+use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::sync::{Mutex, MutexGuard};
 
@@ -15,7 +16,9 @@ pub(crate) fn drivers() -> MutexGuard<'static, ()> {
 
 /// How the sound card is reached. Each system has its own: the one that works with every
 /// device ([`Backend::SYSTEM`]), and for some a low latency one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "AudioBackend"))]
 pub enum Backend {
     /// Windows' shared audio: works with every device, adds latency.
     Wasapi,
@@ -28,6 +31,7 @@ pub enum Backend {
     /// Linux: the JACK server (or PipeWire in its place), low latency and shared.
     Jack,
     /// Android's audio: the phone itself, or the sound card plugged into it.
+    #[serde(rename = "aaudio")]
     AAudio,
     /// A USB sound card driven by Prisme itself, whole where the system's audio reaches only
     /// some of its channels.
@@ -60,6 +64,11 @@ impl Backend {
     pub const SYSTEM: Backend = Backend::AAudio;
     #[cfg(not(any(windows, target_vendor = "apple", target_os = "android")))]
     pub const SYSTEM: Backend = Backend::Alsa;
+
+    /// Whether it reaches one device for the outputs and the inputs.
+    pub fn one_device(self) -> bool {
+        matches!(self, Backend::Asio | Backend::Usb)
+    }
 
     /// Backends this computer offers.
     pub fn available() -> Vec<Backend> {

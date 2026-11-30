@@ -4619,8 +4619,10 @@ dependencies = [
  "libc",
  "ndk",
  "rtrb",
+ "serde",
  "thiserror 2.0.21",
  "tracing",
+ "ts-rs",
  "windows",
 ]
 
@@ -4712,8 +4714,10 @@ dependencies = [
  "prisme-media",
  "prisme-timecode",
  "rtrb",
+ "serde",
  "signalsmith-stretch",
  "triple_buffer",
+ "ts-rs",
 ]
 
 [[package]]
@@ -4813,6 +4817,8 @@ name = "prisme-timecode"
 version = "0.11.0"
 dependencies = [
  "criterion",
+ "serde",
+ "ts-rs",
 ]
 
 [[package]]

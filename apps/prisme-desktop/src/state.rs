@@ -5,9 +5,9 @@
 use crate::actions::browse::Library;
 use crate::audio_host::{deck_pair, layer_partner, AudioSession};
 use crate::dto::{
-    AudioInfo, AutoDjStatusDto, BackendDto, ChannelStripDto, CueDto, DeckPadsDto, DeckStemsDto,
-    FoldersStateDto, FxChainDto, HeadphonesOutputDto, InputChannelsDto, KeyDto, MixModeDto, PreviewStateDto,
-    RecordingDto, RpmDto, SeparationDto, StemMixDto, TempoDto, TrackInfoDto, VinylModeDto,
+    AudioInfo, AutoDjStatusDto, ChannelStripDto, CueDto, DeckPadsDto, DeckStemsDto, FoldersStateDto,
+    FxChainDto, HeadphonesOutputDto, KeyDto, PreviewStateDto, RecordingDto, SeparationDto, StemMixDto,
+    TempoDto, TrackInfoDto,
 };
 use crate::error::{AppError, AppResult};
 use crate::folders;
@@ -20,10 +20,12 @@ use prisme_actions::screen::Drive;
 use prisme_actions::switch::LiveSource;
 use prisme_actions::view::plays;
 use prisme_analysis::TrackAnalysis;
+use prisme_audio_io::Backend;
 use prisme_engine::{
     BeatGrid, Command, DeckStatus, EngineConfig, EngineController, EngineStatus, LoopRegion, MixMode,
     OutputRouting, StemTracks, MAX_DECKS, SAMPLE_SLOTS,
 };
+use prisme_engine::{InputChannels, Rpm, VinylMode};
 use prisme_library::{Cue, CueSlot, TrackEdits};
 use prisme_media::{TrackAudio, TrackTags};
 use prisme_session::JsonFile;
@@ -198,8 +200,8 @@ pub struct DeckSettings {
     pub volume: f32,
     pub cue: bool,
     pub vinyl_enabled: bool,
-    pub vinyl_mode: VinylModeDto,
-    pub rpm: RpmDto,
+    pub vinyl_mode: VinylMode,
+    pub rpm: Rpm,
     /// Chosen, else the record's own.
     pub lead_in_s: Option<f64>,
     pub swap_channels: bool,
@@ -996,7 +998,7 @@ impl AppState {
     pub fn software_mixer(&self) -> bool {
         match self.running_info() {
             Some(info) => self.routing(&info).mode == MixMode::Internal,
-            None => self.preferences.read(|p| p.mixer.mode) == MixModeDto::Internal,
+            None => self.preferences.read(|p| p.mixer.mode) == MixMode::Internal,
         }
     }
 
@@ -1020,7 +1022,7 @@ impl AppState {
 
     /// Where `source` comes in on the device of `info`: the inputs chosen, if the turntables
     /// leave them free.
-    pub fn live_input(&self, source: LiveSource, info: Option<&AudioInfo>) -> Option<InputChannelsDto> {
+    pub fn live_input(&self, source: LiveSource, info: Option<&AudioInfo>) -> Option<InputChannels> {
         let chosen = self.preferences.read(|p| live_preferences(&p.mixer, source).input);
         live_channels(chosen, &free_inputs(info?))
     }
@@ -1037,7 +1039,7 @@ impl AppState {
             Command::SetTalkover { enabled: mixer.talkover, depth_db: mixer.talkover_depth_db },
         ];
         for (source, switches) in LiveSource::ALL.into_iter().zip(switches) {
-            let channels = self.live_input(source, info).map(Into::into);
+            let channels = self.live_input(source, info);
             let gain = live_preferences(&mixer, source).level;
             let source = prisme_actions::engine_live(source);
             commands.extend([
@@ -1128,7 +1130,7 @@ impl AppState {
     pub fn drive(&self, deck: usize) -> Drive {
         let settings = self.decks_laid_out(self.layout())[deck];
         let run_out = self.deck_status(deck).is_ok_and(|s| s.vinyl.run_out);
-        Drive::of(settings.passthrough, settings.vinyl_enabled, settings.vinyl_mode.into(), run_out)
+        Drive::of(settings.passthrough, settings.vinyl_enabled, settings.vinyl_mode, run_out)
     }
 
     /// The decks in use: two, or four (a preference).
@@ -1189,7 +1191,7 @@ impl AppState {
             Command::SetCueMix { mix: preferences.mixer.cue_mix },
             Command::SetHeadphoneGain { gain: preferences.mixer.headphone_gain },
             Command::SetSplitCue { enabled: preferences.mixer.split_cue },
-            Command::SetCrossfaderCurve { curve: preferences.mixer.crossfader_curve.into() },
+            Command::SetCrossfaderCurve { curve: preferences.mixer.crossfader_curve },
             Command::SetLimiter { enabled: preferences.mixer.limiter },
             Command::SetCrossfaderReverse { enabled: preferences.mixer.crossfader_reverse },
         ]);
@@ -1252,7 +1254,7 @@ pub fn free_inputs(info: &AudioInfo) -> Vec<usize> {
 }
 
 /// The channels chosen for a live source, if they are all `free`.
-pub fn live_channels(chosen: Option<InputChannelsDto>, free: &[usize]) -> Option<InputChannelsDto> {
+pub fn live_channels(chosen: Option<InputChannels>, free: &[usize]) -> Option<InputChannels> {
     chosen.filter(|c| c.channels().all(|channel| free.contains(&channel)))
 }
 
@@ -1287,8 +1289,8 @@ pub fn deck_commands(deck: usize, s: &DeckSettings) -> Vec<Command> {
         Command::SetDeckCue { deck, enabled: s.cue },
         Command::SetPitch { deck, ratio: s.pitch },
         Command::SetVolume { deck, gain: s.volume },
-        Command::SetVinylMode { deck, mode: s.vinyl_mode.into() },
-        Command::SetRpm { deck, rpm: s.rpm.into() },
+        Command::SetVinylMode { deck, mode: s.vinyl_mode },
+        Command::SetRpm { deck, rpm: s.rpm },
         Command::SetLeadIn { deck, seconds: s.lead_in_s },
         Command::SetVinylEnabled { deck, enabled: s.vinyl_enabled },
         Command::SetKeyLock { deck, enabled: s.key_lock },
@@ -1330,7 +1332,7 @@ fn routing_for(mixer: MixerPreferences, info: &AudioInfo, all_in_one: bool) -> O
     let outputs = info.output_channels;
     let deck_outputs = std::array::from_fn(|deck| Some(2 * deck_pair(deck, info.decks, outputs)));
     let mixes_itself = all_in_one && mixer.all_in_one_mixes;
-    if mixer.mode != MixModeDto::External || outputs < EXTERNAL_MIXER_OUTPUTS || mixes_itself {
+    if mixer.mode != MixMode::External || outputs < EXTERNAL_MIXER_OUTPUTS || mixes_itself {
         let headphones = headphones_output(mixer.headphones, info.backend, outputs);
         let booth = booth_output(mixer.booth, headphones, outputs);
         return OutputRouting {
@@ -1343,7 +1345,7 @@ fn routing_for(mixer: MixerPreferences, info: &AudioInfo, all_in_one: bool) -> O
     }
     let after_decks = 2 * (deck_pair(info.decks - 1, info.decks, outputs) + 1);
     let headphones = match mixer.headphones {
-        HeadphonesOutputDto::Auto => (info.backend == BackendDto::Asio).then_some(after_decks),
+        HeadphonesOutputDto::Auto => (info.backend == Backend::Asio).then_some(after_decks),
         HeadphonesOutputDto::Off => None,
         HeadphonesOutputDto::Pair { first } => Some(first),
     };
@@ -1360,9 +1362,9 @@ fn routing_for(mixer: MixerPreferences, info: &AudioInfo, all_in_one: bool) -> O
 /// `backend`: the pair chosen if the device has it, by default 3-4 of a DJ interface (four
 /// outputs, or ASIO) and none on the surround outputs of a computer, where 3-4 are the
 /// centre and the subwoofer of the room.
-fn headphones_output(choice: HeadphonesOutputDto, backend: BackendDto, outputs: usize) -> Option<usize> {
+fn headphones_output(choice: HeadphonesOutputDto, backend: Backend, outputs: usize) -> Option<usize> {
     let first = match choice {
-        HeadphonesOutputDto::Auto => (outputs == 4 || backend == BackendDto::Asio).then_some(2),
+        HeadphonesOutputDto::Auto => (outputs == 4 || backend == Backend::Asio).then_some(2),
         HeadphonesOutputDto::Off => None,
         HeadphonesOutputDto::Pair { first } => Some(first),
     };
@@ -1398,7 +1400,7 @@ mod tests {
 
     #[test]
     fn the_headphones_stay_off_the_surround_channels_of_a_computer() {
-        use BackendDto::{Asio, Wasapi};
+        use Backend::{Asio, Wasapi};
         use HeadphonesOutputDto::{Auto, Off, Pair};
         assert_eq!(headphones_output(Auto, Wasapi, 4), Some(2), "a DJ interface");
         assert_eq!(headphones_output(Auto, Wasapi, 2), None);
@@ -1414,7 +1416,7 @@ mod tests {
     #[test]
     fn with_a_controller_that_has_no_mixer_of_its_own_prisme_mixes() {
         let info = AudioInfo {
-            backend: BackendDto::Wasapi,
+            backend: Backend::Wasapi,
             device: "PIONEER DDJ-SB2".into(),
             sample_rate: 44_100,
             output_channels: 4,
@@ -1423,7 +1425,7 @@ mod tests {
             simulated: false,
             missing: None,
         };
-        let external = MixerPreferences { mode: MixModeDto::External, ..Default::default() };
+        let external = MixerPreferences { mode: MixMode::External, ..Default::default() };
         assert_eq!(routing_for(external, &info, false).mode, MixMode::External, "a DJ interface");
         assert_eq!(routing_for(external, &info, true).mode, MixMode::Internal);
         let as_chosen = MixerPreferences { all_in_one_mixes: false, ..external };
@@ -1432,10 +1434,10 @@ mod tests {
 
     #[test]
     fn with_an_external_mixer_the_headphones_take_a_pair_no_deck_uses() {
-        use BackendDto::{Asio, Wasapi};
+        use Backend::{Asio, Wasapi};
         use HeadphonesOutputDto::{Auto, Pair};
         let headphones = |backend, outputs, decks, headphones| {
-            let mixer = MixerPreferences { mode: MixModeDto::External, headphones, ..Default::default() };
+            let mixer = MixerPreferences { mode: MixMode::External, headphones, ..Default::default() };
             let info = AudioInfo {
                 backend,
                 device: String::new(),
@@ -1472,7 +1474,7 @@ mod tests {
 
     fn info(decks: usize, input_channels: usize) -> AudioInfo {
         AudioInfo {
-            backend: BackendDto::Asio,
+            backend: Backend::Asio,
             device: String::new(),
             sample_rate: 48_000,
             output_channels: 4,
@@ -1519,8 +1521,8 @@ mod tests {
         assert_eq!(free_inputs(&info(4, 8)), Vec::<usize>::new());
         assert_eq!(free_inputs(&info(4, 4)), Vec::<usize>::new(), "C and D layered on A and B");
         assert_eq!(free_inputs(&info(2, 6)), [4, 5]);
-        let mono = |first| Some(InputChannelsDto { first, stereo: false });
-        let pair = |first| Some(InputChannelsDto { first, stereo: true });
+        let mono = |first| Some(InputChannels { first, stereo: false });
+        let pair = |first| Some(InputChannels { first, stereo: true });
         let free = free_inputs(&info(2, 7));
         assert_eq!(live_channels(mono(6), &free), mono(6));
         assert_eq!(live_channels(pair(4), &free), pair(4));

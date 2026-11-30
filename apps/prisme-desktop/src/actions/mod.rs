@@ -1032,8 +1032,9 @@ pub(crate) mod bench {
 
     use super::*;
     use crate::audio_host::AudioSession;
-    use crate::dto::{AudioInfo, AudioSettings, BackendDto};
+    use crate::dto::{AudioInfo, AudioSettings};
     use crate::state::LoadedTrack;
+    use prisme_audio_io::Backend;
     use prisme_engine::{Command, Engine, EngineConfig};
     use prisme_session::JsonFile;
 
@@ -1082,7 +1083,7 @@ pub(crate) mod bench {
             let config = EngineConfig::new(48_000, 2, &prisme_timecode::SERATO_CV02_A);
             let (engine, controller) = prisme_engine::create(config);
             let info = AudioInfo {
-                backend: BackendDto::Asio,
+                backend: Backend::Asio,
                 device: String::new(),
                 sample_rate: 48_000,
                 output_channels: 4,
@@ -1092,7 +1093,7 @@ pub(crate) mod bench {
                 missing: None,
             };
             let card = AudioSettings {
-                backend: BackendDto::Asio,
+                backend: Backend::Asio,
                 output: Some("Card".into()),
                 input: Some("Card".into()),
                 ..AudioSettings::default()
@@ -1100,7 +1101,7 @@ pub(crate) mod bench {
             let state = AppState::new(JsonFile::in_memory(Default::default()));
             state.update_preferences(|p| {
                 p.audio = card.clone();
-                p.mixer.mode = crate::dto::MixModeDto::Internal;
+                p.mixer.mode = prisme_engine::MixMode::Internal;
             });
             let mut session = AudioSession::idle(controller, config, info);
             session.settings = card;

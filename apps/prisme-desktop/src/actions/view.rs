@@ -3,7 +3,7 @@
 //! session's lock. A move of a control reads only the part it needs ([`Sees`]).
 
 use super::Performing;
-use crate::dto::{CrossfaderCurveDto, FxDto};
+use crate::dto::FxDto;
 use crate::preferences::{MixerPreferences, VinylSync};
 use crate::sampler::LoadedSample;
 use crate::state::{live_preferences, lock, AppState, DeckSettings, LiveSwitches, LoadedTrack};
@@ -12,6 +12,7 @@ use prisme_actions::perform::Memory;
 use prisme_actions::switch::LiveSource;
 use prisme_actions::view::{DeckView, FxChain, FxSlot, Live, MixerView, Sees, Strip, TrackView, View};
 use prisme_control::{HOT_CUES, SAMPLE_SLOTS};
+use prisme_engine::CrossfaderCurve;
 use prisme_engine::{DeckStatus, EngineStatus};
 use prisme_library::CueSlot;
 use std::sync::Mutex;
@@ -131,7 +132,7 @@ fn deck_view(
         key_lock: d.key_lock,
         fader_start: d.fader_start,
         vinyl: d.vinyl_enabled,
-        vinyl_mode: d.vinyl_mode.into(),
+        vinyl_mode: d.vinyl_mode,
         jog_scratch: d.jog_scratch,
         repeat: d.repeat,
         mute: d.mute,
@@ -162,7 +163,7 @@ fn mixer_view(
         cue_mix: mixer.cue_mix,
         split_cue: mixer.split_cue,
         headphone_gain: mixer.headphone_gain,
-        sharp_curve: mixer.crossfader_curve == CrossfaderCurveDto::Sharp,
+        sharp_curve: mixer.crossfader_curve == CrossfaderCurve::Sharp,
         crossfader_reverse: mixer.crossfader_reverse,
         main_gain: mixer.main_gain,
         balance: mixer.balance,

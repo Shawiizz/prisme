@@ -2,11 +2,12 @@
 
 use crate::actions::general;
 use crate::commands::blocking;
-use crate::dto::{RecordSourceDto, RecordingDto};
+use crate::dto::RecordingDto;
 use crate::error::AppResult;
 use crate::folders;
 use crate::library_service::LibraryService;
 use crate::state::AppState;
+use prisme_engine::RecordSource;
 use std::path::Path;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State};
@@ -17,7 +18,7 @@ pub fn start_recording(
     app: AppHandle,
     state: State<'_, AppState>,
     library: State<'_, Arc<LibraryService>>,
-    source: RecordSourceDto,
+    source: RecordSource,
 ) -> AppResult<String> {
     general::start_recording(&app, &state, library.db.clone(), source)
 }

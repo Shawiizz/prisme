@@ -7,28 +7,8 @@ use crate::state::{free_inputs, live_channels, live_preferences, lock, AppState,
 use prisme_actions::knobs::{self, MixerKnobs};
 use prisme_actions::switch::LiveSource;
 use prisme_actions::view::View;
-use prisme_engine::{InputChannels, MixMode};
+use prisme_engine::{CrossfaderCurve, InputChannels, MixMode, RecordSource};
 use serde::{Deserialize, Serialize};
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "MixMode"))]
-pub enum MixModeDto {
-    /// Each deck on its own outputs, to a hardware mixer.
-    #[default]
-    External,
-    /// The software mixer: master and headphones.
-    Internal,
-}
-
-impl From<MixMode> for MixModeDto {
-    fn from(m: MixMode) -> Self {
-        match m {
-            MixMode::External => MixModeDto::External,
-            MixMode::Internal => MixModeDto::Internal,
-        }
-    }
-}
 
 /// Where the headphones go: those of the software mixer, or with an external mixer those of
 /// the preview.
@@ -45,46 +25,6 @@ pub enum HeadphonesOutputDto {
     Pair {
         first: usize,
     },
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "CrossfaderCurve"))]
-pub enum CrossfaderCurveDto {
-    /// Equal power, for blending.
-    #[default]
-    Smooth,
-    /// Cuts only at the very ends, for scratching.
-    Sharp,
-}
-
-impl From<CrossfaderCurveDto> for prisme_engine::CrossfaderCurve {
-    fn from(c: CrossfaderCurveDto) -> Self {
-        match c {
-            CrossfaderCurveDto::Smooth => Self::Smooth,
-            CrossfaderCurveDto::Sharp => Self::Sharp,
-        }
-    }
-}
-
-/// What a recording takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "RecordSource"))]
-pub enum RecordSourceDto {
-    /// The software mixer's master.
-    Master,
-    /// An input pair, from its first channel (0-based).
-    Input { first: usize },
-}
-
-impl From<RecordSourceDto> for prisme_engine::RecordSource {
-    fn from(s: RecordSourceDto) -> Self {
-        match s {
-            RecordSourceDto::Master => Self::Master,
-            RecordSourceDto::Input { first } => Self::Input(first),
-        }
-    }
 }
 
 /// A recording ended: where it went, and what could not be written.
@@ -156,48 +96,17 @@ impl Default for ChannelStripDto {
     }
 }
 
-impl From<MixModeDto> for MixMode {
-    fn from(m: MixModeDto) -> Self {
-        match m {
-            MixModeDto::External => MixMode::External,
-            MixModeDto::Internal => MixMode::Internal,
-        }
-    }
-}
-
-/// The input channels a live source comes in on: one, heard in the middle, or a stereo pair.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "InputChannels"))]
-pub struct InputChannelsDto {
-    /// The first (0-based).
-    pub first: usize,
-    pub stereo: bool,
-}
-
-impl InputChannelsDto {
-    pub fn channels(self) -> impl Iterator<Item = usize> {
-        self.first..=self.first + usize::from(self.stereo)
-    }
-}
-
-impl From<InputChannelsDto> for InputChannels {
-    fn from(c: InputChannelsDto) -> Self {
-        Self { first: c.first, stereo: c.stereo }
-    }
-}
-
 /// A live source of the software mixer as the backend knows it.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "LiveState"))]
 pub struct LiveStateDto {
     /// The input channels chosen.
-    pub input: Option<InputChannelsDto>,
+    pub input: Option<InputChannels>,
     /// They are on the running device, left free by the turntables.
     pub in_use: bool,
     /// What it can come in on: the inputs the turntables and the other source leave.
-    pub choices: Vec<InputChannelsDto>,
+    pub choices: Vec<InputChannels>,
     /// Why it is not heard on the running device.
     pub note: Option<LiveNote>,
     pub on: bool,
@@ -213,7 +122,7 @@ pub struct MixerStateDto {
     pub knobs: MixerKnobs,
     /// Headphones: the cue on the left and the master on the right.
     pub split_cue: bool,
-    pub crossfader_curve: CrossfaderCurveDto,
+    pub crossfader_curve: CrossfaderCurve,
     /// The crossfader's sides swapped.
     pub crossfader_reverse: bool,
     pub limiter: bool,
@@ -246,7 +155,7 @@ impl MixerStateDto {
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "RoutingState"))]
 pub struct RoutingStateDto {
     /// The mode the user chose.
-    pub mode: MixModeDto,
+    pub mode: MixMode,
     /// The software mixer is in use (or would be, the audio off).
     pub internal: bool,
     /// An external mixer chosen, the device too small for it: the outputs it needs.
@@ -301,7 +210,7 @@ impl RoutingStateDto {
             }
         };
         let outputs = info.as_ref().map_or(0, |info| info.output_channels);
-        let internal = routing.map_or(mixer.mode, |r| r.mode.into()) == MixModeDto::Internal;
+        let internal = routing.map_or(mixer.mode, |r| r.mode) == MixMode::Internal;
         let all_in_one = state.all_in_one();
         let mixes_for_it = all_in_one.is_some() && mixer.all_in_one_mixes;
         let headphones_in_use = routing.and_then(|r| r.headphones);
@@ -310,7 +219,7 @@ impl RoutingStateDto {
         Self {
             mode: mixer.mode,
             internal,
-            fallback: (mixer.mode == MixModeDto::External && internal && info.is_some() && !mixes_for_it)
+            fallback: (mixer.mode == MixMode::External && internal && info.is_some() && !mixes_for_it)
                 .then_some(EXTERNAL_MIXER_OUTPUTS),
             all_in_one,
             all_in_one_mixes: mixer.all_in_one_mixes,
@@ -341,7 +250,7 @@ impl RoutingStateDto {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "RecordOption"))]
 pub struct RecordOptionDto {
-    pub source: RecordSourceDto,
+    pub source: RecordSource,
     /// A turntable comes into these inputs: its timecode would be recorded.
     pub turntable: bool,
 }

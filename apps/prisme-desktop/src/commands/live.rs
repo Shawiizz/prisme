@@ -2,12 +2,12 @@
 
 use crate::actions::mixer;
 use crate::choices;
-use crate::dto::InputChannelsDto;
 use crate::error::{AppError, AppResult};
 use crate::preferences::MixerPreferences;
 use crate::state::{live_preferences, AppState};
 use prisme_actions::switch::LiveSource;
 use prisme_engine::Command;
+use prisme_engine::InputChannels;
 use tauri::State;
 
 /// The inputs `source` comes in on, kept for the next start: in use on the running device if
@@ -16,19 +16,16 @@ use tauri::State;
 pub fn set_live_input(
     state: State<'_, AppState>,
     source: LiveSource,
-    input: Option<InputChannelsDto>,
+    input: Option<InputChannels>,
 ) -> AppResult<()> {
     choose_live_input(&state, source, input)?;
     let info = state.running_info();
     let channels = state.live_input(source, info.as_ref());
-    state.send_if_running(Command::SetLiveInput {
-        source: prisme_actions::engine_live(source),
-        channels: channels.map(Into::into),
-    })
+    state.send_if_running(Command::SetLiveInput { source: prisme_actions::engine_live(source), channels })
 }
 
 /// `source` kept on `input`, unless the other source has one of its inputs.
-fn choose_live_input(state: &AppState, source: LiveSource, input: Option<InputChannelsDto>) -> AppResult<()> {
+fn choose_live_input(state: &AppState, source: LiveSource, input: Option<InputChannels>) -> AppResult<()> {
     let mut taken = false;
     state.update_preferences(|p| {
         let other = live_preferences(&p.mixer, source.other()).input;
@@ -53,8 +50,8 @@ mod tests {
     #[test]
     fn the_microphone_and_the_aux_line_never_share_an_input() {
         let state = AppState::new(prisme_session::JsonFile::in_memory(Default::default()));
-        let pair = |first| Some(InputChannelsDto { first, stereo: true });
-        let one = |first| Some(InputChannelsDto { first, stereo: false });
+        let pair = |first| Some(InputChannels { first, stereo: true });
+        let one = |first| Some(InputChannels { first, stereo: false });
         choose_live_input(&state, LiveSource::Aux, pair(2)).unwrap();
         let refused = choose_live_input(&state, LiveSource::Mic, one(3));
         assert!(matches!(refused, Err(AppError::InputTaken { live: LiveSource::Aux })));

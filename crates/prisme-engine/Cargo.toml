@@ -15,10 +15,14 @@ prisme-grid.workspace = true
 signalsmith-stretch.workspace = true
 rtrb.workspace = true
 triple_buffer.workspace = true
+serde.workspace = true
+ts-rs = { workspace = true, optional = true }
 
 [features]
 # What a test reads of an engine it does not run: the commands sent to it.
 testing = []
+# The TypeScript types of what the interface is sent (see the app's `ts_types`).
+ts = ["dep:ts-rs", "prisme-timecode/ts"]
 
 [dev-dependencies]
 criterion.workspace = true

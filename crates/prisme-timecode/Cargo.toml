@@ -8,6 +8,12 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+serde.workspace = true
+ts-rs = { workspace = true, optional = true }
+
+[features]
+# The TypeScript types of what the interface is sent (see the app's `ts_types`).
+ts = ["dep:ts-rs"]
 
 [dev-dependencies]
 criterion.workspace = true

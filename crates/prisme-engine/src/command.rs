@@ -8,13 +8,16 @@ use crate::stems::{Parts, StemMix, StemTracks};
 use prisme_dsp::{Band, EffectKind};
 use prisme_media::TrackAudio;
 use prisme_timecode::TimecodeDecoder;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 /// Index of a deck (0-based).
 pub type DeckId = usize;
 
 /// How a deck's speed and position are driven.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum VinylMode {
     /// The record drives the speed and the absolute position (needle drops move the track).
     #[default]
@@ -25,10 +28,13 @@ pub enum VinylMode {
 
 /// The speed the record turns at when the track plays at its own speed: at 45 rpm the
 /// music takes 35 % more groove.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Rpm {
     #[default]
+    #[serde(rename = "33")]
     Rpm33,
+    #[serde(rename = "45")]
     Rpm45,
 }
 
@@ -507,12 +513,14 @@ pub enum Command {
 }
 
 /// What a recording takes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum RecordSource {
     /// The software mixer's master.
     Master,
-    /// An input pair (its first channel), e.g. a hardware mixer's record output.
-    Input(usize),
+    /// An input pair, from its first channel (0-based): a hardware mixer's record output.
+    Input { first: usize },
 }
 
 /// Objects the audio thread hands back so that they are freed on the control side.

@@ -590,7 +590,7 @@ fn start_saved_audio(state: &AppState) {
     let busy = prisme_audio_io::default_output();
     *lock(&state.busy_output) = busy.as_ref().map(audio_watchdog::card_of);
     state.moved(Section::Audio);
-    let others = prisme_audio_io::list_devices(defaults.backend.into()).unwrap_or_default();
+    let others = prisme_audio_io::list_devices(defaults.backend).unwrap_or_default();
     let others = others
         .into_iter()
         .filter(|d| d.kind == DeviceKind::Output && busy.as_ref().is_none_or(|busy| busy.id != d.id));

@@ -4,7 +4,7 @@
 use super::edits::GridChange;
 use super::{fx, mixer, transport, Performing};
 use crate::auto_dj::Takeover;
-use crate::dto::{AudioSettings, RpmDto, StemMixDto, VinylChangeDto, VinylModeDto};
+use crate::dto::{AudioSettings, StemMixDto, VinylChangeDto};
 use crate::error::{AppError, AppResult};
 use crate::preferences::{DeckPreferences, VinylSync};
 use crate::state::{deck_commands, lock, AppState, DeckSettings, LoadedTrack};
@@ -14,6 +14,7 @@ use prisme_actions::sync::{kept_tempo, matching_tempo};
 use prisme_actions::view::{mixed_with, tempo_rate};
 use prisme_control::{DeckAction, StemPart, Target};
 use prisme_engine::{Command, EngineStatus};
+use prisme_engine::{Rpm, VinylMode};
 use tracing::warn;
 
 /// Seconds of track a turn of a jog wheel goes through in a search.
@@ -182,7 +183,7 @@ pub fn set_vinyl_enabled(state: &AppState, deck: usize, on: bool) -> AppResult<(
 }
 
 /// Where a deck's vinyl settings are kept: whether it is on, its mode, speed and lead-in.
-type VinylSettings<'a> = (&'a mut bool, &'a mut VinylModeDto, &'a mut RpmDto, &'a mut Option<f64>);
+type VinylSettings<'a> = (&'a mut bool, &'a mut VinylMode, &'a mut Rpm, &'a mut Option<f64>);
 
 /// The vinyl settings of `deck` changed by `change`, on the deck and in the preferences: the
 /// settings of the deck now.
@@ -253,8 +254,8 @@ pub fn set_mode(state: &AppState, deck: usize, mode: Drive, yes: Option<TurnOn>)
     let vinyl = match mode {
         Drive::Thru => return Ok(()),
         Drive::Internal => return set_vinyl_enabled(state, deck, false),
-        Drive::Relative => VinylModeDto::Relative,
-        Drive::Absolute => VinylModeDto::Absolute,
+        Drive::Relative => VinylMode::Relative,
+        Drive::Absolute => VinylMode::Absolute,
     };
     set_vinyl(state, deck, VinylChangeDto::Mode(vinyl))?;
     set_vinyl_enabled(state, deck, true)
@@ -464,7 +465,8 @@ mod tests {
     use super::*;
     use crate::actions::bench::Bench;
     use crate::actions::Source;
-    use crate::dto::{BackendDto, RpmDto};
+    use prisme_audio_io::Backend;
+    use prisme_engine::Rpm;
 
     fn turned(deck: usize, action: DeckAction, steps: f32, at_s: f64, jog_scratch: bool) -> Option<Command> {
         let input = Input::of(steps, action != DeckAction::JogTouch, None);
@@ -553,20 +555,20 @@ mod tests {
     #[test]
     fn a_vinyl_setting_changes_alone_whatever_else_changed_meanwhile() {
         let bench = Bench::new();
-        set_vinyl(&bench.state, 1, VinylChangeDto::Mode(VinylModeDto::Relative)).unwrap();
-        set_vinyl(&bench.state, 1, VinylChangeDto::Rpm(RpmDto::Rpm45)).unwrap();
+        set_vinyl(&bench.state, 1, VinylChangeDto::Mode(VinylMode::Relative)).unwrap();
+        set_vinyl(&bench.state, 1, VinylChangeDto::Rpm(Rpm::Rpm45)).unwrap();
         bench.press("deck2.vinyl.on", 1.0).unwrap();
         set_vinyl(&bench.state, 1, VinylChangeDto::LeadIn(Some(12.0))).unwrap();
         assert!(set_vinyl(&bench.state, 1, VinylChangeDto::LeadIn(Some(-1.0))).is_err(), "before the record");
         let d = lock(&bench.state.decks)[1];
         assert_eq!(
             (d.vinyl_enabled, d.vinyl_mode, d.rpm, d.lead_in_s),
-            (true, VinylModeDto::Relative, RpmDto::Rpm45, Some(12.0))
+            (true, VinylMode::Relative, Rpm::Rpm45, Some(12.0))
         );
         let kept = bench.state.preferences.read(|p| p.decks[1].clone());
         assert_eq!(
             (kept.vinyl_enabled, kept.vinyl_mode, kept.rpm, kept.lead_in_s),
-            (true, VinylModeDto::Relative, RpmDto::Rpm45, Some(12.0))
+            (true, VinylMode::Relative, Rpm::Rpm45, Some(12.0))
         );
     }
 
@@ -578,13 +580,13 @@ mod tests {
             (d.passthrough, d.vinyl_enabled, d.vinyl_mode)
         };
         set_mode(&bench.state, 1, Drive::Relative, None).unwrap();
-        assert_eq!(mode(&bench), (false, true, VinylModeDto::Relative));
+        assert_eq!(mode(&bench), (false, true, VinylMode::Relative));
         set_mode(&bench.state, 1, Drive::Thru, None).unwrap();
-        assert_eq!(mode(&bench), (true, true, VinylModeDto::Relative));
+        assert_eq!(mode(&bench), (true, true, VinylMode::Relative));
         set_mode(&bench.state, 1, Drive::Absolute, None).unwrap();
-        assert_eq!(mode(&bench), (false, true, VinylModeDto::Absolute));
+        assert_eq!(mode(&bench), (false, true, VinylMode::Absolute));
         set_mode(&bench.state, 1, Drive::Internal, None).unwrap();
-        assert_eq!(mode(&bench), (false, false, VinylModeDto::Absolute));
+        assert_eq!(mode(&bench), (false, false, VinylMode::Absolute));
     }
 
     #[test]
@@ -798,7 +800,7 @@ mod tests {
         off
     }
 
-    fn driving(bench: &Bench, deck: usize) -> (bool, bool, VinylModeDto) {
+    fn driving(bench: &Bench, deck: usize) -> (bool, bool, VinylMode) {
         let d = lock(&bench.state.decks)[deck];
         (d.vinyl_enabled, d.passthrough, d.vinyl_mode)
     }
@@ -806,7 +808,7 @@ mod tests {
     fn asked(outcome: AppResult<()>, target: Option<&str>) -> bool {
         matches!(
             outcome,
-            Err(AppError::ConfirmTurntables { deck: 0, driver: BackendDto::Asio, target: asked })
+            Err(AppError::ConfirmTurntables { deck: 0, driver: Backend::Asio, target: asked })
                 if asked.as_deref() == target
         )
     }
@@ -844,7 +846,7 @@ mod tests {
 
         *lock(&bench.state.session) = None;
         set_mode(&bench.state, 1, Drive::Thru, None).unwrap();
-        assert_eq!(driving(&bench, 1), (true, true, VinylModeDto::Relative));
+        assert_eq!(driving(&bench, 1), (true, true, VinylMode::Relative));
     }
 
     #[test]
@@ -864,7 +866,7 @@ mod tests {
         };
         set_mode(&bench.state, 0, Drive::Absolute, Some(&turn_on)).unwrap();
         assert_eq!(*given.borrow(), [off], "turned on from the settings kept");
-        assert_eq!(driving(&bench, 0), (true, false, VinylModeDto::Absolute));
+        assert_eq!(driving(&bench, 0), (true, false, VinylMode::Absolute));
         set_mode(&bench.state, 0, Drive::Thru, Some(&turn_on)).unwrap();
         assert_eq!(given.borrow().len(), 1, "on already");
         assert!(driving(&bench, 0).1);
@@ -877,7 +879,7 @@ mod tests {
         let before = driving(&bench, 0);
         let fails = |saved: &AudioSettings| Err(AppError::NoTurntableInput { driver: saved.backend });
         let outcome = set_mode(&bench.state, 0, Drive::Relative, Some(&fails));
-        assert!(matches!(outcome, Err(AppError::NoTurntableInput { driver: BackendDto::Asio })));
+        assert!(matches!(outcome, Err(AppError::NoTurntableInput { driver: Backend::Asio })));
         assert_eq!(driving(&bench, 0), before);
     }
 }

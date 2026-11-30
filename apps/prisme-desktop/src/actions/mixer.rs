@@ -4,7 +4,6 @@
 
 use super::take_over;
 use crate::auto_dj::{AutoDj, Takeover};
-use crate::dto::{CrossfaderCurveDto, MixModeDto};
 use crate::error::AppResult;
 use crate::state::{lock, AppState};
 use prisme_actions::screen::Drive;
@@ -12,11 +11,12 @@ use prisme_actions::switch::LiveSource;
 use prisme_actions::{engine_band, engine_live, engine_side};
 use prisme_control::{Band, Side};
 use prisme_engine::Command;
+use prisme_engine::{CrossfaderCurve, MixMode};
 use prisme_library::CueSlot;
 
 /// External or software mixer, kept for the next start: the mode in use follows (an external
 /// mixer needs an output pair per deck). Applied with the audio settings.
-pub fn set_mix_mode(state: &AppState, mode: MixModeDto) -> AppResult<()> {
+pub fn set_mix_mode(state: &AppState, mode: MixMode) -> AppResult<()> {
     state.update_preferences(|p| p.mixer.mode = mode);
     route(state)
 }
@@ -116,8 +116,8 @@ pub fn set_main_gain(state: &AppState, gain: f32) -> AppResult<()> {
     state.set_mixer(|m| m.main_gain = gain, Command::SetMasterGain { gain })
 }
 
-pub fn set_crossfader_curve(state: &AppState, curve: CrossfaderCurveDto) -> AppResult<()> {
-    state.set_mixer(|m| m.crossfader_curve = curve, Command::SetCrossfaderCurve { curve: curve.into() })
+pub fn set_crossfader_curve(state: &AppState, curve: CrossfaderCurve) -> AppResult<()> {
+    state.set_mixer(|m| m.crossfader_curve = curve, Command::SetCrossfaderCurve { curve })
 }
 
 /// The level of a live source (linear).

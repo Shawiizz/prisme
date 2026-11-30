@@ -2,7 +2,8 @@
 //! chosen is not heard there: the headphones' and the booth's output pairs, the inputs of the
 //! microphone and of the aux line.
 
-use crate::dto::{HeadphonesOutputDto, InputChannelsDto};
+use crate::dto::HeadphonesOutputDto;
+use prisme_engine::InputChannels;
 use serde::Serialize;
 
 /// Why an output chosen is heard or not on the running device.
@@ -91,7 +92,7 @@ pub fn booth_note(
 }
 
 /// Whether two choices of inputs share one.
-pub fn overlap(a: InputChannelsDto, b: InputChannelsDto) -> bool {
+pub fn overlap(a: InputChannels, b: InputChannels) -> bool {
     a.channels().any(|c| b.channels().any(|d| c == d))
 }
 
@@ -100,19 +101,19 @@ pub fn overlap(a: InputChannelsDto, b: InputChannelsDto) -> bool {
 /// not.
 pub fn inputs(
     free: &[usize],
-    other: Option<InputChannelsDto>,
-    chosen: Option<InputChannelsDto>,
+    other: Option<InputChannels>,
+    chosen: Option<InputChannels>,
     mono: bool,
-) -> Vec<InputChannelsDto> {
+) -> Vec<InputChannels> {
     let left = |c: &usize| other.is_none_or(|o| !o.channels().any(|t| t == *c));
     let free: Vec<usize> = free.iter().copied().filter(left).collect();
     let mut choices = Vec::new();
     for &first in &free {
         if mono {
-            choices.push(InputChannelsDto { first, stereo: false });
+            choices.push(InputChannels { first, stereo: false });
         }
         if first % 2 == 0 && free.contains(&(first + 1)) {
-            choices.push(InputChannelsDto { first, stereo: true });
+            choices.push(InputChannels { first, stereo: true });
         }
     }
     if let Some(chosen) = chosen.filter(|c| !choices.contains(c)) {
@@ -123,7 +124,7 @@ pub fn inputs(
 
 /// Why a live source is not heard on the running device with the `free` inputs: its inputs
 /// `chosen` are not there, or there is nothing to choose.
-pub fn live_note(chosen: Option<InputChannelsDto>, in_use: bool, free: &[usize]) -> Option<LiveNote> {
+pub fn live_note(chosen: Option<InputChannels>, in_use: bool, free: &[usize]) -> Option<LiveNote> {
     match chosen {
         Some(_) if !in_use => Some(LiveNote::NotOnDevice),
         None if free.is_empty() => Some(LiveNote::TurntablesTakeAll),
@@ -135,12 +136,12 @@ pub fn live_note(chosen: Option<InputChannelsDto>, in_use: bool, free: &[usize])
 mod tests {
     use super::*;
 
-    fn pair(first: usize) -> InputChannelsDto {
-        InputChannelsDto { first, stereo: true }
+    fn pair(first: usize) -> InputChannels {
+        InputChannels { first, stereo: true }
     }
 
-    fn one(first: usize) -> InputChannelsDto {
-        InputChannelsDto { first, stereo: false }
+    fn one(first: usize) -> InputChannels {
+        InputChannels { first, stereo: false }
     }
 
     fn booths(outputs: usize, headphones: Option<usize>, chosen: Option<usize>) -> Vec<(usize, bool)> {

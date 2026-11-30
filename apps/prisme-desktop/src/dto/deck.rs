@@ -1,6 +1,6 @@
 //! The decks: their tracks, their settings, what the screen shows of them at each frame.
 
-use super::{AudioInfo, ChannelStripDto, FxChainDto, RpmDto, SignalDto, VinylDto, VinylModeDto};
+use super::{AudioInfo, ChannelStripDto, FxChainDto, VinylDto};
 use crate::audio_host::{deck_pair, layer_partner};
 use crate::sampler;
 use crate::state::{lock, AppState};
@@ -10,6 +10,7 @@ use prisme_actions::perform::DeckPerform;
 use prisme_actions::stems::{Separation as SeparationDto, StemMix as StemMixDto};
 use prisme_actions::view::View;
 use prisme_actions::{light, screen};
+use prisme_engine::VinylMode;
 use prisme_engine::{LoopStatus, Rpm, StemTracks, MAX_DECKS};
 use prisme_library::{Cue, CueSlot};
 use prisme_timecode::SignalState;
@@ -197,8 +198,8 @@ pub struct DeckSettingsDto {
     pub volume: f32,
     pub cue: bool,
     pub vinyl_enabled: bool,
-    pub vinyl_mode: VinylModeDto,
-    pub rpm: RpmDto,
+    pub vinyl_mode: VinylMode,
+    pub rpm: Rpm,
     /// Chosen, else the record's own.
     pub lead_in_s: Option<f64>,
     /// The record's own: where its track starts at its speed (s of music).
@@ -259,7 +260,7 @@ impl DeckSettingsDto {
                 vinyl_mode: d.vinyl_mode,
                 rpm: d.rpm,
                 lead_in_s: d.lead_in_s,
-                record_lead_in_s: Rpm::from(d.rpm).music_s(d.timecode.lead_in_s),
+                record_lead_in_s: d.rpm.music_s(d.timecode.lead_in_s),
                 swap_channels: d.swap_channels,
                 timecode: d.timecode.id,
                 key_lock: d.key_lock,
@@ -347,8 +348,8 @@ const FULL_LEVEL: f32 = 0.5;
 
 /// The timecode as the light of a deck shows it: none while no record drives it (it plays by
 /// itself or its input), none heard while its channels seem crossed.
-pub(super) fn signal_light(on_record: bool, crossed: bool, signal: SignalState) -> Option<SignalDto> {
-    on_record.then(|| if crossed { SignalDto::None } else { signal.into() })
+pub(super) fn signal_light(on_record: bool, crossed: bool, signal: SignalState) -> Option<SignalState> {
+    on_record.then_some(if crossed { SignalState::None } else { signal })
 }
 
 /// What a deck's keys and pads light by the controllers' rules.
@@ -417,10 +418,10 @@ impl DeckStatusDto {
             separating: None,
             vinyl: VinylDto {
                 enabled: d.vinyl.enabled,
-                mode: d.vinyl.mode.into(),
+                mode: d.vinyl.mode,
                 run_out: d.vinyl.run_out,
                 crossed: d.vinyl.crossed,
-                signal: d.vinyl.signal.into(),
+                signal: d.vinyl.signal,
                 light: signal_light(
                     view.decks[deck].vinyl && !view.decks[deck].passthrough,
                     d.vinyl.crossed,

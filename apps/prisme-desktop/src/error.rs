@@ -2,10 +2,10 @@
 //! needs to word it in its language (`errors.ts`), decks and hot cues counted from 0. Those it
 //! does not word carry their English message.
 
-use crate::dto::BackendDto;
 use prisme_actions::switch::LiveSource;
 use prisme_audio_io::latency::LatencyError;
 use prisme_audio_io::AudioError;
+use prisme_audio_io::Backend;
 use prisme_media::MediaError;
 use serde::ser::SerializeMap;
 use serde::{Serialize, Serializer};
@@ -75,13 +75,13 @@ pub enum AppError {
     /// they are turned on once the DJ says so, `target` performed again then (if an action
     /// asked).
     #[error("the turntables are off for the {driver} driver: deck {} hears nothing", .deck + 1)]
-    ConfirmTurntables { deck: usize, driver: BackendDto, target: Option<String> },
+    ConfirmTurntables { deck: usize, driver: Backend, target: Option<String> },
     /// An action of a deck its record holds in place (ABS): it would move the track, or start
     /// or stop it.
     #[error("the record holds deck {} in ABS", .deck + 1)]
     RecordHolds { deck: usize },
     #[error("the {driver} driver has no input for the turntables")]
-    NoTurntableInput { driver: BackendDto },
+    NoTurntableInput { driver: Backend },
     #[error("{folder} is not a folder")]
     FolderNotFound { folder: String },
     /// The music folder it is, or is in.
@@ -115,7 +115,7 @@ pub enum AppError {
     #[error("audio device not found: {device}")]
     DeviceNotFound { device: String },
     #[error("{backend} is not available on this computer")]
-    BackendUnavailable { backend: BackendDto },
+    BackendUnavailable { backend: Backend },
     #[error("the input runs at {input} Hz but the output at {output} Hz; set both devices to the same rate")]
     SampleRateMismatch { input: u32, output: u32 },
     #[error("USB card: {card} waits to be allowed")]
@@ -211,9 +211,7 @@ impl From<AudioError> for AppError {
         match e {
             AudioError::NoOutputDevice => AppError::NoOutputDevice,
             AudioError::DeviceNotFound(device) => AppError::DeviceNotFound { device },
-            AudioError::BackendUnavailable(backend) => {
-                AppError::BackendUnavailable { backend: backend.into() }
-            }
+            AudioError::BackendUnavailable(backend) => AppError::BackendUnavailable { backend },
             AudioError::SampleRateMismatch { input, output } => {
                 AppError::SampleRateMismatch { input, output }
             }

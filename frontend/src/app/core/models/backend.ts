@@ -20,6 +20,10 @@ export type AnalysisProgress = {
  */
 export type Apk = { url: string; size: number };
 
+/**
+ * How the sound card is reached. Each system has its own: the one that works with every
+ * device ([`Backend::SYSTEM`]), and for some a low latency one.
+ */
 export type AudioBackend =
   | "wasapi"
   | "asio"
@@ -2086,7 +2090,8 @@ export type RowStems =
   | { "state": "separated"; separation: Separation };
 
 /**
- * The speed the record turns at when the track plays at its own speed.
+ * The speed the record turns at when the track plays at its own speed: at 45 rpm the
+ * music takes 35 % more groove.
  */
 export type Rpm = "33" | "45";
 
@@ -2259,7 +2264,7 @@ export type Shortcut = {
 };
 
 /**
- * The timecode as a deck hears it: none, a signal that comes and goes, a good one.
+ * What the decoder hears.
  */
 export type SignalState = "none" | "bounce" | "ok";
 
@@ -2660,6 +2665,9 @@ export type VinylChange = { "setting": "mode"; "value": VinylMode } | {
   "value": Rpm;
 } | { "setting": "leadIn"; "value": number | null };
 
+/**
+ * How a deck's speed and position are driven.
+ */
 export type VinylMode = "absolute" | "relative";
 
 export type VinylStatus = {

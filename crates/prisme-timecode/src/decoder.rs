@@ -7,6 +7,7 @@ use crate::format::{Channel, SequenceTable, TimecodeFormat};
 use crate::level::LevelMonitor;
 use crate::position::PositionTracker;
 use crate::speed::SpeedEstimator;
+use serde::Serialize;
 use std::f64::consts::{FRAC_PI_2, PI, TAU};
 
 /// How long a loss of signal is treated as a needle bounce (speed held), in seconds.
@@ -35,7 +36,9 @@ pub struct DecoderConfig {
 }
 
 /// What the decoder hears.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum SignalState {
     /// No usable signal: needle up, record stopped, nothing connected.
     None,

@@ -1,10 +1,8 @@
 //! What the user chooses once and finds again at the next start.
 
-use crate::dto::{
-    AudioSettings, CrossfaderCurveDto, HeadphonesOutputDto, InputChannelsDto, MixModeDto, RecordSourceDto,
-    RpmDto, VinylModeDto,
-};
+use crate::dto::{AudioSettings, HeadphonesOutputDto};
 use prisme_engine::MAX_DECKS;
+use prisme_engine::{CrossfaderCurve, InputChannels, MixMode, RecordSource, Rpm, VinylMode};
 use prisme_timecode::{TimecodeFormat, SERATO_CV02_A};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
@@ -106,8 +104,8 @@ fn decks_of<'de, D: Deserializer<'de>>(file: D) -> Result<[DeckPreferences; MAX_
 #[serde(default, rename_all = "camelCase")]
 pub struct DeckPreferences {
     pub vinyl_enabled: bool,
-    pub vinyl_mode: VinylModeDto,
-    pub rpm: RpmDto,
+    pub vinyl_mode: VinylMode,
+    pub rpm: Rpm,
     /// A lead-in chosen for the deck's record, else the record's own. Under a name of its
     /// own: before records had theirs, every file held a lead-in of 0.
     #[serde(rename = "chosenLeadInS")]
@@ -166,8 +164,8 @@ impl Default for DeckPreferences {
     fn default() -> Self {
         Self {
             vinyl_enabled: false,
-            vinyl_mode: VinylModeDto::default(),
-            rpm: RpmDto::default(),
+            vinyl_mode: VinylMode::default(),
+            rpm: Rpm::default(),
             lead_in_s: None,
             swap_channels: false,
             timecode: None,
@@ -358,7 +356,7 @@ impl Default for AutoDjPreferences {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct MixerPreferences {
-    pub mode: MixModeDto,
+    pub mode: MixMode,
     /// On the sound card of a controller with no mixer of its own (a DDJ-SB2), Prisme mixes,
     /// whatever `mode` says.
     pub all_in_one_mixes: bool,
@@ -368,7 +366,7 @@ pub struct MixerPreferences {
     /// Headphones: the cue on the left and the master on the right, each in mono.
     pub split_cue: bool,
     pub headphone_gain: f32,
-    pub crossfader_curve: CrossfaderCurveDto,
+    pub crossfader_curve: CrossfaderCurve,
     /// The crossfader's sides swapped.
     pub crossfader_reverse: bool,
     /// Master limiter (adds 1 ms of latency to the software mixer).
@@ -386,14 +384,14 @@ pub struct MixerPreferences {
     pub talkover: bool,
     pub talkover_depth_db: f32,
     /// What was recorded last: what a recording started without asking takes again.
-    pub record_source: Option<RecordSourceDto>,
+    pub record_source: Option<RecordSource>,
 }
 
 /// Where a live source comes in, and how loud. Off again at each start.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct LivePreferences {
-    pub input: Option<InputChannelsDto>,
+    pub input: Option<InputChannels>,
     pub level: f32,
 }
 
@@ -408,13 +406,13 @@ impl Default for MixerPreferences {
         Self {
             // a phone mixes itself: the controller plugged into it only sends what its
             // faders and knobs do
-            mode: if cfg!(mobile) { MixModeDto::Internal } else { MixModeDto::External },
+            mode: if cfg!(mobile) { MixMode::Internal } else { MixMode::External },
             all_in_one_mixes: true,
             headphones: HeadphonesOutputDto::Auto,
             cue_mix: 0.0,
             split_cue: false,
             headphone_gain: 1.0,
-            crossfader_curve: CrossfaderCurveDto::Smooth,
+            crossfader_curve: CrossfaderCurve::Smooth,
             crossfader_reverse: false,
             limiter: true,
             main_gain: 1.0,
@@ -619,7 +617,7 @@ mod tests {
         let p: Preferences =
             serde_json::from_str(r#"{ "decks": [{ "keyLock": true }, { "rpm": "45" }] }"#).unwrap();
         assert!(p.decks[0].key_lock);
-        assert_eq!(p.decks[1].rpm, RpmDto::Rpm45);
+        assert_eq!(p.decks[1].rpm, Rpm::Rpm45);
         assert_eq!(p.decks[2], DeckPreferences::default());
         assert!(!p.decks[0].fader_start, "fader start is off unless chosen");
         assert_eq!(p.decks[0].pitch_range, None);
@@ -675,8 +673,8 @@ mod tests {
         let mut p = Preferences::default();
         p.decks[1] = DeckPreferences {
             vinyl_enabled: true,
-            vinyl_mode: VinylModeDto::Relative,
-            rpm: RpmDto::Rpm45,
+            vinyl_mode: VinylMode::Relative,
+            rpm: Rpm::Rpm45,
             lead_in_s: Some(2.5),
             swap_channels: true,
             timecode: Some("serato_cd".into()),
@@ -693,10 +691,9 @@ mod tests {
         p.mixer.booth = Some(4);
         p.auto_dj = AutoDjPreferences { fade_beats: 32, fade_s: 15.0 };
         p.mixer.split_cue = true;
-        p.mixer.record_source = Some(RecordSourceDto::Input { first: 4 });
+        p.mixer.record_source = Some(RecordSource::Input { first: 4 });
         p.mixer.crossfader_reverse = true;
-        p.mixer.mic =
-            LivePreferences { input: Some(InputChannelsDto { first: 4, stereo: false }), level: 0.5 };
+        p.mixer.mic = LivePreferences { input: Some(InputChannels { first: 4, stereo: false }), level: 0.5 };
         p.keys = BTreeMap::from([
             ("deck1.play".into(), vec![KeyPreference { code: "KeyG".into(), ctrl: true, shift: false }]),
             ("library.search".into(), Vec::new()),

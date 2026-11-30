@@ -3,7 +3,6 @@
 use crate::state::{lock, AppState};
 use prisme_audio_io::{usb_asks, Backend, DeviceRef, StreamStats};
 use serde::{Deserialize, Serialize};
-use std::fmt;
 use std::sync::atomic::Ordering;
 
 #[derive(Debug, Clone, Serialize)]
@@ -79,70 +78,10 @@ impl BufferSizeDto {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "BackendChoice"))]
 pub struct BackendChoiceDto {
-    pub backend: BackendDto,
+    pub backend: Backend,
     /// One device for the outputs and, with turntables on it, the inputs (an ASIO driver, a USB
     /// card Prisme drives itself).
     pub one_device: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "AudioBackend"))]
-pub enum BackendDto {
-    Wasapi,
-    Asio,
-    CoreAudio,
-    Alsa,
-    Jack,
-    Aaudio,
-    Usb,
-}
-
-impl Default for BackendDto {
-    fn default() -> Self {
-        Backend::SYSTEM.into()
-    }
-}
-
-impl BackendDto {
-    /// Whether it reaches one device for the outputs and the inputs.
-    pub fn one_device(self) -> bool {
-        matches!(self, BackendDto::Asio | BackendDto::Usb)
-    }
-}
-
-impl fmt::Display for BackendDto {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        Backend::from(*self).fmt(f)
-    }
-}
-
-impl From<BackendDto> for Backend {
-    fn from(b: BackendDto) -> Self {
-        match b {
-            BackendDto::Wasapi => Backend::Wasapi,
-            BackendDto::Asio => Backend::Asio,
-            BackendDto::CoreAudio => Backend::CoreAudio,
-            BackendDto::Alsa => Backend::Alsa,
-            BackendDto::Jack => Backend::Jack,
-            BackendDto::Aaudio => Backend::AAudio,
-            BackendDto::Usb => Backend::Usb,
-        }
-    }
-}
-
-impl From<Backend> for BackendDto {
-    fn from(b: Backend) -> Self {
-        match b {
-            Backend::Wasapi => BackendDto::Wasapi,
-            Backend::Asio => BackendDto::Asio,
-            Backend::CoreAudio => BackendDto::CoreAudio,
-            Backend::Alsa => BackendDto::Alsa,
-            Backend::Jack => BackendDto::Jack,
-            Backend::AAudio => BackendDto::Aaudio,
-            Backend::Usb => BackendDto::Usb,
-        }
-    }
 }
 
 /// A device chosen in the settings: the id its system gives it, by which it is found again, and
@@ -179,7 +118,7 @@ impl From<&DeviceChoice> for DeviceRef {
 #[serde(default, rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct AudioSettings {
-    pub backend: BackendDto,
+    pub backend: Backend,
     pub output: Option<DeviceChoice>,
     /// Turntable input (DVS interface). None = no turntables.
     pub input: Option<DeviceChoice>,
@@ -199,7 +138,7 @@ pub struct AudioSettings {
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "AudioChange"))]
 pub enum AudioChangeDto {
     /// Another driver has other devices: its defaults, its buffer size.
-    Backend(BackendDto),
+    Backend(Backend),
     /// The one device of a driver that has one for the outputs and the inputs (`oneDevice`):
     /// its turntables, if they are on, on it too.
     Driver(Option<DeviceChoice>),
@@ -297,7 +236,7 @@ pub struct LatencyDto {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct AudioInfo {
-    pub backend: BackendDto,
+    pub backend: Backend,
     pub device: String,
     pub sample_rate: u32,
     pub output_channels: usize,

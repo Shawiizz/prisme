@@ -12,6 +12,12 @@ cpal = { workspace = true, features = ["realtime"] }
 rtrb.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+serde.workspace = true
+ts-rs = { workspace = true, optional = true }
+
+[features]
+# The TypeScript types of what the interface is sent (see the app's `ts_types`).
+ts = ["dep:ts-rs"]
 
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 libc = "0.2"

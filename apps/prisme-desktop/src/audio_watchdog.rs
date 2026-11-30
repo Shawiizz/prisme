@@ -8,7 +8,7 @@
 
 use crate::audio_host::{devices_available, stream_settings};
 use crate::commands::audio::{restart_saved_audio, start_audio_instead_of, start_audio_unless_running};
-use crate::dto::{AudioSettings, BackendDto, CardOffer, DeviceChoice};
+use crate::dto::{AudioSettings, CardOffer, DeviceChoice};
 use crate::input_access;
 use crate::state::{lock, AppState};
 use prisme_audio_io::{
@@ -215,7 +215,7 @@ fn follow_default_output(
     playing: &DeviceRef,
     last: &mut Option<DeviceRef>,
 ) -> bool {
-    if settings.output.is_some() || settings.backend != BackendDto::default() {
+    if settings.output.is_some() || settings.backend != Backend::default() {
         return false;
     }
     let now = default_output();
@@ -275,7 +275,7 @@ fn offer_cards_plugged(
     };
     let input = side(DeviceKind::Input).filter(|_| settings.input.is_some());
     let settings = AudioSettings {
-        backend: Backend::SYSTEM.into(),
+        backend: Backend::SYSTEM,
         output: side(DeviceKind::Output).or_else(|| settings.output.clone()),
         input: input.or_else(|| settings.input.clone()),
         buffer_frames: None,

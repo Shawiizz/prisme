@@ -3,6 +3,7 @@
 //! ducks the music under the voice.
 
 use prisme_dsp::{db_to_gain, Smoothed};
+use serde::{Deserialize, Serialize};
 
 /// How fast a live input fades in and out, and follows its level (s).
 const LEVEL_GLIDE_S: f32 = 0.02;
@@ -15,11 +16,18 @@ const DEFAULT_DEPTH_DB: f32 = -18.0;
 const SETTLED: f32 = 1e-3;
 
 /// The input channels a live source comes in on: one, heard in the middle, or a stereo pair.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct InputChannels {
     /// The first (0-based).
     pub first: usize,
     pub stereo: bool,
+}
+
+impl InputChannels {
+    pub fn channels(self) -> impl Iterator<Item = usize> {
+        self.first..=self.first + usize::from(self.stereo)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

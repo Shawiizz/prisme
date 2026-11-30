@@ -224,7 +224,7 @@ impl Engine {
             let buffer = &mut self.record_buffer[..frames * 2];
             match recording.source {
                 RecordSource::Master => buffer.copy_from_slice(self.mixer.master(frames)),
-                RecordSource::Input(first) => input_pair(input, in_ch, offset, first, buffer),
+                RecordSource::Input { first } => input_pair(input, in_ch, offset, first, buffer),
             }
             recording.push(buffer);
         }
