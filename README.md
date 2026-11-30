@@ -110,7 +110,7 @@ Requirements: Rust (stable), Node.js 24 and pnpm, Python (it fetches the libclan
 C++ bindings are generated with), and:
 
 - Windows 10 or 11;
-- macOS 13.3 or later, with the Xcode command line tools;
+- macOS 12 (Monterey) or later, with the Xcode command line tools;
 - Linux: a C++ compiler and the libraries of the web view, ALSA and JACK. On Debian and
   Ubuntu: `sudo apt install build-essential libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev
   libssl-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libjack-jackd2-dev
