@@ -40,6 +40,10 @@
     flex: 1;
     grid-template-rows: auto minmax(40px, 1fr);
   }
+  // under the phase strip its waveform comes first
+  app-phone-deck.up {
+    grid-template-rows: minmax(40px, 1fr) auto;
+  }
 }
 
 // the channels, and what floats over them; a channel lays itself out for the height left
