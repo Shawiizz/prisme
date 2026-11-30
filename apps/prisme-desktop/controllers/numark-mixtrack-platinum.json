@@ -25,7 +25,8 @@
     "key-down": {"note": 44, "do": "key.down", "chord": {"with": "key-up", "do": "key.reset"}},
     "keylock-light": {"note": 13, "shows": "keylock"},
     "slip-light": {"note": 15, "shows": "slip"},
-    "jog": {"cc": 6, "encoding": "relative", "do": "jog", "shift": "jog.search"},
+    "jog": {"cc": 6, "encoding": "relative", "do": "jog", "shift": "jog.search", "ring": {"of": "turn", "min": 64, "max": 115}},
+    "position-ring": {"cc": 63, "ring": {"of": "position", "max": 52}},
     "jog-touch": {"note": 6, "do": "jog.touch"},
     "wheel": {"note": 7, "do": "jog.scratch", "light": {"off": 1, "on": 127}},
     "strip": {"cc": 45, "do": "position"},
@@ -74,6 +75,8 @@
   },
   "controls": {
     "shift": {"note": 50, "channel": 15, "do": "shift"},
+    "meter-left": {"cc": 68, "channel": 15, "meter": {"of": "main.left", "scale": "vu", "max": 80, "clip": 81}},
+    "meter-right": {"cc": 69, "channel": 15, "meter": {"of": "main.right", "scale": "vu", "max": 80, "clip": 81}},
     "browse": {"cc": 0, "channel": 15, "encoding": "relative", "do": "library.browse", "shift": {"left": "library.page.previous", "right": "library.page.next"}},
     "browse-press": {"note": 31, "channel": 15, "do": "library.load", "shift": "library.focus"},
     "crossfader": {"cc": 8, "channel": 15, "do": "mixer.crossfader"},

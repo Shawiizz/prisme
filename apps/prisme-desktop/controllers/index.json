@@ -156,9 +156,9 @@
       "format": 5
     },
     "eks-otus.json": {
-      "sha256": "172f3d22a2f3749400619ef4fb2b075e48949250f493a1b11eab9091f3b8cf54",
-      "revision": 1,
-      "format": 3
+      "sha256": "f8547ec6cc59bfdcc107d050d586c48c3dba86a9cfcf34aa48a743a7b390cec1",
+      "revision": 3,
+      "format": 5
     },
     "electrix-tweaker.json": {
       "sha256": "5dc24a571ea453c3d2a265603547ffe8c83ba4ea1695149a053f295ac6cd57a2",
@@ -201,14 +201,14 @@
       "format": 5
     },
     "hercules-dj-console-mk1-hid.json": {
-      "sha256": "3bbe51377ace5f22dff1d6839cdfc4ad1e3302601f1c50317af295483f6f63ae",
-      "revision": 1,
-      "format": 3
+      "sha256": "e920df705ee714e0c905170cdd75fa194f3604d0d2ca44eeb47798e2feef95c6",
+      "revision": 3,
+      "format": 5
     },
     "hercules-dj-console-mk2-hid.json": {
-      "sha256": "ed0b43b6a3d449807cc3e2d739b22d1208160fada0f049b8e43b69f7a0793522",
-      "revision": 1,
-      "format": 3
+      "sha256": "a9700623300da15fd9bb32f6ee415304f9d3e2e90e1db90af1239a240078c4ca",
+      "revision": 3,
+      "format": 5
     },
     "hercules-dj-console-mk2.json": {
       "sha256": "28b5b762d512972c2be298dcc00aa031c0824786a9272302faed526d37a2d344",
@@ -226,9 +226,9 @@
       "format": 5
     },
     "hercules-dj-console-rmx-hid.json": {
-      "sha256": "bd5a9fdcf1c3bfa9756872d75d23e6c3ac7db6dda2df65493c10f2d55ab124d6",
-      "revision": 1,
-      "format": 3
+      "sha256": "0f06c8a8c8495c0ddcb7e54f27006f43f40a49859effb55b8553fabdceab18c7",
+      "revision": 3,
+      "format": 5
     },
     "hercules-dj-console-rmx.json": {
       "sha256": "d456753b5c765607e3ee75f228ffbd3cb20d84fbf9a53b0a6ce9ffc9a812539f",
@@ -251,9 +251,9 @@
       "format": 5
     },
     "hercules-dj-control-mp3-hid.json": {
-      "sha256": "3947a4b34ad8013ab37cfa0a9f5eea6aa03b58db161cf0d2ca67539ba12ce384",
-      "revision": 1,
-      "format": 3
+      "sha256": "cffa8b72b66e1d439e116e54898a6f15dbf2b6940a9dd973cb5104d232f12f99",
+      "revision": 3,
+      "format": 5
     },
     "hercules-dj-control-steel.json": {
       "sha256": "db0f393f121e07b7d93a2984cab472b6d5af025943f960559a36ccd5feeb5b26",
@@ -391,34 +391,34 @@
       "format": 5
     },
     "native-instruments-traktor-kontrol-f1.json": {
-      "sha256": "ff356468ab5e963109552e92984d23228929ee268e479ba871eeea9b0731ed07",
-      "revision": 1,
-      "format": 3
+      "sha256": "5540c60aeea401c9347a4d1b9937ff8e55f0e314d59c9ae96ec02c861086b3a8",
+      "revision": 3,
+      "format": 5
     },
     "native-instruments-traktor-kontrol-s2-mk1.json": {
-      "sha256": "0c9b9719d8fd5096faa15f7a3bc0c6129bd1185d96eb9a8cded0a5a8845ab585",
-      "revision": 1,
-      "format": 3
+      "sha256": "49f7753a6dd894b8347d30fc9b310e09d38b3de98c5f34145683619798c5bcb9",
+      "revision": 3,
+      "format": 5
     },
     "native-instruments-traktor-kontrol-s2-mk2.json": {
-      "sha256": "84ed6a7126a28fe3e9724131f1f084ada7642010e1b2821e18b9b09451d15ae9",
-      "revision": 1,
-      "format": 3
+      "sha256": "eed092b27a68846c8deba8dbd0b7faf97d55c559499da24c1a53ff0fee41ed6c",
+      "revision": 3,
+      "format": 5
     },
     "native-instruments-traktor-kontrol-s2-mk3.json": {
-      "sha256": "32de5608a8ada89f3a8db554c9219faeddcae1f0b6ddd0592e89ea2c0e5bdf81",
-      "revision": 1,
-      "format": 3
+      "sha256": "d1fcb93ee68e68a9c3853105e4ca57f2c7dc24d0f7d39ceb6563856047145dba",
+      "revision": 3,
+      "format": 5
     },
     "native-instruments-traktor-kontrol-s3.json": {
-      "sha256": "acb5dd6056e991d60661635ff3d5841d3f3b59c67dca739f968ab21e2f24af27",
-      "revision": 1,
-      "format": 3
+      "sha256": "49f5a4ce001c42e392e5cb069537dc5f8b23420c4bd9661dfb67e1178dd439f7",
+      "revision": 3,
+      "format": 5
     },
     "native-instruments-traktor-kontrol-s4-mk2.json": {
-      "sha256": "53c3159d0132849a61811f6c09120a6d5777ec93931b38753dbd53ea2251dce9",
-      "revision": 1,
-      "format": 3
+      "sha256": "8cb132fb95dcd645750a5ca3e48fd25f43bfd65c3c6f0738f806931b21c1418b",
+      "revision": 3,
+      "format": 5
     },
     "native-instruments-traktor-kontrol-s4-mk3.json": {
       "sha256": "fde359280a16d253c59a84730c44fc97db74c383edf8575d282b4d9f8b1c8011",
@@ -431,14 +431,14 @@
       "format": 5
     },
     "native-instruments-traktor-kontrol-z1.json": {
-      "sha256": "4d3f380663d238ee738f3d56d6f2ad6b3e66eb53c3db1c3d35ae024eb3184a70",
-      "revision": 1,
-      "format": 3
+      "sha256": "eb9247c9f124783251192903d595a0eeb046e7d347f263cc4114c2750b5e756e",
+      "revision": 3,
+      "format": 5
     },
     "native-instruments-traktor-mx2.json": {
-      "sha256": "f0117d26a661be7f9c4f2038fd535825741867a85bd524b94d96dce93c36228d",
-      "revision": 1,
-      "format": 3
+      "sha256": "53e9b4a16a285a06e53c7ac5bf15798680fe0a9833dc47706dfef5da49d751cc",
+      "revision": 3,
+      "format": 5
     },
     "novation-dicer.json": {
       "sha256": "1853188893579ca2480b3e5921159bf3aac2bfa5760c9fa8c4137b7614873a84",
@@ -496,8 +496,8 @@
       "format": 5
     },
     "numark-mixtrack-platinum.json": {
-      "sha256": "c2aff4bb539777a5d0d29afbb70a723080689149e3f01743e445c1fd08f85989",
-      "revision": 6,
+      "sha256": "13fc54013b9de63853e00560d2e1d469f12c79e226c787f77a8dabc8db71fc2f",
+      "revision": 7,
       "format": 5
     },
     "numark-mixtrack-pro-3.json": {
@@ -566,9 +566,9 @@
       "format": 5
     },
     "pioneer-cdj-2000-hid.json": {
-      "sha256": "7dc5289bf13a8e464b483722c312a4ca811c7e5c9d5b72d8240d95b4a1dbab5e",
-      "revision": 1,
-      "format": 3
+      "sha256": "43ac51d6a2fc4c4b733cedc97d49315cf6c903e291b10e69eb3f61345ebd2377",
+      "revision": 3,
+      "format": 5
     },
     "pioneer-cdj-2000.json": {
       "sha256": "962b1e571799b44be3289f27f794f953d92770a47abc682c69fb042955e6ed2d",
@@ -586,9 +586,9 @@
       "format": 5
     },
     "pioneer-cdj-850-hid.json": {
-      "sha256": "eea763ce13b866ffec5acbdd44313d03ab9fe20d521e36859c9163e1a5cb0fa9",
-      "revision": 1,
-      "format": 3
+      "sha256": "5c761b96a6ff5ba2b28e86e88295eb31e1b89514efb563a03a149c78ccf9dbd6",
+      "revision": 3,
+      "format": 5
     },
     "pioneer-cdj-850.json": {
       "sha256": "a235f472d63bf9adcba646d879c6f41795ea1958774631c77e61b7c14abc5634",
@@ -596,9 +596,9 @@
       "format": 5
     },
     "pioneer-cdj-900-hid.json": {
-      "sha256": "cc52a21d693bd83dc42bbd997984c116d7542cd4b1242788bb3e681239628f3b",
-      "revision": 1,
-      "format": 3
+      "sha256": "e1e48a73b5b6a85face5a2f42c13a6da35205e427f577b8a200855dcd755281d",
+      "revision": 3,
+      "format": 5
     },
     "pioneer-ddj-200.json": {
       "sha256": "a7c4eee6c31a8be74e98675e2fefed177d19e850ff1fc905f0dd3d8f81fd2d58",
