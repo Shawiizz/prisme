@@ -91,6 +91,7 @@ impl S4Mk3 {
             hid: Some(hid),
             controls,
             palette,
+            palettes: Vec::new(),
             jog_steps: Some(2880.0),
             deck_light: Some(Self::deck_light),
         }

@@ -39,7 +39,12 @@ pub(super) fn hardware(models: &'static [(&str, Messages)], model: &str) -> Opti
 /// The driver of `model` among `models`.
 pub(super) fn driver(models: &'static [(&str, Messages)], model: &str) -> Option<Box<dyn Driver>> {
     let (_, messages) = models.iter().find(|(name, _)| *name == model)?;
-    Some(Box::new(Sending { messages, opened: Instant::now(), later: 0, kept_alive: Instant::now() }))
+    Some(sending(messages))
+}
+
+/// The driver sending `messages`.
+pub(super) fn sending(messages: &'static Messages) -> Box<dyn Driver> {
+    Box::new(Sending { messages, opened: Instant::now(), later: 0, kept_alive: Instant::now() })
 }
 
 struct Sending {

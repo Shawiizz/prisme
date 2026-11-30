@@ -8,6 +8,7 @@ mod models;
 mod native_instruments;
 mod numark;
 mod pioneer;
+mod reports;
 
 use crate::hid::HidDevice;
 use crate::message::Control;
@@ -55,12 +56,14 @@ pub trait Driver: Send {
 /// The driver `name` for the model `model`; `None` for a driver or a model this Prisme does
 /// not have.
 pub fn driver(name: &str, model: &str) -> Option<Box<dyn Driver>> {
-    match name {
+    let own = match name {
         "native-instruments" => native_instruments::driver(model),
-        "numark" => numark::driver(model).or_else(|| messages::driver(models::family(name)?, model)),
-        "pioneer" => pioneer::driver(model).or_else(|| messages::driver(models::family(name)?, model)),
-        _ => messages::driver(models::family(name)?, model),
-    }
+        "numark" => numark::driver(model),
+        "pioneer" => pioneer::driver(model),
+        _ => None,
+    };
+    own.or_else(|| reports::driver(models::hid_family(name)?, model))
+        .or_else(|| messages::driver(models::family(name)?, model))
 }
 
 /// What a driver tells of its model before it is opened: its controls by name, how it is
@@ -72,12 +75,20 @@ pub struct Hardware {
     pub controls: Vec<(&'static str, &'static str, Vec<Control>)>,
     /// Its lights' values by the colour of their action (a hot cue's), the nearest's.
     pub palette: BTreeMap<String, u8>,
+    /// The values of the lights that have their own: each of the three of a light of three
+    /// colours, say.
+    pub palettes: Vec<(Control, BTreeMap<String, u8>)>,
     pub jog_steps: Option<f64>,
     /// A deck's light of a value written for deck 1 (deck, value): the deck's own colour.
     pub deck_light: Option<fn(u8, u8) -> u8>,
 }
 
 impl Hardware {
+    /// The values by colour of the light `light`.
+    pub fn palette_of(&self, light: Control) -> &BTreeMap<String, u8> {
+        self.palettes.iter().find(|(c, _)| *c == light).map_or(&self.palette, |(_, palette)| palette)
+    }
+
     /// The controls of `side` (`""` for none) named `name`.
     pub fn controls(&self, side: &str, name: &str) -> Option<Vec<Control>> {
         self.controls.iter().find(|(s, n, _)| *s == side && *n == name).map(|(_, _, c)| c.clone())
@@ -87,10 +98,12 @@ impl Hardware {
 /// What the driver `name` tells of the model `model`; `None` for a driver that names no
 /// controls of its own (its controllers' are notes and controllers).
 pub fn hardware(name: &str, model: &str) -> Option<Hardware> {
-    match name {
+    let own = match name {
         "native-instruments" => native_instruments::hardware(model),
-        _ => messages::hardware(models::family(name)?, model),
-    }
+        _ => None,
+    };
+    own.or_else(|| reports::hardware(models::hid_family(name)?, model))
+        .or_else(|| messages::hardware(models::family(name)?, model))
 }
 
 pub use crate::profile::meter_scale;

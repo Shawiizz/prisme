@@ -1426,7 +1426,7 @@ mod tests {
         assert!(lights.contains(&(led(0x81, 0x01, 24), LightValue::Message(vec![127, 0, 0]))), "its colour");
         assert!(lights.contains(&(led(0x81, 0x04, 24), LightValue::Message(vec![8, 1, 1]))), "dim red");
         // the left side on deck C: the same LEDs show deck 3
-        lock(&c.reader).set_mode(&device, "left", "C");
+        lock(&c.reader).set_mode(&device, "page-A-C", "C");
         assert!(c.lights_of(&device, &shown).contains(&(led(0x81, 0x20, 8), LightValue::Steady(9))));
         assert!(
             c.lights_of(&device, &shown).contains(&(led(0x81, 0x31, 8), LightValue::Steady(127))),

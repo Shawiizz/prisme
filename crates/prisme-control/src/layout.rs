@@ -575,7 +575,8 @@ impl Layout {
         let target = TargetId::from(format!("mode.{group}.{page}"));
         if let Some(control) = unit.light_of(control) {
             let when = when.to_vec();
-            out.lights.push(ProfileLight { target, control, when, palette: Default::default(), values });
+            let palette = unit.hardware.map(|h| h.palette_of(control).clone()).unwrap_or_default();
+            out.lights.push(ProfileLight { target, control, when, palette, values });
         }
     }
 
@@ -893,7 +894,7 @@ impl<'b> Binder<'b> {
             step: key.step,
             unlit: key.shows.is_some(),
             shift: layer,
-            palette: self.unit.hardware.map(|h| h.palette.clone()).unwrap_or_default(),
+            palette: self.unit.hardware.map(|h| h.palette_of(control).clone()).unwrap_or_default(),
             ..Default::default()
         };
         if let Some((target, also)) = key.action.as_ref().and_then(|a| self.targets(a.all())) {
@@ -961,7 +962,7 @@ impl<'b> Binder<'b> {
                 target: shown,
                 control: light,
                 when,
-                palette: Default::default(),
+                palette: self.unit.hardware.map(|h| h.palette_of(light).clone()).unwrap_or_default(),
                 values,
             });
         }
