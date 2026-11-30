@@ -22,9 +22,11 @@ import { ConfirmService, Question } from '../../shared/confirm/confirm';
 import { same, sameItems } from '../same';
 import { withChanges } from '../told';
 import { deckLetter } from '../../shared/time';
-import { Params, t } from '../i18n/i18n';
+import { t } from '../i18n/i18n';
 import { errorText, isBackendError } from '../errors';
+import { BACKEND_NAMES } from '../models/audio';
 import type {
+  BackendError,
   DeckMode,
   DeckSettings,
   DeckStatus,
@@ -44,29 +46,30 @@ const RELISTEN_MS = 1000;
 const LOOK_MS = 1000;
 const SILENT_LOOKS = 3;
 
-/** What the DJ is asked before the backend does what it did not, by the code of its answer. */
-const QUESTIONS: Record<string, (p: Params) => Question> = {
-  confirmReplace: (p) => {
-    const eject = Boolean(p['eject']);
+/** What the DJ is asked before the backend does what it did not. */
+type Asked = Extract<BackendError, { code: 'confirmReplace' | 'confirmTurntables' }>;
+
+function question(e: Asked): Question {
+  const deck = deckLetter(e.deck);
+  if (e.code === 'confirmTurntables')
     return {
-      title: t('Deck {deck} is playing', { deck: deckLetter(Number(p['deck'])) }),
-      detail: eject
-        ? t('The track playing stops and leaves the deck.')
-        : t('The track playing stops, and the new one takes its place.'),
-      confirm: eject ? t('Eject') : t('Load'),
+      title: t('Turn the turntables on?'),
+      detail: t(
+        'The turntables are off for the {driver} driver: deck {deck} cannot hear its input. Turning them on restarts the audio for a moment.',
+        { driver: BACKEND_NAMES[e.driver], deck },
+      ),
+      confirm: t('Turn on'),
       cancel: t('Cancel'),
     };
-  },
-  confirmTurntables: (p) => ({
-    title: t('Turn the turntables on?'),
-    detail: t(
-      'The turntables are off for the {driver} driver: deck {deck} cannot hear its input. Turning them on restarts the audio for a moment.',
-      { driver: String(p['driver']), deck: deckLetter(Number(p['deck'])) },
-    ),
-    confirm: t('Turn on'),
+  return {
+    title: t('Deck {deck} is playing', { deck }),
+    detail: e.eject
+      ? t('The track playing stops and leaves the deck.')
+      : t('The track playing stops, and the new one takes its place.'),
+    confirm: e.eject ? t('Eject') : t('Load'),
     cancel: t('Cancel'),
-  }),
-};
+  };
+}
 const NONE_LOADING: boolean[] = Array(MAX_DECKS).fill(false);
 
 /** The keys of the controllers answering a question about an action: the one driving it, by
@@ -469,30 +472,24 @@ export class EngineService {
     keys?: (action: string) => AnswerKeys,
   ): Promise<boolean> {
     if (isBackendError(error) && (error.code === 'deckPlays' || error.code === 'recordHolds')) {
-      const letter = { deck: deckLetter(Number(error.params['deck'])) };
-      if (error.code === 'recordHolds')
-        this.refuse(t('The record holds deck {deck} in ABS', letter));
-      else
-        this.refuse(
-          error.params['eject']
-            ? t('Deck {deck} is playing: its track stays on it', letter)
-            : t('Deck {deck} is playing: nothing is loaded on it', letter),
-        );
+      this.refuse(errorText(error));
       return false;
     }
-    if (!isBackendError(error) || !Object.hasOwn(QUESTIONS, error.code)) {
+    if (
+      !isBackendError(error) ||
+      (error.code !== 'confirmReplace' && error.code !== 'confirmTurntables')
+    ) {
       this.error.set(errorText(error));
       return false;
     }
-    const { target, track } = error.params;
-    const question = QUESTIONS[error.code](error.params);
-    if (typeof target === 'string') {
-      question.action = target;
-      if (keys) question.keys = answeredBy(question, keys(target));
+    const asked = question(error);
+    const target = error.target;
+    if (target !== null) {
+      asked.action = target;
+      if (keys) asked.keys = answeredBy(asked, keys(target));
     }
-    if (!(await this.confirm.ask(question))) return false;
-    return again
-      ? again()
-      : this.perform(String(target), 1, true, typeof track === 'string' ? track : null);
+    if (!(await this.confirm.ask(asked))) return false;
+    const track = error.code === 'confirmReplace' ? error.track : null;
+    return again ? again() : this.perform(String(target), 1, true, track);
   }
 }

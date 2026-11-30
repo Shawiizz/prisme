@@ -63,8 +63,8 @@ describe('EngineService', () => {
 
     const refused = (eject: boolean) => ({
       code: 'deckPlays',
-      params: { deck: 0, eject },
-      message: 'deck 1 plays: its track stays on it',
+      deck: 0,
+      eject,
     });
 
     it('says for a few seconds, and not as an error, that it keeps its track', async () => {
@@ -80,8 +80,7 @@ describe('EngineService', () => {
     it('says for a few seconds that a record holds its deck in place', async () => {
       const held = {
         code: 'recordHolds',
-        params: { deck: 1 },
-        message: 'the record holds deck 2 in ABS',
+        deck: 1,
       };
       expect(await engine.failed(held)).toBe(false);
       expect(engine.refusal()).toBe('The record holds deck B in ABS');
@@ -101,8 +100,10 @@ describe('EngineService', () => {
       const confirm = vi.spyOn(TestBed.inject(ConfirmService), 'ask');
       const asked = {
         code: 'confirmReplace',
-        params: { target: 'deck2.eject', deck: 1, eject: true },
-        message: 'deck 2 plays',
+        target: 'deck2.eject',
+        deck: 1,
+        eject: true,
+        track: null,
       };
       confirm.mockResolvedValueOnce(false);
       expect(await engine.failed(asked)).toBe(false);
@@ -127,8 +128,10 @@ describe('EngineService', () => {
       const confirm = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(false);
       const asked = {
         code: 'confirmReplace',
-        params: { target: 'library.load1', deck: 0, eject: false, track: '/music/a.flac' },
-        message: 'deck 1 plays',
+        target: 'library.load1',
+        deck: 0,
+        eject: false,
+        track: '/music/a.flac',
       };
       await engine.failed(asked, undefined, () => ({ yes: 'STORE', no: 'ERASE' }));
       expect(confirm).toHaveBeenLastCalledWith(
@@ -144,8 +147,10 @@ describe('EngineService', () => {
       vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValueOnce(true);
       const asked = {
         code: 'confirmReplace',
-        params: { target: 'library.load1.play', deck: 0, eject: false, track: '/music/a.flac' },
-        message: 'deck 1 plays',
+        target: 'library.load1.play',
+        deck: 0,
+        eject: false,
+        track: '/music/a.flac',
       };
       expect(await engine.failed(asked)).toBe(true);
       expect(calls).toEqual([
@@ -168,8 +173,9 @@ describe('EngineService', () => {
 
     const off = (target: string | null) => ({
       code: 'confirmTurntables',
-      params: { deck: 1, driver: 'USB', target },
-      message: 'the turntables are off for the USB driver: deck 2 hears nothing',
+      deck: 1,
+      driver: 'usb',
+      target,
     });
 
     it('asks to turn them on, the action of a controller performed again once the DJ says so', async () => {

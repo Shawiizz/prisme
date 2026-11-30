@@ -688,7 +688,7 @@ impl AppState {
         if deck < MAX_DECKS {
             Ok(())
         } else {
-            Err(AppError::InvalidDeck(deck))
+            Err(AppError::InvalidDeck { deck })
         }
     }
 
@@ -816,7 +816,7 @@ impl AppState {
     /// Reads the track loaded on `deck` with `f`.
     pub fn with_track<R>(&self, deck: usize, f: impl FnOnce(&LoadedTrack) -> R) -> AppResult<R> {
         Self::deck_exists(deck)?;
-        lock(&self.tracks)[deck].as_ref().map(f).ok_or(AppError::NoTrack(deck))
+        lock(&self.tracks)[deck].as_ref().map(f).ok_or(AppError::NoTrack { deck })
     }
 
     /// Changes the track loaded on `deck` with `f`: the interface hears of it. The track is
@@ -825,9 +825,9 @@ impl AppState {
         Self::deck_exists(deck)?;
         let mut tracks = lock(&self.tracks);
         if tracks[deck].is_none() {
-            return Err(AppError::NoTrack(deck));
+            return Err(AppError::NoTrack { deck });
         }
-        tracks[deck].as_mut().map(f).ok_or(AppError::NoTrack(deck))
+        tracks[deck].as_mut().map(f).ok_or(AppError::NoTrack { deck })
     }
 
     /// Reads the track on `deck` with `f` if it is still the load `load_id`.
@@ -1141,7 +1141,7 @@ impl AppState {
         if deck < self.decks_in_use() {
             Ok(())
         } else {
-            Err(AppError::InvalidDeck(deck))
+            Err(AppError::InvalidDeck { deck })
         }
     }
 

@@ -6,7 +6,7 @@ describe('emptyText', () => {
     ({ scope: 'list', source: { kind: 'crate', id: 1 }, unread: null, ...changes }) as LibraryView;
 
   it('says why the music folder could not be read, before what the list is', () => {
-    const unread = { code: 'other', params: {}, message: 'denied' };
+    const unread = { code: 'other' as const, message: 'denied' };
     expect(emptyText(view({ unread }), '', null)).toContain('could not be read');
   });
 

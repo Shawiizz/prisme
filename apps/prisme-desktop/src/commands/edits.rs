@@ -31,7 +31,8 @@ pub fn set_key(
     deck: usize,
     camelot: Option<String>,
 ) -> AppResult<()> {
-    let key = camelot.map(|code| Key::from_camelot(&code).ok_or(AppError::InvalidKey(code))).transpose()?;
+    let key =
+        camelot.map(|code| Key::from_camelot(&code).ok_or(AppError::InvalidKey { key: code })).transpose()?;
     change_key(&app, &state, &library, deck, key)
 }
 

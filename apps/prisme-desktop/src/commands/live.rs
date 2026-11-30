@@ -41,7 +41,7 @@ fn choose_live_input(state: &AppState, source: LiveSource, input: Option<InputCh
         }
     });
     if taken {
-        return Err(AppError::InputTaken(source.other()));
+        return Err(AppError::InputTaken { live: source.other() });
     }
     Ok(())
 }
@@ -57,7 +57,7 @@ mod tests {
         let one = |first| Some(InputChannelsDto { first, stereo: false });
         choose_live_input(&state, LiveSource::Aux, pair(2)).unwrap();
         let refused = choose_live_input(&state, LiveSource::Mic, one(3));
-        assert!(matches!(refused, Err(AppError::InputTaken(LiveSource::Aux))));
+        assert!(matches!(refused, Err(AppError::InputTaken { live: LiveSource::Aux })));
         assert_eq!(state.preferences.read(|p| p.mixer.mic.input), None);
         choose_live_input(&state, LiveSource::Mic, one(4)).unwrap();
         assert_eq!(state.preferences.read(|p| p.mixer.mic.input), one(4));

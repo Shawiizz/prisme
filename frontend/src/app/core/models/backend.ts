@@ -217,20 +217,74 @@ export type BackendChoice = {
   oneDevice: boolean;
 };
 
-/**
- * An error as the interface is sent it.
- */
-export type BackendError = {
-  code: string;
-  /**
-   * What the interface needs to word it.
-   */
-  params: Record<string, string | number | boolean | null>;
-  /**
-   * Its English message.
-   */
-  message: string;
-};
+export type BackendError =
+  | { "code": "audioNotRunning" }
+  | { "code": "noStemsModel" }
+  | { "code": "invalidDeck"; deck: number }
+  | { "code": "noTrack"; deck: number }
+  | { "code": "emptyCrateName" }
+  | { "code": "smartCrate" }
+  | { "code": "noListPinned" }
+  | { "code": "emptySet" }
+  | { "code": "noRule" }
+  | { "code": "ruleYear"; rule: number }
+  | { "code": "ruleKey"; rule: number; key: string }
+  | { "code": "noBeatGrid"; deck: number }
+  | { "code": "invalidBpm"; bpm: number }
+  | { "code": "pinRefused"; deck: number }
+  | { "code": "invalidKey"; key: string }
+  | { "code": "sampleTooLong"; seconds: number }
+  | { "code": "alreadyRecording" }
+  | { "code": "silentMaster" }
+  | { "code": "noPreviewOutput" }
+  | { "code": "noRecordSource" }
+  | { "code": "inputTaken"; live: LiveSource }
+  | { "code": "deckPlays"; deck: number; eject: boolean }
+  | {
+    "code": "confirmReplace";
+    target: string;
+    deck: number;
+    eject: boolean;
+    track: string | null;
+  }
+  | {
+    "code": "confirmTurntables";
+    deck: number;
+    driver: AudioBackend;
+    target: string | null;
+  }
+  | { "code": "recordHolds"; deck: number }
+  | { "code": "noTurntableInput"; driver: AudioBackend }
+  | { "code": "folderNotFound"; folder: string }
+  | { "code": "folderAlreadyIn"; folder: string }
+  | { "code": "folderHoldsAnother"; folder: string }
+  | { "code": "foldersFixed" }
+  | { "code": "mainFolderStays" }
+  | { "code": "genreNotWritten"; files: Array<string> }
+  | { "code": "controllerUnplugged"; controller: string }
+  | { "code": "unknownFormat"; format: string }
+  | { "code": "engineBusy" }
+  | { "code": "inputsNotAllowed" }
+  | { "code": "notTheUpdate" }
+  | { "code": "decksPlay" }
+  | { "code": "noOutputDevice" }
+  | { "code": "deviceNotFound"; device: string }
+  | { "code": "backendUnavailable"; backend: AudioBackend }
+  | { "code": "sampleRateMismatch"; input: number; output: number }
+  | { "code": "usbAsked"; card: string }
+  | { "code": "usbRefused"; card: string }
+  | { "code": "noClick"; output: number; input: number }
+  | { "code": "cannotOpen"; path: string }
+  | { "code": "unreadableFile" }
+  | { "code": "library" } & { message: string }
+  | { "code": "rekordbox" } & { message: string }
+  | { "code": "midi" } & { message: string }
+  | { "code": "hid" } & { message: string }
+  | { "code": "media" } & { message: string }
+  | { "code": "audio" } & { message: string }
+  | { "code": "io" } & { message: string }
+  | { "code": "notPerformed" } & { message: string }
+  | { "code": "other" } & { message: string };
 
 export type Band = "low" | "mid" | "high";
 

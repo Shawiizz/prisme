@@ -25,7 +25,7 @@ pub type Samplers = [[Option<LoadedSample>; SAMPLE_SLOTS]; MAX_DECKS];
 pub fn decode(path: &Path) -> AppResult<Arc<TrackAudio>> {
     let audio = prisme_media::decode_file(path)?;
     if audio.duration_s() > MAX_SAMPLE_S {
-        return Err(AppError::SampleTooLong(MAX_SAMPLE_S));
+        return Err(AppError::SampleTooLong { seconds: MAX_SAMPLE_S });
     }
     Ok(Arc::new(audio))
 }
@@ -123,7 +123,7 @@ mod tests {
         // a sound too long, or no sound, leaves the slot's copy as it was
         assert!(matches!(
             keep_copy(&samples, 0, 1, "Long.wav", &wav(31.0)[..]),
-            Err(AppError::SampleTooLong(_))
+            Err(AppError::SampleTooLong { .. })
         ));
         assert!(keep_copy(&samples, 0, 1, "Notes.txt", &b"no sound"[..]).is_err());
         assert!(kick.is_file());

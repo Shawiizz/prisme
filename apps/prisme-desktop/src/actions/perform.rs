@@ -1279,7 +1279,7 @@ mod under_a_record {
         assert_eq!(told.len(), 1, "{told:?}");
         assert_eq!(told[0].0, FAILED_EVENT);
         assert_eq!(told[0].1["code"], "recordHolds");
-        assert_eq!(told[0].1["params"]["deck"], 0);
+        assert_eq!(told[0].1["deck"], 0);
     }
 
     #[test]

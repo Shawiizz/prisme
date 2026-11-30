@@ -136,20 +136,22 @@ pub fn change_grid(
 ) -> AppResult<()> {
     let Some(regrid) = change.resolved(state, deck)? else { return Ok(()) };
     edit(app, state, library, deck, |track_grid, edits| {
-        let grid = track_grid.ok_or(AppError::NoBeatGrid(deck));
+        let grid = track_grid.ok_or(AppError::NoBeatGrid { deck });
         edits.grid = match regrid {
-            Regrid::Bpm(bpm) => {
-                Some(grid.unwrap_or(GridEdit::new(bpm, 0.0)).with_bpm(bpm).ok_or(AppError::InvalidBpm(bpm))?)
-            }
+            Regrid::Bpm(bpm) => Some(
+                grid.unwrap_or(GridEdit::new(bpm, 0.0)).with_bpm(bpm).ok_or(AppError::InvalidBpm { bpm })?,
+            ),
             Regrid::Scale(factor) => {
                 let grid = grid?;
                 let bpm = grid.grid.mean_bpm() * factor;
-                Some(grid.scaled(factor).ok_or(AppError::InvalidBpm(bpm))?)
+                Some(grid.scaled(factor).ok_or(AppError::InvalidBpm { bpm })?)
             }
             Regrid::Shift(seconds) => Some(grid?.shifted(seconds)),
             Regrid::BeatAt(position_s) => Some(grid?.with_beat_at(position_s)),
             Regrid::BarAt(position_s) => Some(grid?.with_bar_at(position_s)),
-            Regrid::PinAt(position_s) => Some(grid?.pinned_at(position_s).ok_or(AppError::PinRefused(deck))?),
+            Regrid::PinAt(position_s) => {
+                Some(grid?.pinned_at(position_s).ok_or(AppError::PinRefused { deck })?)
+            }
             // no pin to take off: the grid as it is
             Regrid::UnpinAt(position_s) => {
                 let grid = grid?;
@@ -201,7 +203,7 @@ fn edit(
     AppState::deck_exists(deck)?;
     let (path, edits, updated) = {
         let mut tracks = lock(&state.tracks);
-        let track = tracks[deck].as_ref().ok_or(AppError::NoTrack(deck))?;
+        let track = tracks[deck].as_ref().ok_or(AppError::NoTrack { deck })?;
         let (path, mut edits) = (track.path.clone(), track.edits.clone());
         change(track.grid().as_ref().map(GridEdit::from), &mut edits)?;
         let updated: Vec<_> = tracks

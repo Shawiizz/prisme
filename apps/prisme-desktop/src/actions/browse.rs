@@ -1012,7 +1012,7 @@ mod tests {
         start(&bench.state, &bench.library, vec![root.clone()]);
         let view = lock(&bench.state.library).view();
         assert!(matches!(view.source, SourceDto::Folder { .. }), "{:?}", view.source);
-        assert!(view.unread.is_some_and(|why| !why.code.is_empty()));
+        assert!(view.unread.is_some());
         std::fs::remove_file(&root).unwrap();
         std::fs::create_dir(&root).unwrap();
         refresh(&bench.state, &bench.library).unwrap();

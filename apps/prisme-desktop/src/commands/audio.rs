@@ -6,7 +6,7 @@ use crate::dto::{
 };
 use crate::error::{AppError, AppResult};
 use crate::state::{lock, AppState, Section};
-use prisme_audio_io::{latency, usb_asks, AudioError, Backend, DeviceKind};
+use prisme_audio_io::{latency, usb_asks, Backend, DeviceKind};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State};
@@ -153,11 +153,11 @@ fn apply(state: &AppState, settings: AudioSettings) -> AppResult<()> {
     loop {
         let answers = usb_asks::answers();
         match start(state, &settings) {
-            Err(AppError::Audio(AudioError::UsbAsked(_))) if Instant::now() < deadline => {
+            Err(AppError::UsbAsked { .. }) if Instant::now() < deadline => {
                 usb_asks::wait_for_answer(answers, deadline.saturating_duration_since(Instant::now()));
             }
             // devices missing since the start stay chosen, the defaults playing meanwhile
-            Err(AppError::Audio(AudioError::DeviceNotFound(_))) if settings.same_devices(&saved) => {
+            Err(AppError::DeviceNotFound { .. }) if settings.same_devices(&saved) => {
                 start(state, &settings.on_default_devices())?;
                 break;
             }
@@ -177,7 +177,8 @@ fn apply(state: &AppState, settings: AudioSettings) -> AppResult<()> {
 /// would turn them on: the audio restarts.
 pub fn turn_turntables_on(state: &AppState, saved: &AudioSettings) -> AppResult<()> {
     let devices = devices_of(saved.backend)?;
-    let settings = saved.with_turntables(&devices).ok_or(AppError::NoTurntableInput(saved.backend))?;
+    let settings =
+        saved.with_turntables(&devices).ok_or(AppError::NoTurntableInput { driver: saved.backend })?;
     apply(state, settings)
 }
 

@@ -248,7 +248,7 @@ impl Controllers {
         let mut input = MidiInput::new(CLIENT).map_err(midi_error)?;
         input.ignore(Ignore::All);
         let (port, port_name) = find_port(&input, device, &self.ports_open())
-            .ok_or_else(|| AppError::ControllerUnplugged(device.to_owned()))?;
+            .ok_or_else(|| AppError::ControllerUnplugged { controller: device.to_owned() })?;
         let (receiving, name) = (app.clone(), device.to_owned());
         let jog = JogSteps::new(self.jog_steps_per_turn(device));
         let read = jog.clone();
@@ -272,7 +272,7 @@ impl Controllers {
         let plugged = hid_plugged();
         let names: Vec<String> = plugged.iter().map(|p| p.name.clone()).collect();
         let at = port_of(&names, device, &self.ports_open())
-            .ok_or_else(|| AppError::ControllerUnplugged(device.to_owned()))?;
+            .ok_or_else(|| AppError::ControllerUnplugged { controller: device.to_owned() })?;
         let profile = self.profile(device);
         // a profile's fields tell whether the device numbers its reports, else its descriptor does
         let numbered = profile.as_ref().and_then(|p| p.hid_inputs().first().map(|f| f.report != 0));

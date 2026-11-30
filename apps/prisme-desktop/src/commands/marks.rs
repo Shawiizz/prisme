@@ -48,6 +48,6 @@ pub async fn set_track_genre(
     if failed.is_empty() {
         Ok(())
     } else {
-        Err(AppError::GenreNotWritten(failed))
+        Err(AppError::GenreNotWritten { files: failed })
     }
 }

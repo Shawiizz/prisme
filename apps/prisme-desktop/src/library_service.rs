@@ -157,7 +157,7 @@ impl LibraryService {
         }
         let folder: PathBuf = folder.components().collect();
         if !folder.is_absolute() || !folder.is_dir() {
-            return Err(AppError::FolderNotFound(folder.display().to_string()));
+            return Err(AppError::FolderNotFound { folder: folder.display().to_string() });
         }
         {
             let mut roots = lock(&self.roots);
@@ -501,10 +501,10 @@ impl Watch {
 /// one.
 fn may_join(roots: &[PathBuf], folder: &Path) -> AppResult<()> {
     if let Some(root) = roots.iter().find(|root| within(folder, root)) {
-        return Err(AppError::FolderAlreadyIn(root.display().to_string()));
+        return Err(AppError::FolderAlreadyIn { folder: root.display().to_string() });
     }
     if let Some(root) = roots.iter().find(|root| within(root, folder)) {
-        return Err(AppError::FolderHoldsAnother(root.display().to_string()));
+        return Err(AppError::FolderHoldsAnother { folder: root.display().to_string() });
     }
     Ok(())
 }
@@ -513,7 +513,7 @@ fn may_join(roots: &[PathBuf], folder: &Path) -> AppResult<()> {
 /// is. Refused for a folder in none of the music folders `roots`, or one of them.
 fn excluding(roots: &[PathBuf], excluded: &[PathBuf], folder: &Path) -> AppResult<Option<Vec<PathBuf>>> {
     if !roots.iter().any(|root| within(folder, root) && !within(root, folder)) {
-        return Err(AppError::FolderNotFound(folder.display().to_string()));
+        return Err(AppError::FolderNotFound { folder: folder.display().to_string() });
     }
     if excluded.iter().any(|out| within(folder, out)) {
         return Ok(None);

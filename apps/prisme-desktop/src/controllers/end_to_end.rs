@@ -267,7 +267,7 @@ fn a_question_is_asked_again_by_its_key_and_closed_by_a_shift_let_go_alone() {
     let (event, question) = &asked[0];
     assert_eq!(event, FAILED_EVENT);
     assert_eq!(question["code"], "confirmReplace");
-    assert_eq!(question["params"]["target"], "library.load1");
+    assert_eq!(question["target"], "library.load1");
     assert_eq!(load_id(bench), Some(loaded), "nothing loaded until the DJ says yes");
 
     // ERASE let go alone: what is open closes, the question answered no

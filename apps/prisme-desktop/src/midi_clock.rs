@@ -206,8 +206,8 @@ impl Clock {
 /// Opens the output `name`, or the same plugged in elsewhere: its port and the connection.
 fn open(name: &str) -> AppResult<(String, midi::Output)> {
     let output = MidiOutput::new(CLIENT).map_err(midi_error)?;
-    let (port, port_name) =
-        find_port(&output, name, &[]).ok_or_else(|| AppError::ControllerUnplugged(name.to_owned()))?;
+    let (port, port_name) = find_port(&output, name, &[])
+        .ok_or_else(|| AppError::ControllerUnplugged { controller: name.to_owned() })?;
     Ok((port_name, midi::Output::open(output, &port, "Prisme clock")?))
 }
 

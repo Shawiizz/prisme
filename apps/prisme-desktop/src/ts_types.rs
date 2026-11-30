@@ -10,7 +10,7 @@ use crate::commands::preferences::Setting;
 use crate::commands::screens::ScreenDto;
 use crate::controllers::PluggedIn;
 use crate::dto::*;
-use crate::error::ErrorDto;
+use crate::error::AppError;
 use crate::preferences::KeyPreference;
 use prisme_actions::screen::{Drive, Reading};
 use prisme_actions::switch::LiveSource;
@@ -77,7 +77,7 @@ fn the_page_has_the_types_the_backend_declares() {
     types
         .of::<StatusDto>()
         .of::<ControlStateDto>()
-        .of::<ErrorDto>()
+        .of::<AppError>()
         // what the commands take and answer
         .of::<AudioDraftDto>()
         .of::<AudioChangeDto>()

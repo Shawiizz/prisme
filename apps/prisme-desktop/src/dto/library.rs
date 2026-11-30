@@ -145,6 +145,7 @@ pub struct LibraryViewDto {
     /// The deck the tracks are compared with.
     pub reference: usize,
     /// Why the music folder shown at start could not be read.
+    #[cfg_attr(test, ts(as = "Option<crate::error::AppError>"))]
     pub unread: Option<crate::error::ErrorDto>,
     /// The track the whole library is ranked against, the last of the set built.
     pub suggesting: Option<NamedTrackDto>,
@@ -455,7 +456,7 @@ impl SmartRulesDto {
             match year {
                 None => Ok(None),
                 Some(y) if y.fract() == 0.0 && (0.0..=f64::from(u16::MAX)).contains(&y) => Ok(Some(y as u16)),
-                Some(_) => Err(AppError::RuleYear(at)),
+                Some(_) => Err(AppError::RuleYear { rule: at }),
             }
         };
         let rules = self.rules.into_iter().enumerate().map(|(at, rule)| {

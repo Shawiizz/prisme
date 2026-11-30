@@ -96,7 +96,7 @@ pub async fn set_deck_mode(app: AppHandle, deck: usize, mode: Drive, confirmed: 
 #[tauri::command]
 pub async fn set_record(app: AppHandle, deck: usize, record: String) -> AppResult<Vec<usize>> {
     AppState::deck_exists(deck)?;
-    let chosen = TimecodeFormat::by_id(&record).ok_or(AppError::UnknownFormat(record))?;
+    let chosen = TimecodeFormat::by_id(&record).ok_or(AppError::UnknownFormat { format: record })?;
     let side = lock(&app.state::<AppState>().decks)[deck].timecode.side;
     set_timecode(app, deck, on_side(chosen, side).id.to_owned()).await
 }
@@ -114,7 +114,7 @@ fn on_side(chosen: &'static TimecodeFormat, side: Option<&str>) -> &'static Time
 #[tauri::command]
 pub async fn set_timecode(app: AppHandle, deck: usize, format: String) -> AppResult<Vec<usize>> {
     AppState::deck_exists(deck)?;
-    let record = TimecodeFormat::by_id(&format).ok_or(AppError::UnknownFormat(format))?;
+    let record = TimecodeFormat::by_id(&format).ok_or(AppError::UnknownFormat { format })?;
     blocking(move || {
         let state = app.state::<AppState>();
         let (partner, simulated) = match lock(&state.session).as_ref() {

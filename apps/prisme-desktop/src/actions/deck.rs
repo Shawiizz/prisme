@@ -875,9 +875,9 @@ mod tests {
         let bench = Bench::new();
         put_turntables_off(&bench);
         let before = driving(&bench, 0);
-        let fails = |saved: &AudioSettings| Err(AppError::NoTurntableInput(saved.backend));
+        let fails = |saved: &AudioSettings| Err(AppError::NoTurntableInput { driver: saved.backend });
         let outcome = set_mode(&bench.state, 0, Drive::Relative, Some(&fails));
-        assert!(matches!(outcome, Err(AppError::NoTurntableInput(BackendDto::Asio))));
+        assert!(matches!(outcome, Err(AppError::NoTurntableInput { driver: BackendDto::Asio })));
         assert_eq!(driving(&bench, 0), before);
     }
 }

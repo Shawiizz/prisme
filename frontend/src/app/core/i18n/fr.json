@@ -1156,5 +1156,6 @@
   "None plugged in": "Aucun branché",
   "{version} available": "{version} disponible",
   "Decks {decks}": "Decks {decks}",
-  "No folder": "Aucun dossier"
+  "No folder": "Aucun dossier",
+  "A deck is playing: the new version installs once they are all stopped": "Un deck joue : la nouvelle version s'installe une fois qu'ils sont tous arrêtés"
 }

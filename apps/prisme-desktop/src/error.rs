@@ -1,25 +1,28 @@
-//! Errors returned to the frontend: each with a code the interface words in its language and
-//! what it needs to word it (`params`), and its English message for the codes the interface
-//! does not know (`errors.ts`).
+//! Errors returned to the frontend, as they are: each sent by its code with what the interface
+//! needs to word it in its language (`errors.ts`), decks and hot cues counted from 0. Those it
+//! does not word carry their English message.
 
 use crate::dto::BackendDto;
 use prisme_actions::switch::LiveSource;
 use prisme_audio_io::latency::LatencyError;
 use prisme_audio_io::AudioError;
 use prisme_media::MediaError;
+use serde::ser::SerializeMap;
 use serde::{Serialize, Serializer};
-use serde_json::{json, Value};
+use std::fmt::Display;
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, thiserror::Error, Serialize)]
+#[serde(tag = "code", rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "BackendError"))]
 pub enum AppError {
     #[error("audio is not running")]
     AudioNotRunning,
     #[error("the separation model is not installed")]
     NoStemsModel,
-    #[error("invalid deck {0}")]
-    InvalidDeck(usize),
-    #[error("no track on deck {}", .0 + 1)]
-    NoTrack(usize),
+    #[error("invalid deck {deck}")]
+    InvalidDeck { deck: usize },
+    #[error("no track on deck {}", .deck + 1)]
+    NoTrack { deck: usize },
     #[error("a crate needs a name")]
     EmptyCrateName,
     #[error("a smart crate picks its own tracks")]
@@ -32,23 +35,23 @@ pub enum AppError {
     EmptySet,
     #[error("a smart crate needs a rule")]
     NoRule,
-    /// A rule of a smart crate (counted from 0) bounding the years by other than whole years.
-    #[error("rule {}: a year is a whole number", .0 + 1)]
-    RuleYear(usize),
-    /// A rule of a smart crate (counted from 0) naming a key the Camelot wheel does not have.
+    /// A rule of a smart crate bounding the years by other than whole years.
+    #[error("rule {}: a year is a whole number", .rule + 1)]
+    RuleYear { rule: usize },
+    /// A rule of a smart crate naming a key the Camelot wheel does not have.
     #[error("rule {}: {key} is not a key of the Camelot wheel", .rule + 1)]
     RuleKey { rule: usize, key: String },
-    #[error("deck {} has no beat grid", .0 + 1)]
-    NoBeatGrid(usize),
-    #[error("{0} BPM is out of range")]
-    InvalidBpm(f64),
+    #[error("deck {} has no beat grid", .deck + 1)]
+    NoBeatGrid { deck: usize },
+    #[error("{bpm} BPM is out of range")]
+    InvalidBpm { bpm: f64 },
     /// A pin the grid of the deck's track cannot take: the tempo out of reach beside it.
-    #[error("deck {}: no beat can be pinned there", .0 + 1)]
-    PinRefused(usize),
-    #[error("unknown key {0}")]
-    InvalidKey(String),
-    #[error("a sampler sound lasts {0} s at most: load longer files on a deck")]
-    SampleTooLong(f64),
+    #[error("deck {}: no beat can be pinned there", .deck + 1)]
+    PinRefused { deck: usize },
+    #[error("unknown key {key}")]
+    InvalidKey { key: String },
+    #[error("a sampler sound lasts {seconds} s at most: load longer files on a deck")]
+    SampleTooLong { seconds: f64 },
     #[error("already recording")]
     AlreadyRecording,
     #[error("your own mixer mixes: the master of Prisme plays nothing to record")]
@@ -58,8 +61,8 @@ pub enum AppError {
     #[error("nothing to record without asking: choose the inputs of your mixer in the Rec menu")]
     NoRecordSource,
     /// An input of a live source chosen for the other.
-    #[error("the {0:?} source has one of these inputs")]
-    InputTaken(LiveSource),
+    #[error("the {live:?} source has one of these inputs")]
+    InputTaken { live: LiveSource },
     /// The track of a deck that plays stays on it, the DJ having chosen so (`eject`: taken off,
     /// else replaced).
     #[error("deck {} plays: its track stays on it", .deck + 1)]
@@ -77,57 +80,115 @@ pub enum AppError {
     /// or stop it.
     #[error("the record holds deck {} in ABS", .deck + 1)]
     RecordHolds { deck: usize },
-    #[error("the {0} driver has no input for the turntables")]
-    NoTurntableInput(BackendDto),
-    #[error("{0} is not a folder")]
-    FolderNotFound(String),
+    #[error("the {driver} driver has no input for the turntables")]
+    NoTurntableInput { driver: BackendDto },
+    #[error("{folder} is not a folder")]
+    FolderNotFound { folder: String },
     /// The music folder it is, or is in.
-    #[error("already in the music folder {0}")]
-    FolderAlreadyIn(String),
+    #[error("already in the music folder {folder}")]
+    FolderAlreadyIn { folder: String },
     /// The music folder it holds.
-    #[error("holds the music folder {0}")]
-    FolderHoldsAnother(String),
+    #[error("holds the music folder {folder}")]
+    FolderHoldsAnother { folder: String },
     #[error("no folder is added on iOS")]
     FoldersFixed,
     #[error("the main music folder stays: choose another one instead")]
     MainFolderStays,
     /// The files whose genre could not be written.
-    #[error("{}", genre_not_written(.0))]
-    GenreNotWritten(Vec<String>),
-    #[error(transparent)]
-    Library(#[from] prisme_library::DbError),
-    #[error(transparent)]
-    Rekordbox(#[from] prisme_import::rekordbox::RekordboxError),
-    #[error("MIDI: {0}")]
-    Midi(String),
-    #[error("HID: {0}")]
-    Hid(String),
-    #[error(transparent)]
-    Latency(#[from] LatencyError),
-    #[error("controller {0} is not plugged in")]
-    ControllerUnplugged(String),
-    #[error("unknown timecode format {0}")]
-    UnknownFormat(String),
+    #[error("{}", genre_not_written(.files))]
+    GenreNotWritten { files: Vec<String> },
+    #[error("controller {controller} is not plugged in")]
+    ControllerUnplugged { controller: String },
+    #[error("unknown timecode format {format}")]
+    UnknownFormat { format: String },
     #[error("the engine is busy, try again")]
     EngineBusy,
     #[error("allow Prisme to listen to the inputs of the sound card, then apply again")]
     InputsNotAllowed,
-    #[cfg(target_os = "android")]
     #[error("the file downloaded is not the new version of Prisme")]
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     NotTheUpdate,
     #[error("a deck plays: the new version installs once they are all stopped")]
     DecksPlay,
+    #[error("no audio output device found")]
+    NoOutputDevice,
+    #[error("audio device not found: {device}")]
+    DeviceNotFound { device: String },
+    #[error("{backend} is not available on this computer")]
+    BackendUnavailable { backend: BackendDto },
+    #[error("the input runs at {input} Hz but the output at {output} Hz; set both devices to the same rate")]
+    SampleRateMismatch { input: u32, output: u32 },
+    #[error("USB card: {card} waits to be allowed")]
+    UsbAsked { card: String },
+    #[error("USB card: {card} was not allowed")]
+    UsbRefused { card: String },
+    #[error("no click came back from output {output} to input {input}: is the cable there?")]
+    NoClick { output: usize, input: usize },
+    #[error("cannot open {path}")]
+    CannotOpen { path: String },
+    #[error("{error}")]
+    UnreadableFile {
+        #[serde(skip)]
+        error: MediaError,
+    },
     #[error(transparent)]
-    Media(#[from] MediaError),
+    Library(
+        #[from]
+        #[serde(serialize_with = "message")]
+        #[cfg_attr(test, ts(type = "{ message: string }"))]
+        prisme_library::DbError,
+    ),
     #[error(transparent)]
-    Audio(#[from] AudioError),
-    #[error("{0}")]
-    Io(#[from] std::io::Error),
+    Rekordbox(
+        #[from]
+        #[serde(serialize_with = "message")]
+        #[cfg_attr(test, ts(type = "{ message: string }"))]
+        prisme_import::rekordbox::RekordboxError,
+    ),
+    #[error("MIDI: {0}")]
+    Midi(
+        #[serde(serialize_with = "message")]
+        #[cfg_attr(test, ts(type = "{ message: string }"))]
+        String,
+    ),
+    #[error("HID: {0}")]
+    Hid(
+        #[serde(serialize_with = "message")]
+        #[cfg_attr(test, ts(type = "{ message: string }"))]
+        String,
+    ),
+    #[error(transparent)]
+    Media(
+        #[serde(serialize_with = "message")]
+        #[cfg_attr(test, ts(type = "{ message: string }"))]
+        MediaError,
+    ),
+    #[error(transparent)]
+    Audio(
+        #[serde(serialize_with = "message")]
+        #[cfg_attr(test, ts(type = "{ message: string }"))]
+        AudioError,
+    ),
+    #[error(transparent)]
+    Io(
+        #[from]
+        #[serde(serialize_with = "message")]
+        #[cfg_attr(test, ts(type = "{ message: string }"))]
+        std::io::Error,
+    ),
     /// An action asked of the one that does not perform it (the interface's, or one only shown).
     #[error("{0} is not performed here")]
-    NotPerformed(String),
+    NotPerformed(
+        #[serde(serialize_with = "message")]
+        #[cfg_attr(test, ts(type = "{ message: string }"))]
+        String,
+    ),
     #[error("{0}")]
-    Other(String),
+    Other(
+        #[serde(serialize_with = "message")]
+        #[cfg_attr(test, ts(type = "{ message: string }"))]
+        String,
+    ),
 }
 
 fn genre_not_written(files: &[String]) -> String {
@@ -137,117 +198,60 @@ fn genre_not_written(files: &[String]) -> String {
     }
 }
 
-impl AppError {
-    /// The code the interface knows this error by, and what it needs to word it (decks and
-    /// hot cues counted from 0).
-    fn code(&self) -> (&'static str, Value) {
-        let none = || json!({});
-        match self {
-            AppError::AudioNotRunning => ("audioNotRunning", none()),
-            AppError::NoStemsModel => ("noStemsModel", none()),
-            AppError::InvalidDeck(deck) => ("invalidDeck", json!({ "deck": deck })),
-            AppError::NoTrack(deck) => ("noTrack", json!({ "deck": deck })),
-            AppError::EmptyCrateName => ("emptyCrateName", none()),
-            AppError::SmartCrate => ("smartCrate", none()),
-            AppError::NoListPinned => ("noListPinned", none()),
-            AppError::EmptySet => ("emptySet", none()),
-            AppError::NoRule => ("noRule", none()),
-            AppError::RuleYear(rule) => ("ruleYear", json!({ "rule": rule })),
-            AppError::RuleKey { rule, key } => ("ruleKey", json!({ "rule": rule, "key": key })),
-            AppError::NoBeatGrid(deck) => ("noBeatGrid", json!({ "deck": deck })),
-            AppError::InvalidBpm(bpm) => ("invalidBpm", json!({ "bpm": bpm })),
-            AppError::PinRefused(deck) => ("pinRefused", json!({ "deck": deck })),
-            AppError::InvalidKey(key) => ("invalidKey", json!({ "key": key })),
-            AppError::SampleTooLong(seconds) => ("sampleTooLong", json!({ "seconds": seconds })),
-            AppError::AlreadyRecording => ("alreadyRecording", none()),
-            AppError::SilentMaster => ("silentMaster", none()),
-            AppError::NoPreviewOutput => ("noPreviewOutput", none()),
-            AppError::NoRecordSource => ("noRecordSource", none()),
-            AppError::InputTaken(source) => ("inputTaken", json!({ "source": source })),
-            AppError::DeckPlays { deck, eject } => ("deckPlays", json!({ "deck": deck, "eject": eject })),
-            AppError::ConfirmReplace { target, deck, eject, track } => {
-                ("confirmReplace", json!({ "target": target, "deck": deck, "eject": eject, "track": track }))
+/// An error the interface does not word, as its message.
+fn message<S: Serializer>(error: &impl Display, s: S) -> Result<S::Ok, S::Error> {
+    let mut map = s.serialize_map(Some(1))?;
+    map.serialize_entry("message", &error.to_string())?;
+    map.end()
+}
+
+/// The audio's errors the interface words, as its own.
+impl From<AudioError> for AppError {
+    fn from(e: AudioError) -> Self {
+        match e {
+            AudioError::NoOutputDevice => AppError::NoOutputDevice,
+            AudioError::DeviceNotFound(device) => AppError::DeviceNotFound { device },
+            AudioError::BackendUnavailable(backend) => {
+                AppError::BackendUnavailable { backend: backend.into() }
             }
-            AppError::ConfirmTurntables { deck, driver, target } => {
-                ("confirmTurntables", json!({ "deck": deck, "driver": driver.to_string(), "target": target }))
+            AudioError::SampleRateMismatch { input, output } => {
+                AppError::SampleRateMismatch { input, output }
             }
-            AppError::RecordHolds { deck } => ("recordHolds", json!({ "deck": deck })),
-            AppError::NoTurntableInput(driver) => {
-                ("noTurntableInput", json!({ "driver": driver.to_string() }))
-            }
-            AppError::FolderNotFound(_) => ("folderNotFound", none()),
-            AppError::FolderAlreadyIn(folder) => ("folderAlreadyIn", json!({ "folder": folder })),
-            AppError::FolderHoldsAnother(folder) => ("folderHoldsAnother", json!({ "folder": folder })),
-            AppError::FoldersFixed => ("foldersFixed", none()),
-            AppError::MainFolderStays => ("mainFolderStays", none()),
-            AppError::GenreNotWritten(files) => {
-                ("genreNotWritten", json!({ "count": files.len(), "file": files.first() }))
-            }
-            AppError::Library(_) => ("library", none()),
-            AppError::Rekordbox(_) => ("rekordbox", none()),
-            AppError::Midi(_) => ("midi", none()),
-            AppError::Hid(_) => ("hid", none()),
-            AppError::Latency(LatencyError::Audio(e)) | AppError::Audio(e) => audio_code(e),
-            AppError::Latency(LatencyError::NoClick { output, input }) => {
-                ("noClick", json!({ "output": output, "input": input }))
-            }
-            AppError::ControllerUnplugged(name) => ("controllerUnplugged", json!({ "controller": name })),
-            AppError::UnknownFormat(format) => ("unknownFormat", json!({ "format": format })),
-            AppError::EngineBusy => ("engineBusy", none()),
-            AppError::InputsNotAllowed => ("inputsNotAllowed", none()),
-            #[cfg(target_os = "android")]
-            AppError::NotTheUpdate => ("notTheUpdate", none()),
-            AppError::DecksPlay => ("decksPlay", none()),
-            AppError::Media(MediaError::Open { path, .. }) => ("cannotOpen", json!({ "path": path })),
-            AppError::Media(MediaError::Format(_) | MediaError::NoAudio | MediaError::NoSampleRate) => {
-                ("unreadableFile", none())
-            }
-            AppError::Media(_) => ("media", none()),
-            AppError::Io(_) => ("io", none()),
-            AppError::NotPerformed(_) => ("notPerformed", none()),
-            AppError::Other(_) => ("other", none()),
+            AudioError::UsbAsked(card) => AppError::UsbAsked { card },
+            AudioError::UsbRefused(card) => AppError::UsbRefused { card },
+            e => AppError::Audio(e),
         }
     }
 }
 
-fn audio_code(e: &AudioError) -> (&'static str, Value) {
-    match e {
-        AudioError::NoOutputDevice => ("noOutputDevice", json!({})),
-        AudioError::DeviceNotFound(device) => ("deviceNotFound", json!({ "device": device })),
-        AudioError::BackendUnavailable(backend) => {
-            ("backendUnavailable", json!({ "backend": backend.to_string() }))
+impl From<LatencyError> for AppError {
+    fn from(e: LatencyError) -> Self {
+        match e {
+            LatencyError::Audio(e) => e.into(),
+            LatencyError::NoClick { output, input } => AppError::NoClick { output, input },
         }
-        AudioError::SampleRateMismatch { input, output } => {
-            ("sampleRateMismatch", json!({ "input": input, "output": output }))
-        }
-        AudioError::UsbAsked(card) => ("usbAsked", json!({ "card": card })),
-        AudioError::UsbRefused(card) => ("usbRefused", json!({ "card": card })),
-        _ => ("audio", json!({})),
     }
 }
 
-/// An error as the interface is sent it.
+impl From<MediaError> for AppError {
+    fn from(e: MediaError) -> Self {
+        match e {
+            MediaError::Open { path, .. } => AppError::CannotOpen { path },
+            MediaError::Format(_) | MediaError::NoAudio | MediaError::NoSampleRate => {
+                AppError::UnreadableFile { error: e }
+            }
+            e => AppError::Media(e),
+        }
+    }
+}
+
+/// An error as it was sent, kept to be sent again.
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "BackendError"))]
-pub struct ErrorDto {
-    pub code: &'static str,
-    /// What the interface needs to word it.
-    #[cfg_attr(test, ts(type = "Record<string, string | number | boolean | null>"))]
-    pub params: Value,
-    /// Its English message.
-    pub message: String,
-}
+pub struct ErrorDto(serde_json::Value);
 
 impl From<&AppError> for ErrorDto {
     fn from(e: &AppError) -> Self {
-        let (code, params) = e.code();
-        Self { code, params, message: e.to_string() }
-    }
-}
-
-impl Serialize for AppError {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        ErrorDto::from(self).serialize(s)
+        Self(serde_json::to_value(e).unwrap_or_default())
     }
 }
 
@@ -256,51 +260,39 @@ pub type AppResult<T> = Result<T, AppError>;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
-    #[test]
-    fn an_error_reaches_the_interface_with_its_code_and_its_message() {
-        let json = |e: AppError| serde_json::to_value(e).unwrap();
-        assert_eq!(
-            json(AppError::NoTrack(1)),
-            json!({ "code": "noTrack", "params": { "deck": 1 }, "message": "no track on deck 2" })
-        );
-        assert_eq!(
-            json(AppError::Audio(AudioError::DeviceNotFound("UMC404HD".into()))),
-            json!({
-                "code": "deviceNotFound",
-                "params": { "device": "UMC404HD" },
-                "message": "audio device not found: UMC404HD",
-            })
-        );
-        assert_eq!(
-            json(AppError::Audio(AudioError::UsbRefused("UMC404HD 192k".into()))),
-            json!({
-                "code": "usbRefused",
-                "params": { "card": "UMC404HD 192k" },
-                "message": "USB card: UMC404HD 192k was not allowed",
-            })
-        );
-        assert_eq!(json(AppError::Other("lost".into()))["message"], "lost");
+    fn sent(e: AppError) -> serde_json::Value {
+        serde_json::to_value(e).unwrap()
     }
 
     #[test]
-    fn a_music_folder_refused_names_the_one_in_the_way() {
+    fn an_error_reaches_the_interface_with_its_code_and_what_words_it() {
+        assert_eq!(sent(AppError::NoTrack { deck: 1 }), json!({ "code": "noTrack", "deck": 1 }));
+        assert_eq!(sent(AppError::EngineBusy), json!({ "code": "engineBusy" }));
         assert_eq!(
-            serde_json::to_value(AppError::FolderHoldsAnother("E:\\Sets".into())).unwrap(),
-            json!({
-                "code": "folderHoldsAnother",
-                "params": { "folder": "E:\\Sets" },
-                "message": "holds the music folder E:\\Sets",
-            })
+            sent(AudioError::DeviceNotFound("UMC404HD".into()).into()),
+            json!({ "code": "deviceNotFound", "device": "UMC404HD" })
         );
-        assert_eq!(AppError::FolderAlreadyIn("D:\\Music".into()).code().1, json!({ "folder": "D:\\Music" }));
+        assert_eq!(
+            sent(LatencyError::Audio(AudioError::UsbRefused("UMC404HD 192k".into())).into()),
+            json!({ "code": "usbRefused", "card": "UMC404HD 192k" })
+        );
+    }
+
+    #[test]
+    fn an_error_the_interface_does_not_word_carries_its_message() {
+        assert_eq!(sent(AppError::Other("lost".into())), json!({ "code": "other", "message": "lost" }));
+        assert_eq!(sent(AppError::Midi("busy".into())), json!({ "code": "midi", "message": "busy" }));
+        let unreadable = AppError::from(MediaError::NoAudio);
+        assert_eq!(sent(unreadable), json!({ "code": "unreadableFile" }));
     }
 
     #[test]
     fn a_genre_not_written_says_into_what() {
-        let one = AppError::GenreNotWritten(vec!["a.mp3".into()]);
+        let one = AppError::GenreNotWritten { files: vec!["a.mp3".into()] };
         assert_eq!(one.to_string(), "genre not written into a.mp3");
-        let two = AppError::GenreNotWritten(vec!["a.mp3".into(), "b.flac".into()]);
-        assert_eq!(serde_json::to_value(two).unwrap()["params"], json!({ "count": 2, "file": "a.mp3" }));
+        let two = AppError::GenreNotWritten { files: vec!["a.mp3".into(), "b.flac".into()] };
+        assert_eq!(sent(two), json!({ "code": "genreNotWritten", "files": ["a.mp3", "b.flac"] }));
     }
 }
