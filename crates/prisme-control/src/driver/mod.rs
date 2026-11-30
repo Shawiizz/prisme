@@ -3,6 +3,7 @@
 //! model of its family by the profile's name, and sends what the model wants when it is opened
 //! and closed, and what it shows of the decks at each tick: meters, rings, screens.
 
+mod numark;
 mod pioneer;
 
 use crate::message::Control;
@@ -50,6 +51,7 @@ pub trait Driver: Send {
 /// not have.
 pub fn driver(name: &str, model: &str) -> Option<Box<dyn Driver>> {
     match name {
+        "numark" => numark::driver(model),
         "pioneer-ddj" => pioneer::driver(model),
         _ => None,
     }

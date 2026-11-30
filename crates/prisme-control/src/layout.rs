@@ -181,6 +181,44 @@ pub struct ChordKey {
     pub action: String,
 }
 
+/// What a control does while shift is held: its action alone, read as the control reads its
+/// own, or with gestures of its own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum Shifted {
+    Actions(Actions),
+    Key(Box<Key>),
+}
+
+impl Shifted {
+    /// The control `key` is while shift is held: read as `key` is, but for what it changes.
+    fn of(&self, key: &Key) -> Key {
+        let read = Key {
+            label: key.label.clone(),
+            encoding: key.encoding,
+            fine: key.fine,
+            invert: key.invert,
+            scale: key.scale,
+            step: key.step,
+            light: key.light.clone(),
+            ..Default::default()
+        };
+        match self {
+            Shifted::Actions(actions) => Key { action: Some(actions.clone()), ..read },
+            Shifted::Key(own) => Key {
+                label: own.label.clone().or(read.label),
+                encoding: own.encoding.or(read.encoding),
+                fine: own.fine.or(read.fine),
+                invert: own.invert || read.invert,
+                scale: own.scale.or(read.scale),
+                step: own.step.or(read.step),
+                light: lit(&read.light, &own.light),
+                ..(**own).clone()
+            },
+        }
+    }
+}
+
 /// A page's action of a pad: the action alone, or with its gestures.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
@@ -209,9 +247,9 @@ pub struct Key {
     /// Its action, or its actions together.
     #[serde(rename = "do", default, skip_serializing_if = "Option::is_none")]
     pub action: Option<Actions>,
-    /// Its action while shift is held.
+    /// What it does while shift is held: its action, or its own gestures.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shift: Option<Actions>,
+    pub shift: Option<Shifted>,
     /// Its action held down a while.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hold: Option<Later>,
@@ -296,7 +334,9 @@ impl Layout {
                 let modes = side.decks.iter().map(u8::to_string).collect();
                 compiled.groups.push(ModeGroup { group: deck_group(side), modes, select: Vec::new() });
             }
-            self.page_groups(&mut compiled.groups, Some(side));
+            for &deck in &side.decks {
+                self.page_groups(&mut compiled.groups, Some(deck));
+            }
             for &deck in &side.decks {
                 let unit = Unit {
                     side: Some(side),
@@ -369,7 +409,7 @@ impl Layout {
                 ));
             }
             let mut when = when.clone();
-            when.push(When { group: self.page_group(name, unit.side), mode: page.clone() });
+            when.push(When { group: self.page_group(name, unit.deck), mode: page.clone() });
             for (&control, entry) in addresses.iter().zip(entries) {
                 let paged = match entry {
                     None if !control.is_key() => continue,
@@ -379,7 +419,7 @@ impl Layout {
                         let values =
                             [(ON.to_owned(), dark.clone()), (OFF.to_owned(), dark)].into_iter().collect();
                         let target =
-                            TargetId::from(format!("mode.{}.{page}", self.page_group(name, unit.side)));
+                            TargetId::from(format!("mode.{}.{page}", self.page_group(name, unit.deck)));
                         let when = when.clone();
                         out.lights.push(ProfileLight {
                             target,
@@ -451,7 +491,7 @@ impl Layout {
     /// every control of the unit that has it) or a deck, the side's shift.
     fn targets_of(&self, unit: Unit, action: &str) -> Result<Vec<TargetId>, String> {
         if let Some(page) = action.strip_prefix("page.") {
-            return self.page_targets(page, unit.side);
+            return self.page_targets(page, unit.deck);
         }
         self.target(unit, action).map(|target| vec![target])
     }
@@ -489,9 +529,9 @@ impl Layout {
         Ok(target)
     }
 
-    /// The mode targets showing `page` on `side`: of every control of its scope having it.
-    fn page_targets(&self, page: &str, side: Option<&Side>) -> Result<Vec<TargetId>, String> {
-        let in_scope = |name: &String| match side {
+    /// The mode targets showing `page` on `deck`: of every control of its scope having it.
+    fn page_targets(&self, page: &str, deck: Option<u8>) -> Result<Vec<TargetId>, String> {
+        let in_scope = |name: &String| match deck {
             Some(_) => self.deck.contains_key(name),
             None => self.controls.contains_key(name),
         };
@@ -499,7 +539,7 @@ impl Layout {
             .pages
             .iter()
             .filter(|(name, pages)| in_scope(name) && pages.contains_key(page))
-            .map(|(name, _)| self.page_group(name, side))
+            .map(|(name, _)| self.page_group(name, deck))
             .collect();
         groups.sort();
         groups.dedup();
@@ -509,23 +549,23 @@ impl Layout {
         Ok(groups.into_iter().map(|group| TargetId::from(format!("mode.{group}.{page}"))).collect())
     }
 
-    /// The group of the pages of `control` on `side`: the controls of a side (or of none) with
-    /// the same pages turn them together.
-    fn page_group(&self, control: &str, side: Option<&Side>) -> String {
+    /// The group of the pages of `control` of `deck`: the controls of a deck (or of none) with
+    /// the same pages turn them together, each deck its own.
+    fn page_group(&self, control: &str, deck: Option<u8>) -> String {
         let pages = self.pages.get(control).map(|p| p.keys().map(String::as_str).collect::<Vec<_>>());
         let pages = pages.unwrap_or_default().join("-");
-        match side {
-            Some(side) => format!("page-{pages}-{}", side.name),
+        match deck {
+            Some(deck) => format!("page-{pages}-deck{deck}"),
             None => format!("page-{pages}"),
         }
     }
 
-    /// The groups of the pages of the controls of `side` (of none: of the controller), each
+    /// The groups of the pages of the controls of `deck` (of none: of the controller), each
     /// once, in its first page at first.
-    fn page_groups(&self, groups: &mut Vec<ModeGroup>, side: Option<&Side>) {
-        let controls = if side.is_some() { &self.deck } else { &self.controls };
+    fn page_groups(&self, groups: &mut Vec<ModeGroup>, deck: Option<u8>) {
+        let controls = if deck.is_some() { &self.deck } else { &self.controls };
         for (name, pages) in self.pages.iter().filter(|(name, _)| controls.contains_key(*name)) {
-            let group = self.page_group(name, side);
+            let group = self.page_group(name, deck);
             if !groups.iter().any(|g| g.group == group) {
                 groups.push(ModeGroup { group, modes: pages.keys().cloned().collect(), select: Vec::new() });
             }
@@ -584,9 +624,22 @@ impl<'b> Binder<'b> {
         Some(Hold { ms, target: self.target(action)? })
     }
 
-    /// The mappings of `key` on `control`: its own action and gestures, its switch's
-    /// positions, its steps pressing keys, and its second layer.
+    /// The mappings of `key` on `control`, in its first layer and while shift is held.
     fn bind(mut self, out: &mut Compiled, control: Control, key: &Key, when: &[When]) {
+        let start = out.controls.len();
+        self.bind_layer(out, control, key, when, Shift::None);
+        if let Some(shifted) = &key.shift {
+            let layer = if is_shift_key(key) { Shift::None } else { self.unit.shift.clone() };
+            self.bind_layer(out, control, &shifted.of(key), when, layer);
+        }
+        if out.controls.len() == start && key.action.is_none() && key.shows.is_none() {
+            self.problem("does nothing");
+        }
+    }
+
+    /// The mappings of `key` on `control` in `layer`: its action and gestures, its switch's
+    /// positions, its steps pressing keys; in its first layer, the light it shows of another.
+    fn bind_layer(&mut self, out: &mut Compiled, control: Control, key: &Key, when: &[When], layer: Shift) {
         let base = ProfileControl {
             control,
             name: key.label.clone(),
@@ -598,9 +651,9 @@ impl<'b> Binder<'b> {
             scale: key.scale.unwrap_or(1.0),
             step: key.step,
             unlit: key.shows.is_some(),
+            shift: layer,
             ..Default::default()
         };
-        let start = out.controls.len();
         if let Some((target, also)) = key.action.as_ref().and_then(|a| self.targets(a.all())) {
             let chord =
                 key.chord.as_ref().and_then(|chord| match self.layout.chord_key(self.unit, &chord.with) {
@@ -653,7 +706,8 @@ impl<'b> Binder<'b> {
                 }
             }
         }
-        if let Some(shown) = key.shows.as_deref().and_then(|a| self.target(a)) {
+        let shown = key.shows.as_deref().filter(|_| base.shift.is_none());
+        if let Some(shown) = shown.and_then(|a| self.target(a)) {
             let values = base.light.clone();
             out.lights.push(ProfileLight {
                 target: shown,
@@ -662,13 +716,6 @@ impl<'b> Binder<'b> {
                 palette: Default::default(),
                 values,
             });
-        }
-        if let Some((target, also)) = key.shift.as_ref().and_then(|a| self.targets(a.all())) {
-            let shift = if is_shift_key(key) { Shift::None } else { self.unit.shift.clone() };
-            out.controls.push(ProfileControl { target, also, shift, ..base });
-        }
-        if out.controls.len() == start && key.action.is_none() && key.shows.is_none() {
-            self.problem("does nothing");
         }
     }
 }
@@ -787,9 +834,9 @@ mod tests {
             driven,
             [
                 "deck1.hotcue1",
-                "mode.page-cues-roll-left.roll",
+                "mode.page-cues-roll-deck1.roll",
                 "deck2.hotcue1",
-                "mode.page-cues-roll-left.cues",
+                "mode.page-cues-roll-deck1.cues",
                 "deck1.hotcue2"
             ]
         );

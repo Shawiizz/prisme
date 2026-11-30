@@ -496,9 +496,9 @@
       "format": 1
     },
     "numark-mixtrack-platinum.json": {
-      "sha256": "b2767ff2534bf5bed2fa439519dae73e8e3765f1b6e3dea1fdf6a8d9da5591c0",
-      "revision": 5,
-      "format": 2
+      "sha256": "c2aff4bb539777a5d0d29afbb70a723080689149e3f01743e445c1fd08f85989",
+      "revision": 6,
+      "format": 5
     },
     "numark-mixtrack-pro-3.json": {
       "sha256": "0ae074cb347b2600ab55436f93b78ca79db42bda6b7c13dc0574a87afcf7cfaa",

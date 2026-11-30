@@ -287,13 +287,13 @@
         "shift": {
           "anyOf": [
             {
-              "$ref": "#/$defs/Actions"
+              "$ref": "#/$defs/Shifted"
             },
             {
               "type": "null"
             }
           ],
-          "description": "Its action while shift is held."
+          "description": "What it does while shift is held: its action, or its own gestures."
         },
         "shows": {
           "description": "The action whose state its light shows, when it is not its own.",
@@ -409,6 +409,17 @@
         }
       ],
       "description": "One number, or one per control of a row (a side's eight pads)."
+    },
+    "Shifted": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Actions"
+        },
+        {
+          "$ref": "#/$defs/Key"
+        }
+      ],
+      "description": "What a control does while shift is held: its action alone, read as the control reads its\nown, or with gestures of its own."
     },
     "Side": {
       "additionalProperties": false,
