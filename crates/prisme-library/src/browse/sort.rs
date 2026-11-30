@@ -4,11 +4,14 @@
 use super::{Browser, Scope};
 use crate::catalogue::{Track, TrackId};
 use crate::mix::{MixReference, Rank};
+use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 
 /// What the rows are sorted by. `Order`: the list's own (the play order of a set); `Mix`: how
 /// well the tracks follow the deck they are compared with (see [`Rank`]).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "SortColumn"))]
 pub enum Column {
     Order,
     #[default]

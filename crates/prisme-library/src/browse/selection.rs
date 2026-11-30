@@ -3,12 +3,15 @@
 
 use super::{Browser, Entry};
 use crate::catalogue::{Track, TrackId};
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 /// How a row is picked: `Only` alone, `Toggle` added to the selection or taken out of it,
 /// `Range` with the rows from the last picked to it, `Context` alone unless it is in the
 /// selection (a right click, a drag).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RowPick"))]
 pub enum Pick {
     Only,
     Toggle,

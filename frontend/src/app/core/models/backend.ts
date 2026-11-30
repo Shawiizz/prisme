@@ -1208,6 +1208,9 @@ export type Latency = { roundTripMs: number; sampleRate: number };
  */
 export type LatencyChannels = { outputs: number; inputs: number };
 
+/**
+ * Where a controller's browse knob moves: the tracks, or the lists of the side panel.
+ */
 export type LibraryFocus = "tracks" | "lists";
 
 /**
@@ -2078,6 +2081,11 @@ export type RoutingState = {
   recordOptions: Array<RecordOption>;
 };
 
+/**
+ * How a row is picked: `Only` alone, `Toggle` added to the selection or taken out of it,
+ * `Range` with the rows from the last picked to it, `Context` alone unless it is in the
+ * selection (a right click, a drag).
+ */
 export type RowPick = "only" | "toggle" | "range" | "context";
 
 /**
@@ -2129,6 +2137,9 @@ export type Screen = {
   main: boolean;
 };
 
+/**
+ * Where a search looks: the list browsed, or every track of the library analysed.
+ */
 export type SearchScope = "list" | "library";
 
 /**
@@ -2276,6 +2287,10 @@ export type SmartRules = {
   rules: Array<Rule>;
 };
 
+/**
+ * What the rows are sorted by. `Order`: the list's own (the play order of a set); `Mix`: how
+ * well the tracks follow the deck they are compared with (see [`Rank`]).
+ */
 export type SortColumn =
   | "order"
   | "title"

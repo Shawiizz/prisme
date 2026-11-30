@@ -1,7 +1,7 @@
 //! The library as it is browsed: its lists, its rows, its folders.
 
 use super::{KeyDto, RowStemsDto};
-use prisme_library::browse::{Column, Focus, List, Pick, Scope};
+use prisme_library::browse::{Column, Focus, List, Scope};
 use prisme_library::{CrateId, SessionId};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -45,60 +45,11 @@ impl From<SourceDto> for List {
     }
 }
 
-/// Declares an enum of the interface mirroring one of `prisme_library::browse`, its variants
-/// named alike, with the conversions both ways.
-macro_rules! mirrored {
-    ($(#[$meta:meta])* $name:ident = $of:ty { $($variant:ident),+ $(,)? }) => {
-        $(#[$meta])*
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-        #[serde(rename_all = "camelCase")]
-        pub enum $name {
-            $($variant),+
-        }
-
-        impl From<$of> for $name {
-            fn from(value: $of) -> Self {
-                match value {
-                    $(<$of>::$variant => Self::$variant),+
-                }
-            }
-        }
-
-        impl From<$name> for $of {
-            fn from(value: $name) -> Self {
-                match value {
-                    $($name::$variant => Self::$variant),+
-                }
-            }
-        }
-    };
-}
-
-mirrored!(
-    #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SearchScope"))]
-    ScopeDto = Scope { List, Library }
-);
-
-mirrored!(
-    #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SortColumn"))]
-    ColumnDto = Column { Order, Title, Artist, Album, Genre, Year, Bpm, Key, Rating, Plays, Mix }
-);
-
-mirrored!(
-    #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "RowPick"))]
-    PickDto = Pick { Only, Toggle, Range, Context }
-);
-
-mirrored!(
-    #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "LibraryFocus"))]
-    FocusDto = Focus { Tracks, Lists }
-);
-
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "LibrarySort"))]
 pub struct SortDto {
-    pub column: ColumnDto,
+    pub column: Column,
     pub descending: bool,
 }
 
@@ -122,7 +73,7 @@ pub struct LibraryViewDto {
     pub source: SourceDto,
     /// The folder shown.
     pub folder: Option<FolderViewDto>,
-    pub scope: ScopeDto,
+    pub scope: Scope,
     /// The search applied.
     pub filter: String,
     pub sort: SortDto,
@@ -140,7 +91,7 @@ pub struct LibraryViewDto {
     pub listed: u64,
     /// How many tracks the actions on the selection take.
     pub selected: usize,
-    pub focus: FocusDto,
+    pub focus: Focus,
     pub pointed: ShelfDto,
     /// The deck the tracks are compared with.
     pub reference: usize,

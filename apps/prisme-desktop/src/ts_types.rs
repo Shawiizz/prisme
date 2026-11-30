@@ -16,6 +16,7 @@ use prisme_actions::screen::{Drive, Reading};
 use prisme_actions::switch::LiveSource;
 use prisme_control::Target;
 use prisme_control::{Band, Encoding};
+use prisme_library::browse::Pick;
 use std::any::TypeId;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -139,7 +140,7 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<DroppedDto>()
         .of::<StoragePlaceDto>()
         .of::<DirListingDto>()
-        .of::<PickDto>()
+        .of::<Pick>()
         .of::<LibraryMenuDto>()
         .of::<QuickAddDto>()
         .of::<SeparateDto>()

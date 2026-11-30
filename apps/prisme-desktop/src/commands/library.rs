@@ -5,16 +5,13 @@
 use crate::actions::browse::{self, effective, Library};
 use crate::actions::{Actions, Order};
 use crate::commands::blocking;
-use crate::dto::{
-    ColumnDto, LibraryMenuDto, LibraryViewDto, LibraryWindowDto, NamedTrackDto, PickDto, ScopeDto,
-    SeparateDto, SourceDto,
-};
+use crate::dto::{LibraryMenuDto, LibraryViewDto, LibraryWindowDto, NamedTrackDto, SeparateDto, SourceDto};
 use crate::error::{AppError, AppResult};
 use crate::library_service::LibraryService;
 use crate::state::{lock, AppState};
 use crate::stems_service::StemsService;
 use prisme_actions::lane::Lane;
-use prisme_library::browse::Column;
+use prisme_library::browse::{Column, Pick, Scope};
 use prisme_library::{within, LibraryDb};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc};
@@ -81,9 +78,9 @@ pub async fn library_filter(app: AppHandle, text: String, order: Order) -> AppRe
 
 /// Searches the list browsed, or the whole library.
 #[tauri::command]
-pub async fn library_scope(app: AppHandle, scope: ScopeDto, order: Order) -> AppResult<()> {
+pub async fn library_scope(app: AppHandle, scope: Scope, order: Order) -> AppResult<()> {
     in_turn(app, order, move |state, _| {
-        state.browse(|l| l.browser.set_scope(scope.into()));
+        state.browse(|l| l.browser.set_scope(scope));
         Ok(())
     })
     .await
@@ -92,10 +89,10 @@ pub async fn library_scope(app: AppHandle, scope: ScopeDto, order: Order) -> App
 /// Sorts the rows by `column`, the other way if they already are; by how well they follow the
 /// deck they are compared with as it sounds now.
 #[tauri::command]
-pub async fn library_sort(app: AppHandle, column: ColumnDto, order: Order) -> AppResult<()> {
+pub async fn library_sort(app: AppHandle, column: Column, order: Order) -> AppResult<()> {
     let view = app.state::<Actions>().view(&app);
     in_turn(app, order, move |state, _| {
-        let column = Column::from(column);
+        let column = column;
         let mix = (column == Column::Mix).then(|| {
             let deck = effective(lock(&state.library).browser.reference(), view.decks_in_use);
             let path = lock(&state.tracks)[deck].as_ref().map(|t| t.path.clone());
@@ -116,11 +113,11 @@ pub async fn library_select(
     app: AppHandle,
     path: String,
     played_at_ms: Option<i64>,
-    pick: PickDto,
+    pick: Pick,
     order: Order,
 ) -> AppResult<()> {
     in_turn(app, order, move |state, _| {
-        browse::select(state, &path, played_at_ms, pick.into());
+        browse::select(state, &path, played_at_ms, pick);
         Ok(())
     })
     .await

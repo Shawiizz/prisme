@@ -20,6 +20,7 @@ use crate::db::{Crate, CrateId, HistorySession, SessionId, TrackRecord};
 use crate::duplicates::{keep_order, song_key};
 use crate::mix::{MixReference, Rank};
 use lists::Elsewhere;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
@@ -49,7 +50,9 @@ impl List {
 }
 
 /// Where a search looks: the list browsed, or every track of the library analysed.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "SearchScope"))]
 pub enum Scope {
     #[default]
     List,

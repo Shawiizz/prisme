@@ -6,11 +6,14 @@ use crate::catalogue::{folded, Track, TrackId};
 use crate::db::{Crate, CrateId, HistorySession, TrackRecord};
 use crate::duplicates::{duplicate_groups, song_key};
 use crate::scan::{root_of, within};
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 /// Where a controller's browse knob moves: the tracks, or the lists of the side panel.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "LibraryFocus"))]
 pub enum Focus {
     #[default]
     Tracks,
