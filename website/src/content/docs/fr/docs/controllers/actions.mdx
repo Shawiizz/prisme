@@ -35,7 +35,7 @@ En plus des actions listées plus bas, un profil peut nommer des actions par un 
 | `deckN.key.<semitones>` | La tonalité décalée d’autant de demi-tons par rapport à celle du morceau ; allumée tant qu’elle l’est | `deck1.key.+2`, `deck1.key.-1` |
 | `deckN.sample<n>.velocity` | Le sample `n` (1 à 16) joué aussi fort que son pad est frappé | `deck2.sample3.velocity` |
 
-Les temps peuvent être une fraction (`0.25`, `0.5`) et ne doivent pas valoir zéro ; boucles et rolls prennent une taille supérieure à zéro, et la tonalité un nombre entier de demi-tons. Un profil a aussi les actions de ses propres modes de pads, `mode.<group>.<mode>`, et de ses shifts nommés, `shift.<name>` : voir [Modes](/fr/docs/controllers/profiles/#modes).
+Les temps peuvent être une fraction (`0.25`, `0.5`) et ne doivent pas valoir zéro ; boucles et rolls prennent une taille supérieure à zéro, et la tonalité un nombre entier de demi-tons. Un profil a aussi des actions à lui : ses pages, `page.<name>`, ses shifts nommés, `shift.<name>`, et les touches qui changent la platine d’un côté, `deck.next` : voir [Actions](/fr/docs/controllers/profiles/#actions).
 
 <Aside>
 Les actions des decks C et D n’agissent que tant que Prisme affiche quatre decks. Avec deux decks, une commande mappée dessus ne fait rien.

@@ -35,7 +35,7 @@ Beside the actions listed below, a profile can name actions by a number. They do
 | `deckN.key.<semitones>` | The key moved so many semitones from the track's own; lit while it is | `deck1.key.+2`, `deck1.key.-1` |
 | `deckN.sample<n>.velocity` | Sample `n` (1 to 16) played as hard as its pad is hit | `deck2.sample3.velocity` |
 
-Beats may be a fraction (`0.25`, `0.5`) and must not be zero; loops and rolls take a size above zero, and a key a whole number of semitones. A profile also has the actions of its own pad modes, `mode.<group>.<mode>`, and its named shifts, `shift.<name>`: see [Modes](/docs/controllers/profiles/#modes).
+Beats may be a fraction (`0.25`, `0.5`) and must not be zero; loops and rolls take a size above zero, and a key a whole number of semitones. A profile also has actions of its own: its pages, `page.<name>`, its named shifts, `shift.<name>`, and the keys changing a side's deck, `deck.next`: see [Actions](/docs/controllers/profiles/#actions).
 
 <Aside>
 The actions of decks C and D act only while Prisme shows four decks. With two decks, a control mapped to them does nothing.

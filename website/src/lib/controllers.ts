@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /** The profiles shipped with the app: read at build time, so the site never lags behind. */
@@ -13,33 +13,33 @@ const BRANDS = [
 	'Kontrol DJ',
 	'Native Instruments',
 ];
-const NOT_PROFILES = new Set(['index.json', 'targets.json', 'profile.schema.json']);
 
-export interface ControllerModel {
+/** A model as `models.json` lists it, written from the profiles by the app's tests. */
+interface Listed {
 	file: string;
 	name: string;
-	brand: string;
-	/** Its name without its brand, nor how it is spoken to. */
-	model: string;
-	/** Read over USB HID rather than MIDI. */
-	hid: boolean;
 	credits: string;
+	verified: boolean;
+	variant: boolean;
+	hid: boolean;
 	controls: number;
 	lights: number;
 	meters: number;
-	displays: number;
-	outputs: number;
 	jog: boolean;
-	/** Lights given values of their own: controls naming theirs, and the profile's other lights. */
-	litControls: number;
-	/** What its screens show, from its displays' sources: `tempo`, `time`, `pitch`. */
+	/** What its screens show: `bpm`, `elapsed`, `tempo`… */
 	screens: string[];
-	/** What its rings of lights show, from its outputs' sources: `jog`, `position`, `tempo`, `knobs`. */
+	/** What its rings of lights show: `turn`, `position`, `pitch`, or an action's place. */
 	rings: string[];
-	/** Tried on the hardware: the others are faithful conversions not tried yet. */
-	verified: boolean;
-	/** Another profile of a model (a firmware, an edition), chosen in the settings: no model of its own. */
-	variant: boolean;
+}
+
+export interface ControllerModel extends Omit<Listed, 'screens' | 'rings'> {
+	brand: string;
+	/** Its name without its brand, nor how it is spoken to. */
+	model: string;
+	/** What its screens show: `tempo`, `time`, `pitch`. */
+	screens: string[];
+	/** What its rings of lights show: `jog`, `position`, `tempo`, `knobs`. */
+	rings: string[];
 }
 
 const SCREEN_OF: Record<string, string> = {
@@ -51,54 +51,24 @@ const SCREEN_OF: Record<string, string> = {
 	tempoRange: 'pitch',
 };
 
-/** What a display's or an output's `source` shows, without its deck. */
-const measure = (source: string) => source.replace(/^deck\d\./, '');
-
 const RING_OF: Record<string, string> = { turn: 'jog', position: 'position', pitch: 'tempo' };
 
-const kinds = (sources: string[], kindOf: (measure: string) => string) => [
-	...new Set(sources.map((s) => kindOf(measure(s)))),
-];
+const kinds = (measures: string[], kindOf: (measure: string) => string) => [...new Set(measures.map(kindOf))];
 
 export function controllerModels(): ControllerModel[] {
-	return readdirSync(CONTROLLERS_DIR)
-		.filter((f) => f.endsWith('.json') && !NOT_PROFILES.has(f))
-		.map((file) => {
-			const p = JSON.parse(readFileSync(resolve(CONTROLLERS_DIR, file), 'utf8'));
-			const brand = BRANDS.find((b) => p.name.startsWith(b)) ?? p.name.split(' ')[0];
-			const hid = p.hid !== undefined;
-			const controls: { target?: string; light?: object; palette?: object }[] = p.controls ?? [];
-			const displays: { source: string }[] = p.displays ?? [];
-			const outputs: { source: string }[] = p.outputs ?? [];
+	const listed: Listed[] = JSON.parse(readFileSync(resolve(CONTROLLERS_DIR, 'models.json'), 'utf8'));
+	return listed
+		.map((m) => {
+			const brand = BRANDS.find((b) => m.name.startsWith(b)) ?? m.name.split(' ')[0];
 			return {
-				file,
-				name: p.name,
+				...m,
 				brand,
-				model: p.name
+				model: m.name
 					.slice(brand.length)
 					.replace(/\(HID\)$/, '')
 					.trim(),
-				hid,
-				credits: p.credits ?? '',
-				controls: controls.length,
-				lights: (p.lights ?? []).length,
-				meters: (p.meters ?? []).length,
-				displays: (p.displays ?? []).length,
-				outputs: (p.outputs ?? []).length,
-				jog: controls.some((c) => /\.jog/.test(c.target ?? '')),
-				litControls:
-					controls.filter((c) => c.light !== undefined || c.palette !== undefined).length +
-					(p.lights ?? []).length,
-				screens: kinds(
-					displays.map((d) => d.source),
-					(m) => SCREEN_OF[m] ?? m,
-				),
-				rings: kinds(
-					outputs.map((o) => o.source),
-					(m) => RING_OF[m] ?? 'knobs',
-				),
-				verified: p.verified === true,
-				variant: p.variant === true,
+				screens: kinds(m.screens, (s) => SCREEN_OF[s] ?? s),
+				rings: kinds(m.rings, (r) => RING_OF[r] ?? 'knobs'),
 			};
 		})
 		.sort((a, b) => a.name.localeCompare(b.name));

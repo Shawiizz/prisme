@@ -113,7 +113,7 @@ const shows = (m: ControllerModel) =>
 								{m.credits && <span class="credits">{credit(m.credits)}</span>}
 							</td>
 							<td>{m.controls}</td>
-							<td>{m.litControls || '—'}</td>
+							<td>{m.lights || '—'}</td>
 							<td>{m.meters || '—'}</td>
 							<td>{m.jog ? text.yes : '—'}</td>
 							<td>{shows(m) || '—'}</td>

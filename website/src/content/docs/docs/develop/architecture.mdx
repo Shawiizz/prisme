@@ -32,7 +32,6 @@ crates/
   prisme-session/    settings files with atomic writes
 frontend/            the interface (Angular)
 design/              the design system: DESIGN.md and the reference screens
-tools/controllers/   the converter of Mixxx mappings into profiles
 website/             this site (Astro and Starlight)
 ```
 
@@ -49,7 +48,7 @@ website/             this site (Astro and Starlight)
 | `prisme-library` | The SQLite database of the tracks, their analysis (redone when the file or the algorithms change), cues, crates and set history; scanning the music folders; smart crates; duplicates; the background analysis, at low priority. |
 | `prisme-stems` | Stem separation with RoFormer networks (Mel-Band and BS-RoFormer), on the GPU through wgpu (DirectX 12 or Vulkan, Metal), or on the processor. |
 | `prisme-import` | Crates, cues, loops, beat grids, colours and ratings from Serato and rekordbox, merged without overwriting what Prisme already has; the export to rekordbox and to playlists. |
-| `prisme-control` | MIDI and HID controllers: what their messages and reports say, which action each control drives, the messages that light them, and the [profiles](/docs/controllers/profiles/) of the models Prisme knows. It also lists every action of the app, with its id, group, name and kind (`target.rs`, `listed.rs`): the keyboard, the command palette and the controllers all name the same actions. The actions are only names here. |
+| `prisme-control` | MIDI and HID controllers: what their messages and reports say, which action each control drives, the messages that light them, the [profiles](/docs/controllers/profiles/) of the models Prisme knows, and the drivers of those that speak beyond notes and controllers (`driver/`). It also lists every action of the app, with its id, group, name and kind (`target.rs`, `listed.rs`): the keyboard, the command palette and the controllers all name the same actions. The actions are only names here. |
 | `prisme-actions` | What each action decides, apart from what it drives: the rules of its keys (a CDJ's cue, a SYNC tapped or held, a key held that repeats), the pads and their pages, the lengths of loops and rolls, the order actions keep among themselves. And what the app looks like at a moment, read once (a *view*): what each light and fader of a controller shows, and what the screen shows of each deck. The application performs the actions by these rules, whoever asks. |
 | `prisme-session` | Settings kept in JSON files, written atomically (a temporary file, then a rename), so that a crash never leaves half a file. |
 
