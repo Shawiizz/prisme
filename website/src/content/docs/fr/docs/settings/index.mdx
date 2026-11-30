@@ -53,6 +53,7 @@ Le signal timecode de chaque disque, et la façon dont il pilote son deck. Voir
 | --- | --- | --- |
 | **Entrée (interface DVS)** | Le périphérique sur lequel les platines sont branchées. Le deck A lit les entrées 1-2, le deck B les entrées 3-4. Avec ASIO ou USB, c’est un interrupteur, **Platines branchées sur les entrées de ce pilote**. Indisponible tant que la platine simulée est activée. | **Aucune** |
 | **Platine simulée** | Une platine jouée par Prisme sur le deck A, pour essayer le contrôle vinyle sans platine : elle joue quatre secondes, puis scratche pendant deux. | Désactivée |
+| **Continuer seul après la fin du disque** | Le diamant passé au-delà de la fin du timecode, le deck continue tout seul jusqu’à ce qu’un disque reprenne la main. Désactivé, il suit toujours le disque et s’arrête avec lui. Voir [La fin du disque](/fr/docs/dvs/modes/#la-fin-du-disque). | Désactivé |
 
 En dessous, un panneau par deck (**Platine A**, **Platine B**…) montre le signal sur un
 oscilloscope avec ses indications **Signal**, **Niveau**, **Vitesse** et **Disque**, et

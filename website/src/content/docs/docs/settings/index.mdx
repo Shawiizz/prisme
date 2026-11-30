@@ -53,6 +53,7 @@ The timecode signal of each record, and how it drives its deck. See
 | --- | --- | --- |
 | **Input (DVS interface)** | The device the turntables are plugged into. Deck A reads inputs 1-2, deck B inputs 3-4. With ASIO or USB it is a switch, **Turntables plugged into the inputs of this driver**. Unavailable while the simulated turntable is on. | **None** |
 | **Simulated turntable** | A turntable played by Prisme on deck A, to try vinyl control without one: it plays four seconds, then scratches for two. | Off |
+| **Play on past the end of the record** | The needle past the end of the timecode, the deck plays on by itself until a record takes it back. Off, it follows the record still and stops with it. See [The end of the record](/docs/dvs/modes/#the-end-of-the-record). | Off |
 
 Below them, a panel for each deck (**Turntable A**, **Turntable B**…) shows the signal on a
 scope with its **Signal**, **Level**, **Speed** and **Record** readings, and holds the vinyl

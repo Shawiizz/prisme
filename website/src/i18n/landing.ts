@@ -30,7 +30,7 @@ const en = {
 	dvs: {
 		kicker: 'Vinyl control',
 		title: 'The feel of vinyl, any track.',
-		body: 'Put timecode records or CDs on your turntables and play your digital tracks as if they were pressed on vinyl. Drop the needle anywhere, backspin, scratch: the track follows every move, and plays on by itself at the end of the record. Serato’s records and CDs today, more to come.',
+		body: 'Put timecode records or CDs on your turntables and play your digital tracks as if they were pressed on vinyl. Drop the needle anywhere, backspin, scratch: the track follows every move, and can play on by itself at the end of the record. Serato’s records and CDs today, more to come.',
 		points: ['Absolute and relative modes', 'Needle drops, backspins, scratches', 'Signal quality shown live', 'Works with your DJ mixer'],
 	},
 	stems: {
@@ -151,7 +151,7 @@ const fr: typeof en = {
 	dvs: {
 		kicker: 'Contrôle vinyle',
 		title: 'Le toucher du vinyle, tous vos morceaux.',
-		body: 'Posez des disques ou des CD timecode sur vos platines et jouez vos morceaux numériques comme s’ils étaient pressés sur vinyle. Posez le diamant n’importe où, faites un backspin, scratchez : le morceau suit chaque geste, et continue tout seul en fin de disque. Les disques et CD Serato aujourd’hui, d’autres à venir.',
+		body: 'Posez des disques ou des CD timecode sur vos platines et jouez vos morceaux numériques comme s’ils étaient pressés sur vinyle. Posez le diamant n’importe où, faites un backspin, scratchez : le morceau suit chaque geste, et peut continuer tout seul en fin de disque. Les disques et CD Serato aujourd’hui, d’autres à venir.',
 		points: ['Modes absolu et relatif', 'Diamant posé, backspins, scratchs', 'Qualité du signal en direct', 'Avec votre table de mixage'],
 	},
 	stems: {
