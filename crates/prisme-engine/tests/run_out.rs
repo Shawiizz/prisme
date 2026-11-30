@@ -1,4 +1,4 @@
-//! Reaching the end of the record while it plays: the deck plays on by itself.
+//! Reaching the end of the record while it plays: the deck plays on by itself, when asked.
 
 mod common;
 
@@ -8,7 +8,12 @@ use prisme_engine::{Command, VinylMode};
 /// A record playing at +3 % near the end of side A (its timecode ends at 625 s), with a
 /// track lined up so that the record's 600 s is the track's start.
 fn near_the_end(mode: VinylMode) -> Rig {
+    near_the_end_playing_on(mode, true)
+}
+
+fn near_the_end_playing_on(mode: VinylMode, plays_on: bool) -> Rig {
     let mut rig = Rig::new();
+    rig.send(Command::PlayOnPastEnd { enabled: plays_on });
     rig.turntable(0, 622.0, 1.03);
     rig.send(Command::LoadTrack { deck: 0, track: silent_track(60.0) });
     rig.send(Command::SetLeadIn { deck: 0, seconds: Some(600.0) });
@@ -33,6 +38,20 @@ fn past_the_end_the_deck_plays_on_at_the_record_speed() {
     let d = rig.deck(0);
     assert!((d.speed - 1.03).abs() < 0.01, "{d:?}");
     assert!((d.position_s - before - 1.03).abs() < 0.03, "{d:?}");
+}
+
+#[test]
+fn not_asked_to_play_on_the_deck_follows_the_record_past_its_end() {
+    let mut rig = near_the_end_playing_on(VinylMode::Relative, false);
+    let d = rig.deck(0);
+    assert!(!d.vinyl.run_out, "{d:?}");
+    assert!((d.speed - 1.03).abs() < 0.01, "{d:?}");
+
+    rig.turntables[0] = None;
+    rig.run(1.0);
+    let d = rig.deck(0);
+    assert!(!d.vinyl.run_out, "{d:?}");
+    assert!(d.speed.abs() < 0.01, "{d:?}");
 }
 
 #[test]

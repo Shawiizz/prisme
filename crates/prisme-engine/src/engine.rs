@@ -375,6 +375,9 @@ impl Engine {
                 self.leader = Some(deck);
                 self.resumed_leader_s = LEADER_RESUME_S;
             }
+            PlayOnPastEnd { enabled } => {
+                self.decks.iter_mut().for_each(|d| d.vinyl.plays_on_past_end = enabled)
+            }
             SetLeadIn { deck, seconds } if valid(deck) => self.decks[deck].vinyl.lead_in_s = seconds,
             SetRpm { deck, rpm } if valid(deck) => self.decks[deck].set_rpm(rpm),
             ReplaceDecoder { deck, decoder } => {

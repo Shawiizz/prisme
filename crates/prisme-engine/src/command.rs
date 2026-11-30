@@ -265,6 +265,11 @@ pub enum Command {
         deck: DeckId,
         mode: VinylMode,
     },
+    /// Past the end of their records, the decks play on by themselves (off: they follow the
+    /// records still).
+    PlayOnPastEnd {
+        enabled: bool,
+    },
     /// Position of the start of the track on the record, in seconds at its [`Rpm`]
     /// (lead-in); `None`, the record's own.
     SetLeadIn {

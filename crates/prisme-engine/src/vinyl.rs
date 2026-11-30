@@ -1,11 +1,12 @@
 //! Vinyl control of a deck: reads the record through the timecode decoder and tells the
 //! deck how fast to play and, in absolute mode, where it should be.
 //!
-//! When the needle reaches the end of the timecode while the record plays, the deck
-//! plays on by itself at the record's last speed rather than stop with the music. In
-//! relative mode the record takes over again once the needle is back before the end
-//! and the platter turns; in absolute mode (where that would jump the track) only once
-//! the vinyl control is set again or another track is loaded.
+//! When the needle reaches the end of the timecode while the record plays, the deck can
+//! play on by itself at the record's last speed rather than stop with the music (off
+//! unless asked: a record often runs on with nothing to play). In relative mode the record
+//! takes over again once the needle is back before the end and the platter turns; in
+//! absolute mode (where that would jump the track) only once the vinyl control is set
+//! again or another track is loaded.
 //!
 //! The deck sees the record at the speed it is meant to turn at ([`Rpm`]): speeds and
 //! positions are those of the music, whatever the record's own.
@@ -39,6 +40,8 @@ pub(crate) struct VinylControl {
     /// Position of the track start on the record (seconds of music), if chosen: else the
     /// record's own.
     pub(crate) lead_in_s: Option<f64>,
+    /// Past the end of the record the deck plays on by itself.
+    pub(crate) plays_on_past_end: bool,
     run_out: RunOut,
     reversed_frames: usize,
     crossed_after_frames: usize,
@@ -62,6 +65,7 @@ impl VinylControl {
             mode: VinylMode::Absolute,
             rpm: Rpm::default(),
             lead_in_s: None,
+            plays_on_past_end: false,
             run_out: RunOut::Unarmed,
             reversed_frames: 0,
             crossed_after_frames: (CROSSED_AFTER_S * f64::from(sample_rate)) as usize,
@@ -110,7 +114,9 @@ impl VinylControl {
                 RunOut::Armed
             }
             RunOut::Unarmed | RunOut::Armed if before_end => RunOut::Armed,
-            RunOut::Armed if self.enabled && playing && past_end => RunOut::PlayingOn(speed),
+            RunOut::Armed if self.enabled && self.plays_on_past_end && playing && past_end => {
+                RunOut::PlayingOn(speed)
+            }
             state => state,
         };
         match self.run_out {
