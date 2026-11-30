@@ -52,16 +52,6 @@ pub struct Profile {
     /// found by itself, offered in the settings for a controller its ports fit.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub variant: bool,
-    /// Sent when the controller is opened (a request for its knobs' positions, say), some a
-    /// while after; to a HID controller, whole output reports.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub init: Vec<InitMessage>,
-    /// Sent when it is closed, after its lights went off.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub close: Vec<Vec<u8>>,
-    /// Sent again and again while it is open: some models stop answering without it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub keep_alive: Option<KeepAlive>,
     /// Groups of its controls that drive other actions in each of their modes (the pad
     /// pages of a side, chosen by its mode keys), when the controls send the same in each.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -74,35 +64,6 @@ pub struct Profile {
     /// Values shown on the controller: a ring around a jog wheel, a knob's ring of lights.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub outputs: Vec<Output>,
-    /// Numbers shown on the controller's screens: the tempo, the time.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub displays: Vec<Display>,
-}
-
-/// A message sent when a controller is opened: at once, or `after_ms` later (once a light
-/// show it plays by itself is over, say).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub enum InitMessage {
-    Now(Vec<u8>),
-    Later(LaterMessage),
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct LaterMessage {
-    pub after_ms: u32,
-    pub message: Vec<u8>,
-}
-
-impl InitMessage {
-    /// When it goes after the controller is opened (ms), and what.
-    pub fn when_and_what(&self) -> (u32, &[u8]) {
-        match self {
-            InitMessage::Now(message) => (0, message),
-            InitMessage::Later(later) => (later.after_ms, &later.message),
-        }
-    }
 }
 
 /// A value shown on `control`: `source`'s position from 0 to 1 (`deck1.position` of its
@@ -144,85 +105,6 @@ impl Output {
             self.min
         }
     }
-}
-
-/// A number shown on a screen by a message of the controller's own: `source`'s value
-/// (`deck1.bpm`, `deck1.elapsed`, `deck1.remaining` and `deck1.duration` in seconds,
-/// `deck1.tempo` and `deck1.tempoRange` in percent) times `scale`, plus `offset`, written
-/// where the message says `"value"`: in `nibbles` bytes of four bits, the most significant
-/// first and a number below zero in two's complement, or without them in one byte from 0 to
-/// 127. `sign` puts its first nibble for a number at or above zero, or below it, in place of
-/// the first of those.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct Display {
-    pub source: SourceId,
-    pub message: Vec<DisplayPart>,
-    #[serde(default = "unscaled", skip_serializing_if = "is_unscaled")]
-    pub scale: f64,
-    #[serde(default, skip_serializing_if = "is_no_offset")]
-    pub offset: f64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schemars(range(min = 1, max = 16))]
-    pub nibbles: Option<u8>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sign: Option<[u8; 2]>,
-    /// While each group named is in its mode only.
-    #[serde(
-        default,
-        skip_serializing_if = "Vec::is_empty",
-        deserialize_with = "crate::mapping::one_or_many"
-    )]
-    pub when: Vec<When>,
-}
-
-/// A byte of a display's message, or the place of its value.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(untagged)]
-pub enum DisplayPart {
-    Byte(u8),
-    Value(ValuePlace),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub enum ValuePlace {
-    Value,
-}
-
-impl Display {
-    /// The number it shows for `value`, its source's: its message changes with it alone.
-    pub fn number(&self, value: f64) -> i64 {
-        (value * self.scale + self.offset).round() as i64
-    }
-
-    /// The message showing `value`, its source's.
-    pub fn message(&self, value: f64) -> Vec<u8> {
-        let number = self.number(value);
-        let mut message = Vec::with_capacity(self.message.len() + 16);
-        for part in &self.message {
-            match (part, self.nibbles) {
-                (DisplayPart::Byte(byte), _) => message.push(*byte),
-                (DisplayPart::Value(_), None) => message.push(number.clamp(0, 127) as u8),
-                (DisplayPart::Value(_), Some(nibbles)) => {
-                    let first = message.len();
-                    message.extend((0..nibbles.min(16)).rev().map(|at| ((number >> (4 * at)) & 0xF) as u8));
-                    if let (Some([at_or_above, below]), Some(nibble)) = (self.sign, message.get_mut(first)) {
-                        *nibble = if number < 0 { below } else { at_or_above };
-                    }
-                }
-            }
-        }
-        message
-    }
-}
-
-/// A message sent every `every_ms` milliseconds.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct KeepAlive {
-    pub every_ms: u32,
-    pub message: Vec<u8>,
 }
 
 /// A group of controls and its modes, the first one to begin with, each chosen by a key
@@ -290,13 +172,6 @@ impl Meter {
 }
 
 impl Output {
-    /// Whether it shows in `modes`.
-    pub fn shown_in(&self, modes: &Modes) -> bool {
-        in_modes(&self.when, modes)
-    }
-}
-
-impl Display {
     /// Whether it shows in `modes`.
     pub fn shown_in(&self, modes: &Modes) -> bool {
         in_modes(&self.when, modes)
@@ -409,18 +284,6 @@ fn is_full(value: &u8) -> bool {
 
 fn is_zero(value: &u8) -> bool {
     *value == 0
-}
-
-fn unscaled() -> f64 {
-    1.0
-}
-
-fn is_unscaled(scale: &f64) -> bool {
-    *scale == 1.0
-}
-
-fn is_no_offset(offset: &f64) -> bool {
-    *offset == 0.0
 }
 
 fn straight() -> f32 {
@@ -584,19 +447,6 @@ impl Profile {
         for id in device.inputs.iter().filter(|id| !read.contains(id)) {
             problems.push(format!("input report {id} asked, though no control is a field of it"));
         }
-        let messages =
-            self.init.iter().map(|m| m.when_and_what().1).chain(self.close.iter().map(Vec::as_slice));
-        for message in messages.chain(self.keep_alive.iter().map(|k| k.message.as_slice())) {
-            let declared = message.first().and_then(|id| device.outputs.iter().find(|o| o.report == *id));
-            if let Some(o) = declared.filter(|o| usize::from(o.length) != message.len()) {
-                problems.push(format!(
-                    "report {} sent with {} bytes, not its {}",
-                    o.report,
-                    message.len(),
-                    o.length
-                ));
-            }
-        }
         problems
     }
 }
@@ -620,7 +470,6 @@ mod tests {
             r#"{
                 "name": "Pioneer DDJ-SB2",
                 "ports": ["DDJ-SB2"],
-                "init": [[155, 9, 127]],
                 "controls": [
                     { "control": { "kind": "note", "channel": 0, "number": 11 }, "target": "deck1.play" },
                     { "control": { "kind": "controlChange", "channel": 0, "number": 0 }, "target": "deck1.pitch", "fine": 32 },
@@ -676,7 +525,6 @@ mod tests {
         assert_eq!(mappings[0].device, "DDJ-SB2");
         assert_eq!(mappings[1].fine, Some(32));
         assert_eq!(mappings[2].encoding, Encoding::RelativeOffset);
-        assert_eq!(p.init, [InitMessage::Now(vec![155, 9, 127])]);
     }
 
     #[test]
@@ -701,13 +549,12 @@ mod tests {
 
     #[test]
     fn a_hid_profile_holds_together() {
-        let profile = |lights: &str, init: &str| -> Profile {
+        let profile = |lights: &str| -> Profile {
             serde_json::from_str(&format!(
                 r#"{{
                     "name": "S4",
                     "hid": {{ "vendorId": 1, "productId": 2, "outputs": [{{ "report": 128, "length": 4 }}],
                         "leds": [{{ "control": {{ "kind": "hid", "report": 1, "byte": 1 }}, "led": {{ "kind": "hid", "report": 128, "byte": 1 }} }}] }},
-                    "init": {init},
                     "controls": [{{ "control": {{ "kind": "hid", "report": 1, "byte": 1 }}, "target": "deck1.play" }}],
                     "lights": [{lights}]
                 }}"#
@@ -719,18 +566,14 @@ mod tests {
                 r#"{{ "target": "deck1.sync", "control": {{ "kind": "hid", "report": 128, "byte": {byte}, "bits": {bits} }} }}"#
             )
         };
-        assert_eq!(profile(&light(1, 24), "[[128, 0, 0, 0]]").problems(), Vec::<String>::new());
+        assert_eq!(profile(&light(1, 24)).problems(), Vec::<String>::new());
         assert_eq!(
-            profile(&light(2, 24), "[]").problems(),
+            profile(&light(2, 24)).problems(),
             ["report 128, byte 2, 24 bits is not a light of an output report"]
         );
-        assert_eq!(
-            profile(&light(1, 8), "[[128, 0]]").problems(),
-            ["report 128 sent with 2 bytes, not its 4"]
-        );
         let midi = r#"{ "target": "deck1.sync", "control": { "kind": "note", "channel": 0, "number": 1 } }"#;
-        assert_eq!(profile(midi, "[]").problems(), ["note 1, channel 1 is not a light of an output report"]);
-        let mut p = profile(&light(1, 8), "[]");
+        assert_eq!(profile(midi).problems(), ["note 1, channel 1 is not a light of an output report"]);
+        let mut p = profile(&light(1, 8));
         p.hid.as_mut().unwrap().inputs = vec![1, 2];
         assert_eq!(p.problems(), ["input report 2 asked, though no control is a field of it"]);
         p.hid = None;
@@ -793,8 +636,7 @@ mod tests {
                     { "control": { "kind": "note", "channel": 4, "number": 20 }, "target": "deck1.hotcue1", "when": { "group": "padsA", "mode": "hotcue" } },
                     { "control": { "kind": "note", "channel": 4, "number": 20 }, "target": "deck1.roll1", "when": { "group": "padsA", "mode": "roll" } }
                 ],
-                "meters": [{ "source": "deck1", "control": { "kind": "controlChange", "channel": 0, "number": 31 }, "max": 90 }],
-                "keepAlive": { "everyMs": 200, "message": [240, 0, 64, 5, 247] }
+                "meters": [{ "source": "deck1", "control": { "kind": "controlChange", "channel": 0, "number": 31 }, "max": 90 }]
             }"#,
         )
         .unwrap();
@@ -804,7 +646,6 @@ mod tests {
         assert_eq!(*mappings[3].light.value("off"), LightValue::Steady(1));
         assert_eq!(p.first_modes(), Modes::from([("padsA".into(), "hotcue".into())]));
         assert_eq!(value(&p.meters[0], 0.5), 45);
-        assert_eq!(p.keep_alive.as_ref().map(|k| k.every_ms), Some(200));
     }
 
     fn meter(json: &str) -> Meter {
@@ -924,14 +765,6 @@ mod tests {
     }
 
     #[test]
-    fn init_messages_go_at_once_or_later() {
-        let init: Vec<InitMessage> =
-            serde_json::from_str(r#"[[176, 1, 2], { "afterMs": 1500, "message": [240, 1, 247] }]"#).unwrap();
-        assert_eq!(init[0].when_and_what(), (0, &[176, 1, 2][..]));
-        assert_eq!(init[1].when_and_what(), (1500, &[240, 1, 247][..]));
-    }
-
-    #[test]
     fn an_output_spans_its_values() {
         let output: Output = serde_json::from_str(
             r#"{ "source": "deck1.position", "control": { "kind": "controlChange", "channel": 0, "number": 6 }, "min": 1, "max": 21 }"#,
@@ -949,27 +782,6 @@ mod tests {
         assert_eq!(off(29, 21), 0, "upside down");
         assert_eq!(off(0, 127), 0);
         assert_eq!(off(127, 0), 127, "upside down from 0");
-    }
-
-    #[test]
-    fn a_display_writes_its_number_in_nibbles_or_in_a_byte() {
-        let display = |json: &str| serde_json::from_str::<Display>(json).unwrap();
-        let bpm = display(
-            r#"{ "source": "deck1.bpm", "message": [240, 0, 32, 127, 1, 1, "value", 247], "scale": 100, "nibbles": 6 }"#,
-        );
-        assert_eq!(bpm.message(124.37), [240, 0, 32, 127, 1, 1, 0, 0, 3, 0, 9, 5, 247]);
-        let time = display(
-            r#"{ "source": "deck1.remaining", "message": ["value"], "scale": -1000, "nibbles": 8, "sign": [8, 7] }"#,
-        );
-        assert_eq!(time.message(1.5), [7, 15, 15, 15, 15, 10, 2, 4]);
-        assert_eq!(time.message(-1.5)[..2], [8, 0]);
-        let pitch = display(
-            r#"{ "source": "deck1.tempo", "message": ["value"], "scale": 100, "offset": 8388608, "nibbles": 6 }"#,
-        );
-        assert_eq!(pitch.message(-1.0), [7, 15, 15, 15, 9, 12]);
-        let range = display(r#"{ "source": "deck1.tempoRange", "message": [144, 14, "value"] }"#);
-        assert_eq!([range.message(8.0), range.message(300.0)], [[144, 14, 8], [144, 14, 127]]);
-        assert_eq!(serde_json::from_str::<Display>(&serde_json::to_string(&bpm).unwrap()).unwrap(), bpm);
     }
 
     #[test]

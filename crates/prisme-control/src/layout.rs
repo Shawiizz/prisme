@@ -490,15 +490,11 @@ impl Layout {
             credits: self.credits.clone(),
             verified: self.verified,
             variant: self.variant,
-            init: Vec::new(),
-            close: Vec::new(),
-            keep_alive: None,
             modes: compiled.groups,
             controls: compiled.controls,
             lights: compiled.lights,
             meters: compiled.meters,
             outputs: compiled.outputs,
-            displays: Vec::new(),
         })
     }
 

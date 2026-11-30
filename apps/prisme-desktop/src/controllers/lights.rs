@@ -10,7 +10,7 @@ use prisme_actions::perform::ClipHold;
 use prisme_actions::position::output;
 use prisme_actions::view::View;
 use prisme_control::{Control, FaderSet, LightValue, Profile, ShownRoom, Target, TargetId, OFF, ON};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 impl Controllers {
     /// Shows on `device`'s lights the state of their actions.
@@ -108,7 +108,6 @@ impl Controllers {
         for connection in lock(&self.connections).iter_mut() {
             self.show_on(connection, view);
             connection.blink();
-            connection.send_due();
             if let Some(levels) = levels {
                 connection.heard(levels, now_s);
             }
@@ -116,12 +115,6 @@ impl Controllers {
             let Some(profile) = connection.profile.clone() else { continue };
             let reader = lock(&self.reader);
             let modes = reader.seen(&connection.device).modes;
-            if let Some(keep) = &profile.keep_alive {
-                if connection.kept_alive.elapsed() >= Duration::from_millis(u64::from(keep.every_ms)) {
-                    connection.kept_alive = Instant::now();
-                    connection.send(&keep.message);
-                }
-            }
             connection.clipped.resize(profile.meters.len(), ClipHold::default());
             for (at, meter) in profile.meters.iter().enumerate().filter(|(_, m)| m.shown_in(modes)) {
                 let Some(level) = levels.and_then(|l| l.of_source(&meter.source)) else { continue };
@@ -132,15 +125,6 @@ impl Controllers {
             for output in profile.outputs.iter().filter(|o| o.shown_in(modes)) {
                 let value = value_of(&output.source).map_or(output.off(), |v| output.value(v as f32));
                 connection.light(output.control, Shade::Steady(value));
-            }
-            connection.displayed.resize(profile.displays.len(), None);
-            for (at, display) in profile.displays.iter().enumerate().filter(|(_, d)| d.shown_in(modes)) {
-                let Some(value) = value_of(&display.source) else { continue };
-                let number = Some(display.number(value));
-                if connection.displayed[at] != number {
-                    connection.send(&display.message(value));
-                    connection.displayed[at] = number;
-                }
             }
         }
     }

@@ -164,17 +164,11 @@ struct Connection {
     /// The steps of a turn of its jog wheels, as its profile says, shared with its reader.
     jog_steps: JogSteps,
     link: Link,
-    /// When its keep-alive message last went.
-    kept_alive: Instant,
     lit: Lit,
     /// Where the mappings its lights show are worked out, kept from one time to the next.
     room: ShownRoom,
-    /// The messages of its profile to send later, and when.
-    later: Vec<(Instant, Vec<u8>)>,
     /// When each of its meters last reached full scale, by its place among the meters.
     clipped: Vec<ClipHold>,
-    /// The number each of its screens was last sent, by its place among the displays.
-    displayed: Vec<Option<i64>>,
     /// The code speaking to it beyond its notes and controllers, its profile's.
     driver: Option<Box<dyn Driver>>,
     /// The levels its driver shows, as last measured, and which show clipping.

@@ -67,15 +67,11 @@ impl Controllers {
             credits: String::new(),
             verified: false,
             variant: false,
-            init: Vec::new(),
-            close: Vec::new(),
-            keep_alive: None,
             modes: Vec::new(),
             controls: Vec::new(),
             lights: Vec::new(),
             meters: Vec::new(),
             outputs: Vec::new(),
-            displays: Vec::new(),
         });
         Profile { controls, verified: false, variant: false, ..profile }
     }

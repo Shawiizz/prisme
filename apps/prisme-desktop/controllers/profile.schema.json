@@ -77,77 +77,6 @@
         }
       ]
     },
-    "Display": {
-      "description": "A number shown on a screen by a message of the controller's own: `source`'s value\n(`deck1.bpm`, `deck1.elapsed`, `deck1.remaining` and `deck1.duration` in seconds,\n`deck1.tempo` and `deck1.tempoRange` in percent) times `scale`, plus `offset`, written\nwhere the message says `\"value\"`: in `nibbles` bytes of four bits, the most significant\nfirst and a number below zero in two's complement, or without them in one byte from 0 to\n127. `sign` puts its first nibble for a number at or above zero, or below it, in place of\nthe first of those.",
-      "properties": {
-        "message": {
-          "items": {
-            "$ref": "#/$defs/DisplayPart"
-          },
-          "type": "array"
-        },
-        "nibbles": {
-          "format": "uint8",
-          "maximum": 16,
-          "minimum": 1,
-          "type": [
-            "integer",
-            "null"
-          ]
-        },
-        "offset": {
-          "format": "double",
-          "type": "number"
-        },
-        "scale": {
-          "format": "double",
-          "type": "number"
-        },
-        "sign": {
-          "items": {
-            "format": "uint8",
-            "maximum": 255,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "maxItems": 2,
-          "minItems": 2,
-          "type": [
-            "array",
-            "null"
-          ]
-        },
-        "source": {
-          "type": "string"
-        },
-        "when": {
-          "description": "While each group named is in its mode only.",
-          "items": {
-            "$ref": "#/$defs/When"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "source",
-        "message"
-      ],
-      "type": "object"
-    },
-    "DisplayPart": {
-      "anyOf": [
-        {
-          "format": "uint8",
-          "maximum": 255,
-          "minimum": 0,
-          "type": "integer"
-        },
-        {
-          "$ref": "#/$defs/ValuePlace"
-        }
-      ],
-      "description": "A byte of a display's message, or the place of its value."
-    },
     "Encoding": {
       "description": "How a control's values are read. The steps are told here in 7-bit values; a HID field's\nare read the same over its own bits (a 4-bit counter wraps at 16).",
       "oneOf": [
@@ -348,70 +277,6 @@
       "required": [
         "ms",
         "target"
-      ],
-      "type": "object"
-    },
-    "InitMessage": {
-      "anyOf": [
-        {
-          "items": {
-            "format": "uint8",
-            "maximum": 255,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "type": "array"
-        },
-        {
-          "$ref": "#/$defs/LaterMessage"
-        }
-      ],
-      "description": "A message sent when a controller is opened: at once, or `after_ms` later (once a light\nshow it plays by itself is over, say)."
-    },
-    "KeepAlive": {
-      "description": "A message sent every `every_ms` milliseconds.",
-      "properties": {
-        "everyMs": {
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "message": {
-          "items": {
-            "format": "uint8",
-            "maximum": 255,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "everyMs",
-        "message"
-      ],
-      "type": "object"
-    },
-    "LaterMessage": {
-      "properties": {
-        "afterMs": {
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "message": {
-          "items": {
-            "format": "uint8",
-            "maximum": 255,
-            "minimum": 0,
-            "type": "integer"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "afterMs",
-        "message"
       ],
       "type": "object"
     },
@@ -4128,12 +3993,6 @@
       "description": "An action of Prisme",
       "type": "string"
     },
-    "ValuePlace": {
-      "enum": [
-        "value"
-      ],
-      "type": "string"
-    },
     "When": {
       "description": "A mode of a controller: `mode` of its group `group`.",
       "properties": {
@@ -4162,19 +4021,6 @@
         "null"
       ]
     },
-    "close": {
-      "description": "Sent when it is closed, after its lights went off.",
-      "items": {
-        "items": {
-          "format": "uint8",
-          "maximum": 255,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "type": "array"
-      },
-      "type": "array"
-    },
     "controls": {
       "items": {
         "$ref": "#/$defs/ProfileControl"
@@ -4184,13 +4030,6 @@
     "credits": {
       "description": "Where the mapping comes from, when it is not Prisme's own.",
       "type": "string"
-    },
-    "displays": {
-      "description": "Numbers shown on the controller's screens: the tempo, the time.",
-      "items": {
-        "$ref": "#/$defs/Display"
-      },
-      "type": "array"
     },
     "driver": {
       "description": "The code that speaks to it beyond its notes and controllers (see [`crate::driver`]).",
@@ -4210,28 +4049,10 @@
       ],
       "description": "A HID controller: how it is found, and its output reports. Its controls and lights are\nfields of its reports."
     },
-    "init": {
-      "description": "Sent when the controller is opened (a request for its knobs' positions, say), some a\nwhile after; to a HID controller, whole output reports.",
-      "items": {
-        "$ref": "#/$defs/InitMessage"
-      },
-      "type": "array"
-    },
     "jogStepsPerTurn": {
       "description": "Steps in a turn of its jog wheels, measured on the controller.",
       "format": "double",
       "type": "number"
-    },
-    "keepAlive": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/KeepAlive"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "description": "Sent again and again while it is open: some models stop answering without it."
     },
     "lights": {
       "items": {

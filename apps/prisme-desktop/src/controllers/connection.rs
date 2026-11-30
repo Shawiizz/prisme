@@ -18,7 +18,7 @@ use prisme_control::hid::{self};
 use prisme_control::{Control, DeckAction, Event, Profile, ShownRoom, Target, OFF};
 use std::sync::mpsc::{self};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use tauri::{AppHandle, Manager};
 use tracing::{error, info, warn};
 
@@ -225,9 +225,6 @@ impl Controllers {
             for meter in &profile.meters {
                 meter.show(0.0, false, |control, value| connection.light(control, Shade::Given(value)));
             }
-            for message in &profile.close {
-                connection.send(message);
-            }
         }
         connection.drive(|driver, out| driver.close(out));
     }
@@ -296,19 +293,11 @@ impl Controllers {
         Ok(())
     }
 
-    /// `device` opened on `port`, its jogs read by `jog`: it is sent what its profile sends
-    /// first (some of it later), its groups are in their first modes, and its lights show.
+    /// `device` opened on `port`, its jogs read by `jog`: it is sent what its driver sends
+    /// first, its groups are in their first modes, and its lights show.
     pub(super) fn opened(&self, host: &impl Host, device: &str, port: String, jog: JogSteps, link: Link) {
         let profile = self.profile(device);
         let mut connection = Connection::new(device, port, profile.clone(), jog, link);
-        for (after_ms, message) in profile.iter().flat_map(|p| p.init.iter().map(|m| m.when_and_what())) {
-            if after_ms == 0 {
-                connection.send(message);
-            } else {
-                let at = Instant::now() + Duration::from_millis(u64::from(after_ms));
-                connection.later.push((at, message.to_vec()));
-            }
-        }
         connection.drive(|driver, out| driver.open(out));
         lock(&self.reader).set_modes(device, profile.map(|p| p.first_modes()).unwrap_or_default());
         lock(&self.connections).push(connection);
@@ -420,12 +409,9 @@ impl Connection {
             profile,
             jog_steps,
             link,
-            kept_alive: Instant::now(),
             lit: Lit::default(),
             room: ShownRoom::default(),
-            later: Vec::new(),
             clipped: Vec::new(),
-            displayed: Vec::new(),
             levels: None,
         }
     }
@@ -441,23 +427,5 @@ impl Connection {
     pub(super) fn blink(&mut self) {
         let link = &mut self.link;
         self.lit.blink(|lighting| link.apply(lighting));
-    }
-
-    /// Sends a message of its own: a MIDI message, a whole HID report.
-    pub(super) fn send(&mut self, message: &[u8]) {
-        self.link.send(message);
-    }
-
-    /// Sends the messages of its profile whose time came.
-    pub(super) fn send_due(&mut self) {
-        let now = Instant::now();
-        let Connection { later, link, .. } = self;
-        later.retain(|(at, message)| {
-            let due = *at <= now;
-            if due {
-                link.send(message);
-            }
-            !due
-        });
     }
 }
