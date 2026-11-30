@@ -94,6 +94,11 @@ export class NavigationService {
     this.libraryWanted.set({ sight: 'show' });
   }
 
+  /** A track was loaded from the library: a library brought up to choose it is left. */
+  loaded() {
+    this.libraryWanted.set({ sight: 'done' });
+  }
+
   /** The action `id` was done (the backend tells those of the library, whoever asked, and the
    * settings a controller moves): the library brought into sight or left as it asks
    * (`librarySight`), else the setting it moves shown. */

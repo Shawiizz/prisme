@@ -66,8 +66,48 @@ svg {
   }
 }
 
-// what the list shows: the list browsed (its lists a tap away) or the whole library, and the
-// prepare list beside them
+// what the tracks shown are, its lists a touch away, and the key closing the library
+.top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 16px;
+}
+.where {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 19px / 1 var(--pr-font);
+  color: var(--pr-text);
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  svg {
+    width: 16px;
+    height: 16px;
+    color: var(--pr-text-3);
+    stroke-width: 1.8;
+  }
+}
+.close {
+  flex: none;
+  width: var(--pr-h-touch);
+  height: var(--pr-h-touch);
+  font-size: 22px;
+  color: var(--pr-text-2);
+}
+
+// what the list shows: the list browsed or the whole library, and the prepare list beside them
 .lists {
   flex: none;
   display: flex;
@@ -81,28 +121,6 @@ svg {
       flex: 1;
       min-width: 0;
       padding: 0 10px;
-    }
-  }
-  .list-name {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    span {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    svg {
-      flex: none;
-      width: 14px;
-      height: 14px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
     }
   }
   .prepare {

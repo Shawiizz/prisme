@@ -12,6 +12,8 @@ import { SettingsService } from '../../core/services/settings.service';
 import { Text, t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { errorText } from '../../core/errors';
+import { Dismiss, overlay } from '../../shared/overlay';
+import { Sheet } from '../../shared/sheet';
 import { formatClock } from '../../shared/time';
 import { CommandPalette } from '../command-palette/command-palette';
 import { PhoneDecks } from './phone-decks';
@@ -22,12 +24,13 @@ import { PhoneSettings } from './phone-settings';
 import { PhoneSight } from './phone-sight';
 
 type Tab = 'decks' | 'library' | 'settings';
+type Screen = Exclude<Tab, 'library'>;
 
 /**
- * Prisme on a phone: the decks, the library and the settings, a screen each. The decks
- * follow what is plugged in: a controller, or records through a sound card, and they only
- * show what is read from afar; nothing, and their controls come under the thumbs (the key
- * at the top says otherwise, kept from one start to the next).
+ * Prisme on a phone: the decks and the settings, a screen each, and the library risen over
+ * them and gone again. The decks follow what is plugged in: a controller, or records through
+ * a sound card, and they only show what is read from afar; nothing, and their controls come
+ * under the thumbs (the key at the top says otherwise, kept from one start to the next).
  */
 @Component({
   selector: 'app-phone',
@@ -37,28 +40,30 @@ type Tab = 'decks' | 'library' | 'settings';
   providers: [PhoneSight],
   imports: [
     CommandPalette,
+    Dismiss,
     PhoneDecks,
     PhoneLibrary,
     PhoneMoved,
     PhoneRecord,
     PhoneSettings,
+    Sheet,
     TPipe,
   ],
 })
 export class Phone {
   protected readonly ANDROID = ANDROID;
   protected readonly engine = inject(EngineService);
-  protected readonly library = inject(LibraryService);
+  protected readonly tracks = inject(LibraryService);
   protected readonly navigation = inject(NavigationService);
   protected readonly recording = inject(RecordingService);
   private readonly settings = inject(SettingsService);
   private readonly controllers = inject(ControllerService);
   private readonly inSight = inject(PhoneSight);
 
-  protected readonly tab = signal<Tab>('decks');
-  /** The screen the library was brought over by an action, gone back to once a track is
-   * loaded from it; none once the DJ chose the screen. */
-  private lentFrom: Tab | null = null;
+  protected readonly screen = signal<Screen>('decks');
+  /** The library is risen over the screen. */
+  protected readonly library = signal(false);
+  private readonly librarySheet = viewChild(Sheet);
   private readonly settingsScreen = viewChild(PhoneSettings);
   /** The choice of what to record is open. */
   protected readonly recordMenu = signal(false);
@@ -116,35 +121,53 @@ export class Phone {
       () => this.navigation.palette(),
       () => this.navigation.palette.set(false),
     );
+    overlay(this.library, () => this.leaveLibrary());
   }
 
-  /** Shows the screen of `tab`; the settings touched again while shown go back to their list. */
+  /** Whether the key of `tab` is lit: the library's while it is risen, else the screen's. */
+  protected isShown(tab: Tab): boolean {
+    return this.library() ? tab === 'library' : tab === this.screen();
+  }
+
+  /** The library rises over the screen, or goes, touched again; another screen is shown, the
+   * library gone, and the settings touched again while shown go back to their list. */
   protected select(tab: Tab) {
-    if (tab === 'settings' && this.tab() === 'settings') this.settingsScreen()?.home();
-    else this.show(tab);
-  }
-
-  private show(tab: Tab) {
-    this.lentFrom = null;
-    this.tab.set(tab);
-  }
-
-  /** Brings the library into sight over the screen shown, the palette closed, or goes back to
-   * that screen, as `sight` asks: a track loaded leaves only a library brought up so. Its tracks
-   * gone through stay where the screen shows them (under the decks), but for its lists. */
-  private sight(sight: LibrarySight) {
-    const shown = this.tab() === 'library';
-    const tracksShown = this.inSight.tracks() && this.library.view()?.focus !== 'lists';
-    if (sight === 'browse' && tracksShown) {
-      this.navigation.palette.set(false);
-    } else if (sight === 'show' || sight === 'browse' || (sight === 'toggle' && !shown)) {
-      this.navigation.palette.set(false);
-      if (shown) return;
-      this.lentFrom = this.tab();
-      this.tab.set('library');
-    } else if (shown && (sight === 'toggle' || this.lentFrom)) {
-      this.show(this.lentFrom ?? 'decks');
+    if (tab === 'library') {
+      if (this.library()) this.leaveLibrary();
+      else this.library.set(true);
+      return;
     }
+    if (tab === 'settings' && this.screen() === 'settings' && !this.library()) {
+      this.settingsScreen()?.home();
+    } else {
+      this.show(tab);
+    }
+  }
+
+  private show(screen: Screen) {
+    this.library.set(false);
+    this.screen.set(screen);
+  }
+
+  /** The library slides down out of sight. */
+  protected leaveLibrary() {
+    const sheet = this.librarySheet();
+    if (sheet) sheet.close();
+    else this.library.set(false);
+  }
+
+  /** Brings the library up over the screen shown, the palette closed, or lets it go, as `sight`
+   * asks: a track loaded leaves it. Its tracks gone through stay where the screen shows them
+   * (under the decks), but for its lists. */
+  private sight(sight: LibrarySight) {
+    if (sight === 'done' || (sight === 'toggle' && this.library())) {
+      this.leaveLibrary();
+      return;
+    }
+    this.navigation.palette.set(false);
+    const tracksShown =
+      !this.library() && this.inSight.tracks() && this.tracks.view()?.focus !== 'lists';
+    if (sight !== 'browse' || !tracksShown) this.library.set(true);
   }
 
   protected toggleTouch() {

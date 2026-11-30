@@ -1,3 +1,23 @@
+@if (!peek()) {
+  <div class="top">
+    <button
+      class="where"
+      [title]="'Your folders, crates and sets' | t"
+      (click)="browsing.set(true)"
+    >
+      <span>{{ shownName() }}</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+    </button>
+    <button
+      class="pr-btn pr-btn--icon pr-btn--ghost close"
+      (click)="closed.emit()"
+      [attr.aria-label]="'Close' | t"
+    >
+      ×
+    </button>
+  </div>
+}
+
 <div class="head">
   <label class="search">
     <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -30,17 +50,14 @@
 
 @if (!peek()) {
   <div class="lists">
-    <!-- the list browsed, which opens the lists once it shows, or the whole library -->
+    <!-- the list browsed or the whole library -->
     <div class="pr-seg pr-seg--lg scope" role="radiogroup" [attr.aria-label]="'Show' | t">
       <button
         role="radio"
-        class="list-name"
         [attr.aria-checked]="library.scope() === 'list'"
-        [title]="'Your folders, crates and sets' | t"
-        (click)="library.scope() === 'list' ? browsing.set(true) : library.setScope('list')"
+        (click)="library.setScope('list')"
       >
-        <span>{{ listName() }}</span>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+        {{ kindName() }}
       </button>
       <button
         role="radio"

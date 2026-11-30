@@ -5,6 +5,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { EngineService } from './engine.service';
 import { ExportService, ListRef } from './export.service';
 import { HistoryService } from './history.service';
+import { NavigationService } from './navigation.service';
 import { attempt, errorText } from '../errors';
 import { folderName } from '../folders';
 import { t } from '../i18n/i18n';
@@ -52,6 +53,7 @@ export class LibraryService {
   private readonly history = inject(HistoryService);
   private readonly exports = inject(ExportService);
   private readonly confirm = inject(ConfirmService);
+  private readonly navigation = inject(NavigationService);
 
   private readonly told = computed(() => this.engine.told().folders);
   /** The folders whose tracks make the library, the main one first. */
@@ -203,11 +205,13 @@ export class LibraryService {
 
   /** Loads `path` (played at `playedAtMs`, in a set) on `deck`, or on the first deck without a
    * track (`null`), the cursor put on its row if it is shown. Whether it was. */
-  load(path: string, deck: number | null, playedAtMs: number | null = null): Promise<boolean> {
+  async load(path: string, deck: number | null, playedAtMs: number | null = null) {
     void this.attempt(() =>
       this.engine.ordered('library_select', { path, playedAtMs, pick: 'only' }),
     );
-    return this.engine.loadTrack(path, deck);
+    const loaded = await this.engine.loadTrack(path, deck);
+    if (loaded) this.navigation.loaded();
+    return loaded;
   }
 
   /** What the menu of the tracks at `paths` (`null`: those selected) can do with them. */

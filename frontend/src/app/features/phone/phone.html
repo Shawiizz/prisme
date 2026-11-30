@@ -28,7 +28,7 @@
         : ('audio stopped' | t)
     }}</span>
   }
-  @if (tab() === 'decks') {
+  @if (screen() === 'decks') {
     <button
       class="pr-btn pr-btn--sm pr-reach"
       [class.is-on]="touch()"
@@ -78,7 +78,7 @@
 }
 @if (engine.refusal(); as refusal) {
   <p class="error refusal">{{ refusal }}</p>
-} @else if (engine.error() ?? library.error(); as error) {
+} @else if (engine.error() ?? tracks.error(); as error) {
   <p class="error">{{ error }}</p>
 }
 
@@ -87,12 +87,9 @@
 }
 
 <main class="screen">
-  @switch (tab()) {
+  @switch (screen()) {
     @case ('decks') {
       <app-phone-decks animate.enter="pr-fade-in" [touch]="touch()" />
-    }
-    @case ('library') {
-      <app-phone-library animate.enter="pr-fade-in" />
     }
     @case ('settings') {
       <app-phone-settings animate.enter="pr-fade-in" />
@@ -100,11 +97,30 @@
   }
 </main>
 
+@if (library()) {
+  <div
+    class="pr-veil pr-veil--dim"
+    animate.enter="pr-fade-in"
+    animate.leave="pr-fade-out"
+    (dismiss)="leaveLibrary()"
+  ></div>
+  <section
+    class="pr-sheet library"
+    prSheet
+    (dismissed)="library.set(false)"
+    animate.enter="pr-rise-in"
+    role="dialog"
+    [attr.aria-label]="'Library' | t"
+  >
+    <app-phone-library (closed)="leaveLibrary()" />
+  </section>
+}
+
 <nav class="tabs">
   @for (item of tabs; track item.id) {
     <button
-      [class.on]="tab() === item.id"
-      [attr.aria-current]="tab() === item.id ? 'page' : null"
+      [class.on]="isShown(item.id)"
+      [attr.aria-current]="isShown(item.id) ? 'page' : null"
       (click)="select(item.id)"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">

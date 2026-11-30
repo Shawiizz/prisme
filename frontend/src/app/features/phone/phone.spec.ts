@@ -38,6 +38,8 @@ describe('Phone', () => {
         disconnect() {}
       },
     );
+    // without motion, a sheet closed goes at once
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const { Phone } = await import('./phone');
     const { PhoneDecks } = await import('./phone-decks');
     const { PhoneLibrary } = await import('./phone-library');
@@ -68,7 +70,7 @@ describe('Phone', () => {
 
   const element = () => fixture.nativeElement as HTMLElement;
   const [DECKS_TAB, LIBRARY_TAB, SETTINGS_TAB] = [0, 1, 2];
-  /** The screen shown: decks, library or settings. */
+  /** The key lit: the library's while it is risen, else the screen's. */
   const shown = () => {
     const tabs = [...element().querySelectorAll('nav.tabs button')];
     return tabs.findIndex((tab) => tab.getAttribute('aria-current') === 'page');
@@ -83,6 +85,7 @@ describe('Phone', () => {
     fixture.detectChanges();
   };
   const pageShown = () => element().querySelector('app-settings-dialog') !== null;
+  const settingsShown = () => element().querySelector('app-phone-settings') !== null;
 
   it('opens the settings where they were left, and their list when touched again', () => {
     touch(SETTINGS_TAB);
@@ -114,7 +117,7 @@ describe('Phone', () => {
     expect(pages.length).toBe(SETTINGS_PAGES.length);
   });
 
-  it('brings the library up for what is done in it, and goes back once a track is loaded', () => {
+  it('brings the library up for what is done in it, and lets it go once a track is loaded', () => {
     done('deck1.play');
     done('mixer.crossfader');
     expect(shown()).toBe(DECKS_TAB);
@@ -129,25 +132,27 @@ describe('Phone', () => {
     expect(shown()).toBe(DECKS_TAB);
   });
 
-  it('stays on a library the DJ chose when a track is loaded from it', () => {
+  it('rises over the screen shown, and leaves it as it was when touched again', () => {
+    touch(SETTINGS_TAB);
+    touch(LIBRARY_TAB);
+    expect(shown()).toBe(LIBRARY_TAB);
+    expect(settingsShown()).toBe(true);
+    touch(LIBRARY_TAB);
+    expect(shown()).toBe(SETTINGS_TAB);
+  });
+
+  it('lets go of the library the DJ brought up once a track is loaded from it', () => {
     touch(LIBRARY_TAB);
     done('library.next');
     done('library.load1');
-    expect(shown()).toBe(LIBRARY_TAB);
+    expect(shown()).toBe(DECKS_TAB);
   });
 
-  it('goes back to the screen it brought the library over, unless the DJ chose another', () => {
-    touch(SETTINGS_TAB);
+  it('goes with the library to another screen', () => {
     done('library.list.next');
-    expect(shown()).toBe(LIBRARY_TAB);
-    done('library.load1.play');
+    touch(SETTINGS_TAB);
     expect(shown()).toBe(SETTINGS_TAB);
-
-    done('library.browse');
-    touch(DECKS_TAB);
-    touch(LIBRARY_TAB);
-    done('library.load1');
-    expect(shown()).toBe(LIBRARY_TAB);
+    expect(element().querySelector('app-phone-library')).toBeNull();
   });
 
   it('leaves the library under the decks where they show it, but for its lists', () => {

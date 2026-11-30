@@ -8,6 +8,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
   viewChild,
@@ -71,11 +72,13 @@ interface Slide {
 }
 
 /**
- * The library on a phone: a search and the order, the lists to go to, then large rows, a
- * cover, the tempo and the key (lit when it fits the deck), a key to hear the track in the
- * headphones; a track from outside the music folders marked, or its folder said in their list. A row slid to the right loads on the first deck, to the left on the second;
- * touched, it opens what can be done with the track. `peek` leaves the search and the rows,
- * under the decks. Only the rows in view are drawn; the track previewed plays under them.
+ * The library on a phone: what it shows named over it (its lists a touch away), a search and
+ * the order, the list or the whole library, then large rows, a cover, the tempo and the key
+ * (lit when it fits the deck), a key to hear the track in the headphones; a track from outside
+ * the music folders marked, or its folder said in their list. A row slid to the right loads on
+ * the first deck, to the left on the second; touched, it opens what can be done with the
+ * track. `peek` leaves the search and the rows, under the decks. Only the rows in view are
+ * drawn; the track previewed plays under them.
  */
 @Component({
   selector: 'app-phone-library',
@@ -96,6 +99,8 @@ interface Slide {
 })
 export class PhoneLibrary {
   readonly peek = input(false, { transform: booleanAttribute });
+  /** Its key to close it was touched. */
+  readonly closed = output<void>();
 
   protected readonly library = inject(LibraryService);
   private readonly engine = inject(EngineService);
@@ -111,12 +116,17 @@ export class PhoneLibrary {
 
   private readonly kind = computed(() => this.library.source()?.kind ?? 'folder');
   /** What the list being browsed is called: its folder, its crate, else its kind. */
-  protected readonly listName = computed(() => {
+  private readonly listName = computed(() => {
     const source = this.library.source();
     if (source?.kind === 'crate') return this.library.crate(source.id)?.name ?? LIST_LABEL.crate();
     if (source?.kind !== 'folder') return LIST_LABEL[this.kind()]();
     return lastName(source.path);
   });
+  /** What the tracks shown are: the list's name, or the whole library. */
+  protected readonly shownName = computed(() =>
+    this.library.scope() === 'list' ? this.listName() : t('Library'),
+  );
+  protected readonly kindName = computed(() => LIST_LABEL[this.kind()]());
   protected readonly searchPlaceholder = computed(() =>
     this.library.scope() === 'list'
       ? SEARCH_PLACEHOLDER[this.kind()]()
