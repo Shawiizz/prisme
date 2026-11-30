@@ -14,9 +14,10 @@ use crate::error::AppError;
 use crate::preferences::KeyPreference;
 use prisme_actions::screen::{Drive, Reading};
 use prisme_actions::switch::LiveSource;
+use prisme_control::Target;
 use prisme_control::{Band, Encoding};
 use std::any::TypeId;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use ts_rs::{Config, TypeVisitor, TS};
 
@@ -46,7 +47,7 @@ impl Declarations {
         let header = "// What the backend sends the page and takes from it, as it declares it: written by\n\
                       // its test (ts_types, PRISME_WRITE_TYPES=1), never by hand.\n\n";
         let declarations: Vec<&str> = self.declared.values().map(|(_, text)| text.as_str()).collect();
-        format!("{header}{}\n", declarations.join("\n\n"))
+        format!("{header}{}\n\n{}\n", declarations.join("\n\n"), targets())
     }
 }
 
@@ -68,6 +69,46 @@ impl TypeVisitor for Declarations {
         T::visit_dependencies(self);
         T::visit_generics(self);
     }
+}
+
+/// The ids of the actions the page asks for, a deck's apart, each number in them left open:
+/// `deck${number}.hotcue${number}`.
+fn targets() -> String {
+    let open = |id: &str| {
+        let mut opened = String::new();
+        for (at, c) in id.char_indices() {
+            if !c.is_ascii_digit() {
+                opened.push(c);
+            } else if !id[..at].ends_with(|c: char| c.is_ascii_digit()) {
+                opened.push_str("${number}");
+            }
+        }
+        opened
+    };
+    let (mut deck, mut global) = (BTreeSet::new(), BTreeSet::new());
+    for target in Target::all() {
+        let id = target.to_string();
+        match target.deck() {
+            Some(0) => deck.insert(open(id.split_once('.').expect("deckN.action").1)),
+            Some(_) => false,
+            None => global.insert(open(&id)),
+        };
+    }
+    let union = |ids: BTreeSet<String>| {
+        let quoted =
+            ids.iter().map(|id| if id.contains('$') { format!("`{id}`") } else { format!("\"{id}\"") });
+        quoted.map(|id| format!("\n  | {id}")).collect::<String>()
+    };
+    format!(
+        "/**\n * An action of a deck, after its `deck${{number}}.`.\n */\n\
+         export type DeckActionId ={};\n\n\
+         /**\n * An action of no deck.\n */\n\
+         export type GlobalActionId ={};\n\n\
+         /**\n * An action the page asks the backend for (`perform_action`).\n */\n\
+         export type ActionId = `deck${{number}}.${{DeckActionId}}` | GlobalActionId;",
+        union(deck),
+        union(global)
+    )
 }
 
 #[test]

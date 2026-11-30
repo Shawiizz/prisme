@@ -26,7 +26,9 @@ import { t } from '../i18n/i18n';
 import { errorText, isBackendError } from '../errors';
 import { BACKEND_NAMES } from '../models/audio';
 import type {
+  ActionId,
   BackendError,
+  DeckActionId,
   DeckMode,
   DeckSettings,
   DeckStatus,
@@ -70,6 +72,10 @@ function question(e: Asked): Question {
     cancel: t('Cancel'),
   };
 }
+/** A switch's id, turned on and off by its `.on` and `.off`. */
+type Switched<T> = T extends `${infer S}.on` ? S : never;
+export type SwitchId = Switched<ActionId>;
+
 const NONE_LOADING: boolean[] = Array(MAX_DECKS).fill(false);
 
 /** The keys of the controllers answering a question about an action: the one driving it, by
@@ -384,7 +390,7 @@ export class EngineService {
    * fader's position, or an encoder's steps, as a controller's control would;
    * `confirmed`, the DJ said yes to what it replaces, the track of the library it takes the one
    * the DJ was asked about (`track`), else the one selected. Whether it was done. */
-  perform(target: string, value: number, confirmed = false, track: string | null = null) {
+  perform(target: ActionId, value: number, confirmed = false, track: string | null = null) {
     return this.call('perform_action', { target, value, confirmed, track, order: this.order() });
   }
 
@@ -413,24 +419,24 @@ export class EngineService {
   }
 
   /** The key of `action` of `deck` (`play`, `cue`…) pressed, or let go (`down` false). */
-  press(deck: number, action: string, down = true) {
+  press(deck: number, action: DeckActionId, down = true) {
     return this.perform(`deck${deck + 1}.${action}`, down ? 1 : 0);
   }
 
   /** The key `action` of `deck` pressed and lost (gone from under the pointer): let go without
    * what its release does (SYNC tapped). */
-  lose(deck: number, action: string) {
+  lose(deck: number, action: DeckActionId) {
     return this.call('let_go_key', { target: `deck${deck + 1}.${action}`, order: this.order() });
   }
 
   /** The key `action` of `deck` let go, or its press lost (`letGo`). */
-  release(deck: number, action: string, letGo: boolean) {
+  release(deck: number, action: DeckActionId, letGo: boolean) {
     return letGo ? this.press(deck, action, false) : this.lose(deck, action);
   }
 
   /** The switch `target` (`deck1.keylock`, `mixer.talkover`…) turned on or off. */
-  turn(target: string, on: boolean) {
-    return this.perform(`${target}.${on ? 'on' : 'off'}`, 1);
+  turn(target: SwitchId, on: boolean) {
+    return this.perform(`${target}.${on ? 'on' : 'off'}` as ActionId, 1);
   }
 
   /** Runs a backend command; a failure is shown rather than thrown, until one goes through,
@@ -490,6 +496,6 @@ export class EngineService {
     }
     if (!(await this.confirm.ask(asked))) return false;
     const track = error.code === 'confirmReplace' ? error.track : null;
-    return again ? again() : this.perform(String(target), 1, true, track);
+    return again ? again() : this.perform(target as ActionId, 1, true, track);
   }
 }

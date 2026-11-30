@@ -1,12 +1,15 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { EngineService } from './engine.service';
 import { sameItems } from '../same';
-import type { EffectKind } from '../models/backend';
+import type { ActionId, EffectKind } from '../models/backend';
+
+/** What a slot's action is named after its slot's id. */
+type FxName = '' | `.${EffectKind}` | '.mix' | '.amount' | '.param2' | '.beats';
 
 /** The id of an action of a slot of a deck's effect chain: `deck1.fx…` for the first,
  * `deck1.fx2…` and `deck1.fx3…` for the next. */
-const fxId = (deck: number, slot: number, name = '') =>
-  `deck${deck + 1}.${slot === 0 ? 'fx' : `fx${slot + 1}`}${name}`;
+const fxId = (deck: number, slot: number, name: FxName = ''): ActionId =>
+  slot === 0 ? `deck${deck + 1}.fx${name}` : `deck${deck + 1}.fx${slot + 1}${name}`;
 
 /**
  * Each deck's chain of beat effects: in each slot, which effect, on or off, its level, its
@@ -61,7 +64,7 @@ export class FxService {
 
   /** The slot's period halved (-1) or doubled (1) so many times, from 1/8 beat to 8. */
   stepBeats(deck: number, slot: number, steps: number) {
-    return this.engine.perform(`${fxId(deck, slot)}.beats`, steps);
+    return this.engine.perform(fxId(deck, slot, '.beats'), steps);
   }
 
   /** The whole chain on or off, each slot keeping its own switch. */

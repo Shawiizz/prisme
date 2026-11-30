@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { EngineService } from './engine.service';
 import { attempt, errorText } from '../errors';
-import type { Cue, PadPageNames } from '../models/backend';
+import type { Cue, DeckActionId, PadPageNames } from '../models/backend';
 
 /** Performance actions on a deck: hot cues, the pads of a page (loops, rolls, beat jumps, the
  * slicer, fader cuts), slip, censor, reverse, the motor (brake, spinback). */
@@ -38,9 +38,9 @@ export class PerformanceService {
     return this.engine.press(deck, `hotcue${slot + 1}.delete`);
   }
 
-  /** The action of a pad of `deck` pressed (`held`) or let go. */
+  /** The action of a pad of `deck` pressed (`held`) or let go, as the backend names it. */
   pad(deck: number, action: string, held: boolean) {
-    return this.engine.press(deck, action, held);
+    return this.engine.press(deck, action as DeckActionId, held);
   }
 
   /** Marks where the next loop starts. */

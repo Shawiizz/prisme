@@ -11,7 +11,7 @@ import { DECKS_WINDOW } from '../platform';
 import { Control } from './controls';
 import { AssignService } from '../assign/assign.service';
 import { PadsService } from '../services/pads.service';
-import type { Target } from '../models/backend';
+import type { ActionId, Target } from '../models/backend';
 
 /** A key's action, done as it is pressed: a pad hit softly is hit all the same. */
 /** A deck's pads on the screen: a tab (`deck1.pads.roll`), or the other page. */
@@ -114,7 +114,7 @@ export class ControlService {
     // the decks' own window has no library, dialogs or title bar: the main one does those, but
     // closes what is open over the decks
     if (own === undefined) {
-      void this.engine.perform(id, value);
+      void this.engine.perform(id as ActionId, value);
     } else if (DECKS_WINDOW && id !== 'general.close') {
       void emitTo('main', 'ui-action', { target: id, value });
     } else own(value);

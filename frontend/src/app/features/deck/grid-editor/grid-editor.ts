@@ -7,7 +7,7 @@ import { keyHue, musicalKeyName } from '../../../shared/musical-key';
 import { Dismiss, overlay } from '../../../shared/overlay';
 import { PHONE } from '../../../core/platform';
 import { Sheet } from '../../../shared/sheet';
-import type { GridChange } from '../../../core/models/backend';
+import type { DeckActionId, GridChange } from '../../../core/models/backend';
 
 /** How far the fine and the coarse arrows move the grid (s): finer than a controller's steps. */
 const FINE_SHIFT_S = 0.002;
@@ -82,7 +82,7 @@ export class GridEditor {
   }
 
   /** A key of the deck's (`key.up`, `grid.later`…), as a controller's does it. */
-  press(action: string) {
+  press(action: DeckActionId) {
     this.engine.press(this.deck(), action);
   }
 

@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { t } from '../i18n/i18n';
 import { EngineService } from './engine.service';
+import type { ActionId } from '../models/backend';
 
 /** Each deck's sampler: short sounds played from their start, on the beat with quantize. The
  * backend performs it; its slots are shown as it tells them (`EngineService.decks`). */
@@ -39,5 +40,5 @@ export class SamplerService {
   }
 }
 
-const sampleId = (deck: number, slot: number, action = '') =>
+const sampleId = (deck: number, slot: number, action: '' | '.eject' = ''): ActionId =>
   `deck${deck + 1}.sample${slot + 1}${action}`;
