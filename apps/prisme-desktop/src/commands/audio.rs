@@ -60,10 +60,7 @@ fn devices_of(backend: Backend) -> AppResult<Vec<DeviceDto>> {
     let devices = prisme_audio_io::list_devices(backend)?
         .into_iter()
         .map(|d| DeviceDto {
-            kind: match d.kind {
-                DeviceKind::Input => "input",
-                DeviceKind::Output => "output",
-            },
+            kind: d.kind,
             id: d.id,
             name: d.name,
             card: d.card.id,
@@ -104,7 +101,8 @@ pub fn change_audio_draft(
 ) -> AudioDraftDto {
     let listed_of = |backend: Backend| listed.of(backend, || devices_of(backend));
     let backend = draft.backend;
-    let first_output = || listed_of(backend).iter().find(|d| d.kind == "output").map(DeviceChoice::from);
+    let first_output =
+        || listed_of(backend).iter().find(|d| d.kind == DeviceKind::Output).map(DeviceChoice::from);
     let draft = match change {
         Some(change) => draft.changed(change, first_output),
         None => draft,
@@ -352,7 +350,7 @@ mod tests {
             id: "asio:Card".into(),
             name: "Card".into(),
             card: "asio:Card".into(),
-            kind: "output",
+            kind: DeviceKind::Output,
             channels: 2,
             sample_rate: 48_000,
             buffer_sizes: Vec::new(),

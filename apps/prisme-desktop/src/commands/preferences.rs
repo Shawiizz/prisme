@@ -4,7 +4,7 @@ use crate::dto::{PreferencesDto, TakenKeyDto, TargetDto};
 use crate::error::{AppError, AppResult};
 use crate::library_service::LibraryService;
 use crate::preferences::{
-    DeckCount, DecksLayout, KeyPreference, Preferences, QuantizeStep, UiPreferences, VinylSync,
+    DeckCount, DecksLayout, KeyPreference, Language, Preferences, QuantizeStep, VinylSync,
 };
 use crate::shortcuts;
 use crate::state::{lock, AppState};
@@ -28,7 +28,7 @@ pub fn get_preferences(state: State<'_, AppState>) -> PreferencesDto {
 pub enum Setting {
     VinylSync(VinylSync),
     AutoGain(bool),
-    DeckCount(usize),
+    DeckCount(DeckCount),
     KnobMagnet(bool),
     /// The steps a cue played with quantize on starts on.
     QuantizeStep(QuantizeStep),
@@ -48,7 +48,7 @@ pub enum Setting {
     StemsOnLoad(bool),
     StemsGpu(bool),
     StemsFast(bool),
-    Language(Option<String>),
+    Language(Option<Language>),
     PhoneTouch(Option<bool>),
     /// The main window full screen at the next start.
     StartFullscreen(bool),
@@ -92,10 +92,6 @@ impl Setting {
                 return Ok(Then::Levels);
             }
             Setting::DeckCount(count) => {
-                let count = [DeckCount::Two, DeckCount::Four]
-                    .into_iter()
-                    .find(|c| usize::from(*c) == count)
-                    .ok_or_else(|| AppError::Other(format!("no {count} decks")))?;
                 let then = if count == p.dj.deck_count { Then::Nothing } else { Then::Decks };
                 p.dj.deck_count = count;
                 return Ok(then);
@@ -135,12 +131,7 @@ impl Setting {
             Setting::StemsFast(on) => {
                 return Ok(if stems_service::choose_fast(p, on) { Then::Rechoose } else { Then::Nothing });
             }
-            Setting::Language(language) => {
-                if language.as_deref().is_some_and(|l| !UiPreferences::LANGUAGES.contains(&l)) {
-                    return Err(AppError::Other(format!("no language {language:?}")));
-                }
-                p.ui.language = language;
-            }
+            Setting::Language(language) => p.ui.language = language,
             Setting::PhoneTouch(touch) => p.ui.phone_touch = touch,
             Setting::StartFullscreen(on) => p.ui.start_fullscreen = on,
             Setting::DecksLayout(layout) => p.ui.decks_layout = layout,
@@ -309,7 +300,7 @@ mod tests {
                 .in_use
         };
         assert!(in_use("deck2.play") && !in_use("deck3.play") && in_use("library.load"));
-        change(&state, Setting::DeckCount(4)).unwrap();
+        change(&state, Setting::DeckCount(DeckCount::Four)).unwrap();
         assert!(in_use("deck3.play"));
     }
 
@@ -339,13 +330,12 @@ mod tests {
 
     #[test]
     fn a_setting_the_settings_do_not_offer_is_refused() {
+        let read = |value| serde_json::from_value::<Setting>(value);
+        assert!(read(serde_json::json!({ "setting": "deckCount", "value": 3 })).is_err());
+        assert!(read(serde_json::json!({ "setting": "language", "value": "de" })).is_err());
         let state = state();
-        assert!(change(&state, Setting::DeckCount(3)).is_err());
-        assert!(change(&state, Setting::Language(Some("de".into()))).is_err());
-        assert_eq!(state.preferences.get(), Preferences::default());
-        assert_eq!(change(&state, Setting::DeckCount(4)).unwrap(), Then::Decks);
-        assert_eq!(change(&state, Setting::DeckCount(4)).unwrap(), Then::Nothing);
-        assert_eq!(change(&state, Setting::Language(None)).unwrap(), Then::Nothing);
+        assert_eq!(change(&state, Setting::DeckCount(DeckCount::Four)).unwrap(), Then::Decks);
+        assert_eq!(change(&state, Setting::DeckCount(DeckCount::Four)).unwrap(), Then::Nothing);
     }
 
     #[test]

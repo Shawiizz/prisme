@@ -14,54 +14,11 @@ export function tellPreferences(preferences: Preferences) {
   told.set(preferences);
 }
 
-/** Where the interface kept the language and the phone's touch controls before the backend kept
- * them: taken over once, then forgotten. The screen below it kept is gone with the way the decks
- * went on it: forgotten too. */
-const STORED = {
-  language: 'prisme.language',
-  phoneTouch: 'prisme.phone.touch',
-} as const;
-const FORGOTTEN = 'prisme.screenBelow';
-
 /** The preferences as the backend keeps them, read before the interface starts, the language
  * shown in theirs. */
 export async function loadPreferences(): Promise<void> {
   tellPreferences(await invoke<Preferences>('get_preferences'));
-  const ui = told()!.ui;
-  const taken = [
-    await takeOver(STORED.language, (saved) => !ui.language && choose('language', saved)),
-    await takeOver(
-      STORED.phoneTouch,
-      (saved) => ui.phoneTouch === null && choose('phoneTouch', saved === 'true'),
-    ),
-  ];
-  try {
-    localStorage.removeItem(FORGOTTEN);
-  } catch {
-    // no storage: nothing kept
-  }
-  if (taken.includes(true)) tellPreferences(await invoke<Preferences>('get_preferences'));
   await showLanguage(told()!.ui.language);
-}
-
-/** What the page's storage kept under `key`, given to the backend by `give` unless it says
- * `false` (not wanted), then forgotten: whether it was given. Kept for the next start when the
- * backend could not take it, the interface starting all the same. */
-async function takeOver(
-  key: string,
-  give: (saved: string) => false | Promise<void>,
-): Promise<boolean> {
-  try {
-    const saved = localStorage.getItem(key);
-    if (saved === null) return false;
-    const given = give(saved);
-    if (given) await given;
-    localStorage.removeItem(key);
-    return given !== false;
-  } catch (err) {
-    console.error(err);
-    return false;
-  }
 }
 
 function choose<K extends keyof Settings>(setting: K, value: Settings[K]): Promise<void> {

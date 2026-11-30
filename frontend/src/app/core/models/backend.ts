@@ -55,10 +55,7 @@ export type AudioDevice = {
    * The sound card it is a side of: an interface's outputs and inputs share it.
    */
   card: string;
-  /**
-   * "input" or "output"
-   */
-  kind: string;
+  kind: DeviceKind;
   channels: number;
   sampleRate: number;
   /**
@@ -641,8 +638,7 @@ export type Cue = {
 };
 
 /**
- * Two decks, or four. Saved as the number, as the interface has it: any other than four
- * reads as two.
+ * Two decks, or four. Saved as the number, as the interface has it.
  */
 export type DeckCount = number;
 
@@ -839,6 +835,8 @@ export type DecksLayout = "auto" | "stage" | "lanes";
  * [`DeviceRef`]).
  */
 export type DeviceChoice = { id: string; name: string };
+
+export type DeviceKind = "input" | "output";
 
 export type DeviceMappings = {
   device: string;
@@ -1197,6 +1195,11 @@ export type Label = { key: string; params?: Record<string, LabelParam> };
  * letter, a fraction of a beat), or another label, translated too.
  */
 export type LabelParam = number | string | Label;
+
+/**
+ * A language of the interface.
+ */
+export type Language = "en" | "fr";
 
 /**
  * A round trip measured from an output to an input.
@@ -2209,7 +2212,7 @@ export type SetRow = {
 export type Setting =
   | { "setting": "vinylSync"; "value": VinylSyncMode }
   | { "setting": "autoGain"; "value": boolean }
-  | { "setting": "deckCount"; "value": number }
+  | { "setting": "deckCount"; "value": DeckCount }
   | { "setting": "knobMagnet"; "value": boolean }
   | { "setting": "quantizeStep"; "value": QuantizeStep }
   | { "setting": "lockControls"; "value": boolean }
@@ -2223,7 +2226,7 @@ export type Setting =
   | { "setting": "stemsOnLoad"; "value": boolean }
   | { "setting": "stemsGpu"; "value": boolean }
   | { "setting": "stemsFast"; "value": boolean }
-  | { "setting": "language"; "value": string | null }
+  | { "setting": "language"; "value": Language | null }
   | { "setting": "phoneTouch"; "value": boolean | null }
   | { "setting": "startFullscreen"; "value": boolean }
   | { "setting": "decksLayout"; "value": DecksLayout }
@@ -2237,7 +2240,6 @@ export type SettingChoices = {
   tempoRanges: [number, number, number];
   deckCounts: [number, number];
   talkoverDepths: [number, number, number, number];
-  languages: [string, string];
   /**
    * The lengths the Auto DJ's mixes are offered at: in beats, and in seconds.
    */
@@ -2625,9 +2627,9 @@ export type UiAction = { target: string; value: number };
  */
 export type UiPreferences = {
   /**
-   * One of [`UiPreferences::LANGUAGES`], else the system's.
+   * Else the system's.
    */
-  language: string | null;
+  language: Language | null;
   /**
    * On a phone, the decks' touch controls shown or not, else as what is plugged in says.
    */

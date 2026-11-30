@@ -1,7 +1,7 @@
 //! The audio: its settings, the devices, the audio running and how well it keeps up.
 
 use crate::state::{lock, AppState};
-use prisme_audio_io::{usb_asks, Backend, DeviceRef, StreamStats};
+use prisme_audio_io::{usb_asks, Backend, DeviceKind, DeviceRef, StreamStats};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::Ordering;
 
@@ -14,8 +14,7 @@ pub struct DeviceDto {
     pub name: String,
     /// The sound card it is a side of: an interface's outputs and inputs share it.
     pub card: String,
-    /// "input" or "output"
-    pub kind: &'static str,
+    pub kind: DeviceKind,
     pub channels: u16,
     pub sample_rate: u32,
     /// The periods the settings offer that the driver accepts.
@@ -39,7 +38,7 @@ pub struct AudioDraftDto {
 impl AudioDraftDto {
     /// `draft` against the settings `kept`, `devices` those of its driver.
     pub fn of(draft: AudioSettings, kept: &AudioSettings, devices: &[DeviceDto]) -> Self {
-        let outputs = || devices.iter().filter(|d| d.kind == "output");
+        let outputs = || devices.iter().filter(|d| d.kind == DeviceKind::Output);
         let output = outputs()
             .find(|d| draft.output.as_ref().is_some_and(|chosen| chosen.id == d.id))
             .or_else(|| outputs().find(|d| d.is_default));
@@ -180,18 +179,18 @@ impl AudioSettings {
     pub fn with_turntables(&self, devices: &[DeviceDto]) -> Option<Self> {
         let of_kind = |kind| devices.iter().filter(move |d| d.kind == kind);
         if self.backend.one_device() {
-            let first = || of_kind("output").next().map(DeviceChoice::from);
+            let first = || of_kind(DeviceKind::Output).next().map(DeviceChoice::from);
             return Some(self.changed(AudioChangeDto::TurntablesOnDriver(true), first))
                 .filter(|on| on.input.is_some());
         }
         let output = match &self.output {
-            Some(chosen) => of_kind("output").find(|d| chosen.id == d.id),
-            None => of_kind("output").find(|d| d.is_default),
+            Some(chosen) => of_kind(DeviceKind::Output).find(|d| chosen.id == d.id),
+            None => of_kind(DeviceKind::Output).find(|d| d.is_default),
         };
-        let input = of_kind("input")
+        let input = of_kind(DeviceKind::Input)
             .find(|d| output.is_some_and(|o| o.card == d.card))
-            .or_else(|| of_kind("input").find(|d| d.is_default))
-            .or_else(|| of_kind("input").next())?;
+            .or_else(|| of_kind(DeviceKind::Input).find(|d| d.is_default))
+            .or_else(|| of_kind(DeviceKind::Input).next())?;
         Some(Self { input: Some(input.into()), ..self.clone() })
     }
 

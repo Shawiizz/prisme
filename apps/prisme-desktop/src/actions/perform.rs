@@ -858,7 +858,7 @@ mod switches {
     #[test]
     fn the_vinyl_key_turns_the_vinyl_control_from_what_the_deck_shows() {
         let bench = Bench::new();
-        bench.state.update_preferences(|p| p.dj.deck_count = 4.into());
+        bench.state.update_preferences(|p| p.dj.deck_count = crate::preferences::DeckCount::Four);
         lock(&bench.state.session).as_mut().unwrap().info.decks = 4;
         // decks A and C on one turntable, both kept on: C shows off, A has the record
         for deck in [0, 2] {

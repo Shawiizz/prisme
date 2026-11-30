@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
-import type { Label } from '../models/backend';
+import type { Label, Language } from '../models/backend';
 
-export type Language = 'en' | 'fr';
+export type { Language };
 export const LANGUAGES: { id: Language; name: string }[] = [
   { id: 'en', name: 'English' },
   { id: 'fr', name: 'Français' },
@@ -24,15 +24,9 @@ export const language = computed(() => current().language);
 /** For dates and numbers. */
 export const locale = computed(() => (language() === 'fr' ? 'fr-FR' : 'en-GB'));
 
-/** Shows the UI in `chosen` (`null`, or one it does not have: the system's): every text
- * follows at once. */
-export async function showLanguage(chosen: string | null) {
-  const language: Language =
-    chosen === 'en' || chosen === 'fr'
-      ? chosen
-      : navigator.language.toLowerCase().startsWith('fr')
-        ? 'fr'
-        : 'en';
+/** Shows the UI in `chosen` (`null`: the system's): every text follows at once. */
+export async function showLanguage(chosen: Language | null) {
+  const language = chosen ?? (navigator.language.toLowerCase().startsWith('fr') ? 'fr' : 'en');
   if (language === current().language && document.documentElement.lang === language) return;
   const texts = language === 'en' ? {} : (await FILES[language]()).default;
   current.set({ language, texts });

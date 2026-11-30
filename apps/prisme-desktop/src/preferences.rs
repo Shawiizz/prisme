@@ -48,8 +48,8 @@ impl Default for UpdatePreferences {
 #[serde(default, rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct UiPreferences {
-    /// One of [`UiPreferences::LANGUAGES`], else the system's.
-    pub language: Option<String>,
+    /// Else the system's.
+    pub language: Option<Language>,
     /// On a phone, the decks' touch controls shown or not, else as what is plugged in says.
     pub phone_touch: Option<bool>,
     /// The main window full screen at the start, not only filling its screen.
@@ -75,9 +75,13 @@ pub enum DecksLayout {
     Lanes,
 }
 
-impl UiPreferences {
-    /// The languages of the interface.
-    pub const LANGUAGES: [&str; 2] = ["en", "fr"];
+/// A language of the interface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum Language {
+    En,
+    Fr,
 }
 
 /// A key of the keyboard (`KeyboardEvent.code`, so the layout does not matter), with the
@@ -271,10 +275,9 @@ impl DjPreferences {
     }
 }
 
-/// Two decks, or four. Saved as the number, as the interface has it: any other than four
-/// reads as two.
+/// Two decks, or four. Saved as the number, as the interface has it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(from = "usize", into = "usize")]
+#[serde(try_from = "usize", into = "usize")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(as = "usize"))]
 pub enum DeckCount {
     #[default]
@@ -282,12 +285,14 @@ pub enum DeckCount {
     Four,
 }
 
-impl From<usize> for DeckCount {
-    fn from(count: usize) -> Self {
-        if count == 4 {
-            DeckCount::Four
-        } else {
-            DeckCount::Two
+impl TryFrom<usize> for DeckCount {
+    type Error = String;
+
+    fn try_from(count: usize) -> Result<Self, String> {
+        match count {
+            2 => Ok(DeckCount::Two),
+            4 => Ok(DeckCount::Four),
+            count => Err(format!("no {count} decks")),
         }
     }
 }
@@ -523,7 +528,7 @@ mod tests {
         assert_eq!((p.audio.output, p.audio.input, p.audio.buffer_frames), (None, None, Some(256)));
         assert!(p.declined_sound_cards.is_empty());
         assert_eq!(p.dj.vinyl_sync, VinylSync::Locked);
-        assert_eq!(p.ui.language.as_deref(), Some("fr"));
+        assert_eq!(p.ui.language, Some(Language::Fr));
     }
 
     #[test]
@@ -646,11 +651,11 @@ mod tests {
 
     #[test]
     fn two_decks_or_four_are_saved_as_their_number() {
-        let read = |json: &str| serde_json::from_str::<DjPreferences>(json).unwrap().deck_count;
-        assert_eq!(read(r#"{ "deckCount": 4 }"#), DeckCount::Four);
-        assert_eq!(read(r#"{ "deckCount": 2 }"#), DeckCount::Two);
-        assert_eq!(read(r#"{ "deckCount": 3 }"#), DeckCount::Two);
-        assert_eq!(read("{}"), DeckCount::Two);
+        let read = |json: &str| serde_json::from_str::<DjPreferences>(json).map(|p| p.deck_count).ok();
+        assert_eq!(read(r#"{ "deckCount": 4 }"#), Some(DeckCount::Four));
+        assert_eq!(read(r#"{ "deckCount": 2 }"#), Some(DeckCount::Two));
+        assert_eq!(read(r#"{ "deckCount": 3 }"#), None);
+        assert_eq!(read("{}"), Some(DeckCount::Two));
         let four = DjPreferences { deck_count: DeckCount::Four, ..Default::default() };
         assert!(serde_json::to_string(&four).unwrap().contains(r#""deckCount":4"#));
         assert_eq!(four.decks(), 4);

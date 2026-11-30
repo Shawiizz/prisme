@@ -48,7 +48,6 @@ pub struct SettingChoicesDto {
     pub tempo_ranges: [f64; 3],
     pub deck_counts: [usize; 2],
     pub talkover_depths: [f32; 4],
-    pub languages: [&'static str; 2],
     /// The lengths the Auto DJ's mixes are offered at: in beats, and in seconds.
     pub fade_beats: [u32; 4],
     pub fade_seconds: [f64; 4],
@@ -71,7 +70,6 @@ impl PreferencesDto {
             tempo_ranges: TEMPO_RANGES,
             deck_counts: [DeckCount::Two.into(), DeckCount::Four.into()],
             talkover_depths: MixerPreferences::TALKOVER_DEPTHS,
-            languages: UiPreferences::LANGUAGES,
             fade_beats: AutoDjPreferences::FADE_BEATS,
             fade_seconds: AutoDjPreferences::FADE_SECONDS,
         };

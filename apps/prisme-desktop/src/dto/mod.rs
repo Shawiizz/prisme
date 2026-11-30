@@ -31,7 +31,7 @@ mod tests {
     use super::*;
     use crate::state::{lock, AppState, Section};
     use prisme_actions::view::View;
-    use prisme_audio_io::Backend;
+    use prisme_audio_io::{Backend, DeviceKind};
     use prisme_engine::Rpm;
     use prisme_timecode::SignalState;
 
@@ -62,7 +62,7 @@ mod tests {
         device.as_ref().map(|d| d.name.as_str())
     }
 
-    fn device(name: &str, card: &str, kind: &'static str, is_default: bool) -> DeviceDto {
+    fn device(name: &str, card: &str, kind: DeviceKind, is_default: bool) -> DeviceDto {
         DeviceDto {
             id: name.into(),
             name: name.into(),
@@ -79,7 +79,8 @@ mod tests {
     fn the_turntables_turned_on_read_the_driver_or_the_inputs_of_the_card_played_on() {
         let usb = AudioSettings { backend: Backend::Usb, output: Some("DJM".into()), ..Default::default() };
         assert_eq!(named(&usb.with_turntables(&[]).unwrap().input), Some("DJM"));
-        let listed = [device("UMC", "umc", "output", false), device("DJM", "djm", "output", true)];
+        let listed =
+            [device("UMC", "umc", DeviceKind::Output, false), device("DJM", "djm", DeviceKind::Output, true)];
         let first = AudioSettings { output: None, ..usb.clone() }.with_turntables(&listed);
         assert_eq!(named(&first.unwrap().input), Some("UMC"), "as the settings' switch");
         assert_eq!(AudioSettings { output: None, ..usb }.with_turntables(&[]), None);
@@ -88,9 +89,9 @@ mod tests {
         let wasapi =
             AudioSettings { backend: Backend::Wasapi, output: Some(card.into()), ..Default::default() };
         let listed = [
-            device(card, "umc", "output", false),
-            device("Microphone (Realtek Audio)", "realtek", "input", true),
-            device("Line (UMC404HD 192k)", "umc", "input", false),
+            device(card, "umc", DeviceKind::Output, false),
+            device("Microphone (Realtek Audio)", "realtek", DeviceKind::Input, true),
+            device("Line (UMC404HD 192k)", "umc", DeviceKind::Input, false),
         ];
         let on = wasapi.with_turntables(&listed).unwrap();
         assert_eq!(on, AudioSettings { input: Some("Line (UMC404HD 192k)".into()), ..wasapi.clone() });
@@ -172,7 +173,7 @@ mod tests {
             id: name.into(),
             name: name.into(),
             card: name.into(),
-            kind: "output",
+            kind: DeviceKind::Output,
             channels: 2,
             sample_rate: 44_100,
             buffer_sizes: if is_default { sizes.clone() } else { BufferSizeDto::offered(None, 96_000) },
