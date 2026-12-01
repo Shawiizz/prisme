@@ -77,14 +77,14 @@ impl Controllers {
             };
             if let Some(state) = state {
                 let colour = action.and_then(|(_, colour)| colour);
-                show(light, coloured(mapping.light.value(state), colour, &mapping.palette, light, hid));
+                show(light, coloured(&mapping.light.value(state), colour, &mapping.palette, light, hid));
             }
         }
         for extra in profile.iter().flat_map(|p| &p.lights) {
             let action = shown(&extra.target);
             if let Some(value) = action.and_then(|(state, _)| extra.value(state, seen.modes)) {
                 let colour = action.and_then(|(_, colour)| colour);
-                show(extra.control, coloured(value, colour, &extra.palette, extra.control, hid));
+                show(extra.control, coloured(&value, colour, &extra.palette, extra.control, hid));
             }
         }
     }

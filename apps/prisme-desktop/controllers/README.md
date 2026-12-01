@@ -142,10 +142,12 @@ them), each turned by keys of its own; where none gives it an action, it does it
 
 A light shows the state of its action: `on` and `off` for most, `off`, `loaded` and `playing`
 for the sampler's pads, `on` (on the cue point), `paused` (stopped elsewhere) and `off` for
-the cue key, and `pressed` for any key while it is held, if it names it (let go, `off` if
-its action has no state of its own). Its values by state are numbers, or `{ "blink": [a, b],
+the cue key, `waiting` for a stem's key while its change waits for the next bar, and `pressed`
+for any key while it is held, if it names it (let go, `off` if its action has no state of its
+own). Its values by state are numbers, or `{ "blink": [a, b],
 "ms": n }` for two in turn; on a HID light of three colours, `[r, g, b]`. A state it does not
-name shows as `on`, but `off`; without values, 127 and 0:
+name shows as `on`, but `off`, and `waiting`, which blinks between `on` and `off` (250 ms
+each); without values, 127 and 0:
 
 ```json
 "light": { "on": 127, "off": 1, "loaded": 56, "playing": { "blink": [9, 0], "ms": 250 } }

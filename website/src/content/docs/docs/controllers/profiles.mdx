@@ -222,6 +222,7 @@ A light shows the state of its action. Most actions are `on` or `off`. Some have
 | Most keys | `on`, `off` |
 | Sampler pads, load keys | `off` (empty), `loaded`, `playing` |
 | The cue key | `on` (at the cue point), `paused` (stopped elsewhere), `off` |
+| Stem keys | `on` (heard), `off`, `waiting` (muted or heard again on the next bar) |
 | Any key, while held | `pressed`, if the light names it. Let go, `off` if its action has no state of its own. |
 
 The values go beside the states. A value is a number, `{ "blink": [a, b], "ms": n }` for two values in turn, each for `ms` milliseconds, or, on a HID light of three colours, `[r, g, b]`:
@@ -230,7 +231,7 @@ The values go beside the states. A value is a number, `{ "blink": [a, b], "ms": 
 "light": { "on": 127, "off": 1, "loaded": 56, "playing": { "blink": [9, 0], "ms": 250 } }
 ```
 
-A state the light does not name shows as `on`, except `off`. A light with no values sends 127 and 0; the profile's `lights` gives the values of all the lights that name none, such as `{ "on": 1, "off": 0 }` for a controller lit by 1. A light goes out as a note or a controller on the control itself.
+A state the light does not name shows as `on`, except `off`, and `waiting`, which blinks between the light's `on` and `off` values, a quarter of a second each, as the screen does. A light with no values sends 127 and 0; the profile's `lights` gives the values of all the lights that name none, such as `{ "on": 1, "off": 0 }` for a controller lit by 1. A light goes out as a note or a controller on the control itself.
 
 A light of an action no control drives, an LED beside a key or the light of an action of the kind *light* (`deck1.beat`, `deck1.clip`, `main.clip`…), is a control with `shows` and no action:
 
