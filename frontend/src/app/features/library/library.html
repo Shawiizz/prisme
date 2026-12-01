@@ -108,9 +108,7 @@
       <span class="count">{{
         library.count() === 1 ? ('1 track' | t) : ('{n} tracks' | t: { n: library.count() })
       }}</span>
-      @if (engine.refusal(); as r) {
-        <span class="refusal" [title]="r">{{ r }}</span>
-      } @else if (engine.error() ?? library.error() ?? stems.error(); as e) {
+      @if (library.error() ?? stems.error(); as e) {
         <span class="error" [title]="e">{{ e }}</span>
       }
       <div class="analysis">

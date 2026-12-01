@@ -80,18 +80,13 @@ app-set-pane {
   &:has(.analysis .bar) .count {
     display: none;
   }
-  .error,
-  .refusal {
+  .error {
     min-width: 0;
     font-size: var(--pr-size-small);
     color: var(--pr-alert);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-  // nothing wrong, what was asked is not done
-  .refusal {
-    color: var(--pr-warn);
   }
 }
 // its buttons as tall as the choices and the search beside them, never squeezed

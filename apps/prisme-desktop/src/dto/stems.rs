@@ -95,10 +95,12 @@ pub struct ChoiceDto {
 
 /// What became of tracks to separate.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "outcome", rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "Separated"))]
 pub enum SeparateDto {
-    Queued,
+    /// Queued behind `ahead` tracks being separated or waiting: none, they start now (or
+    /// were queued already).
+    Queued { ahead: usize },
     /// No model is installed: they are offered for them.
     NeedsModels,
 }

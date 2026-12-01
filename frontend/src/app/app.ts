@@ -34,6 +34,7 @@ import { FileDropService } from './core/services/file-drop.service';
 import { StageZoomService } from './core/services/stage-zoom.service';
 import { SoundCardNoticesService } from './core/services/sound-card-notices.service';
 import { NoticeView } from './shared/notice/notice';
+import { ToastsView } from './shared/toast/toasts';
 import { ModelsDialog } from './features/stems/models-dialog';
 import { AssignService } from './core/assign/assign.service';
 import { PadsService } from './core/services/pads.service';
@@ -74,6 +75,7 @@ const WIDE_AND_SHORT = 2.6;
     NowPlaying,
     Stage,
     NoticeView,
+    ToastsView,
     ModelsDialog,
     AssignBar,
     AssignLayer,

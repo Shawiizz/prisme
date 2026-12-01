@@ -1,6 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { EngineService } from './engine.service';
+import { ToastService } from './toast.service';
+import { t } from '../i18n/i18n';
 import { attempt, errorText } from '../errors';
 import type { ModelId, Separated, StemsState } from '../models/backend';
 
@@ -12,6 +14,7 @@ import type { ModelId, Separated, StemsState } from '../models/backend';
 @Injectable({ providedIn: 'root' })
 export class StemsService {
   private readonly engine = inject(EngineService);
+  private readonly toasts = inject(ToastService);
 
   /** As the backend last told it; nothing until the first status. */
   readonly state = computed<StemsState>(() => this.engine.told().stems);
@@ -26,15 +29,16 @@ export class StemsService {
     return this.call('download_stems_model', { id });
   }
 
-  /** Queues the tracks at `paths` (else those selected); without a model, offers the models,
-   * the tracks following once they are in. */
+  /** Queues the tracks at `paths` (else those selected), saying so when others come first;
+   * without a model, offers the models, the tracks following once they are in. */
   async separate(paths: string[] | null) {
     try {
       this.error.set(null);
       const outcome = await this.engine.ordered<Separated>('separate_tracks', {
         paths,
       });
-      if (outcome === 'needsModels') this.offered.set(true);
+      if (outcome.outcome === 'needsModels') this.offered.set(true);
+      else if (outcome.ahead > 0) this.toasts.show(queuedBehind(outcome.ahead));
     } catch (e) {
       this.error.set(errorText(e));
     }
@@ -57,4 +61,11 @@ export class StemsService {
   private call(command: string, args: Record<string, unknown>): Promise<boolean> {
     return attempt(this.error, () => invoke(command, args));
   }
+}
+
+/** Tracks queued behind `ahead` others, in words. */
+function queuedBehind(ahead: number): string {
+  return ahead === 1
+    ? t('Added to the queue: a track is being separated first')
+    : t('Added to the queue: {n} tracks to separate first', { n: ahead });
 }

@@ -76,9 +76,7 @@
 @if (recordMenu()) {
   <app-phone-record (closed)="recordMenu.set(false)" />
 }
-@if (engine.refusal(); as refusal) {
-  <p class="error refusal">{{ refusal }}</p>
-} @else if (engine.error() ?? tracks.error(); as error) {
+@if (tracks.error(); as error) {
   <p class="error">{{ error }}</p>
 }
 

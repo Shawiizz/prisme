@@ -2184,7 +2184,9 @@ export type SearchScope = "list" | "library";
 /**
  * What became of tracks to separate.
  */
-export type Separated = "queued" | "needsModels";
+export type Separated = { "outcome": "queued"; ahead: number } | {
+  "outcome": "needsModels";
+};
 
 /**
  * How far a track is separated, the further the greater.
