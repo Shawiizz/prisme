@@ -82,6 +82,24 @@ describe('EngineService', () => {
       reached();
     });
 
+    it('gives a call that never reached the backend up for lost after a while', async () => {
+      vi.restoreAllMocks();
+      vi.useFakeTimers();
+      const sent: string[] = [];
+      mockBackend((command, args) => {
+        sent.push(String(args['target']));
+        return args['target'] === 'deck1.censor' ? new Promise(() => undefined) : undefined;
+      });
+      void engine.press(0, 'censor');
+      const next = engine.press(0, 'cue');
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(sent).toEqual(['deck1.censor']);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(sent).toEqual(['deck1.censor', 'deck1.cue']);
+      expect(await next).toBe(true);
+      vi.useRealTimers();
+    });
+
     it('goes on after a call that failed, which is said', async () => {
       vi.restoreAllMocks();
       mockBackend((command, args) => {

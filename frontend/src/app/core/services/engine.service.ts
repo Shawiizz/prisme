@@ -44,6 +44,9 @@ import type {
 const REFUSAL_MS = 5000;
 /** How long after a state it failed to take the page listens anew. */
 const RELISTEN_MS = 1000;
+/** Longest the next call sent in turn waits for the one before to reach the backend: one lost on
+ * the way (a command failed before it answered) holds what follows up no longer. */
+const REACH_MS = 2000;
 /** How often the page looks whether a state came, and how many looks in a row may find none
  * before it listens anew: the backend tells one twice a second at least. */
 const LOOK_MS = 1000;
@@ -409,10 +412,12 @@ export class EngineService {
     });
   }
 
-  /** `send`, once the call sent in turn before it reached the backend, failed or not. */
+  /** `send`, once the call sent in turn before it reached the backend, failed or not, or was
+   * given up for lost. */
   private inTurn<T>(send: () => Promise<T>): Promise<T> {
     const sent = this.sending.then(send);
-    this.sending = sent.catch(() => undefined);
+    const lost = new Promise((given) => setTimeout(given, REACH_MS));
+    this.sending = Promise.race([sent.catch(() => undefined), lost]);
     return sent;
   }
 
