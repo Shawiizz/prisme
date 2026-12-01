@@ -8,6 +8,7 @@ use crate::cue::at_cue;
 use crate::pads::{plays_loop, slice_at, ROLL_BEATS};
 use crate::record::refuses;
 use crate::screen::{drive, Drive};
+use crate::stems::part_in;
 use crate::switch::Switch;
 use crate::sync::{phase, Beat, Phase, IN_PHASE};
 use crate::view::{band_index, turns, TrackView, View};
@@ -42,6 +43,8 @@ pub enum State {
     Playing,
     /// The end of a track within a few seconds.
     Soon,
+    /// A change waiting for the next bar: a stem muted or heard again.
+    Waiting,
 }
 
 impl State {
@@ -54,6 +57,7 @@ impl State {
             State::Loaded => "loaded",
             State::Playing => "playing",
             State::Soon => "soon",
+            State::Waiting => prisme_control::WAITING,
         }
     }
 }
@@ -154,6 +158,9 @@ fn deck_light(deck: usize, action: DeckAction, view: &View) -> Option<Light> {
         DeckAction::ReverseHeld => status.speed < 0.0,
         DeckAction::SlipHeld => status.slip_mode,
         DeckAction::SyncLeader => status.sync.leader,
+        DeckAction::Stem(part) if part_in(status.stems_waiting, part) => {
+            return Some(Light::of(State::Waiting))
+        }
         DeckAction::Stem(part) => track.is_some_and(|t| t.stem_mix.playing(part)),
         DeckAction::Sample(slot, SampleAction::Trigger | SampleAction::Smart) => {
             return Some(Light::of(match sample(slot) {
@@ -501,6 +508,9 @@ mod tests {
         assert_eq!(state("deck1.vocals", &v), ON);
         assert_eq!(state("deck1.instrumental", &v), OFF);
         assert_eq!(state("deck1.drums", &v), OFF, "not a part of this separation");
+        v.status.decks[0].stems_waiting = 0b0001;
+        assert_eq!(state("deck1.vocals", &v), Some(State::Waiting), "muted on the next bar");
+        assert_eq!(state("deck1.instrumental", &v), OFF);
     }
 
     #[test]

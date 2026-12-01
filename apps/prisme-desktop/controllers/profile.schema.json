@@ -3617,7 +3617,7 @@
       "additionalProperties": {
         "$ref": "#/$defs/LightValue"
       },
-      "description": "What a light shows for each state of its action: `on` and `off`, or the action's own\n(`loaded`, `playing`…). A state it does not name shows as `on`, but `off`: 127 and 0\nwhen it names neither.",
+      "description": "What a light shows for each state of its action: `on` and `off`, or the action's own\n(`loaded`, `playing`…). A state it does not name shows as `on`, but `off`, and `waiting`,\nwhich blinks between `on` and `off`: 127 and 0 when it names neither.",
       "type": "object"
     },
     "MeterKey": {

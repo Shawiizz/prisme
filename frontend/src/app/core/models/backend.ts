@@ -1506,7 +1506,8 @@ export type LightState =
   | "paused"
   | "loaded"
   | "playing"
-  | "soon";
+  | "soon"
+  | "waiting";
 
 /**
  * A light's value in a state: steady, two in turn, or a whole message of its own (for the
@@ -1520,8 +1521,8 @@ export type LightValue =
 
 /**
  * What a light shows for each state of its action: `on` and `off`, or the action's own
- * (`loaded`, `playing`…). A state it does not name shows as `on`, but `off`: 127 and 0
- * when it names neither.
+ * (`loaded`, `playing`…). A state it does not name shows as `on`, but `off`, and `waiting`,
+ * which blinks between `on` and `off`: 127 and 0 when it names neither.
  */
 export type LightValues = { [key in string]: LightValue };
 

@@ -624,7 +624,7 @@ impl Profile {
         page: &str,
         when: &[When],
     ) {
-        let dark = lit(&self.lights, &key.light).value(OFF).clone();
+        let dark = lit(&self.lights, &key.light).value(OFF).into_owned();
         let values = [(ON.to_owned(), dark.clone()), (OFF.to_owned(), dark)].into_iter().collect();
         let target = TargetId::from(format!("mode.{group}.{page}"));
         if let Some(control) = unit.light_of(control) {
