@@ -7,6 +7,7 @@ use crate::light::{LightValue, LightValues, OFF, ON};
 use crate::mapping::{in_modes, Mapping, Modes, ProfileControl, When};
 use crate::message::Control;
 use crate::target::Target;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The version of the profile format, raised when profiles may use what an older Prisme does
@@ -160,7 +161,7 @@ impl Meter {
                 show(*control, &LightValue::Steady(value))
             }
             MeterOn::Leds { leds } => {
-                leds.iter().for_each(|led| show(led.control, led.value(shaped, clipping)))
+                leds.iter().for_each(|led| show(led.control, &led.value(shaped, clipping)))
             }
         }
     }
@@ -168,7 +169,7 @@ impl Meter {
 
 impl MeterLed {
     /// Its value at `shaped`, the level past its meter's curve.
-    fn value(&self, shaped: f32, clipping: bool) -> &LightValue {
+    fn value(&self, shaped: f32, clipping: bool) -> Cow<'_, LightValue> {
         let state = if clipping && self.values.has(CLIP) {
             CLIP
         } else if shaped >= self.from {
@@ -194,7 +195,7 @@ pub struct ProfileLight {
 
 impl ProfileLight {
     /// Its value in `state`, while its group is in `modes`.
-    pub fn value(&self, state: &str, modes: &Modes) -> Option<&LightValue> {
+    pub fn value(&self, state: &str, modes: &Modes) -> Option<Cow<'_, LightValue>> {
         in_modes(&self.when, modes).then(|| self.values.value(state))
     }
 }

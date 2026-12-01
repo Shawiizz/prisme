@@ -222,6 +222,7 @@ Un voyant montre l’état de son action. La plupart des actions sont `on` ou `o
 | La plupart des touches | `on`, `off` |
 | Pads du sampler, touches de chargement | `off` (vide), `loaded`, `playing` |
 | La touche cue | `on` (au point de cue), `paused` (arrêtée ailleurs), `off` |
+| Touches des stems | `on` (entendu), `off`, `waiting` (coupé ou remis à la prochaine mesure) |
 | Toute touche, tant qu’elle est maintenue | `pressed`, si le voyant le nomme. Relâchée, `off` si son action n’a pas d’état propre. |
 
 Les valeurs se mettent à côté des états. Une valeur est un nombre, `{ "blink": [a, b], "ms": n }` pour deux valeurs tour à tour, chacune pendant `ms` millisecondes, ou, sur un voyant HID de trois couleurs, `[r, g, b]` :
@@ -230,7 +231,7 @@ Les valeurs se mettent à côté des états. Une valeur est un nombre, `{ "blink
 "light": { "on": 127, "off": 1, "loaded": 56, "playing": { "blink": [9, 0], "ms": 250 } }
 ```
 
-Un état que le voyant ne nomme pas s’affiche comme `on`, sauf `off`. Un voyant sans valeurs envoie 127 et 0 ; le `lights` du profil donne les valeurs de tous les voyants qui n’en nomment pas, comme `{ "on": 1, "off": 0 }` pour un contrôleur qui s’allume à 1. Un voyant part comme une note ou un contrôleur sur la commande elle-même.
+Un état que le voyant ne nomme pas s’affiche comme `on`, sauf `off`, et `waiting`, qui clignote entre les valeurs `on` et `off` du voyant, un quart de seconde chacune, comme l’écran. Un voyant sans valeurs envoie 127 et 0 ; le `lights` du profil donne les valeurs de tous les voyants qui n’en nomment pas, comme `{ "on": 1, "off": 0 }` pour un contrôleur qui s’allume à 1. Un voyant part comme une note ou un contrôleur sur la commande elle-même.
 
 Le voyant d’une action qu’aucune commande ne pilote, une LED à côté d’une touche ou le voyant d’une action du type *light* (`deck1.beat`, `deck1.clip`, `main.clip`…), est une commande avec `shows` et sans action :
 

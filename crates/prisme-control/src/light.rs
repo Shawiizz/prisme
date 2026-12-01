@@ -1,11 +1,12 @@
 use crate::message::Control;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 /// What a light shows for each state of its action: `on` and `off`, or the action's own
-/// (`loaded`, `playing`…). A state it does not name shows as `on`, but `off`: 127 and 0
-/// when it names neither.
+/// (`loaded`, `playing`…). A state it does not name shows as `on`, but `off`, and `waiting`,
+/// which blinks between `on` and `off`: 127 and 0 when it names neither.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(transparent)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -29,6 +30,11 @@ pub enum LightValue {
 
 pub const ON: &str = "on";
 pub const OFF: &str = "off";
+/// A change of the action waiting for the next bar (a stem muted or heard again).
+pub const WAITING: &str = "waiting";
+/// How long each value of a light waiting shows that does not name the state (ms): as the
+/// screen blinks.
+const WAITING_MS: u32 = 250;
 
 impl LightValues {
     pub fn is_empty(&self) -> bool {
@@ -56,12 +62,17 @@ impl LightValues {
     }
 
     /// The value of `state`.
-    pub fn value(&self, state: &str) -> &LightValue {
+    pub fn value(&self, state: &str) -> Cow<'_, LightValue> {
         static UNNAMED_OFF: LightValue = LightValue::Steady(0);
         static UNNAMED_ON: LightValue = LightValue::Steady(127);
+        if state == WAITING && !self.has(WAITING) {
+            if let (LightValue::Steady(on), LightValue::Steady(off)) = (&*self.value(ON), &*self.value(OFF)) {
+                return Cow::Owned(LightValue::Blink { blink: [*on, *off], ms: WAITING_MS });
+            }
+        }
         let off = state == OFF;
         let named = self.0.get(state).or_else(|| (!off).then(|| self.0.get(ON)).flatten());
-        named.unwrap_or(if off { &UNNAMED_OFF } else { &UNNAMED_ON })
+        Cow::Borrowed(named.unwrap_or(if off { &UNNAMED_OFF } else { &UNNAMED_ON }))
     }
 }
 
@@ -113,6 +124,17 @@ mod tests {
         assert_eq!(*values.value("loaded"), LightValue::Steady(100));
         assert_eq!(*values.value(OFF), LightValue::Steady(1));
         assert_eq!(*values.value("playing"), LightValue::Blink { blink: [9, 0], ms: 250 });
+    }
+
+    #[test]
+    fn a_light_waiting_blinks_between_on_and_off_unless_it_names_the_state() {
+        let values: LightValues = serde_json::from_str(r#"{ "on": 1, "off": 0 }"#).unwrap();
+        assert_eq!(*values.value(WAITING), LightValue::Blink { blink: [1, 0], ms: 250 });
+        assert_eq!(*LightValues::default().value(WAITING), LightValue::Blink { blink: [127, 0], ms: 250 });
+        let named: LightValues = serde_json::from_str(r#"{ "on": 1, "waiting": 64 }"#).unwrap();
+        assert_eq!(*named.value(WAITING), LightValue::Steady(64));
+        let messages: LightValues = serde_json::from_str(r#"{ "on": [1, 2], "off": [1, 0] }"#).unwrap();
+        assert_eq!(*messages.value(WAITING), LightValue::Message(vec![1, 2]), "as on");
     }
 
     #[test]

@@ -210,12 +210,12 @@ impl Controllers {
         let hid = profile.as_ref().and_then(|p| p.hid.as_ref());
         for mapping in mappings.of(device) {
             if let Some(light) = light_of(hid, mapping.control) {
-                connection.light(light, Shade::Given(mapping.light.value(OFF)));
+                connection.light(light, Shade::Given(&mapping.light.value(OFF)));
             }
         }
         if let Some(profile) = profile {
             for extra in &profile.lights {
-                connection.light(extra.control, Shade::Given(extra.values.value(OFF)));
+                connection.light(extra.control, Shade::Given(&extra.values.value(OFF)));
             }
             for meter in &profile.meters {
                 meter.show(0.0, false, |control, value| connection.light(control, Shade::Given(value)));

@@ -26,7 +26,7 @@ mod target;
 pub use id::{Id, SourceId, TargetId};
 pub use label::{Label, Param};
 pub use labels::beats_text;
-pub use light::{light, nearest, LightValue, LightValues, OFF, ON};
+pub use light::{light, nearest, LightValue, LightValues, OFF, ON, WAITING};
 pub use listed::{listed_targets, CUT_BEATS, ROLL_BEATS};
 pub use mapping::{
     Chord, Encoding, FaderSet, Hold, Mapping, Mappings, Modes, ProfileControl, Shift, Shifts, ShownRoom,
