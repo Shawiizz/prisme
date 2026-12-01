@@ -21,9 +21,13 @@ pub struct TrackView {
     /// Tells two loads apart, even of the same file.
     pub load_id: u64,
     pub grid: Option<BeatGrid>,
+    /// Where the DJ wants it to start: the start of its intro, else its main cue.
     pub cue_s: Option<f64>,
     /// `None` until its waveform is known.
     pub audible: Option<Audible>,
+    /// Where its outro starts and ends, if the DJ marked them.
+    pub outro_start_s: Option<f64>,
+    pub outro_end_s: Option<f64>,
 }
 
 /// A deck, as the engine last saw it.
@@ -502,10 +506,12 @@ impl Machine {
 
 fn outgoing(deck: &DeckView) -> Outgoing {
     let track = deck.track.as_ref();
+    let heard_s = track.and_then(|t| t.audible).map_or(deck.duration_s, |a| a.end_s);
     Outgoing {
         grid: track.and_then(|t| t.grid.clone()),
         bpm: deck.bpm,
-        end_s: track.and_then(|t| t.audible).map_or(deck.duration_s, |a| a.end_s.min(deck.duration_s)),
+        end_s: track.and_then(|t| t.outro_end_s).unwrap_or(heard_s).min(deck.duration_s),
+        outro_start_s: track.and_then(|t| t.outro_start_s),
         speed: deck.speed,
     }
 }
@@ -536,6 +542,8 @@ mod tests {
             grid,
             cue_s: None,
             audible: Some(Audible { start_s: 1.1, end_s: 198.0 }),
+            outro_start_s: None,
+            outro_end_s: None,
         }
     }
 
