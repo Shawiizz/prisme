@@ -371,7 +371,7 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     label: () => t('Separate the tracks as they are loaded or prepared'),
     description: () =>
       t(
-        'A track loaded on a deck right away, from where it plays: its stems come within seconds. A track put in Prepare in the background, ready before the set. Off at first without a graphics card for it: the processor alone takes minutes a track.',
+        'A track loaded on a deck right away, from where it plays: its stems come within seconds. A track put in Prepare in the background, ready before the set. Off at first on a phone and on a computer without a graphics card for it: the processor alone takes minutes a track.',
       ),
   },
   {
