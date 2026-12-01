@@ -7,7 +7,7 @@ use crate::input::Faders;
 use crate::perform::PerformView;
 use crate::stems::{Separation, StemMix};
 use prisme_analysis::Key;
-use prisme_control::{Band, Effect, Side, FX_SLOTS, HOT_CUES, MAX_DECKS};
+use prisme_control::{Band, CueMark, Effect, Side, FX_SLOTS, HOT_CUES, MAX_DECKS};
 use prisme_engine::{DeckStatus, EngineStatus, VinylMode};
 
 /// Slower than this, a deck under its record is still: a hand holding it, the record stopped.
@@ -165,7 +165,12 @@ pub struct TrackView {
     pub main_cue_s: Option<f64>,
     /// The colour of each hot cue set (`0xrrggbb`).
     pub hot_cues: [Option<u32>; HOT_CUES],
+    /// Whether each mark of the intro and the outro is set, in the order of `CueMark`.
+    pub marks: [bool; MARKS],
 }
+
+/// The marks of a track's intro and outro.
+pub const MARKS: usize = CueMark::NAMED.len();
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MixerView {
@@ -285,6 +290,7 @@ pub(crate) mod fixtures {
             stem_mix: StemMix::default(),
             main_cue_s: None,
             hot_cues: [None; HOT_CUES],
+            marks: [false; MARKS],
         }
     }
 

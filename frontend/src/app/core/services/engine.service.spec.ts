@@ -313,7 +313,13 @@ describe('EngineService', () => {
   });
 
   describe('what the backend changed', () => {
-    const drop: Cue = { hot: 2, positionS: 12, loopLengthS: null, color: 0xff0000, label: '' };
+    const drop: Cue = {
+      slot: { hot: 2 },
+      positionS: 12,
+      loopLengthS: null,
+      color: 0xff0000,
+      label: '',
+    };
     const level = { level: 1, on: true };
     const stemMix = { vocals: level, drums: level, bass: level, other: level };
     const pads = { fxFocus: null, fxShown: 0 };

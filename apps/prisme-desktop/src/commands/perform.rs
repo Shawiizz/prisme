@@ -1,9 +1,10 @@
 //! The actions the interface asks for, as a controller's are: by their target, in the order
 //! the interface sent them (it sends each once the one before reached Prisme).
 
-use crate::actions::Actions;
+use crate::actions::{Actions, Edge};
 use crate::commands::{replying, Outcome};
 use crate::error::AppResult;
+use prisme_library::CueSlot;
 use std::path::PathBuf;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
@@ -20,6 +21,26 @@ pub async fn perform_action(
     reply: Channel<Outcome<()>>,
 ) {
     app.state::<Actions>().perform_asked(&app, &target, value, confirmed, track, replying(reply));
+}
+
+/// Cue `slot` of the track on `deck` dragged along the waveform to `seconds` (on the nearest
+/// beat with quantize): `reply` hears how it went.
+#[tauri::command]
+pub async fn drag_cue(app: AppHandle, deck: usize, slot: CueSlot, seconds: f64, reply: Channel<Outcome<()>>) {
+    app.state::<Actions>().drag_cue(&app, deck, slot, seconds, replying(reply));
+}
+
+/// `edge` of the loop stored on `deck` dragged along the waveform to `seconds` (on the
+/// quantize's steps if it is on): `reply` hears how it went.
+#[tauri::command]
+pub async fn drag_loop_edge(
+    app: AppHandle,
+    deck: usize,
+    edge: Edge,
+    seconds: f64,
+    reply: Channel<Outcome<()>>,
+) {
+    app.state::<Actions>().drag_loop_edge(&app, deck, edge, seconds, replying(reply));
 }
 
 /// The interface's press of the key `target` lost: let go, without what its release does.

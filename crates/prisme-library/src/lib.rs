@@ -29,7 +29,7 @@ pub use analyzer::{
     background_priority, default_workers, remember_audio, AnalysisListener, AnalysisProgress,
     BackgroundAnalyzer,
 };
-pub use cues::{Cue, CueSlot, HOT_CUES};
+pub use cues::{Cue, CueSlot, Mark, HOT_CUES};
 pub use db::{
     now_ms, path_key, Crate, CrateId, DbError, FileStamp, GridEdit, HistoryPlay, HistorySession, LibraryDb,
     RecordVersion, SessionId, TrackEdits, TrackEntry, TrackMarks, TrackRecord, WrittenTags, MAX_RATING,

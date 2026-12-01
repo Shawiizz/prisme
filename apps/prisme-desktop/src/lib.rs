@@ -411,6 +411,8 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::decks::jog,
         commands::decks::load_track,
         commands::decks::seek_deck,
+        commands::perform::drag_cue,
+        commands::perform::drag_loop_edge,
         commands::decks::set_deck_mode,
         commands::decks::set_record,
         commands::decks::set_tempo_range,

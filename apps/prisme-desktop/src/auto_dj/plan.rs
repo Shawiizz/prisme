@@ -41,8 +41,10 @@ pub struct Outgoing {
     pub grid: Option<BeatGrid>,
     /// Its tempo now, the speed of the deck included.
     pub bpm: Option<f64>,
-    /// Where it stops being heard.
+    /// Where it stops being heard, or the end of its outro.
     pub end_s: f64,
+    /// Where its outro starts, if the DJ marked it: the mix goes over the whole outro.
+    pub outro_start_s: Option<f64>,
     pub speed: f64,
 }
 
@@ -50,7 +52,7 @@ pub struct Outgoing {
 #[derive(Debug, Clone)]
 pub struct Incoming {
     pub grid: Option<BeatGrid>,
-    /// Its main cue, where the DJ wants it to start.
+    /// Where the DJ wants it to start: the start of its intro, else its main cue.
     pub cue_s: Option<f64>,
     /// Where it starts being heard.
     pub audible_start_s: f64,
@@ -82,7 +84,8 @@ pub fn start_of(incoming: &Incoming) -> f64 {
 /// The mix of `incoming` into `outgoing`. With a beat grid on both and tempos close enough, the
 /// next track takes the tempo of the one playing and comes in on the last phrase that leaves
 /// room for the whole fade before the end of the track playing; otherwise it plays at its own
-/// tempo, the fade ending where the track playing goes silent.
+/// tempo, the fade ending where the track playing goes silent. An outro marked sets where the
+/// mix starts and how long it lasts, whatever the fade.
 pub fn plan(outgoing: &Outgoing, incoming: &Incoming, fade: FadeLength) -> MixPlan {
     let from_s = start_of(incoming);
     let matched = match (&outgoing.grid, outgoing.bpm, &incoming.grid) {
@@ -91,6 +94,17 @@ pub fn plan(outgoing: &Outgoing, incoming: &Incoming, fade: FadeLength) -> MixPl
         }
         _ => None,
     };
+    if let Some(at_s) = outgoing.outro_start_s.filter(|&at_s| at_s < outgoing.end_s) {
+        let (rate, synced, length_s) = match matched {
+            // the beats of the outro, at the tempo of the track playing and the speed of the next
+            Some((grid, bpm, rate)) => {
+                let beats = grid.beats_at(outgoing.end_s) - grid.beats_at(at_s);
+                (rate, true, beats * 60.0 / bpm * rate)
+            }
+            None => (1.0, false, (outgoing.end_s - at_s) / playing_speed(outgoing)),
+        };
+        return MixPlan { at_s, from_s, rate, synced, length_s };
+    }
     if let Some((grid, bpm, rate)) = matched {
         let beats = f64::from(fade.beats);
         let latest_s = grid.time_of(grid.beats_at(outgoing.end_s) - beats);
@@ -103,13 +117,21 @@ pub fn plan(outgoing: &Outgoing, incoming: &Incoming, fade: FadeLength) -> MixPl
             length_s: beats * 60.0 / bpm * rate,
         };
     }
-    let speed = if outgoing.speed.abs() > MIN_SPEED { outgoing.speed.abs() } else { 1.0 };
     MixPlan {
-        at_s: (outgoing.end_s - fade.seconds * speed).max(0.0),
+        at_s: (outgoing.end_s - fade.seconds * playing_speed(outgoing)).max(0.0),
         from_s,
         rate: 1.0,
         synced: false,
         length_s: fade.seconds,
+    }
+}
+
+/// The speed the track playing goes at: its own, about to start.
+fn playing_speed(outgoing: &Outgoing) -> f64 {
+    if outgoing.speed.abs() > MIN_SPEED {
+        outgoing.speed.abs()
+    } else {
+        1.0
     }
 }
 
@@ -151,7 +173,7 @@ mod tests {
     }
 
     fn outgoing(grid: Option<BeatGrid>, end_s: f64) -> Outgoing {
-        Outgoing { bpm: grid.as_ref().map(BeatGrid::bpm), grid, end_s, speed: 1.0 }
+        Outgoing { bpm: grid.as_ref().map(BeatGrid::bpm), grid, end_s, outro_start_s: None, speed: 1.0 }
     }
 
     #[test]
@@ -211,6 +233,22 @@ mod tests {
             Incoming { grid: Some(BeatGrid::steady(174.0, 0.0, true)), cue_s: None, audible_start_s: 0.0 };
         let plan = plan(&outgoing(Some(GRID_120), 200.0), &incoming, FADE);
         assert!(!plan.synced && plan.rate == 1.0, "plays at its own tempo");
+    }
+
+    #[test]
+    fn the_mix_goes_over_the_outro_marked_whatever_the_fade() {
+        let incoming = Incoming { grid: Some(GRID_120), cue_s: None, audible_start_s: 0.0 };
+        let marked = Outgoing { outro_start_s: Some(150.25), ..outgoing(Some(GRID_120), 182.25) };
+        let plan = plan(&marked, &incoming, FADE);
+        assert!(plan.synced);
+        assert_eq!((plan.at_s, plan.length_s), (150.25, 32.0), "64 beats at 120 BPM");
+        let free = Incoming { grid: None, ..incoming };
+        let faster = Outgoing { speed: 1.25, ..marked.clone() };
+        let plan = super::plan(&faster, &free, FADE);
+        assert!(!plan.synced);
+        assert_eq!((plan.at_s, plan.length_s), (150.25, 25.6), "32 s of track at its speed");
+        let past = Outgoing { outro_start_s: Some(190.0), ..marked };
+        assert!(near(super::plan(&past, &incoming, FADE).at_s, 160.25), "an outro after the end is no outro");
     }
 
     #[test]

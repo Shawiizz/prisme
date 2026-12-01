@@ -113,6 +113,8 @@ fn needs(action: DeckAction) -> Needs {
         | DeckAction::Eject
         | DeckAction::HotCue(_)
         | DeckAction::HotCueDelete(_)
+        | DeckAction::Mark(_)
+        | DeckAction::MarkDelete(_)
         | DeckAction::Loop
         | DeckAction::LoopIn
         | DeckAction::LoopOut
@@ -128,6 +130,12 @@ fn needs(action: DeckAction) -> Needs {
         | DeckAction::LoopMove
         | DeckAction::LoopMoveBack
         | DeckAction::LoopMoveForward
+        | DeckAction::LoopInMove
+        | DeckAction::LoopInMoveBack
+        | DeckAction::LoopInMoveForward
+        | DeckAction::LoopOutMove
+        | DeckAction::LoopOutMoveBack
+        | DeckAction::LoopOutMoveForward
         | DeckAction::Roll(_)
         | DeckAction::RollBeats(_)
         | DeckAction::Slice(_)

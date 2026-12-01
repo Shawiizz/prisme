@@ -2,6 +2,7 @@
 //! interface's buttons both send.
 
 use super::take_over;
+use crate::actions::cues::mark_slot;
 use crate::auto_dj::{AutoDj, Takeover};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
@@ -25,8 +26,14 @@ pub const SEARCH_SPEED: f64 = 8.0;
 /// or start or stop it (see `prisme_actions::record`).
 pub fn record_allows(state: &AppState, deck: usize, action: DeckAction) -> AppResult<()> {
     state.deck_in_use(deck)?;
-    let set = |slot: usize| state.with_track(deck, |t| t.cue(CueSlot::Hot(slot as u8)).is_some());
-    if refuses(action, |slot| set(slot).is_ok_and(|set| set)) && state.drive(deck) == Drive::Absolute {
+    let goes_to = match action {
+        DeckAction::HotCue(slot) => Some(CueSlot::Hot(slot as u8)),
+        DeckAction::Mark(mark) => Some(mark_slot(mark)),
+        _ => None,
+    };
+    let set =
+        || goes_to.is_some_and(|slot| state.with_track(deck, |t| t.cue(slot).is_some()).unwrap_or(false));
+    if refuses(action, set) && state.drive(deck) == Drive::Absolute {
         return Err(AppError::RecordHolds { deck });
     }
     Ok(())

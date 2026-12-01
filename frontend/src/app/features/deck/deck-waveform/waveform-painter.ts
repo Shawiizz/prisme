@@ -127,6 +127,8 @@ export class WaveformPainter {
     const durationS = w && w.slices / w.slicesPerSecond;
     this.overlay.drawRolls(ctx, durationS, view);
     if (overlay.tempo) this.overlay.drawBeatGrid(ctx, overlay.tempo, durationS, view);
+    this.overlay.drawMarks(ctx, overlay.cues, durationS, view, true);
+    this.overlay.drawLoopTabs(ctx, overlay.loop, view);
     this.overlay.drawCues(ctx, overlay.cues, view, true);
     this.overlay.drawPlayhead(ctx, Math.round(view.width / 2), view);
   }
@@ -153,6 +155,7 @@ export class WaveformPainter {
         ctx.drawImage(full, split, 0, rest, view.height, split, 0, rest, view.height);
       }
     }
+    this.overlay.drawMarks(ctx, overlay.cues, durationS, view, false);
     this.overlay.drawCues(ctx, overlay.cues, view, false);
     ctx.fillStyle = this.palette.light;
     ctx.fillRect(Math.floor(playedX) - view.ratio, 0, 2 * view.ratio, view.height);

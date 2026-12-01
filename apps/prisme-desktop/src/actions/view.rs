@@ -2,6 +2,7 @@
 //! under short locks, each let go before the next: the engine's state first, copied out of the
 //! session's lock. A move of a control reads only the part it needs ([`Sees`]).
 
+use super::cues::mark_slot;
 use super::Performing;
 use crate::dto::FxDto;
 use crate::preferences::{MixerPreferences, VinylSync};
@@ -11,7 +12,7 @@ use prisme_actions::input::Faders;
 use prisme_actions::perform::Memory;
 use prisme_actions::switch::LiveSource;
 use prisme_actions::view::{DeckView, FxChain, FxSlot, Live, MixerView, Sees, Strip, TrackView, View};
-use prisme_control::{HOT_CUES, SAMPLE_SLOTS};
+use prisme_control::{CueMark, HOT_CUES, SAMPLE_SLOTS};
 use prisme_engine::CrossfaderCurve;
 use prisme_engine::{DeckStatus, EngineStatus};
 use prisme_library::CueSlot;
@@ -185,8 +186,10 @@ fn track_view(track: &LoadedTrack) -> TrackView {
                     *colour = Some(cue.color);
                 }
             }
+            CueSlot::Mark(_) => {}
         }
     }
+    let marks = std::array::from_fn(|at| track.cue(mark_slot(CueMark::NAMED[at])).is_some());
     let analysis = track.analysis();
     TrackView {
         bpm: analysis.tempo.map(|t| t.bpm),
@@ -196,6 +199,7 @@ fn track_view(track: &LoadedTrack) -> TrackView {
         stem_mix: track.stem_mix,
         main_cue_s,
         hot_cues,
+        marks,
     }
 }
 

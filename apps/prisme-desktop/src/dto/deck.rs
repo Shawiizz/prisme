@@ -165,8 +165,7 @@ impl DeckStemsDto {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "Cue"))]
 pub struct CueDto {
-    /// Hot cue slot, `None` for the main cue.
-    pub hot: Option<u8>,
+    pub slot: CueSlot,
     pub position_s: f64,
     pub loop_length_s: Option<f64>,
     /// 0xRRGGBB
@@ -176,12 +175,8 @@ pub struct CueDto {
 
 impl From<&Cue> for CueDto {
     fn from(c: &Cue) -> Self {
-        let hot = match c.slot {
-            CueSlot::Main => None,
-            CueSlot::Hot(n) => Some(n),
-        };
         Self {
-            hot,
+            slot: c.slot,
             position_s: c.position_s,
             loop_length_s: c.loop_length_s,
             color: c.color,

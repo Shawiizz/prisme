@@ -45,6 +45,8 @@ fn deck_actions() -> Vec<DeckAction> {
     all.extend(switched(DeckSwitch::Sync));
     all.extend((0..HOT_CUES).map(HotCue));
     all.extend((0..HOT_CUES).map(HotCueDelete));
+    all.extend(CueMark::NAMED.iter().map(|mark| Mark(*mark)));
+    all.extend(CueMark::NAMED.iter().map(|mark| MarkDelete(*mark)));
     all.extend([
         Jog,
         JogTouch,
@@ -144,6 +146,12 @@ fn deck_actions() -> Vec<DeckAction> {
         LoopMoveBack,
         LoopMoveForward,
         LoopMove,
+        LoopInMoveBack,
+        LoopInMoveForward,
+        LoopInMove,
+        LoopOutMoveBack,
+        LoopOutMoveForward,
+        LoopOutMove,
         GridHere,
         GridBar,
         GridPin,

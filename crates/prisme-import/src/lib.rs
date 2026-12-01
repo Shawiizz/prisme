@@ -120,7 +120,8 @@ fn apply_cues(db: &LibraryDb, path: &Path, cues: &[ImportedCue]) -> Result<usize
     let mut added = 0;
     for imported in cues {
         let same_place = |c: &Cue| {
-            (c.position_s - imported.position_s).abs() < SAME_PLACE_S
+            !matches!(c.slot, CueSlot::Mark(_))
+                && (c.position_s - imported.position_s).abs() < SAME_PLACE_S
                 && c.loop_length_s.is_some() == imported.loop_length_s.is_some()
         };
         if existing.iter().any(same_place) {

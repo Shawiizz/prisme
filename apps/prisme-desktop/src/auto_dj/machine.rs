@@ -21,9 +21,13 @@ pub struct TrackView {
     /// Tells two loads apart, even of the same file.
     pub load_id: u64,
     pub grid: Option<BeatGrid>,
+    /// Where the DJ wants it to start: the start of its intro, else its main cue.
     pub cue_s: Option<f64>,
     /// `None` until its waveform is known.
     pub audible: Option<Audible>,
+    /// Where its outro starts and ends, if the DJ marked them.
+    pub outro_start_s: Option<f64>,
+    pub outro_end_s: Option<f64>,
 }
 
 /// A deck, as the engine last saw it.
@@ -423,7 +427,12 @@ impl Machine {
         if !heard {
             return;
         }
-        let plan = plan::plan(&outgoing(deck), &incoming, self.fade);
+        let mut leaving = outgoing(deck);
+        // mixed now: over the fade chosen, not the outro still to come
+        if self.fade_now {
+            leaving.outro_start_s = None;
+        }
+        let plan = plan::plan(&leaving, &incoming, self.fade);
         self.mix_at_s = Some(plan.at_s);
         if self.fade_now || deck.position_s >= plan.at_s {
             self.begin(view, current, next.clone(), plan, actions);
@@ -440,17 +449,26 @@ impl Machine {
         actions: &mut Vec<Action>,
     ) {
         let deck = &view.decks[current];
-        let late_s = (deck.position_s - plan.at_s) / deck.speed.abs().max(MIN_SPEED);
+        let speed = deck.speed.abs().max(MIN_SPEED);
+        let late_s = (deck.position_s - plan.at_s) / speed;
         let catch_up_s =
             if !self.fade_now && (0.0..CATCH_UP_MAX_S).contains(&late_s) { late_s * plan.rate } else { 0.0 };
+        // begun late (turned on in the middle of an outro), the mix still ends where it was to
+        let length_s =
+            if self.fade_now { plan.length_s } else { plan.length_s - late_s.max(0.0) * plan.rate };
         let incoming = other(current);
         let from_s = plan.from_s + catch_up_s;
         actions.extend([
             Action::Start { deck: incoming, from_s, rate: plan.rate, snap: plan.synced && deck.leader },
             Action::TakeOut(next),
         ]);
-        let mix =
-            Mix { incoming, from: view.crossfader, start_s: from_s, length_s: plan.length_s, heard: false };
+        let mix = Mix {
+            incoming,
+            from: view.crossfader,
+            start_s: from_s,
+            length_s: length_s.max(0.0),
+            heard: false,
+        };
         self.phase = Phase::Mixing { outgoing: current, mix };
         self.fade_now = false;
         self.mix_at_s = None;
@@ -502,10 +520,17 @@ impl Machine {
 
 fn outgoing(deck: &DeckView) -> Outgoing {
     let track = deck.track.as_ref();
+    let heard_s = track.and_then(|t| t.audible).map_or(deck.duration_s, |a| a.end_s);
+    let outro_start_s = track.and_then(|t| t.outro_start_s);
+    // an end marked before the start of the outro is no end of it
+    let outro_end_s = track
+        .and_then(|t| t.outro_end_s)
+        .filter(|end_s| outro_start_s.is_none_or(|start_s| *end_s > start_s));
     Outgoing {
         grid: track.and_then(|t| t.grid.clone()),
         bpm: deck.bpm,
-        end_s: track.and_then(|t| t.audible).map_or(deck.duration_s, |a| a.end_s.min(deck.duration_s)),
+        end_s: outro_end_s.unwrap_or(heard_s).min(deck.duration_s),
+        outro_start_s,
         speed: deck.speed,
     }
 }
@@ -536,6 +561,8 @@ mod tests {
             grid,
             cue_s: None,
             audible: Some(Audible { start_s: 1.1, end_s: 198.0 }),
+            outro_start_s: None,
+            outro_end_s: None,
         }
     }
 
@@ -585,6 +612,35 @@ mod tests {
         assert!((from_s - 1.52).abs() < 1e-9 && rate == 1.0, "{from_s} {rate}");
         assert_eq!(actions[1], Action::TakeOut(path("b.mp3")));
         assert_eq!(m.status().state, State::Mixing);
+    }
+
+    #[test]
+    fn a_mix_begun_late_in_the_outro_ends_where_the_outro_does() {
+        let (mut m, mut v) = playing_a(100.0);
+        let a = v.decks[0].track.as_mut().unwrap();
+        (a.outro_start_s, a.outro_end_s) = (Some(160.0), Some(176.0));
+        // 16 s of outro, 6 of them gone already
+        v.decks[0].position_s = 166.0;
+        let actions = m.tick(&v);
+        let Action::Start { from_s, .. } = actions[0] else { panic!("{actions:?}") };
+        v.decks[1] = DeckView { playing: true, speed: 1.0, position_s: from_s, ..v.decks[1].clone() };
+        m.tick(&v);
+        v.decks[1].position_s = from_s + 5.0;
+        assert_eq!(m.tick(&v), [Action::Crossfader(0.0)], "halfway through the 10 s left");
+    }
+
+    #[test]
+    fn fade_now_mixes_over_the_fade_chosen_not_the_outro() {
+        let (mut m, mut v) = playing_a(100.0);
+        let a = v.decks[0].track.as_mut().unwrap();
+        (a.outro_start_s, a.outro_end_s) = (Some(150.0), Some(198.0));
+        m.fade_now();
+        let actions = m.tick(&v);
+        let Action::Start { from_s, .. } = actions[0] else { panic!("{actions:?}") };
+        v.decks[1] = DeckView { playing: true, speed: 1.0, position_s: from_s, ..v.decks[1].clone() };
+        m.tick(&v);
+        v.decks[1].position_s = from_s + 4.0;
+        assert_eq!(m.tick(&v), [Action::Crossfader(0.0)], "halfway through the 16 beats (8 s)");
     }
 
     #[test]

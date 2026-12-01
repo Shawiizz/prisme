@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { EngineService } from '../../../core/services/engine.service';
-import type { DeckSettings, EngineStatus, TrackInfo } from '../../../core/models/backend';
+import type { Cue, DeckSettings, EngineStatus, TrackInfo } from '../../../core/models/backend';
 
 describe('DeckWaveform', () => {
   /** What the canvases' observer, made once as the module loads, is told of their sizes. */
@@ -29,7 +29,7 @@ describe('DeckWaveform', () => {
 
   /** The waveform of deck 0 with a track on decks 0 and 1, which can move or are held in place
    * by their records, the hands sent as `deck at` and the seeks as `deck seek at`. */
-  async function shown(canMove = true) {
+  async function shown(canMove = true, cues: Cue[] = []) {
     const { DeckWaveform } = await import('./deck-waveform');
     mockIPC(() => undefined);
     const engine = TestBed.inject(EngineService);
@@ -41,7 +41,7 @@ describe('DeckWaveform', () => {
     vi.spyOn(engine, 'hand').mockImplementation(
       async (deck, at) => hands.push(`${deck} ${at}`) > 0,
     );
-    const track = { path: '/a.mp3', durationS: 60, separation: 'none' } as TrackInfo;
+    const track = { path: '/a.mp3', durationS: 60, separation: 'none', cues } as TrackInfo;
     engine.tracks.set([track, track]);
     engine.decks.set(
       [0, 1].map(() => ({ passthrough: false, vinylEnabled: false }) as DeckSettings),
@@ -73,6 +73,69 @@ describe('DeckWaveform', () => {
     fixture.destroy();
     expect(hands.length).toBe(2);
     expect(hands.every((h) => h.startsWith('0 seek'))).toBe(true);
+  });
+
+  /** The scrolling view of deck 0, 1000 px wide and 100 high, its track stopped at 30 s: it
+   * shows 25 s to 35 s. */
+  async function zoomed(cues: Cue[], loop: { startS: number; endS: number } | null = null) {
+    Element.prototype.setPointerCapture = () => undefined;
+    const { fixture, hands } = await shown(true, cues);
+    const engine = TestBed.inject(EngineService);
+    const looping = { active: true, loopInS: null, ...(loop ?? { startS: null, endS: null }) };
+    engine.status.set({
+      decks: [0, 1].map(() => ({ canMove: true, playing: false, rate: 1, looping })),
+    } as unknown as EngineStatus);
+    engine.showHeld(0, 30);
+    const zoom = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.zoom')!;
+    zoom.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 100 }) as DOMRect;
+    const at = (type: string, x: number, y: number) =>
+      zoom.dispatchEvent(
+        new PointerEvent(type, { pointerId: 1, button: 0, clientX: x, clientY: y }),
+      );
+    return { engine, hands, at };
+  }
+
+  const HOT_3: Cue = { slot: { hot: 2 }, positionS: 30, loopLengthS: null, color: 0, label: '' };
+
+  it('moves a cue taken by its flag, put where it is let go, and holds no hand', async () => {
+    const { engine, hands, at } = await zoomed([HOT_3]);
+    const drag = vi.spyOn(engine, 'dragCue').mockImplementation(async () => true);
+    at('pointerdown', 505, 6);
+    at('pointermove', 600, 6);
+    at('pointerup', 600, 6);
+    expect(drag).toHaveBeenCalledWith(0, { hot: 2 }, 31);
+    expect(hands).toEqual([]);
+  });
+
+  it('leaves a cue where it was when its flag is pressed without sliding it', async () => {
+    const { engine, at } = await zoomed([HOT_3]);
+    const drag = vi.spyOn(engine, 'dragCue').mockImplementation(async () => true);
+    at('pointerdown', 505, 6);
+    at('pointermove', 507, 7);
+    at('pointerup', 507, 7);
+    expect(drag).not.toHaveBeenCalled();
+  });
+
+  it('takes a mark by its flag at the foot, inside its part', async () => {
+    const outro: Cue = { ...HOT_3, slot: { mark: 'outroEnd' } };
+    const { engine, at } = await zoomed([outro]);
+    const drag = vi.spyOn(engine, 'dragCue').mockImplementation(async () => true);
+    at('pointerdown', 505, 95);
+    at('pointerup', 505, 95);
+    at('pointerdown', 480, 95);
+    at('pointermove', 400, 95);
+    at('pointerup', 400, 95);
+    expect(drag).toHaveBeenCalledTimes(1);
+    expect(drag).toHaveBeenCalledWith(0, { mark: 'outroEnd' }, 29);
+  });
+
+  it('moves an edge of the loop taken by its tab', async () => {
+    const { engine, at } = await zoomed([], { startS: 28, endS: 32 });
+    const drag = vi.spyOn(engine, 'dragLoopEdge').mockImplementation(async () => true);
+    at('pointerdown', 697, 20);
+    at('pointermove', 750, 20);
+    at('pointerup', 750, 20);
+    expect(drag).toHaveBeenCalledWith(0, 'out', 32.5);
   });
 
   it('jumps where the overview is pressed, but not on a deck playing in SYNC', async () => {

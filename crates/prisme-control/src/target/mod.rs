@@ -185,6 +185,21 @@ actions! {
 }
 
 actions! {
+    /// Where a track's intro or outro starts or ends.
+    CueMark {
+        Button: IntroStart = "intro.start", IntroEnd = "intro.end", OutroStart = "outro.start",
+            OutroEnd = "outro.end";
+    }
+}
+
+impl CueMark {
+    /// Its place among the marks, in the order declared.
+    pub fn index(self) -> usize {
+        Self::NAMED.iter().position(|mark| *mark == self).unwrap_or(0)
+    }
+}
+
+actions! {
     /// A band of a deck's EQ.
     Band {
         Button: Low = "low", Mid = "mid", High = "high";
@@ -310,7 +325,9 @@ actions! {
             PushFaster = "push.faster", KeySync = "key.sync",
             LoopClear = "loop.clear", ReloopStop = "reloop.stop", LoopInGoto = "loop.in.goto",
             LoopOutGoto = "loop.out.goto", LoopMoveBack = "loop.move.back",
-            LoopMoveForward = "loop.move.forward", GridHere = "grid.here", GridBar = "grid.bar",
+            LoopMoveForward = "loop.move.forward", LoopInMoveBack = "loop.in.move.back",
+            LoopInMoveForward = "loop.in.move.forward", LoopOutMoveBack = "loop.out.move.back",
+            LoopOutMoveForward = "loop.out.move.forward", GridHere = "grid.here", GridBar = "grid.bar",
             GridPin = "grid.pin", GridUnpin = "grid.unpin",
             GridEarlier = "grid.earlier", GridLater = "grid.later", GridFaster = "grid.faster",
             GridSlower = "grid.slower", Tap = "tap", SlipHeld = "slip.held",
@@ -319,7 +336,8 @@ actions! {
         Fader: Pitch = "pitch", Volume = "volume", Trim = "trim", Filter = "filter",
             Position = "position", Key = "key", SamplerGain = "sampler.gain", FxSuper = "fx.super";
         Encoder: Jog = "jog", JogSearch = "jog.search", Size = "size", Tempo = "tempo",
-            LoopMove = "loop.move", GridMove = "grid.move";
+            LoopMove = "loop.move", LoopInMove = "loop.in.move", LoopOutMove = "loop.out.move",
+            GridMove = "grid.move";
         Light: Beat = "beat", Clip = "clip", Ending = "ending", TempoZero = "tempo.zero",
             TempoSlower = "tempo.slower", TempoFaster = "tempo.faster", Phase = "phase",
             PhaseAhead = "phase.ahead", PhaseBehind = "phase.behind", LoopAny = "loop.any";
@@ -328,6 +346,9 @@ actions! {
         Switch(DeckSwitch, Turn),
         HotCue(usize),
         HotCueDelete(usize),
+        /// Set where the track is, or gone to once set.
+        Mark(CueMark),
+        MarkDelete(CueMark),
         Sample(usize, SampleAction),
         /// A roll of the length of its place among the rolls.
         Roll(usize),
