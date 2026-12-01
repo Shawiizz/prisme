@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { clearMocks } from '@tauri-apps/api/mocks';
+import { mockBackend } from '../backend-mock';
 import { EngineService } from '../services/engine.service';
 import { LibraryService } from '../services/library.service';
 import { NavigationService } from '../services/navigation.service';
@@ -13,7 +14,7 @@ describe('ControlService', () => {
   beforeEach(() => {
     performed = [];
     TestBed.inject(EngineService).status.set({ decks: [{}, {}] } as EngineStatus);
-    mockIPC((command, args) => {
+    mockBackend((command, args) => {
       if (command === 'perform_action') {
         const { target, value } = args as { target: string; value: number };
         performed.push([target, value]);
@@ -23,23 +24,25 @@ describe('ControlService', () => {
 
   afterEach(() => clearMocks());
 
-  it('has the backend perform an action as it is given, an encoder its steps', () => {
+  it('has the backend perform an action as it is given, an encoder its steps', async () => {
     const controls = TestBed.inject(ControlService);
     controls.act('deck1.play', 1);
     controls.act('deck1.play', 0);
     controls.act('deck2.eq.low', 0.25);
     controls.act('deck1.loop.move', -1);
     controls.act('deck2.jump.-8', 1);
-    expect(performed).toEqual([
-      ['deck1.play', 1],
-      ['deck1.play', 0],
-      ['deck2.eq.low', 0.25],
-      ['deck1.loop.move', -1],
-      ['deck2.jump.-8', 1],
-    ]);
+    await vi.waitFor(() =>
+      expect(performed).toEqual([
+        ['deck1.play', 1],
+        ['deck1.play', 0],
+        ['deck2.eq.low', 0.25],
+        ['deck1.loop.move', -1],
+        ['deck2.jump.-8', 1],
+      ]),
+    );
   });
 
-  it('has the backend browse the library, and opens its windows itself', () => {
+  it('has the backend browse the library, and opens its windows itself', async () => {
     const controls = TestBed.inject(ControlService);
     const library = TestBed.inject(LibraryService);
     const navigation = TestBed.inject(NavigationService);
@@ -48,11 +51,13 @@ describe('ControlService', () => {
     controls.act('library.search', 1);
     controls.act('general.library', 1);
     controls.act('general.palette', 1);
-    expect(performed).toEqual([
-      ['library.browse', -3],
-      ['library.next', 1],
-      ['general.library', 1],
-    ]);
+    await vi.waitFor(() =>
+      expect(performed).toEqual([
+        ['library.browse', -3],
+        ['library.next', 1],
+        ['general.library', 1],
+      ]),
+    );
     expect(library.searchWanted()).toBe(true);
     expect(navigation.libraryWanted()).toEqual({ sight: 'show' });
     expect(navigation.palette()).toBe(true);

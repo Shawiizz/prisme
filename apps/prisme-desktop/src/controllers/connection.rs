@@ -6,7 +6,7 @@ use super::{
     open_output, port_of, with_hid, Connection, ControllerSetup, Controllers, JogSteps, Lighting, Link, Lit,
     MidiWriter, PluggedIn, Shade, Use, CLIENT, PLUGGED_EVENT, WATCH_EVERY, WATCH_WITHOUT_MIDI_EVERY,
 };
-use crate::actions::{Host, InTurn, Moved, Source};
+use crate::actions::{Gesture, Host, Moved, Source};
 use crate::controller_hid;
 use crate::controller_profiles;
 use crate::dto::OpenedDto;
@@ -317,12 +317,7 @@ impl Controllers {
         let moved = Moved { device: device.into(), at_s: 0.0, jog_steps_per_turn };
         for deck in touched {
             let touch = Target::Deck(deck, DeckAction::JogTouch);
-            host.perform(
-                &touch,
-                Input::Value(0.0),
-                Source::Controller(moved.clone()),
-                &mut InTurn::default(),
-            );
+            host.perform(&touch, Input::Value(0.0), Source::Controller(moved.clone()), Gesture::new());
         }
     }
 }

@@ -1,8 +1,8 @@
-use crate::actions::{deck, transport, Actions, Order};
+use crate::actions::{deck, transport, Actions, Answer};
 use crate::audio_host::layer_partner;
 use crate::auto_dj::AutoDj;
 use crate::commands::audio::{start_audio, turn_turntables_on};
-use crate::commands::blocking;
+use crate::commands::{blocking, replying, Outcome};
 use crate::dto::{AudioSettings, VinylChangeDto};
 use crate::error::{AppError, AppResult};
 use crate::state::{lock, AppState};
@@ -11,6 +11,7 @@ use prisme_control::DeckAction;
 use prisme_engine::Command;
 use prisme_timecode::TimecodeFormat;
 use std::path::PathBuf;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 
 /// The track dragged by hand to `seconds` on the scrolling waveform at `at_ms` on the
@@ -167,23 +168,17 @@ pub fn set_tempo_range(state: State<'_, AppState>, deck: Option<usize>, range: f
 
 /// Loads the track at `path` on `deck`, or on the first deck without a track (deck A if none):
 /// a row of the library, a track dropped, one the command palette found; `confirmed`, the DJ said
-/// yes to what it replaces. Sent in turn with the interface's actions (`order`).
+/// yes to what it replaces. Sent in its turn among the actions, `reply` hearing how it went.
 #[tauri::command]
 pub async fn load_track(
     app: AppHandle,
     path: String,
     deck: Option<usize>,
     confirmed: bool,
-    order: Order,
-) -> AppResult<()> {
-    blocking(move || {
-        let actions = app.state::<Actions>();
-        actions.answered(order, |answer| {
-            actions.load_track(&app, PathBuf::from(path), deck, confirmed, answer);
-            Ok(())
-        })
-    })
-    .await
+    reply: Channel<Outcome<()>>,
+) {
+    let answer = Answer::To(replying(reply));
+    app.state::<Actions>().load_track(&app, PathBuf::from(path), deck, confirmed, answer);
 }
 
 #[cfg(test)]

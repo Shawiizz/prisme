@@ -1,45 +1,40 @@
-//! The library as the interface browses it: each gesture a command, sent in turn with its other
-//! actions (`order`) and done on the library's lane; the list shown comes back with the status
+//! The library as the interface browses it: each gesture a command, done in its turn among the
+//! actions on the library's lane, what came of it told on the channel it gives (`reply`); the list shown comes back with the status
 //! stream, the window of rows a scroll asks for at once (`library_viewport`).
 
 use crate::actions::browse::{self, effective, Library};
-use crate::actions::{Actions, Order};
-use crate::commands::blocking;
+use crate::actions::Actions;
+use crate::commands::{blocking, replying, Outcome};
 use crate::dto::{LibraryMenuDto, LibraryViewDto, LibraryWindowDto, NamedTrackDto, SeparateDto, SourceDto};
-use crate::error::{AppError, AppResult};
+use crate::error::AppResult;
 use crate::library_service::LibraryService;
 use crate::state::{lock, AppState};
 use crate::stems_service::StemsService;
 use prisme_actions::lane::Lane;
 use prisme_library::browse::{Column, Pick, Scope};
 use prisme_library::{within, LibraryDb};
+use serde::Serialize;
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, Arc};
+use std::sync::Arc;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 
 /// Most tracks the command palette is given for a search.
 const SEARCH_LIMIT: usize = 500;
 
-/// Does `act` on the library, sent in turn with the interface's other actions (`order`) and done
-/// in turn with the library's on their lane: a list opened may read a folder, which the actions
-/// of the decks sent after it do not wait for, and a load does (see `prisme_actions::lane`).
-pub(crate) async fn in_turn<R: Send + 'static>(
-    app: AppHandle,
-    order: Order,
+/// Does `act` on the library in its turn among the actions, on the library's lane, `reply`
+/// hearing what came of it: a list opened may read a folder, which the actions of the decks sent
+/// after it do not wait for, and a load does (see `prisme_actions::lane`).
+pub(crate) fn in_turn<R: Serialize + Send + 'static>(
+    app: &AppHandle,
+    reply: Channel<Outcome<R>>,
     act: impl FnOnce(&AppState, &LibraryDb) -> AppResult<R> + Send + 'static,
-) -> AppResult<R> {
-    blocking(move || {
-        let actions = app.state::<Actions>();
-        let (answer, outcome) = mpsc::sync_channel(1);
-        let doing = app.clone();
-        let job = move || {
-            let (state, library) = (doing.state::<AppState>(), doing.state::<Arc<LibraryService>>());
-            drop(answer.send(act(&state, &library.db)));
-        };
-        actions.in_order(order, || actions.in_turn_on(Lane::Library, job));
-        outcome.recv().unwrap_or_else(|e| Err(AppError::Other(e.to_string())))
-    })
-    .await
+) {
+    let (doing, reply) = (app.clone(), replying(reply));
+    app.state::<Actions>().in_turn_on(Lane::Library, move || {
+        let (state, library) = (doing.state::<AppState>(), doing.state::<Arc<LibraryService>>());
+        reply.send(act(&state, &library.db));
+    });
 }
 
 /// Looks for new or changed files in the music folder and analyses them, shown as a rescan
@@ -55,43 +50,41 @@ pub async fn rescan_library(app: AppHandle) -> AppResult<()> {
 
 /// Shows `source`: the whole list, in its own order if it has one.
 #[tauri::command]
-pub async fn library_open(app: AppHandle, source: SourceDto, order: Order) -> AppResult<()> {
-    in_turn(app, order, move |state, db| browse::open(state, db, source.into())).await
+pub async fn library_open(app: AppHandle, source: SourceDto, reply: Channel<Outcome<()>>) {
+    in_turn(&app, reply, move |state, db| browse::open(state, db, source.into()))
 }
 
 /// Shows the folder above the one shown, inside its music folder.
 #[tauri::command]
-pub async fn library_up(app: AppHandle, order: Order) -> AppResult<()> {
-    in_turn(app, order, browse::up).await
+pub async fn library_up(app: AppHandle, reply: Channel<Outcome<()>>) {
+    in_turn(&app, reply, browse::up)
 }
 
 /// Searches the list shown (or the whole library) for every word of `text`: the list as it is
 /// then, at once.
 #[tauri::command]
-pub async fn library_filter(app: AppHandle, text: String, order: Order) -> AppResult<LibraryViewDto> {
-    in_turn(app, order, move |state, _| {
+pub async fn library_filter(app: AppHandle, text: String, reply: Channel<Outcome<LibraryViewDto>>) {
+    in_turn(&app, reply, move |state, _| {
         state.browse(|l| l.browser.set_filter(&text));
         Ok(browse::shown(state, Library::view))
     })
-    .await
 }
 
 /// Searches the list browsed, or the whole library.
 #[tauri::command]
-pub async fn library_scope(app: AppHandle, scope: Scope, order: Order) -> AppResult<()> {
-    in_turn(app, order, move |state, _| {
+pub async fn library_scope(app: AppHandle, scope: Scope, reply: Channel<Outcome<()>>) {
+    in_turn(&app, reply, move |state, _| {
         state.browse(|l| l.browser.set_scope(scope));
         Ok(())
     })
-    .await
 }
 
 /// Sorts the rows by `column`, the other way if they already are; by how well they follow the
 /// deck they are compared with as it sounds now.
 #[tauri::command]
-pub async fn library_sort(app: AppHandle, column: Column, order: Order) -> AppResult<()> {
+pub async fn library_sort(app: AppHandle, column: Column, reply: Channel<Outcome<()>>) {
     let view = app.state::<Actions>().view(&app);
-    in_turn(app, order, move |state, _| {
+    in_turn(&app, reply, move |state, _| {
         let column = column;
         let mix = (column == Column::Mix).then(|| {
             let deck = effective(lock(&state.library).browser.reference(), view.decks_in_use);
@@ -104,7 +97,6 @@ pub async fn library_sort(app: AppHandle, column: Column, order: Order) -> AppRe
         });
         Ok(())
     })
-    .await
 }
 
 /// Picks the row of the track at `path` (played at `played_at_ms`, in a set) as `pick` says.
@@ -114,36 +106,33 @@ pub async fn library_select(
     path: String,
     played_at_ms: Option<i64>,
     pick: Pick,
-    order: Order,
-) -> AppResult<()> {
-    in_turn(app, order, move |state, _| {
+    reply: Channel<Outcome<()>>,
+) {
+    in_turn(&app, reply, move |state, _| {
         browse::select(state, &path, played_at_ms, pick);
         Ok(())
     })
-    .await
 }
 
 /// Picks the rows shown from `from` to `to`, a frame drawn over them: the cursor on `to`.
 #[tauri::command]
-pub async fn library_select_span(app: AppHandle, from: usize, to: usize, order: Order) -> AppResult<()> {
-    in_turn(app, order, move |state, _| {
+pub async fn library_select_span(app: AppHandle, from: usize, to: usize, reply: Channel<Outcome<()>>) {
+    in_turn(&app, reply, move |state, _| {
         browse::select_span(state, from, to);
         Ok(())
     })
-    .await
 }
 
 /// Compares the tracks with deck `deck`: the keys that mix with it, the pitch to its tempo.
 #[tauri::command]
-pub async fn library_compare_with(app: AppHandle, deck: usize, order: Order) -> AppResult<()> {
-    in_turn(app, order, move |state, _| {
+pub async fn library_compare_with(app: AppHandle, deck: usize, reply: Channel<Outcome<()>>) {
+    in_turn(&app, reply, move |state, _| {
         state.browse(|l| {
             l.suggesting = None;
             l.browser.compare_with(deck);
         });
         Ok(())
     })
-    .await
 }
 
 /// The rows the interface shows, `count` from the `first`, asked at `asked` on its clock (ms):
@@ -165,10 +154,10 @@ pub fn library_viewport(
 pub async fn library_menu(
     app: AppHandle,
     paths: Option<Vec<String>>,
-    order: Order,
-) -> AppResult<LibraryMenuDto> {
+    reply: Channel<Outcome<LibraryMenuDto>>,
+) {
     let stems = app.clone();
-    in_turn(app, order, move |state, _| Ok(menu(state, &stems.state::<StemsService>(), paths))).await
+    in_turn(&app, reply, move |state, _| Ok(menu(state, &stems.state::<StemsService>(), paths)))
 }
 
 fn menu(state: &AppState, stems: &StemsService, paths: Option<Vec<String>>) -> LibraryMenuDto {
@@ -214,10 +203,10 @@ fn menu(state: &AppState, stems: &StemsService, paths: Option<Vec<String>>) -> L
 pub async fn separate_tracks(
     app: AppHandle,
     paths: Option<Vec<String>>,
-    order: Order,
-) -> AppResult<SeparateDto> {
+    reply: Channel<Outcome<SeparateDto>>,
+) {
     let stems = app.clone();
-    in_turn(app, order, move |state, _| {
+    in_turn(&app, reply, move |state, _| {
         let paths = browse::tracks(state, paths);
         let readable = {
             let library = lock(&state.library);
@@ -229,22 +218,21 @@ pub async fn separate_tracks(
         let stems = stems.state::<StemsService>();
         stems.separate(stems.separable(readable))
     })
-    .await
 }
 
 /// Takes the tracks at `paths` (else those selected) out of the list shown, the prepare list or
 /// a crate filled by hand.
 #[tauri::command]
-pub async fn remove_from_list(app: AppHandle, paths: Option<Vec<String>>, order: Order) -> AppResult<()> {
-    in_turn(app, order, move |state, db| browse::remove_from_list(state, db, paths)).await
+pub async fn remove_from_list(app: AppHandle, paths: Option<Vec<String>>, reply: Channel<Outcome<()>>) {
+    in_turn(&app, reply, move |state, db| browse::remove_from_list(state, db, paths))
 }
 
 /// Takes the tracks from elsewhere among `paths` (else among those selected) out of the
 /// library, their files left as they are: their cues, corrections and crate entries are kept
 /// for when the same audio comes back.
 #[tauri::command]
-pub async fn remove_from_library(app: AppHandle, paths: Option<Vec<String>>, order: Order) -> AppResult<()> {
-    in_turn(app, order, move |state, db| browse::remove_from_library(state, db, paths)).await
+pub async fn remove_from_library(app: AppHandle, paths: Option<Vec<String>>, reply: Channel<Outcome<()>>) {
+    in_turn(&app, reply, move |state, db| browse::remove_from_library(state, db, paths))
 }
 
 /// Tracks of the whole library a search for `query` finds, by the rule of the lists' searches:

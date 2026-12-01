@@ -4,7 +4,7 @@
 //! deck that plays leaves it once the DJ says so, or never if the DJ chose so (see
 //! [`Performing::may_replace`]).
 
-use super::{deck, Performing, Source};
+use super::{deck, free_deck, Lanes, Performing, Source};
 use crate::auto_dj::Takeover;
 use crate::error::{AppError, AppResult};
 use crate::preview::Previews;
@@ -26,7 +26,9 @@ impl Performing<'_> {
         match action {
             LibraryAction::Load(deck) => self.load_selected(&target, deck, false),
             LibraryAction::LoadPlay(deck) => self.load_selected(&target, deck, true),
-            LibraryAction::LoadFree => self.load_selected(&target, self.actions.free_deck(self.state), false),
+            LibraryAction::LoadFree => {
+                self.load_selected(&target, free_deck(self.state, &Lanes::default()), false)
+            }
             LibraryAction::Double(deck) => self.double(&target, deck),
             LibraryAction::Preview => self.toggle_preview(),
             LibraryAction::PreviewStop => match self.app {
@@ -225,7 +227,7 @@ mod tests {
     #[test]
     fn a_load_without_a_deck_goes_to_the_first_without_a_track() {
         let bench = Bench::new();
-        let free = |bench: &Bench| bench.actions.free_deck(&bench.state);
+        let free = |bench: &Bench| super::free_deck(&bench.state, &Lanes::default());
         assert_eq!(free(&bench), 0);
         bench.load(0, 60.0, None);
         assert_eq!(free(&bench), 1);
@@ -251,13 +253,16 @@ mod tests {
         let bench = Bench::new();
         let smart: Target = "deck1.sample3.smart".parse().unwrap();
         let load: Target = "deck1.sample3.load".parse().unwrap();
-        assert_eq!(bench.actions.sent_as(&bench.state, &smart), Some(load));
+        assert_eq!(
+            bench.actions.sent_as(&bench.state, &smart, &crate::actions::Lanes::default()),
+            Some(load)
+        );
         bench.press("deck1.sample3.smart", 1.0).unwrap();
         assert!(bench.sent().is_empty(), "the slot emptied after it was sent: nothing opened");
         let audio = std::sync::Arc::new(prisme_media::TrackAudio::from_interleaved(48_000, vec![0.0; 4_800]));
         crate::sampler::put(&bench.state, 0, 2, "kick.wav".into(), audio).unwrap();
         bench.run(0.01);
-        assert_eq!(bench.actions.sent_as(&bench.state, &smart), None);
+        assert_eq!(bench.actions.sent_as(&bench.state, &smart, &crate::actions::Lanes::default()), None);
         bench.press("deck1.sample3.smart", 1.0).unwrap();
         bench.run(0.01);
         assert_eq!(bench.status(0).samples_playing, 1 << 2);

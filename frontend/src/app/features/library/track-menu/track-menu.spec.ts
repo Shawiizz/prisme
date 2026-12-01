@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { clearMocks } from '@tauri-apps/api/mocks';
+import { mockBackend } from '../../../core/backend-mock';
 import { ControlState } from '../../../core/models/engine';
 import { EngineService } from '../../../core/services/engine.service';
 import { TrackMenu } from './track-menu';
@@ -22,7 +23,7 @@ describe('TrackMenu', () => {
   /** The menu of the selection, the backend answering once `answer` is called. */
   function opened(start: 'main' | 'genre') {
     let answer: (menu: LibraryMenu) => void = () => {};
-    mockIPC((command) =>
+    mockBackend((command) =>
       command === 'library_menu' ? new Promise<LibraryMenu>((r) => (answer = r)) : [],
     );
     const told = { stems: { reach: 'full' }, lists: { crates: [], sessions: [] } };

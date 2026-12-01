@@ -1,11 +1,9 @@
 //! The actions of the application, with one way in for all who ask for them
-//! ([`Actions::perform`]): the controllers from their threads, and the interface
-//! ([`Actions::perform_asked`]). Each action keeps its order among those of its lane
-//! (`prisme_actions::lane`): it is done at once on the thread asking for it while its lane has
-//! none waiting, else in turn by the lane's worker, as one opening a file always is; the actions
-//! one move drives keep their order whatever their lanes. What an action changes of the library
-//! (a cue, a beat grid) is in memory and in the engine at once, and kept in the library in turn
-//! by a worker of its own ([`Actions::keep`]). What each action does is in `perform`; the zones'
+//! ([`Actions::perform`]): the controllers from their threads, the interface
+//! ([`Actions::perform_asked`]), the clock and the Auto DJ. One thread performs them in the order
+//! they are sent, those reading a file off it, their lane waiting for them (see `turns`). What
+//! an action changes of the library (a cue, a beat grid) is in memory and in the engine at once,
+//! and kept in the library in turn by a worker of its own ([`Actions::keep`]). What each action does is in `perform`; the zones'
 //! modules hold what the actions and the interface's commands both do, done once. What the
 //! actions keep between presses is here, and the view of the application the controllers'
 //! lights and values are read from ([`Actions::view`]). The actions the interface performs (its
@@ -29,6 +27,7 @@ mod perform;
 pub mod sampler;
 pub mod set_list;
 pub mod transport;
+mod turns;
 mod view;
 
 use crate::auto_dj::{AutoDj, Takeover};
@@ -38,7 +37,7 @@ use crate::state::{lock, AppState, MirroredGuard};
 use keys::{Keys, Press};
 use prisme_actions::available::available;
 use prisme_actions::input::{Given, Input, Inputs};
-use prisme_actions::lane::{follows, lane, reads_files, takes_selection, Lane};
+use prisme_actions::lane::{follows, lane, performed_aside, takes_selection, Lane};
 use prisme_actions::moves::sets;
 use prisme_actions::perform::{Memory, PerformState};
 use prisme_actions::position::{fx_knob, position};
@@ -48,16 +47,15 @@ use prisme_engine::EngineStatus;
 use prisme_library::LibraryDb;
 use serde::Serialize;
 use std::borrow::Cow;
-use std::cell::RefCell;
-use std::collections::{HashMap, VecDeque};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc::{self, Sender, SyncSender};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::sync::mpsc::{self, Sender};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 use tracing::{error, warn};
+pub use turns::Gesture;
+use turns::{Job, Lanes, Turn, Turns};
 
 pub use view::{view_of, view_with};
 
@@ -68,11 +66,9 @@ pub const FAILED_EVENT: &str = "action-failed";
 /// a setting a controller moved (see `prisme_actions::moves`), an effect knob as the knob of the
 /// slot it turned: the interface shows it where its screen does not.
 pub const DONE_EVENT: &str = "action-done";
-/// How long an action of the interface waits for the one sent before it, which may be lost.
-const ORDER_WAIT: Duration = Duration::from_millis(50);
 
 /// A move of a controller: which one, when on its clock, and how many steps a turn of its jog
-/// wheels sends. Its name is borrowed as it moves, owned once kept for a lane's worker.
+/// wheels sends. Its name is borrowed as it moves, owned once sent to the actions' thread.
 #[derive(Debug, Clone)]
 pub struct Moved<'d> {
     pub device: Cow<'d, str>,
@@ -112,7 +108,7 @@ pub struct Asked<'d> {
 }
 
 impl Asked<'_> {
-    /// Kept for a lane's worker: the controller's name owned.
+    /// Sent to the actions' thread: the controller's name owned.
     fn into_owned(self) -> Asked<'static> {
         let source = match self.source {
             Source::Controller(moved) => {
@@ -128,16 +124,40 @@ impl Asked<'_> {
 pub enum Answer {
     /// The interface, of a failure ([`FAILED_EVENT`]): a controller asked, and goes on.
     Told,
-    /// The one asking, waiting for it.
-    To(SyncSender<AppResult<()>>),
+    /// The one asking.
+    To(Reply),
 }
 
 impl Answer {
     fn give(self, host: &impl Host, outcome: AppResult<()>) {
         match (self, outcome) {
-            (Answer::To(asking), outcome) => drop(asking.send(outcome)),
+            (Answer::To(reply), outcome) => reply.send(outcome),
             (Answer::Told, Err(e)) if host.actions().tells(&e) => host.tell(FAILED_EVENT, &e),
             (Answer::Told, _) => {}
+        }
+    }
+}
+
+/// How what was asked went, told the one asking once: dropped untold (the work never done), a
+/// failure.
+pub struct Reply<R = ()>(Option<Box<dyn FnOnce(AppResult<R>) + Send>>);
+
+impl<R> Reply<R> {
+    pub fn to(reply: impl FnOnce(AppResult<R>) + Send + 'static) -> Self {
+        Reply(Some(Box::new(reply)))
+    }
+
+    pub fn send(mut self, outcome: AppResult<R>) {
+        if let Some(reply) = self.0.take() {
+            reply(outcome);
+        }
+    }
+}
+
+impl<R> Drop for Reply<R> {
+    fn drop(&mut self) {
+        if let Some(reply) = self.0.take() {
+            reply(Err(AppError::Other("dropped before it was done".into())));
         }
     }
 }
@@ -154,10 +174,10 @@ pub(crate) trait Host: Clone + Send + Sync + 'static {
     /// The application as the actions see it now.
     fn view(&self) -> View;
 
-    /// Performs `target` driven by `input` as `source` asks, after the actions `in_turn` sent
-    /// before it (see [`Actions::perform`]): the interface hears of a failure.
-    fn perform(&self, target: &Target, input: Input, source: Source, in_turn: &mut InTurn) {
-        self.actions().perform(self, target, input, source, Answer::Told, in_turn);
+    /// Performs `target` driven by `input` as `source` asks, in its turn in `gesture` (see
+    /// [`Actions::perform`]): the interface hears of a failure.
+    fn perform(&self, target: &Target, input: Input, source: Source, gesture: Gesture) {
+        self.actions().perform(self, target, input, source, Answer::Told, gesture);
     }
 }
 
@@ -191,160 +211,6 @@ impl Host for AppHandle {
     }
 }
 
-type Job = Box<dyn FnOnce() + Send>;
-
-/// The actions waiting their turn (see `prisme_actions::lane`): those queued on each busy lane,
-/// which a worker of its own performs in turn and ends with; and the actions of a move set
-/// aside until those sent before them in the move are over.
-#[derive(Default)]
-struct Lanes(Arc<Mutex<Waiting>>);
-
-#[derive(Default)]
-struct Waiting {
-    queued: HashMap<Lane, VecDeque<Job>>,
-    /// The last action each controller set aside for a lane: its later actions on that lane
-    /// follow it.
-    aside: Vec<Aside>,
-}
-
-struct Aside {
-    lane: Lane,
-    device: String,
-    turn: Arc<Turn>,
-}
-
-impl Waiting {
-    /// The action `device` last set aside for `lane`, while it is not over.
-    fn aside_on(&mut self, lane: Lane, device: &str) -> Option<Arc<Turn>> {
-        if self.aside.is_empty() {
-            return None;
-        }
-        self.aside.retain(|aside| !aside.turn.is_over());
-        let aside = self.aside.iter().find(|aside| aside.lane == lane && aside.device == device)?;
-        Some(aside.turn.clone())
-    }
-
-    /// `turn`, an action of `device` set aside for `lane`, the last there.
-    fn set_aside(&mut self, lane: Lane, device: &str, turn: Arc<Turn>) {
-        match self.aside.iter_mut().find(|aside| aside.lane == lane && aside.device == device) {
-            Some(aside) => aside.turn = turn,
-            None => self.aside.push(Aside { lane, device: device.to_owned(), turn }),
-        }
-    }
-}
-
-impl Lanes {
-    /// `job` after those queued on `lane` (`waiting`, this lock held); a lane with none gets a
-    /// worker, without which its jobs are dropped.
-    fn push(&self, mut waiting: MutexGuard<'_, Waiting>, lane: Lane, job: Job) {
-        if let Some(queued) = waiting.queued.get_mut(&lane) {
-            queued.push_back(job);
-            return;
-        }
-        waiting.queued.insert(lane, VecDeque::from([job]));
-        drop(waiting);
-        let lanes = self.0.clone();
-        let started =
-            std::thread::Builder::new().name("prisme-lane".into()).spawn(move || run_lane(&lanes, lane));
-        if let Err(e) = started {
-            error!("no worker for the actions of {lane:?}: {e}");
-            let dropped = lock(&self.0).queued.remove(&lane);
-            // dropped once the lock is let go: their ends tell what follows them to go on
-            drop(dropped);
-        }
-    }
-
-    fn busy(&self, lane: Lane) -> bool {
-        lock(&self.0).queued.contains_key(&lane)
-    }
-}
-
-/// Performs the actions queued on `lane`, in turn, until there are none: the lane stays busy
-/// while one runs.
-fn run_lane(lanes: &Mutex<Waiting>, lane: Lane) {
-    loop {
-        let job = {
-            let mut waiting = lock(lanes);
-            match waiting.queued.get_mut(&lane).and_then(VecDeque::pop_front) {
-                Some(job) => job,
-                None => {
-                    waiting.queued.remove(&lane);
-                    return;
-                }
-            }
-        };
-        if catch_unwind(AssertUnwindSafe(job)).is_err() {
-            error!("an action of {lane:?} failed");
-        }
-    }
-}
-
-/// An action waiting its turn, and the actions sent once it is over.
-struct Turn(Mutex<Then>);
-
-enum Then {
-    Waiting(Vec<Arc<Follower>>),
-    Over,
-}
-
-impl Turn {
-    fn new() -> Arc<Self> {
-        Arc::new(Turn(Mutex::new(Then::Waiting(Vec::new()))))
-    }
-
-    fn is_over(&self) -> bool {
-        matches!(*lock(&self.0), Then::Over)
-    }
-
-    /// `follower` told once this is over; false if it is already.
-    fn then(&self, follower: &Arc<Follower>) -> bool {
-        match &mut *lock(&self.0) {
-            Then::Waiting(followers) => {
-                followers.push(follower.clone());
-                true
-            }
-            Then::Over => false,
-        }
-    }
-
-    /// Over: what followed it is sent, its lock let go first (sending takes the lanes').
-    fn end(&self) {
-        let then = std::mem::replace(&mut *lock(&self.0), Then::Over);
-        if let Then::Waiting(followers) = then {
-            followers.iter().for_each(|follower| follower.one_over());
-        }
-    }
-}
-
-/// Ends its action as it is dropped, whatever came of it.
-struct Ending(Arc<Turn>);
-
-impl Drop for Ending {
-    fn drop(&mut self) {
-        self.0.end();
-    }
-}
-
-/// The end of an action's turn, once it waits: made then, the last of its move (`in_turn`)
-/// from then, or made already as it was set aside.
-enum Ends<'t> {
-    Move(&'t mut InTurn),
-    Made(Ending),
-}
-
-impl Ends<'_> {
-    fn made(self) -> Ending {
-        match self {
-            Ends::Move(in_turn) => {
-                let turn = Turn::new();
-                in_turn.0 = Some(turn.clone());
-                Ending(turn)
-            }
-            Ends::Made(ending) => ending,
-        }
-    }
-}
-
 /// Performs `target` driven by `input` as `asked`, here: one that panics fails as any other,
 /// the thread asking (a controller's, the interface's turn) going on. One the interface brings
 /// into sight, done, it is told, and a setting a controller moved ([`DONE_EVENT`]), unless it
@@ -365,6 +231,13 @@ fn perform_here<H: Host>(host: &H, target: &Target, input: Input, asked: Asked) 
         host.tell(DONE_EVENT, moved_as(host.app_state(), target).to_string());
     }
     outcome
+}
+
+/// The first deck in use without a track nor a load waiting (`lanes`), else deck A.
+fn free_deck(state: &AppState, lanes: &Lanes) -> usize {
+    let decks = state.decks_in_use();
+    let tracks = lock(&state.tracks);
+    (0..decks).find(|&deck| tracks[deck].is_none() && !lanes.busy(Lane::Track(deck))).unwrap_or(0)
 }
 
 /// Whether the interface brings into sight what `target` did, driven by `input`: an action of
@@ -388,104 +261,6 @@ fn moved_as(state: &AppState, target: &Target) -> Target {
     }
 }
 
-/// An action sent once the actions it follows are all over.
-struct Follower {
-    before: AtomicUsize,
-    send: Mutex<Option<Job>>,
-}
-
-impl Follower {
-    /// `send` run once every one of `turns` is over: at once, on this thread, if they are.
-    fn after(turns: impl IntoIterator<Item = Arc<Turn>>, send: Job) {
-        let follower = Arc::new(Follower { before: AtomicUsize::new(1), send: Mutex::new(Some(send)) });
-        for turn in turns {
-            follower.before.fetch_add(1, Ordering::SeqCst);
-            if !turn.then(&follower) {
-                follower.before.fetch_sub(1, Ordering::SeqCst);
-            }
-        }
-        follower.one_over();
-    }
-
-    fn one_over(&self) {
-        if self.before.fetch_sub(1, Ordering::SeqCst) != 1 {
-            return;
-        }
-        if let Some(send) = lock(&self.send).take() {
-            send_ready(send);
-        }
-    }
-}
-
-thread_local! {
-    /// The followers this thread sends, while it sends one: those an action it sent let go
-    /// wait for it to be over, so that a chain of thousands set aside never deepens the stack.
-    static READY: RefCell<Option<VecDeque<Job>>> = const { RefCell::new(None) };
-}
-
-/// Runs `send`, an action whose turn came, here; or after the one this thread is sending, if
-/// it is (an action it sent ended). Run as an action it follows ends, maybe unwinding from its
-/// failure.
-fn send_ready(send: Job) {
-    let sending = READY.with_borrow_mut(|ready| match ready {
-        Some(ready) => {
-            ready.push_back(send);
-            None
-        }
-        None => {
-            *ready = Some(VecDeque::new());
-            Some(send)
-        }
-    });
-    let mut next = sending;
-    while let Some(send) = next {
-        if catch_unwind(AssertUnwindSafe(send)).is_err() {
-            error!("an action sent in turn failed");
-        }
-        next = READY.with_borrow_mut(|ready| {
-            let next = ready.as_mut().and_then(VecDeque::pop_front);
-            if next.is_none() {
-                *ready = None;
-            }
-            next
-        });
-    }
-}
-
-/// The actions one move of a control drives, which keep their order whatever their lanes: one
-/// sent after an action waiting its turn is set aside, its lane free for others, and sent once
-/// that one is over.
-#[derive(Default)]
-pub struct InTurn(Option<Arc<Turn>>);
-
-impl InTurn {
-    /// The last action of the move, while it waits its turn.
-    fn waiting(&self) -> Option<Arc<Turn>> {
-        self.0.as_ref().filter(|turn| !turn.is_over()).cloned()
-    }
-}
-
-/// Where the actions a page of the interface sends are (each window's, each time it loads): the
-/// one whose turn it is numbered `next`, `started` once it came, the numbers come and waiting,
-/// and when it last sent one.
-struct Sent {
-    next: u64,
-    started: bool,
-    waiting: Vec<u64>,
-    last: Instant,
-}
-
-/// The pages whose actions are kept in turn, the latest: one reloaded leaves the one it was.
-const PAGES: usize = 8;
-
-/// The place of an action among those the interface sends: its number among those of its page
-/// loaded as `run`.
-#[derive(Debug, Clone, Copy, serde::Deserialize)]
-pub struct Order {
-    run: u64,
-    number: u64,
-}
-
 pub struct Actions {
     /// What they keep between presses for themselves (see `prisme_actions::perform`): taken
     /// last, nothing else locked while it is held.
@@ -493,11 +268,8 @@ pub struct Actions {
     /// The controllers' faders picking their settings up, and their encoders' steps short of
     /// one.
     inputs: Mutex<Inputs>,
-    /// The actions each page of the interface sent, by its `run`, performed in their order.
-    sent: Mutex<HashMap<u64, Sent>>,
-    /// Told as one of them is performed.
-    sent_on: Condvar,
-    lanes: Lanes,
+    /// The thread performing them in turn.
+    turns: Turns,
     /// The queue of the worker keeping in the library what the actions changed.
     kept: Sender<Job>,
     /// What the actions are timed by when no controller's clock tells it.
@@ -523,23 +295,17 @@ impl Actions {
         Self {
             memory: Mutex::default(),
             inputs: Mutex::default(),
-            sent: Mutex::default(),
-            sent_on: Condvar::new(),
-            lanes: Lanes::default(),
+            turns: Turns::start(),
             kept,
             started: Instant::now(),
             keys: Keys::default(),
         }
     }
 
-    /// Performs `target` driven by `input`, as `source` asks, after the actions `in_turn` sent
-    /// before it: at once on this thread if its lane has none waiting and it opens no file, else
-    /// in turn by its lane's worker (see `prisme_actions::lane`); `answer` hears how it went.
-    /// One following an action still waiting its turn, of its move or the last its controller
-    /// set aside for its lane, is set aside until those are over, its lane left to the others;
-    /// one reading what another lane's actions leave (a load, the selection) waits for those
-    /// sent there before it. Stamped with the time it is sent. Never called from the audio
-    /// thread.
+    /// Performs `target` driven by `input`, as `source` asks, in its turn among the actions sent
+    /// (see `turns`), `gesture` one of those it drives; `answer` hears how it went. Stamped with
+    /// the time it is sent; one taking the selection takes it as the library's actions sent
+    /// before it leave it. Never called from the audio thread.
     pub(crate) fn perform<H: Host>(
         &self,
         host: &H,
@@ -547,9 +313,9 @@ impl Actions {
         input: Input,
         source: Source,
         answer: Answer,
-        in_turn: &mut InTurn,
+        gesture: Gesture,
     ) {
-        self.send_asked(host, target, input, self.asked(source, None), answer, in_turn);
+        self.send_asked(host, target, input, self.asked(source, None), answer, gesture);
     }
 
     /// Loads the track at `path` (not the selection) on `deck`, or on the first deck without a
@@ -565,12 +331,13 @@ impl Actions {
     ) {
         let target = Target::Library(deck.map_or(LibraryAction::LoadFree, LibraryAction::Load));
         let asked = self.asked(Source::Interface { confirmed }, Some(path));
-        self.send_asked(host, &target, Input::Value(1.0), asked, answer, &mut InTurn::default());
+        self.send_asked(host, &target, Input::Value(1.0), asked, answer, Gesture::new());
     }
 
-    /// Performs `target` driven by `input`, `asked` as it was sent (see [`Actions::perform`]).
-    /// One taking the selection takes it as it is when it is sent, or once what it follows is
-    /// over if it does.
+    /// Sends `target` driven by `input`, `asked` as it was sent, in its turn (see
+    /// [`Actions::perform`]). Taken, it becomes what it is sent as, and takes the track selected
+    /// then, unless it reads the selection the library's actions waiting before it leave. A key
+    /// let go opens nothing: only presses load.
     fn send_asked<H: Host>(
         &self,
         host: &H,
@@ -578,43 +345,41 @@ impl Actions {
         input: Input,
         asked: Asked,
         answer: Answer,
-        in_turn: &mut InTurn,
+        gesture: Gesture,
     ) {
-        let sent = self.sent_as(host.app_state(), target);
-        let target = sent.as_ref().unwrap_or(target);
-        let lane = lane(target);
-        let takes = takes_selection(target) && asked.track.is_none();
-        let mut waiting = lock(&self.lanes.0);
-        let aside = waiting.aside_on(lane, asked.source.device());
-        let after = in_turn.waiting();
-        let before = follows(target, !takes).filter(|before| waiting.queued.contains_key(before));
-        if after.is_none() && aside.is_none() && before.is_none() {
-            drop(waiting);
-            let track = if takes { browse::selected(host.app_state()) } else { asked.track };
-            let asked = Asked { track, ..asked };
-            return self.perform_or_queue(host, target, input, asked, answer, Ends::Move(in_turn));
-        }
-        let ending = Ends::Move(in_turn).made();
-        waiting.set_aside(lane, asked.source.device(), ending.0.clone());
         let (host, target, mut asked) = (host.clone(), target.clone(), asked.into_owned());
-        let send = move || {
-            if takes {
-                asked.track = browse::selected(host.app_state());
+        let let_go = matches!(input, Input::Value(value) if value <= 0.0);
+        self.turns.send(Box::new(move |lanes| {
+            let state = host.app_state();
+            let sent = (!let_go).then(|| host.actions().sent_as(state, &target, lanes)).flatten();
+            let target = sent.unwrap_or(target);
+            let takes = !let_go && takes_selection(&target) && asked.track.is_none();
+            let mut follows = follows(&target, !takes);
+            let later = takes && follows.is_some_and(|lane| lanes.busy(lane));
+            if takes && !later {
+                // read now: the library may go on
+                asked.track = browse::selected(state);
+                follows = None;
             }
-            host.actions().perform_or_queue(&host, &target, input, asked, answer, Ends::Made(ending));
-        };
-        let turns: Vec<_> = after.into_iter().chain(aside).collect();
-        match before {
-            // in turn behind the actions whose outcome it reads
-            Some(before) => {
-                let follow = move || Follower::after(turns, Box::new(send));
-                self.lanes.push(waiting, before, Box::new(follow));
-            }
-            None => {
-                drop(waiting);
-                Follower::after(turns, Box::new(send));
-            }
-        }
+            Some(Turn {
+                lane: lane(&target),
+                follows,
+                gesture,
+                sender: asked.source.device().to_owned(),
+                start: Box::new(move || {
+                    if later {
+                        asked.track = browse::selected(host.app_state());
+                    }
+                    let aside = !let_go && performed_aside(&target);
+                    let perform = move || answer.give(&host, perform_here(&host, &target, input, asked));
+                    if aside {
+                        return Some(Box::new(perform) as Job);
+                    }
+                    perform();
+                    None
+                }),
+            })
+        }));
     }
 
     /// An action `source` asks for now, taking `track` of the library.
@@ -626,46 +391,18 @@ impl Actions {
         Asked { source, at_s, track }
     }
 
-    /// Performs `target` driven by `input` at once on this thread if its lane has none waiting
-    /// and it opens no file, else queues it on its lane.
-    fn perform_or_queue<H: Host>(
-        &self,
-        host: &H,
-        target: &Target,
-        input: Input,
-        asked: Asked,
-        answer: Answer,
-        ends: Ends,
-    ) {
-        let lane = lane(target);
-        let waiting = lock(&self.lanes.0);
-        if !reads_files(target) && !waiting.queued.contains_key(&lane) {
-            drop(waiting);
-            // a turn made already ends once it is performed
-            let _ends = ends;
-            return answer.give(host, perform_here(host, target, input, asked));
-        }
-        let ending = ends.made();
-        let (host, target, asked) = (host.clone(), target.clone(), asked.into_owned());
-        let job = move || {
-            let _ending = ending;
-            answer.give(&host, perform_here(&host, &target, input, asked));
-        };
-        self.lanes.push(waiting, lane, Box::new(job));
-    }
-
-    /// What `target` is sent as: a load on the first deck without a track, on that deck; a smart
-    /// pad on an empty slot, a load (unless its slot has a load waiting, which may fill it); the
-    /// library's go, what it does now (see [`browse::go`]).
-    fn sent_as(&self, state: &AppState, target: &Target) -> Option<Target> {
+    /// What `target` is sent as, the lanes as they are (`lanes`): a load on the first deck
+    /// without a track, on that deck; a smart pad on an empty slot, a load (unless its slot has
+    /// a load waiting, which may fill it); the library's go, what it does now (see
+    /// [`browse::go`]).
+    fn sent_as(&self, state: &AppState, target: &Target, lanes: &Lanes) -> Option<Target> {
         match *target {
             Target::Library(LibraryAction::LoadFree) => {
-                Some(Target::Library(LibraryAction::Load(self.free_deck(state))))
+                Some(Target::Library(LibraryAction::Load(free_deck(state, lanes))))
             }
             Target::Library(LibraryAction::Go) => browse::go(state).map(Target::Library),
             Target::Deck(deck, DeckAction::Sample(slot, SampleAction::Smart))
-                if !self.lanes.busy(Lane::Sample(deck, slot))
-                    && lock(&state.samplers)[deck][slot].is_none() =>
+                if !lanes.busy(Lane::Sample(deck, slot)) && lock(&state.samplers)[deck][slot].is_none() =>
             {
                 Some(Target::Deck(deck, DeckAction::Sample(slot, SampleAction::Load)))
             }
@@ -673,68 +410,19 @@ impl Actions {
         }
     }
 
-    /// The first deck in use without a track nor a load waiting, else deck A.
-    fn free_deck(&self, state: &AppState) -> usize {
-        let decks = state.decks_in_use();
-        let tracks = lock(&state.tracks);
-        (0..decks).find(|&deck| tracks[deck].is_none() && !self.lanes.busy(Lane::Track(deck))).unwrap_or(0)
-    }
-
-    /// Sends `send`, an action of the interface, once those it numbered before it are sent:
-    /// their calls may reach Prisme in another order. One come is waited for as long as it
-    /// takes; one that does not come is given up for lost once the lowest number waiting has
-    /// waited [`ORDER_WAIT`], which then goes, the others still in turn after it.
-    pub(crate) fn in_order<R>(&self, Order { run, number }: Order, send: impl FnOnce() -> R) -> R {
-        let came = Instant::now();
-        let mut sent = lock(&self.sent);
-        if !sent.contains_key(&run) {
-            if sent.len() >= PAGES {
-                let oldest = sent.iter().min_by_key(|(_, page)| page.last).map(|(&run, _)| run);
-                sent.retain(|&r, _| Some(r) != oldest);
-                self.sent_on.notify_all();
-            }
-            sent.insert(run, Sent { next: number, started: false, waiting: Vec::new(), last: came });
-        }
-        if let Some(page) = sent.get_mut(&run) {
-            page.waiting.push(number);
-        }
-        // none: a page left long ago
-        while let Some(page) = sent.get_mut(&run) {
-            page.last = came;
-            // this one given up for lost and come late
-            if number < page.next {
-                break;
-            }
-            if number == page.next && !page.started {
-                page.started = true;
-                break;
-            }
-            let lost = !page.started && page.waiting.iter().all(|&n| n >= number);
-            sent = if lost {
-                let waited = came.elapsed();
-                if waited >= ORDER_WAIT {
-                    (page.next, page.started) = (number, true);
-                    break;
-                }
-                self.sent_on.wait_timeout(sent, ORDER_WAIT - waited).unwrap_or_else(|e| e.into_inner()).0
-            } else {
-                self.sent_on.wait(sent).unwrap_or_else(|e| e.into_inner())
-            };
-        }
-        if let Some(page) = sent.get_mut(&run) {
-            if let Some(at) = page.waiting.iter().position(|&n| n == number) {
-                page.waiting.swap_remove(at);
-            }
-        }
-        drop(sent);
-        let _over = Sending { actions: self, order: Order { run, number } };
-        send()
-    }
-
-    /// `job` done in turn on `lane`, after the actions waiting there (the Auto DJ's load of a
-    /// deck, say).
+    /// `job` done in its turn on `lane`, off the actions' thread, the lane waiting for it (the
+    /// Auto DJ's load of a deck, the interface's gesture on the library, the clock's look at the
+    /// library's rows).
     pub(crate) fn in_turn_on(&self, lane: Lane, job: impl FnOnce() + Send + 'static) {
-        self.lanes.push(lock(&self.lanes.0), lane, Box::new(job));
+        self.turns.send(Box::new(move |_| {
+            Some(Turn {
+                lane,
+                follows: None,
+                gesture: Gesture::new(),
+                sender: String::new(),
+                start: Box::new(move || Some(Box::new(job) as Job)),
+            })
+        }));
     }
 
     /// Keeps in the library what `write` writes, in turn after what was kept before: the
@@ -781,9 +469,10 @@ impl Actions {
     pub fn fire_keys(&self, host: &impl Host, view: &View) {
         let source = || Source::Interface { confirmed: false };
         for (key, action) in self.keys.due(self.now_s(), view) {
-            host.perform(&action, Input::Value(1.0), source(), &mut InTurn::default());
+            let gesture = Gesture::new();
+            host.perform(&action, Input::Value(1.0), source(), gesture);
             if self.keys.fired(&key) {
-                host.perform(&action, Input::Value(0.0), source(), &mut InTurn::default());
+                host.perform(&action, Input::Value(0.0), source(), gesture);
             }
         }
     }
@@ -811,11 +500,11 @@ impl Actions {
         view_with(&app.state(), status, layout, auto_dj, &self.memory, self.now_s())
     }
 
-    /// Waits, `within` at most, for the actions waiting their turn to be performed, then for
-    /// what they changed to be kept in the library: whether they all were.
+    /// Waits, `within` at most, for the actions sent to be performed, then for what they changed
+    /// to be kept in the library: whether they all were.
     pub fn finish(&self, within: Duration) -> bool {
         let waiting = Instant::now();
-        while !lock(&self.lanes.0).queued.is_empty() {
+        while !self.turns.idle() {
             if waiting.elapsed() >= within {
                 return false;
             }
@@ -833,23 +522,11 @@ impl Actions {
     pub fn settle(&self) {
         assert!(self.finish(Duration::from_secs(10)), "the actions never settled");
     }
-}
 
-/// An action of the interface being sent (see [`Actions::in_order`]): the next one's turn
-/// comes as it is over, whatever came of it.
-struct Sending<'a> {
-    actions: &'a Actions,
-    order: Order,
-}
-
-impl Drop for Sending<'_> {
-    fn drop(&mut self) {
-        let Order { run, number } = self.order;
-        let mut sent = lock(&self.actions.sent);
-        if let Some(page) = sent.get_mut(&run).filter(|page| page.next == number && page.started) {
-            (page.next, page.started) = (number + 1, false);
-            self.actions.sent_on.notify_all();
-        }
+    /// Waits for the actions sent to be done, or waiting their turn.
+    #[cfg(test)]
+    pub fn flush(&self) {
+        self.turns.flush();
     }
 }
 
@@ -954,19 +631,11 @@ fn interface_input(target: &Target, value: f32) -> Input {
 }
 
 impl Actions {
-    /// Does `work` in its turn among the interface's actions (`order`), then waits for the
-    /// answer it gives.
-    pub fn answered(&self, order: Order, work: impl FnOnce(Answer) -> AppResult<()>) -> AppResult<()> {
-        let (answer, outcome) = mpsc::sync_channel(1);
-        self.in_order(order, || work(Answer::To(answer)))?;
-        outcome.recv().unwrap_or_else(|e| Err(AppError::Other(e.to_string())))
-    }
-
     /// Performs the action `target` driven to `value` (an encoder's steps, if it says so), as
     /// the interface asks: `confirmed`, the DJ said yes to what it replaces, the track it takes
-    /// the one the DJ was asked about (`track`), else the one selected. The interface numbers
-    /// its actions (`order`): each is sent in turn after those sent before it, a key let go
-    /// after it was pressed; one that is not an action takes its turn all the same.
+    /// the one the DJ was asked about (`track`), else the one selected; `reply` hears how it
+    /// went. The interface sends its actions one after the other, each once the one before
+    /// reached Prisme: they are sent in turn in that order, a key let go after it was pressed.
     pub fn perform_asked(
         &self,
         app: &AppHandle,
@@ -974,41 +643,41 @@ impl Actions {
         value: Option<f32>,
         confirmed: bool,
         track: Option<PathBuf>,
-        order: Order,
-    ) -> AppResult<()> {
-        self.answered(order, |answer| {
-            let target: Target = target.parse().map_err(|e: Unknown| AppError::Other(e.to_string()))?;
-            let value = value.ok_or_else(|| AppError::Other(format!("{target} given no value")))?;
-            let mut turn = InTurn::default();
-            let mut send = |target: &Target, input, answer| {
-                let asked = self.asked(Source::Interface { confirmed }, track.clone());
-                self.send_asked(app, target, input, asked, answer, &mut turn);
-            };
-            match self.keys.press(&target, value, self.now_s()) {
-                Press::Act => send(&target, interface_input(&target, value), answer),
-                Press::Wait => answer.give(app, Ok(())),
-                Press::Tap => {
-                    send(&target, Input::Value(1.0), answer);
-                    send(&target, Input::Value(0.0), Answer::Told);
-                }
-                Press::Release(hold) => send(&hold, Input::Value(0.0), answer),
-                Press::Held(hold) => {
-                    send(&hold, Input::Value(1.0), answer);
-                    send(&hold, Input::Value(0.0), Answer::Told);
-                }
+        reply: Reply,
+    ) {
+        let target = match target.parse::<Target>() {
+            Ok(target) => target,
+            Err(e) => return reply.send(Err(AppError::Other(e.to_string()))),
+        };
+        let Some(value) = value else {
+            return reply.send(Err(AppError::Other(format!("{target} given no value"))));
+        };
+        let (answer, gesture) = (Answer::To(reply), Gesture::new());
+        let send = |target: &Target, input, answer| {
+            let asked = self.asked(Source::Interface { confirmed }, track.clone());
+            self.send_asked(app, target, input, asked, answer, gesture);
+        };
+        match self.keys.press(&target, value, self.now_s()) {
+            Press::Act => send(&target, interface_input(&target, value), answer),
+            Press::Wait => answer.give(app, Ok(())),
+            Press::Tap => {
+                send(&target, Input::Value(1.0), answer);
+                send(&target, Input::Value(0.0), Answer::Told);
             }
-            Ok(())
-        })
+            Press::Release(hold) => send(&hold, Input::Value(0.0), answer),
+            Press::Held(hold) => {
+                send(&hold, Input::Value(1.0), answer);
+                send(&hold, Input::Value(0.0), Answer::Told);
+            }
+        }
     }
 
     /// The interface's press of the key `target` lost (the key gone from under the pointer):
-    /// let go, without what its release does, in its turn (`order`) after the press.
-    pub fn lose_key(&self, target: &str, order: Order) -> AppResult<()> {
-        self.in_order(order, || {
-            let target: Target = target.parse().map_err(|e: Unknown| AppError::Other(e.to_string()))?;
-            self.keys.lost(&target);
-            Ok(())
-        })
+    /// let go, without what its release does.
+    pub fn lose_key(&self, target: &str) -> AppResult<()> {
+        let target: Target = target.parse().map_err(|e: Unknown| AppError::Other(e.to_string()))?;
+        self.keys.lost(&target);
+        Ok(())
     }
 }
 
@@ -1169,7 +838,7 @@ pub(crate) mod bench {
         ) -> AppResult<()> {
             let target: Target = id.parse().unwrap();
             assert_eq!(target.owner(), Owner::Rust, "{id}");
-            let target = self.actions.sent_as(&self.state, &target).unwrap_or(target);
+            let target = self.actions.sent_as(&self.state, &target, &Lanes::default()).unwrap_or(target);
             let selected = || takes_selection(&target).then(|| browse::selected(&self.state)).flatten();
             let track = track.or_else(selected);
             self.asked(self.actions.asked(source, track)).perform(&target, input)
@@ -1273,28 +942,33 @@ pub(crate) mod bench {
 
 #[cfg(test)]
 mod lanes {
-    //! The lanes run by their workers, as the application's are.
+    //! The actions in their turns, as the application's are.
 
     use super::bench::{track, Bench};
     use super::*;
     use prisme_library::CueSlot;
     use std::path::Path;
+    use std::sync::mpsc::{self, SyncSender};
     use std::time::Duration;
 
-    /// `id` driven to `value` by a controller, after what `in_turn` sent.
-    fn sent(bench: &Arc<Bench>, id: &str, value: f32, in_turn: &mut InTurn) {
-        let source = Source::Controller(Moved { device: "DDJ".into(), at_s: 0.0, jog_steps_per_turn: 720.0 });
+    fn ddj() -> Source<'static> {
+        Source::Controller(Moved { device: "DDJ".into(), at_s: 0.0, jog_steps_per_turn: 720.0 })
+    }
+
+    /// `id` driven to `value` by the DDJ in `gesture`.
+    fn sent(bench: &Arc<Bench>, id: &str, value: f32, gesture: Gesture) {
         let target: Target = id.parse().unwrap();
-        bench.actions.perform(bench, &target, Input::Value(value), source, Answer::Told, in_turn);
+        bench.actions.perform(bench, &target, Input::Value(value), ddj(), Answer::Told, gesture);
     }
 
     fn pressed(bench: &Arc<Bench>, id: &str) {
+        let gesture = Gesture::new();
         for value in [1.0, 0.0] {
-            sent(bench, id, value, &mut InTurn::default());
+            sent(bench, id, value, gesture);
         }
     }
 
-    /// A job holding `lane` until the sender it gives is dropped or sent to.
+    /// A file read on `lane` until the sender it gives is dropped or sent to.
     fn held(bench: &Bench, lane: Lane) -> SyncSender<()> {
         let (release, wait) = mpsc::sync_channel(1);
         bench.actions.in_turn_on(lane, move || {
@@ -1304,15 +978,15 @@ mod lanes {
     }
 
     #[test]
-    fn the_actions_of_one_move_keep_their_order_whatever_their_lanes() {
+    fn the_actions_of_one_gesture_keep_their_order_whatever_their_lanes() {
         let bench = Arc::new(Bench::new());
         bench.state.update_preferences(|p| p.dj.cue_on_load = true);
         let file = track("in-turn");
         bench.select(&file.0);
         // a load heard alone in the headphones, then the deck beside it heard too
-        let in_turn = &mut InTurn::default();
-        sent(&bench, "library.load1", 1.0, in_turn);
-        sent(&bench, "deck2.headphones.on", 1.0, in_turn);
+        let gesture = Gesture::new();
+        sent(&bench, "library.load1", 1.0, gesture);
+        sent(&bench, "deck2.headphones.on", 1.0, gesture);
         bench.actions.settle();
         assert!(lock(&bench.state.tracks)[0].is_some(), "loaded");
         assert_eq!(lock(&bench.state.decks).map(|d| d.cue)[..2], [true, true]);
@@ -1323,24 +997,31 @@ mod lanes {
     }
 
     #[test]
-    fn a_move_waiting_for_a_load_holds_up_no_other_lane() {
+    fn a_gesture_waiting_for_a_load_holds_up_no_other_controller() {
         let bench = Arc::new(Bench::new());
         let file = track("aside");
         bench.select(&file.0);
         let loading = held(&bench, Lane::Track(0));
         // a load, then the headphones split, on one key
-        let in_turn = &mut InTurn::default();
-        sent(&bench, "library.load1", 1.0, in_turn);
-        sent(&bench, "mixer.headphones.split.on", 1.0, in_turn);
+        let gesture = Gesture::new();
+        sent(&bench, "library.load1", 1.0, gesture);
+        sent(&bench, "mixer.headphones.split.on", 1.0, gesture);
         let other = |value: f32| {
             let source =
                 Source::Controller(Moved { device: "Other".into(), at_s: 0.0, jog_steps_per_turn: 720.0 });
             let crossfader: Target = "mixer.crossfader".parse().unwrap();
-            let in_turn = &mut InTurn::default();
-            bench.actions.perform(&bench, &crossfader, Input::Value(value), source, Answer::Told, in_turn);
+            bench.actions.perform(
+                &bench,
+                &crossfader,
+                Input::Value(value),
+                source,
+                Answer::Told,
+                Gesture::new(),
+            );
         };
         other(0.5);
         other(0.75);
+        bench.actions.flush();
         assert_eq!(*lock(&bench.state.crossfader), 0.5, "another controller's crossfader at once");
         assert!(!split(&bench), "the split after the load");
         loading.send(()).unwrap();
@@ -1349,38 +1030,20 @@ mod lanes {
     }
 
     #[test]
-    fn a_controller_s_later_actions_on_a_lane_follow_the_one_it_set_aside_there() {
+    fn a_controller_s_later_actions_on_a_lane_follow_its_one_waiting_there() {
         let bench = Arc::new(Bench::new());
         let file = track("after-aside");
         bench.select(&file.0);
         let loading = held(&bench, Lane::Track(0));
-        let in_turn = &mut InTurn::default();
-        sent(&bench, "library.load1", 1.0, in_turn);
-        sent(&bench, "mixer.headphones.split.on", 1.0, in_turn);
-        sent(&bench, "mixer.headphones.split.off", 1.0, &mut InTurn::default());
+        let gesture = Gesture::new();
+        sent(&bench, "library.load1", 1.0, gesture);
+        sent(&bench, "mixer.headphones.split.on", 1.0, gesture);
+        sent(&bench, "mixer.headphones.split.off", 1.0, Gesture::new());
+        bench.actions.flush();
         assert!(!split(&bench));
         loading.send(()).unwrap();
         bench.actions.settle();
         assert!(!split(&bench), "turned on, then off");
-    }
-
-    #[test]
-    fn thousands_of_actions_set_aside_one_after_the_other_follow_without_deepening_the_stack() {
-        let bench = Arc::new(Bench::new());
-        let file = track("chain");
-        bench.select(&file.0);
-        let loading = held(&bench, Lane::Track(0));
-        let in_turn = &mut InTurn::default();
-        sent(&bench, "library.load1", 1.0, in_turn);
-        sent(&bench, "mixer.headphones.split.on", 1.0, in_turn);
-        for at in 0..20_000 {
-            let id = if at % 2 == 0 { "mixer.headphones.split.off" } else { "mixer.headphones.split.on" };
-            sent(&bench, id, 1.0, &mut InTurn::default());
-        }
-        assert!(!split(&bench), "every one waits for the load");
-        loading.send(()).unwrap();
-        bench.actions.settle();
-        assert!(split(&bench), "the last, on, in turn");
     }
 
     #[test]
@@ -1425,24 +1088,32 @@ mod lanes {
     }
 
     #[test]
-    fn an_action_that_panics_fails_alone_on_the_thread_asking_or_its_lane() {
+    fn an_action_that_panics_fails_alone_here_or_reading_its_files() {
         let bench = Arc::new(Bench::new());
         let panics = Panics(bench.clone());
-        let source = || Source::Interface { confirmed: false };
         let perform = |id: &str| {
             let (answer, outcome) = mpsc::sync_channel(1);
             let target: Target = id.parse().unwrap();
-            let in_turn = &mut InTurn::default();
-            bench.actions.perform(&panics, &target, Input::Value(1.0), source(), Answer::To(answer), in_turn);
+            let reply = Reply::to(move |outcome| drop(answer.send(outcome)));
+            let screen = Source::Interface { confirmed: false };
+            bench.actions.perform(
+                &panics,
+                &target,
+                Input::Value(1.0),
+                screen,
+                Answer::To(reply),
+                Gesture::new(),
+            );
             outcome
         };
         assert!(perform("deck1.play").recv().unwrap().is_err(), "here");
         let busy = held(&bench, Lane::Track(0));
-        let queued = perform("deck1.play");
+        let waiting = perform("deck1.play");
         busy.send(()).unwrap();
-        assert!(queued.recv().unwrap().is_err(), "on its lane");
+        assert!(waiting.recv().unwrap().is_err(), "after its lane's file");
         bench.actions.settle();
         pressed(&bench, "mixer.headphones.split.on");
+        bench.actions.settle();
         assert!(split(&bench), "the next goes on");
     }
 
@@ -1455,11 +1126,11 @@ mod lanes {
         let screen = |id: &str| {
             let target: Target = id.parse().unwrap();
             let source = Source::Interface { confirmed: false };
-            let in_turn = &mut InTurn::default();
-            bench.actions.perform(&bench, &target, Input::Value(1.0), source, Answer::Told, in_turn);
+            bench.actions.perform(&bench, &target, Input::Value(1.0), source, Answer::Told, Gesture::new());
         };
         screen("library.load1");
         screen("deck2.play");
+        bench.actions.flush();
         bench.run(0.05);
         assert!(bench.status(1).playing, "not held up by the folder");
         bench.select(&file.0);
@@ -1476,8 +1147,9 @@ mod lanes {
         let file = track("loading");
         bench.select(&file.0);
         let loading = held(&bench, Lane::Track(1));
-        sent(&bench, "library.load2", 1.0, &mut InTurn::default());
+        sent(&bench, "library.load2", 1.0, Gesture::new());
         pressed(&bench, "deck1.hotcue1");
+        bench.actions.flush();
         assert!(bench.state.with_track(0, |t| t.cue(CueSlot::Hot(0)).is_some()).unwrap(), "not delayed");
         assert!(lock(&bench.state.tracks)[1].is_none(), "deck B still loads");
         loading.send(()).unwrap();
@@ -1491,8 +1163,9 @@ mod lanes {
         let file = track("then-play");
         bench.select(&file.0);
         let loading = held(&bench, Lane::Track(0));
-        sent(&bench, "library.load1", 1.0, &mut InTurn::default());
+        sent(&bench, "library.load1", 1.0, Gesture::new());
         pressed(&bench, "deck1.play");
+        bench.actions.flush();
         bench.run(0.01);
         assert!(!bench.status(0).playing, "waits");
         loading.send(()).unwrap();
@@ -1510,9 +1183,10 @@ mod lanes {
         bench.actions.keep(move || {
             let _ = wait.recv_timeout(Duration::from_secs(5));
         });
-        sent(&bench, "deck1.cue", 1.0, &mut InTurn::default());
+        sent(&bench, "deck1.cue", 1.0, Gesture::new());
         pressed(&bench, "deck1.play");
-        sent(&bench, "deck1.cue", 0.0, &mut InTurn::default());
+        sent(&bench, "deck1.cue", 0.0, Gesture::new());
+        bench.actions.flush();
         bench.run(0.05);
         assert!(bench.status(0).playing);
         let cue_s = bench.state.with_track(0, |t| t.cue(CueSlot::Main).map(|c| c.position_s)).unwrap();
@@ -1531,14 +1205,7 @@ mod lanes {
         let tap = |at_s: f64| {
             let source = Source::Controller(Moved { device: "DDJ".into(), at_s, jog_steps_per_turn: 720.0 });
             let tap: Target = "deck1.tap".parse().unwrap();
-            bench.actions.perform(
-                &bench,
-                &tap,
-                Input::Value(1.0),
-                source,
-                Answer::Told,
-                &mut InTurn::default(),
-            );
+            bench.actions.perform(&bench, &tap, Input::Value(1.0), source, Answer::Told, Gesture::new());
         };
         for at_s in [0.0, 0.5, 1.0, 1.5] {
             tap(at_s);
@@ -1548,6 +1215,13 @@ mod lanes {
         let mut taps = lock(&bench.actions.memory).decks[0].taps.clone();
         assert_eq!(taps.tap(2.0).map(|bpm| bpm.round()), Some(120.0), "taps half a second apart");
     }
+
+    #[test]
+    fn an_interface_action_dropped_before_it_is_done_tells_it_failed() {
+        let (answer, outcome) = mpsc::sync_channel(1);
+        drop(Reply::to(move |outcome: AppResult<()>| drop(answer.send(outcome))));
+        assert!(outcome.recv().unwrap().is_err());
+    }
 }
 
 #[cfg(test)]
@@ -1556,10 +1230,11 @@ mod selection {
 
     use super::bench::{track, Bench, Track};
     use super::*;
+    use std::sync::mpsc::{self, SyncSender};
     use std::time::Duration;
 
     fn pressed(bench: &Arc<Bench>, id: &str) {
-        moved(bench, id, &mut InTurn::default());
+        moved(bench, id, Gesture::new());
     }
 
     fn loaded(bench: &Bench, deck: usize) -> Option<PathBuf> {
@@ -1570,14 +1245,14 @@ mod selection {
         browse::selected(&bench.state)
     }
 
-    /// `id` pressed by the CDJ, after what `in_turn` sent.
-    fn moved(bench: &Arc<Bench>, id: &str, in_turn: &mut InTurn) {
+    /// `id` pressed by the CDJ in `gesture`.
+    fn moved(bench: &Arc<Bench>, id: &str, gesture: Gesture) {
         let source = Source::Controller(Moved { device: "CDJ".into(), at_s: 0.0, jog_steps_per_turn: 720.0 });
         let target: Target = id.parse().unwrap();
-        bench.actions.perform(bench, &target, Input::Value(1.0), source, Answer::Told, in_turn);
+        bench.actions.perform(bench, &target, Input::Value(1.0), source, Answer::Told, gesture);
     }
 
-    /// A job holding `lane` until the sender it gives is dropped or sent to.
+    /// A file read on `lane` until the sender it gives is dropped or sent to.
     fn held(bench: &Bench, lane: Lane) -> SyncSender<()> {
         let (release, wait) = mpsc::sync_channel(1);
         bench.actions.in_turn_on(lane, move || {
@@ -1589,17 +1264,17 @@ mod selection {
     #[test]
     fn a_load_waiting_its_turn_takes_the_track_selected_as_it_was_sent() {
         let bench = Arc::new(Bench::new());
-        let (first, next) = (track("sent"), track("browsed-after"));
-        bench.select(&first.0);
-        let (release, wait) = mpsc::sync_channel::<()>(1);
-        bench.actions.in_turn_on(Lane::Track(0), move || {
-            let _ = wait.recv_timeout(Duration::from_secs(5));
-        });
+        let files = [track("sent"), track("browsed-after")];
+        listed(&bench, &files);
+        pressed(&bench, "library.next");
+        let loading = held(&bench, Lane::Track(0));
         pressed(&bench, "library.load1");
-        bench.select(&next.0);
-        release.send(()).unwrap();
+        pressed(&bench, "library.next");
+        bench.actions.flush();
+        assert_eq!(selected(&bench), Some(files[1].0.clone()), "browsed on meanwhile");
+        loading.send(()).unwrap();
         bench.actions.settle();
-        assert_eq!(loaded(&bench, 0), Some(first.0.clone()));
+        assert_eq!(loaded(&bench, 0), Some(files[0].0.clone()));
     }
 
     #[test]
@@ -1626,7 +1301,7 @@ mod selection {
         listed(&bench, std::slice::from_ref(&file));
         let done = |id: &str, input: Input, source: Source| {
             let target: Target = id.parse().unwrap();
-            bench.actions.perform(&bench, &target, input, source, Answer::Told, &mut InTurn::default());
+            bench.actions.perform(&bench, &target, input, source, Answer::Told, Gesture::new());
             bench.actions.settle();
             bench
                 .told()
@@ -1652,7 +1327,7 @@ mod selection {
         let bench = Arc::new(Bench::new());
         let done = |id: &str, input: Input, source: Source| {
             let target: Target = id.parse().unwrap();
-            bench.actions.perform(&bench, &target, input, source, Answer::Told, &mut InTurn::default());
+            bench.actions.perform(&bench, &target, input, source, Answer::Told, Gesture::new());
             bench.actions.settle();
             bench.told().into_iter().filter(|(event, _)| event == DONE_EVENT).count()
         };
@@ -1678,7 +1353,7 @@ mod selection {
             let ddj =
                 Source::Controller(Moved { device: "DDJ".into(), at_s: 0.0, jog_steps_per_turn: 720.0 });
             let input = Input::Value(value);
-            bench.actions.perform(&bench, &target, input, ddj, Answer::Told, &mut InTurn::default());
+            bench.actions.perform(&bench, &target, input, ddj, Answer::Told, Gesture::new());
             bench.actions.settle();
             bench.told().into_iter().map(|(_, target)| target).collect::<Vec<_>>()
         };
@@ -1707,13 +1382,13 @@ mod selection {
         let files = [track("left-a"), track("left-b")];
         listed(&bench, &files);
         let busy = held(&bench, Lane::Library);
-        // a CDJ's track search loading what it finds, then another move's load
-        let in_turn = &mut InTurn::default();
+        // a CDJ's track search loading what it finds, then another gesture's load
+        let gesture = Gesture::new();
         for id in ["library.next", "library.load1"] {
-            moved(&bench, id, in_turn);
+            moved(&bench, id, gesture);
         }
-        moved(&bench, "library.next", &mut InTurn::default());
-        moved(&bench, "library.load2", &mut InTurn::default());
+        moved(&bench, "library.next", Gesture::new());
+        moved(&bench, "library.load2", Gesture::new());
         busy.send(()).unwrap();
         bench.actions.settle();
         assert_eq!(loaded(&bench, 0), Some(files[0].0.clone()), "the first row, browsed to");
@@ -1729,6 +1404,7 @@ mod selection {
         pressed(&bench, "library.next");
         pressed(&bench, "library.next");
         pressed(&bench, "library.load1");
+        bench.actions.flush();
         assert_eq!(selected(&bench), Some(files[1].0.clone()), "browsed at once");
         looking.send(()).unwrap();
         bench.actions.settle();
@@ -1761,90 +1437,40 @@ mod selection {
         assert_eq!(loaded(&bench, 1), Some(file.0.clone()));
         bench.state.browse(|l| l.browser.set_focus(prisme_library::browse::Focus::Lists));
         assert_eq!(
-            bench.actions.sent_as(&bench.state, &"library.go".parse().unwrap()),
+            bench.actions.sent_as(&bench.state, &"library.go".parse().unwrap(), &Lanes::default()),
             Some("library.list.open".parse().unwrap())
         );
     }
-}
 
-#[cfg(test)]
-mod interface_order {
-    use super::*;
-    use std::time::Duration;
-
-    /// Sends the interface's actions `orders` of `run`, each from a thread of its own a moment
-    /// after the one before: the order they are performed in.
-    fn sent(actions: &Arc<Actions>, run: u64, orders: &[u64]) -> Vec<u64> {
-        let quick: Vec<_> = orders.iter().map(|&order| (order, 0)).collect();
-        sent_taking(actions, run, &quick)
-    }
-
-    /// [`sent`], each action of `orders` taking so many milliseconds to send.
-    fn sent_taking(actions: &Arc<Actions>, run: u64, orders: &[(u64, u64)]) -> Vec<u64> {
-        let performed = Arc::new(Mutex::new(Vec::new()));
-        let threads: Vec<_> = orders
-            .iter()
-            .map(|&(order, ms)| {
-                let (actions, performed) = (actions.clone(), performed.clone());
-                std::thread::sleep(Duration::from_millis(5));
-                let numbered = Order { run, number: order };
-                std::thread::spawn(move || {
-                    actions.in_order(numbered, || {
-                        std::thread::sleep(Duration::from_millis(ms));
-                        lock(&performed).push(order);
-                    })
-                })
-            })
-            .collect();
-        threads.into_iter().for_each(|t| t.join().unwrap());
-        Arc::try_unwrap(performed).unwrap().into_inner().unwrap()
+    #[test]
+    fn a_load_key_let_go_holds_no_deck_up() {
+        let bench = Arc::new(Bench::new());
+        let files = [track("first-free"), track("second-free")];
+        listed(&bench, &files);
+        pressed(&bench, "library.next");
+        let reading = held(&bench, Lane::Library);
+        for (id, value) in [("library.load", 1.0), ("library.load", 0.0), ("library.next", 1.0)] {
+            let source =
+                Source::Controller(Moved { device: "CDJ".into(), at_s: 0.0, jog_steps_per_turn: 720.0 });
+            let target: Target = id.parse().unwrap();
+            bench.actions.perform(&bench, &target, Input::Value(value), source, Answer::Told, Gesture::new());
+        }
+        pressed(&bench, "library.load");
+        reading.send(()).unwrap();
+        bench.actions.settle();
+        assert_eq!(loaded(&bench, 0), Some(files[0].0.clone()));
+        assert_eq!(loaded(&bench, 1), Some(files[1].0.clone()), "the second on the deck left free");
     }
 
     #[test]
-    fn an_action_come_is_waited_for_however_long_it_takes() {
-        let actions = Arc::new(Actions::start());
-        assert_eq!(sent(&actions, 7, &[1]), [1]);
-        assert_eq!(sent_taking(&actions, 7, &[(2, 120), (3, 0)]), [2, 3]);
-    }
-
-    #[test]
-    fn of_the_actions_after_a_lost_one_the_lowest_goes_first() {
-        let actions = Arc::new(Actions::start());
-        assert_eq!(sent(&actions, 7, &[1]), [1]);
-        // 2 lost, 4 (a release) come before 3 (its press)
-        assert_eq!(sent(&actions, 7, &[4, 3]), [3, 4]);
-    }
-
-    #[test]
-    fn a_call_that_fails_takes_its_turn() {
-        let actions = Arc::new(Actions::start());
-        assert_eq!(sent(&actions, 7, &[1]), [1]);
-        let failed: Result<(), &str> = actions.in_order(Order { run: 7, number: 2 }, || Err("not an action"));
-        assert!(failed.is_err());
-        let next = Instant::now();
-        assert_eq!(sent(&actions, 7, &[3]), [3]);
-        assert!(next.elapsed() < ORDER_WAIT, "not waited for");
-    }
-
-    #[test]
-    fn a_call_that_panics_takes_its_turn() {
-        let actions = Arc::new(Actions::start());
-        assert_eq!(sent(&actions, 7, &[1]), [1]);
-        let bug = || actions.in_order(Order { run: 7, number: 2 }, || panic!("a bug"));
-        assert!(catch_unwind(AssertUnwindSafe(bug)).is_err());
-        let next = Instant::now();
-        assert_eq!(sent(&actions, 7, &[3]), [3]);
-        assert!(next.elapsed() < ORDER_WAIT, "not waited for");
-    }
-
-    #[test]
-    fn the_actions_of_the_interface_are_performed_in_the_order_it_sent_them() {
-        let actions = Arc::new(Actions::start());
-        assert_eq!(sent(&actions, 7, &[1]), [1]);
-        assert_eq!(sent(&actions, 7, &[3, 2]), [2, 3], "a release overtaking its press waits for it");
-        let lost = Instant::now();
-        assert_eq!(sent(&actions, 7, &[5]), [5], "the one before lost");
-        assert!(lost.elapsed() >= ORDER_WAIT);
-        assert_eq!(sent(&actions, 8, &[1, 2]), [1, 2], "the page loaded again");
+    fn a_load_on_the_first_free_deck_skips_one_a_load_waits_for() {
+        let bench = Arc::new(Bench::new());
+        let file = track("free");
+        bench.select(&file.0);
+        let loading = held(&bench, Lane::Track(0));
+        pressed(&bench, "library.load");
+        loading.send(()).unwrap();
+        bench.actions.settle();
+        assert_eq!(loaded(&bench, 1), Some(file.0.clone()), "deck A had a load waiting");
     }
 }

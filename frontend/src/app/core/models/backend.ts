@@ -1776,6 +1776,12 @@ export type OfferedProfile = { file: string; name: string };
 export type Opened = { device: string; model: string };
 
 /**
+ * What came of something the interface asked in its turn among the actions, told on the
+ * channel it gave: what it gives, or why it failed.
+ */
+export type Outcome<R> = { "done": R } | { "failed": BackendError };
+
+/**
  * Why an output chosen is heard or not on the running device.
  */
 export type OutputNote =

@@ -34,6 +34,7 @@ import type {
   DeckStatus,
   EngineStatus,
   MixerState,
+  Outcome,
   StemPart,
   TrackInfo,
   VinylChange,
@@ -43,6 +44,9 @@ import type {
 const REFUSAL_MS = 5000;
 /** How long after a state it failed to take the page listens anew. */
 const RELISTEN_MS = 1000;
+/** Longest the next call sent in turn waits for the one before to reach the backend: one lost on
+ * the way (a command failed before it answered) holds what follows up no longer. */
+const REACH_MS = 2000;
 /** How often the page looks whether a state came, and how many looks in a row may find none
  * before it listens anew: the backend tells one twice a second at least. */
 const LOOK_MS = 1000;
@@ -127,10 +131,9 @@ export class EngineService {
    * or until the next thing asked. */
   readonly refusal = signal<string | null>(null);
   private refusalTimer?: ReturnType<typeof setTimeout>;
-  /** This page's load, and how many actions it sent: the backend performs them in that order,
-   * whatever order their calls reach it in. */
-  private readonly run = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
-  private sent = 0;
+  /** The last call sent in its turn, once it reached the backend: the next one is sent after
+   * it, so that the backend takes them in the order the page sent them. */
+  private sending: Promise<unknown> = Promise.resolve();
 
   readonly audioRunning = computed(() => this.status()?.audioRunning ?? false);
 
@@ -382,7 +385,7 @@ export class EngineService {
    * `confirmed`, the DJ said yes to what it replaces, the track of the library it takes the one
    * the DJ was asked about (`track`), else the one selected. Whether it was done. */
   perform(target: ActionId, value: number, confirmed = false, track: string | null = null) {
-    return this.call('perform_action', { target, value, confirmed, track, order: this.order() });
+    return this.attempt(() => this.ordered('perform_action', { target, value, confirmed, track }));
   }
 
   /** Loads the track at `path` on `deck`, or on the first deck without a track (`null`); asked
@@ -398,15 +401,24 @@ export class EngineService {
     }
   }
 
-  /** Runs the backend command `command` in turn with the actions sent before it, as an action
-   * is: what a gesture on the library does. */
+  /** Runs the backend command `command` in its turn among the actions, as an action is (what a
+   * gesture on the library does): what came of it is told back apart, on the channel it is
+   * given (`reply`). */
   ordered<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
-    return invoke<T>(command, { ...args, order: this.order() });
+    const reply = new Channel<Outcome<T>>();
+    return new Promise<T>((resolve, reject) => {
+      reply.onmessage = (told) => ('done' in told ? resolve(told.done) : reject(told.failed));
+      this.inTurn(() => invoke(command, { ...args, reply })).catch(reject);
+    });
   }
 
-  /** The place of the next action among those this page sent. */
-  private order() {
-    return { run: this.run, number: ++this.sent };
+  /** `send`, once the call sent in turn before it reached the backend, failed or not, or was
+   * given up for lost. */
+  private inTurn<T>(send: () => Promise<T>): Promise<T> {
+    const sent = this.sending.then(send);
+    const lost = new Promise((given) => setTimeout(given, REACH_MS));
+    this.sending = Promise.race([sent.catch(() => undefined), lost]);
+    return sent;
   }
 
   /** The key of `action` of `deck` (`play`, `cue`…) pressed, or let go (`down` false). */
@@ -417,7 +429,8 @@ export class EngineService {
   /** The key `action` of `deck` pressed and lost (gone from under the pointer): let go without
    * what its release does (SYNC tapped). */
   lose(deck: number, action: DeckActionId) {
-    return this.call('let_go_key', { target: `deck${deck + 1}.${action}`, order: this.order() });
+    const target = `deck${deck + 1}.${action}`;
+    return this.attempt(() => this.inTurn(() => invoke('let_go_key', { target })));
   }
 
   /** The key `action` of `deck` let go, or its press lost (`letGo`). */
@@ -432,14 +445,22 @@ export class EngineService {
 
   /** Runs a backend command; a failure is shown rather than thrown, until one goes through,
    * or the DJ is asked and it is done `again` (see `failed`). Whether it was done. */
-  async call(
+  call(
     command: string,
     args: Record<string, unknown>,
     again?: () => Promise<boolean>,
   ): Promise<boolean> {
+    return this.attempt(() => invoke(command, args), again);
+  }
+
+  /** Does `work` as `call` runs a command: a failure shown, or the DJ asked. */
+  private async attempt(
+    work: () => Promise<unknown>,
+    again?: () => Promise<boolean>,
+  ): Promise<boolean> {
     this.refusal.set(null);
     try {
-      await invoke(command, args);
+      await work();
       this.error.set(null);
       return true;
     } catch (e) {
