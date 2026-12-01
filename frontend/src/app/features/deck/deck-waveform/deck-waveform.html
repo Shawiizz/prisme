@@ -1,6 +1,7 @@
 <div class="waveform">
   <div
     class="zoom"
+    [class.on-handle]="overHandle()"
     (pointerdown)="press($event, 'zoom')"
     (pointermove)="move($event)"
     (pointerup)="release($event)"

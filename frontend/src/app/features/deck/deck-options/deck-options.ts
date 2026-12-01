@@ -4,15 +4,76 @@ import { EngineService } from '../../../core/services/engine.service';
 import { PreferencesService } from '../../../core/services/preferences.service';
 import { MixerService } from '../../../core/services/mixer.service';
 import { PerformanceService } from '../../../core/services/performance.service';
+import { Text, t } from '../../../core/i18n/i18n';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { Press } from '../../../shared/press';
+import type { DeckActionId, Mark } from '../../../core/models/backend';
 import { AssignTarget, deckAction } from '../../../shared/assign/assign';
+
+/** A mark of the intro or the outro, as its key in the options shows it. */
+interface MarkKey {
+  mark: Mark;
+  action: DeckActionId;
+  key: Text;
+  title: Text;
+}
+
+/** The intro and the outro, a row each, a key for where each starts and ends. */
+const PARTS: readonly { label: Text; keys: readonly MarkKey[] }[] = [
+  {
+    label: () => t('Intro'),
+    keys: [
+      {
+        mark: 'introStart',
+        action: 'intro.start',
+        key: () => t('START'),
+        title: () =>
+          t(
+            'Start of the intro: the next track comes in from there · Click: set where the track is, then go there · Right click: delete',
+          ),
+      },
+      {
+        mark: 'introEnd',
+        action: 'intro.end',
+        key: () => t('END'),
+        title: () =>
+          t(
+            'End of the intro · Click: set where the track is, then go there · Right click: delete',
+          ),
+      },
+    ],
+  },
+  {
+    label: () => t('Outro'),
+    keys: [
+      {
+        mark: 'outroStart',
+        action: 'outro.start',
+        key: () => t('START'),
+        title: () =>
+          t(
+            'Start of the outro: the Auto DJ mixes into the next track from there · Click: set where the track is, then go there · Right click: delete',
+          ),
+      },
+      {
+        mark: 'outroEnd',
+        action: 'outro.end',
+        key: () => t('END'),
+        title: () =>
+          t(
+            'End of the outro: the mix ends there · Click: set where the track is, then go there · Right click: delete',
+          ),
+      },
+    ],
+  },
+];
 
 /**
  * What a deck does now and then rather than all the time, a row each: its motor (a brake, a
- * soft start, a spinback while held), jumps to the start and the end, the track played
- * backwards, the channel muted, the track repeated, the range of its tempo fader, on the
- * software mixer the channel fader starting and stopping it; and the track taken off.
+ * soft start, a spinback while held), jumps to the start and the end, the marks of the intro and
+ * the outro, the track played backwards, the channel muted, the track repeated, the range of its
+ * tempo fader, on the software mixer the channel fader starting and stopping it; and the track
+ * taken off.
  */
 @Component({
   selector: 'app-deck-options',
@@ -68,6 +129,27 @@ import { AssignTarget, deckAction } from '../../../shared/assign/assign';
         </button>
       </div>
     </div>
+    @for (part of parts; track $index) {
+      <div class="row">
+        <span>{{ part.label() }}</span>
+        <div class="keys">
+          @for (key of part.keys; track key.mark) {
+            <button
+              class="pr-btn pr-btn--sm"
+              [class.pr-reach]="PHONE"
+              [class.is-on]="isSet(key.mark)"
+              [disabled]="!loaded()"
+              [title]="key.title()"
+              [appAssign]="action(key.action)"
+              (click)="pressMark(key, $event)"
+              (contextmenu)="deleteMark(key, $event)"
+            >
+              {{ key.key() }}
+            </button>
+          }
+        </div>
+      </div>
+    }
     <div class="row">
       <span>{{ 'Reverse' | t }}</span>
       <button
@@ -212,6 +294,26 @@ export class DeckOptions {
   protected readonly movable = computed(() => this.status()?.canMotor ?? false);
   /** A jump moves a track a record in absolute mode does not hold. */
   protected readonly placeable = computed(() => this.status()?.canMove ?? false);
+
+  protected readonly parts = PARTS;
+
+  protected isSet(mark: Mark): boolean {
+    return this.performance.mark(this.deck(), mark) !== null;
+  }
+
+  /** The mark's key pressed: set where the track is, else gone to; with Shift, deleted. */
+  protected pressMark(key: MarkKey, event: MouseEvent) {
+    if (event.shiftKey) {
+      this.deleteMark(key, event);
+      return;
+    }
+    this.engine.press(this.deck(), key.action);
+  }
+
+  protected deleteMark(key: MarkKey, event: MouseEvent) {
+    event.preventDefault();
+    this.engine.press(this.deck(), `${key.action}.delete` as DeckActionId);
+  }
 
   /** The deck spun back: the one let go, even if the menu changed decks meanwhile. */
   private spun: number | null = null;

@@ -7,16 +7,22 @@ import {
   effect,
   inject,
   input,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
+import { beatsAt, timeOf } from '../../../core/beat-grid';
 import { t } from '../../../core/i18n/i18n';
+import { PreferencesService } from '../../../core/services/preferences.service';
 import { fitToDevicePixels, forgetCanvas } from '../../../shared/device-pixels';
 import { Showing, everyFrame } from '../../../shared/frames';
 import { EngineService } from '../../../core/services/engine.service';
 import { StemActivityService } from '../../../core/services/stem-activity.service';
 import { WaveformOverlay, WaveformPainter } from './waveform-painter';
+import { Handle, handleAt } from './waveform-handles';
+import { sameSlot } from '../../../core/cues';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import type { Cue, LoopStatus, QuantizeStep } from '../../../core/models/backend';
 
 /** Seconds of real time shown in the scrolling view (and the phase strip). */
 export const ZOOM_SPAN_S = 10;
@@ -30,6 +36,26 @@ const HAND_EVERY_MS = 4;
 const EDGE_SHARE = 0.2;
 /** A press held still this long (ms) puts the hand on the record. */
 const HOLD_MS = 280;
+/** The beats each step of the quantize divides the beat in. */
+const STEP_BEATS: Record<QuantizeStep, number> = {
+  beat: 1,
+  half: 0.5,
+  quarter: 0.25,
+  eighth: 0.125,
+};
+/** The shortest a loop is shown while an edge of it is moved by hand (s); the backend keeps
+ * it a step long. */
+const SHORTEST_LOOP_S = 0.01;
+
+/** A cue or an edge of the loop taken by its handle on the scrolling view, and moved along it. */
+interface Moving {
+  pointer: number;
+  deck: number;
+  handle: Handle;
+  /** Where it is shown (s of the track): where it goes once let go. */
+  atS: number;
+  moved: boolean;
+}
 
 /** A press on a waveform, from where it started. */
 interface Drag {
@@ -66,7 +92,9 @@ interface Drag {
  * slid, it moves the track like a record. A press on the overview jumps there and moves the track like a record at
  * once: the deck plays through the hand's motion, as a record scratched (the engine jumps after
  * a hand too fast to play, as along the overview of a whole track). Not on a deck playing in
- * SYNC: a slip of the hand there would throw it out of its mix.
+ * SYNC: a slip of the hand there would throw it out of its mix. A press on a cue's flag, a mark's
+ * or a tab of the loop's edge moves it along the scrolling view instead, on the quantize's steps
+ * if it is on, put there once let go.
  */
 @Component({
   selector: 'app-deck-waveform',
@@ -83,6 +111,7 @@ export class DeckWaveform {
   readonly upward = input(false, { transform: booleanAttribute });
 
   private readonly engine = inject(EngineService);
+  private readonly preferences = inject(PreferencesService);
   private readonly zoomCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('zoom');
   private readonly overviewCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('overview');
   private readonly lanesCanvas = viewChild<ElementRef<HTMLCanvasElement>>('lanes');
@@ -104,6 +133,9 @@ export class DeckWaveform {
       : t('Vocals and instrumental along the track'),
   );
   private drag: Drag | null = null;
+  private moving: Moving | null = null;
+  /** The pointer is over a handle: it can be taken. */
+  protected readonly overHandle = signal(false);
   /** A finger, until it has been still long enough to hold the record. */
   private holding: ReturnType<typeof setTimeout> | null = null;
   private readonly showing = new Showing();
@@ -129,7 +161,14 @@ export class DeckWaveform {
   }
 
   press(event: PointerEvent, view: Drag['view']) {
-    if (!this.track() || event.button !== 0 || this.drag) return;
+    if (!this.track() || event.button !== 0 || this.drag || this.moving) return;
+    const handle = view === 'zoom' ? this.handleAt(event) : null;
+    if (handle) {
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+      const atS = this.handleS(handle) ?? this.zoomTime(event);
+      this.moving = { pointer: event.pointerId, deck: this.deck(), handle, atS, moved: false };
+      return;
+    }
     const status = this.engine.deckStatus(this.deck());
     // playing in SYNC, it stays in its mix
     if (view === 'overview' && status?.playing && status.sync.state === 'locked') return;
@@ -170,7 +209,17 @@ export class DeckWaveform {
   }
 
   move(event: PointerEvent) {
+    const moving = this.moving;
+    if (moving?.pointer === event.pointerId) {
+      moving.moved = true;
+      moving.atS = this.snapped(moving.handle, this.zoomTime(event));
+      return;
+    }
     const drag = this.drag;
+    if (drag === null && event.pointerType === 'mouse') {
+      this.overHandle.set(this.handleAt(event) !== null);
+      return;
+    }
     if (drag?.pointer !== event.pointerId) return;
     drag.moved ||= Math.abs(event.clientX - drag.startX) > CLICK_PX;
     if (drag.jog && drag.moved && drag.touch === null) {
@@ -202,12 +251,84 @@ export class DeckWaveform {
   }
 
   release(event: PointerEvent) {
+    if (this.moving?.pointer === event.pointerId) this.put(this.moving);
     if (this.drag?.pointer === event.pointerId) this.cancel();
   }
 
   /** The press taken by the system (a scroll, a gesture) or its capture lost. */
   cancelled(event: PointerEvent) {
+    if (this.moving?.pointer === event.pointerId) this.moving = null;
     if (this.drag?.pointer === event.pointerId) this.cancel();
+  }
+
+  /** What was moved put where it was let go, shown there until the backend has it. */
+  private async put(moving: Moving) {
+    if (moving.moved) {
+      const { deck, handle, atS } = moving;
+      await ('cue' in handle
+        ? this.engine.dragCue(deck, handle.cue, atS)
+        : this.engine.dragLoopEdge(deck, handle.edge, atS));
+    }
+    if (this.moving === moving) this.moving = null;
+  }
+
+  /** The handle under the press, on the scrolling view. */
+  private handleAt(event: PointerEvent): Handle | null {
+    const track = this.track();
+    if (!track) return null;
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const spanS = this.zoomSpan();
+    const fromS = (this.engine.livePosition(this.deck()) ?? 0) - spanS / 2;
+    const loop = this.engine.deckStatus(this.deck())?.looping ?? null;
+    const { width, height } = rect;
+    const view = { fromS, spanS, width, height };
+    return handleAt(track.cues, loop, event.clientX - rect.left, event.clientY - rect.top, view);
+  }
+
+  /** Where `handle` is now. */
+  private handleS(handle: Handle): number | null {
+    if ('cue' in handle) {
+      return this.track()?.cues.find((c) => sameSlot(c.slot, handle.cue))?.positionS ?? null;
+    }
+    const loop = this.engine.deckStatus(this.deck())?.looping;
+    return (handle.edge === 'in' ? loop?.startS : loop?.endS) ?? null;
+  }
+
+  /** The time under the press on the scrolling view. */
+  private zoomTime(event: PointerEvent): number {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const share = (event.clientX - rect.left) / rect.width - 0.5;
+    return Math.max((this.engine.livePosition(this.deck()) ?? 0) + share * this.zoomSpan(), 0);
+  }
+
+  /** `seconds` where `handle` lands with quantize: a cue on the nearest beat, an edge of the
+   * loop on the nearest of its steps, as the backend puts them. */
+  private snapped(handle: Handle, seconds: number): number {
+    const tempo = this.track()?.tempo;
+    if (!tempo) return seconds;
+    const { quantize, quantizeStep } = this.preferences.dj();
+    if (!quantize) return seconds;
+    const step = 'cue' in handle ? 1 : STEP_BEATS[quantizeStep];
+    return timeOf(tempo, Math.round(beatsAt(tempo, seconds) / step) * step);
+  }
+
+  /** The cues and the loop as the hand shows them while it moves one. */
+  private moved(cues: Cue[], loop: LoopStatus | null): { cues: Cue[]; loop: LoopStatus | null } {
+    const moving = this.moving;
+    if (!moving?.moved || moving.deck !== this.deck()) return { cues, loop };
+    const { handle, atS } = moving;
+    if ('cue' in handle) {
+      const shown = cues.map((c) => (sameSlot(c.slot, handle.cue) ? { ...c, positionS: atS } : c));
+      return { cues: shown, loop };
+    }
+    if (loop?.startS == null || loop.endS == null) return { cues, loop };
+    return {
+      cues,
+      loop:
+        handle.edge === 'in'
+          ? { ...loop, startS: Math.min(atS, loop.endS - SHORTEST_LOOP_S) }
+          : { ...loop, endS: Math.max(atS, loop.startS + SHORTEST_LOOP_S) },
+    };
   }
 
   /** The hand off the track: play goes on as before. */
@@ -294,7 +415,8 @@ export class DeckWaveform {
       return;
     }
     const position = this.drag?.shownS ?? this.engine.livePosition(this.deck()) ?? 0;
-    const loop = this.engine.deckStatus(this.deck())?.looping ?? null;
+    const moved = this.moved(track.cues, this.engine.deckStatus(this.deck())?.looping ?? null);
+    const loop = moved.loop;
     const span = this.zoomSpan();
     const waveform = this.engine.waveforms()[this.deck()];
     this.showing
@@ -307,6 +429,7 @@ export class DeckWaveform {
       .with(loop?.loopInS)
       .with(loop?.startS)
       .with(loop?.endS)
+      .with(moved.cues)
       .with(zoom.size.width)
       .with(zoom.size.height)
       .with(overview.size.width)
@@ -315,7 +438,7 @@ export class DeckWaveform {
       .with(lanes?.size.width)
       .with(lanes?.size.height);
     if (!this.showing.isNew()) return;
-    const overlay: WaveformOverlay = { tempo: track.tempo, cues: track.cues, loop };
+    const overlay: WaveformOverlay = { tempo: track.tempo, cues: moved.cues, loop };
     this.painter.drawZoomed(zoom.ctx, waveform, overlay, position, span, ZOOM_SPAN_S, zoom.size);
     this.painter.drawOverview(
       overview.ctx,
