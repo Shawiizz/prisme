@@ -1097,7 +1097,7 @@ mod under_a_record {
 
     use crate::actions::bench::Bench;
     use crate::actions::deck::set_mode;
-    use crate::actions::{Answer, InTurn, Moved, Source, FAILED_EVENT};
+    use crate::actions::{Answer, Gesture, Moved, Source, FAILED_EVENT};
     use crate::error::AppError;
     use crate::state::lock;
     use prisme_actions::input::Input;
@@ -1258,20 +1258,14 @@ mod under_a_record {
             let source =
                 Source::Controller(Moved { device: "DDJ".into(), at_s: 0.0, jog_steps_per_turn: 720.0 });
             let target: Target = id.parse().unwrap();
-            bench.actions.perform(
-                &bench,
-                &target,
-                Input::Value(value),
-                source,
-                Answer::Told,
-                &mut InTurn::default(),
-            );
+            bench.actions.perform(&bench, &target, Input::Value(value), source, Answer::Told, Gesture::new());
         };
         for value in [0.2, 0.4, 0.6, 0.8] {
             send("deck1.position", value);
         }
         send("deck1.cue", 1.0);
         send("deck1.cue", 0.0);
+        bench.actions.flush();
         let told = bench.told();
         assert_eq!(told.len(), 1, "{told:?}");
         assert_eq!(told[0].0, FAILED_EVENT);

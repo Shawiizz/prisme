@@ -87,7 +87,7 @@ pub fn showing(
 #[cfg(target_os = "android")]
 mod android {
     use super::{showing, Named, PlayerState, Showing};
-    use crate::actions::{Host, InTurn, Source};
+    use crate::actions::{Gesture, Host, Source};
     use crate::android_jni;
     use crate::folders;
     use crate::library_service::LibraryService;
@@ -205,9 +205,9 @@ mod android {
         let Some(app) = android_jni::app() else { return };
         let Some(deck) = usize::try_from(deck).ok().filter(|&deck| deck < MAX_DECKS) else { return };
         let play = Target::Deck(deck, DeckAction::Play);
-        let mut turn = InTurn::default();
+        let gesture = Gesture::new();
         for value in [1.0, 0.0] {
-            app.perform(&play, Input::Value(value), Source::Interface { confirmed: false }, &mut turn);
+            app.perform(&play, Input::Value(value), Source::Interface { confirmed: false }, gesture);
         }
     }
 }

@@ -1,6 +1,6 @@
 use crate::actions::browse;
-use crate::actions::Order;
 use crate::commands::library::in_turn;
+use crate::commands::Outcome;
 use crate::error::AppResult;
 use crate::library_service::LibraryService;
 use crate::picked;
@@ -8,6 +8,7 @@ use prisme_library::{HistoryPlay, SessionId};
 use std::io::Write;
 use std::path::Path;
 use std::sync::Arc;
+use tauri::ipc::Channel;
 use tauri::{AppHandle, State};
 use tauri_plugin_dialog::FilePath;
 
@@ -15,8 +16,8 @@ type Library<'a> = State<'a, Arc<LibraryService>>;
 
 /// Deletes the set `id` from the history.
 #[tauri::command]
-pub async fn delete_history_session(app: AppHandle, id: i64, order: Order) -> AppResult<()> {
-    in_turn(app, order, move |state, db| browse::delete_session(state, db, SessionId(id))).await
+pub async fn delete_history_session(app: AppHandle, id: i64, reply: Channel<Outcome<()>>) {
+    in_turn(&app, reply, move |state, db| browse::delete_session(state, db, SessionId(id)))
 }
 
 /// Writes the tracklist of a session as CSV (UTF-8 with a BOM, so that Excel reads the

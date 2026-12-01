@@ -1,11 +1,10 @@
-//! Which actions keep their order among themselves: those of one lane. A lane is what an action
-//! changes: a deck's track and where it plays, a deck's settings (its strip, its effects, its
-//! tempo fader), a slot of its sampler, the mixer and what all decks share, the preview, the
-//! recording, the library as it is browsed. An action is performed at once on the thread asking
-//! for it while its lane has none waiting; one that reads or writes a file (a track or a sound
-//! opened, a recording ended) is performed in turn by a worker of its lane, and the actions of
-//! that lane sent after it wait behind it. An action waits for another lane only for what it
-//! reads there ([`follows`]): a load, the selection the library's actions sent before it leave.
+//! What an action changes, its lane: a deck's track and where it plays, a deck's settings (its
+//! strip, its effects, its tempo fader), a slot of its sampler, the mixer and what all decks
+//! share, the preview, the recording, the library as it is browsed. The actions are performed in
+//! the order they are sent; one that reads or writes a file (a track or a sound opened, a
+//! recording ended, a folder read) is performed aside, and only the actions of its lane wait for
+//! it. An action waits for another lane only for what it reads there ([`follows`]): a load, the
+//! selection the library's actions sent before it leave.
 
 use prisme_control::{DeckAction, DeckSwitch, GeneralAction, LibraryAction, SampleAction, Target};
 
@@ -85,8 +84,8 @@ fn kept_by_the_deck(action: DeckAction) -> bool {
     }
 }
 
-/// Whether `target` reads or writes a file as it is performed: never on the thread asking for
-/// it. A smart pad loads only into an empty slot, which the one sending it knows; a list is
+/// Whether `target` reads or writes a file as it is performed: aside, its lane waiting for it.
+/// A smart pad loads only into an empty slot, which the one sending it knows; a list is
 /// opened, and the selection put in the prepare list or taken out of the list shown, in the
 /// library's database or folders.
 pub fn reads_files(target: &Target) -> bool {

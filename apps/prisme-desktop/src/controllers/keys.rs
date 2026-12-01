@@ -5,7 +5,7 @@ use super::{
     driven, inputs, key_steps, Action, Controllers, DeviceKeys, Holding, KeyWays, Reported, Routed,
     UI_ACTION_EVENT,
 };
-use crate::actions::{Host, InTurn, Moved, Source};
+use crate::actions::{Gesture, Host, Moved, Source};
 use crate::dto::UiActionDto;
 use crate::state::lock;
 use prisme_actions::hold::{Pressed, Release, Timing};
@@ -87,7 +87,7 @@ impl Controllers {
     /// it performs, given what they are given (an encoder's whole steps), the others are done
     /// here.
     pub(super) fn act(&self, host: &impl Host, actions: Vec<Action>, moved: Moved) {
-        let in_turn = &mut InTurn::default();
+        let gesture = Gesture::new();
         for action in actions {
             match action {
                 Action::Ui(id, input) => {
@@ -97,7 +97,7 @@ impl Controllers {
                     }
                 }
                 Action::Rust(target, input) => {
-                    host.perform(&target, input, Source::Controller(moved.clone()), in_turn)
+                    host.perform(&target, input, Source::Controller(moved.clone()), gesture)
                 }
             }
         }
