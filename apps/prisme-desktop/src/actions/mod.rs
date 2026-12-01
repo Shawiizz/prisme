@@ -66,6 +66,9 @@ pub const FAILED_EVENT: &str = "action-failed";
 /// a setting a controller moved (see `prisme_actions::moves`), an effect knob as the knob of the
 /// slot it turned: the interface shows it where its screen does not.
 pub const DONE_EVENT: &str = "action-done";
+/// Told as done of a turn of the library's knob back while it is on the first track or list
+/// already: a phone lets its library go.
+pub const PAST_FIRST: &str = "library.browse.past";
 
 /// A move of a controller: which one, when on its clock, and how many steps a turn of its jog
 /// wheels sends. Its name is borrowed as it moves, owned once sent to the actions' thread.
@@ -220,13 +223,14 @@ fn perform_here<H: Host>(host: &H, target: &Target, input: Input, asked: Asked) 
         Source::Controller(by) if sets(target) => host.actions().tells_move(&by.device, target, input),
         _ => false,
     };
+    let told = told(host.app_state(), target, input);
     let outcome =
         catch_unwind(AssertUnwindSafe(|| host.perform_here(target, input, asked))).unwrap_or_else(|_| {
             error!("{target} failed");
             Err(AppError::Other(format!("{target} failed")))
         });
     if outcome.is_ok() && in_sight(target, input) {
-        host.tell(DONE_EVENT, target.to_string());
+        host.tell(DONE_EVENT, told);
     } else if outcome.is_ok() && moved && available(&host.view(), target) {
         host.tell(DONE_EVENT, moved_as(host.app_state(), target).to_string());
     }
@@ -242,6 +246,21 @@ fn free_deck(state: &AppState, lanes: &Lanes) -> usize {
 
 /// Whether the interface brings into sight what `target` did, driven by `input`: an action of
 /// the library, or the key showing it, pressed or turned (not let go).
+/// What the interface is told of `target` done, given `input`, as the library stands before:
+/// the knob turned back from the first track or list, [`PAST_FIRST`]; else the action.
+fn told(state: &AppState, target: &Target, input: Input) -> String {
+    let back = match target {
+        Target::Library(LibraryAction::Browse) => input.amount() < 0.0,
+        Target::Library(LibraryAction::Previous | LibraryAction::PagePrevious) => input.amount() > 0.0,
+        _ => false,
+    };
+    if back && lock(&state.library).browser.knob_at_first() {
+        PAST_FIRST.to_owned()
+    } else {
+        target.to_string()
+    }
+}
+
 fn in_sight(target: &Target, input: Input) -> bool {
     let acts = match input {
         Input::Value(value) | Input::Set(value) => value > 0.0,
@@ -1289,6 +1308,22 @@ mod selection {
         assert_eq!(loaded(&bench, 1), Some(files[1].0.clone()), "the second row");
         let done = ["library.next", "library.next", "library.load2"].map(|id| (DONE_EVENT.into(), id.into()));
         assert_eq!(bench.told(), done, "the interface told only what was done, to bring it into sight");
+    }
+
+    #[test]
+    fn a_turn_back_from_the_first_track_is_told_as_past_it() {
+        let bench = Arc::new(Bench::new());
+        listed(&bench, &[track("past-a"), track("past-b")]);
+        let ddj = || Source::Controller(Moved { device: "DDJ".into(), at_s: 0.0, jog_steps_per_turn: 720.0 });
+        let target: Target = "library.browse".parse().unwrap();
+        for steps in [1.0, 1.0, -1.0, -1.0, -1.0, 1.0] {
+            let turned = Input::Steps { steps, step: None };
+            bench.actions.perform(&bench, &target, turned, ddj(), Answer::Told, Gesture::new());
+            bench.actions.settle();
+        }
+        let told: Vec<_> = bench.told().into_iter().map(|(_, target)| target).collect();
+        let (on, past) = ("library.browse", PAST_FIRST);
+        assert_eq!(told, [on, on, on, past, past, on]);
     }
 
     #[test]
