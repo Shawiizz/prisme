@@ -10,11 +10,11 @@ use prisme_control::{DeckAction, DeckSwitch, MAX_DECKS};
 const QUIET_S: f64 = 1.0;
 
 /// Whether a record holding its deck in place refuses `action` of the deck: it moves the track,
-/// or starts or stops it. Hot cue `slot` is jumped to if it is set (`set`), else set where the
-/// record is.
-pub fn refuses(action: DeckAction, set: impl FnOnce(usize) -> bool) -> bool {
+/// or starts or stops it. A hot cue or a mark is jumped to if it is set (`set`), else set where
+/// the record is.
+pub fn refuses(action: DeckAction, set: impl FnOnce() -> bool) -> bool {
     match action {
-        DeckAction::HotCue(slot) => set(slot),
+        DeckAction::HotCue(_) | DeckAction::Mark(_) => set(),
         DeckAction::Play
         | DeckAction::Cue
         | DeckAction::CuePlay
@@ -40,6 +40,12 @@ pub fn refuses(action: DeckAction, set: impl FnOnce(usize) -> bool) -> bool {
         | DeckAction::LoopMove
         | DeckAction::LoopMoveBack
         | DeckAction::LoopMoveForward
+        | DeckAction::LoopInMove
+        | DeckAction::LoopInMoveBack
+        | DeckAction::LoopInMoveForward
+        | DeckAction::LoopOutMove
+        | DeckAction::LoopOutMoveBack
+        | DeckAction::LoopOutMoveForward
         | DeckAction::Roll(_)
         | DeckAction::RollBeats(_)
         | DeckAction::Slice(_)
@@ -62,6 +68,7 @@ pub fn refuses(action: DeckAction, set: impl FnOnce(usize) -> bool) -> bool {
         | DeckAction::JogTouch
         | DeckAction::CueSet
         | DeckAction::HotCueDelete(_)
+        | DeckAction::MarkDelete(_)
         | DeckAction::Cut(_)
         | DeckAction::Eject
         | DeckAction::SyncLeader
@@ -159,11 +166,14 @@ impl Refusals {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use prisme_control::{Target, Turn};
+    use prisme_control::{CueMark, Target, Turn};
 
+    /// Refused or not, the first hot cue and the start of the intro set, nothing else.
     fn refused(id: &str) -> bool {
         match id.parse::<Target>().unwrap_or_else(|e| panic!("{e}")) {
-            Target::Deck(_, action) => refuses(action, |slot| slot == 0),
+            Target::Deck(_, action) => refuses(action, || {
+                matches!(action, DeckAction::HotCue(0) | DeckAction::Mark(CueMark::IntroStart))
+            }),
             target => panic!("{target} is no deck's"),
         }
     }
@@ -181,6 +191,13 @@ mod tests {
                 "deck1.loop.move",
                 "deck1.loop.move.back",
                 "deck1.loop.move.forward",
+            ],
+            [
+                "deck1.loop.in.move",
+                "deck1.loop.in.move.back",
+                "deck1.loop.out.move.forward",
+                "deck1.intro.start",
+                "deck1.loop.out.move",
             ],
             ["deck1.roll3", "deck1.roll.0.5", "deck1.slice2", "deck1.jump.back", "deck1.jump.-8"],
             [
@@ -203,6 +220,8 @@ mod tests {
         let allowed = [
             "deck1.hotcue2",
             "deck1.hotcue1.delete",
+            "deck1.outro.end",
+            "deck1.intro.start.delete",
             "deck1.cue.set",
             "deck1.cut2",
             "deck1.volume",
@@ -235,7 +254,7 @@ mod tests {
         for id in allowed {
             assert!(!refused(id), "{id}");
         }
-        assert!(!refuses(DeckAction::Switch(DeckSwitch::Vinyl, Turn::Off), |_| true));
+        assert!(!refuses(DeckAction::Switch(DeckSwitch::Vinyl, Turn::Off), || true));
     }
 
     #[test]

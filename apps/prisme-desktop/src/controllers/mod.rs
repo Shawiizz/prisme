@@ -670,6 +670,7 @@ mod tests {
             stem_mix: Default::default(),
             main_cue_s: None,
             hot_cues,
+            marks: Default::default(),
         });
         view
     }

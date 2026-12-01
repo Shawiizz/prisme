@@ -159,7 +159,8 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<PluggedIn>()
         .of::<UiActionDto>()
         .of::<ProgressDto>()
-        .of::<crate::commands::Outcome<()>>();
+        .of::<crate::commands::Outcome<()>>()
+        .of::<crate::actions::Edge>();
     let text = types.text();
     std::fs::remove_dir_all(&folder).unwrap();
     if std::env::var_os("PRISME_WRITE_TYPES").is_some() {

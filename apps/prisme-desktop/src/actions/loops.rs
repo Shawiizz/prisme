@@ -1,13 +1,31 @@
 //! A deck's loops: set and left by its keys, the loop stored played again from its start with
-//! the deck stopped, its edges gone to, moved by beats of the track's grid.
+//! the deck stopped, its edges gone to, moved by beats of the track's grid, or one of them alone,
+//! finely.
 
-use super::{transport, Performing};
+use super::{transport, Actions, Performing, Reply};
 use crate::error::AppResult;
 use crate::state::lock;
 use prisme_actions::pads::plays_loop;
 use prisme_control::{Beats, DeckAction};
-use prisme_engine::{Command, LoopStatus};
+use prisme_engine::{BeatGrid, Command, LoopRegion, LoopStatus};
+use serde::Deserialize;
+use tauri::AppHandle;
 use transport::LOOP_KEY_BEATS;
+
+/// A step of an edge of a loop moved alone, in beats of the track's grid: fine enough to set it
+/// on a sound off the beat.
+const EDGE_STEP_BEATS: f64 = 1.0 / 32.0;
+/// A step of an edge of a loop moved alone on a track without a grid (s).
+const EDGE_STEP_S: f64 = 0.01;
+
+/// An edge of a loop: where it starts, or where it ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "LoopEdge"))]
+pub enum Edge {
+    In,
+    Out,
+}
 
 impl Performing<'_> {
     /// A loop key of `deck` pressed; none for the other keys.
@@ -29,6 +47,10 @@ impl Performing<'_> {
             DeckAction::LoopOutGoto => self.to_loop_edge(deck, true),
             DeckAction::LoopMoveBack => self.move_loop(deck, -1),
             DeckAction::LoopMoveForward => self.move_loop(deck, 1),
+            DeckAction::LoopInMoveBack => self.move_loop_edge(deck, Edge::In, -1),
+            DeckAction::LoopInMoveForward => self.move_loop_edge(deck, Edge::In, 1),
+            DeckAction::LoopOutMoveBack => self.move_loop_edge(deck, Edge::Out, -1),
+            DeckAction::LoopOutMoveForward => self.move_loop_edge(deck, Edge::Out, 1),
             _ => return None,
         })
     }
@@ -84,6 +106,60 @@ impl Performing<'_> {
             Some(moved(region.end_s)),
             looping.active,
         )
+    }
+
+    /// `edge` of the stored loop moved by `steps` (back below zero): a 32nd of a beat of the
+    /// track's grid each, 10 ms without one; the loop keeps a step at least.
+    pub(super) fn move_loop_edge(&self, deck: usize, edge: Edge, steps: i32) -> AppResult<()> {
+        let Some(region) = self.stored_loop(deck).and_then(|l| l.region) else { return Ok(()) };
+        let grid = self.state.with_track(deck, |t| t.grid()).ok().flatten();
+        let at = match edge {
+            Edge::In => region.start_s,
+            Edge::Out => region.end_s,
+        };
+        self.put_loop_edge(deck, edge, stepped(grid.as_ref(), at, f64::from(steps)))
+    }
+
+    /// `edge` of the stored loop put at `seconds`, on the quantize's steps if it is on: by the
+    /// DJ's hand on the waveform.
+    pub(super) fn set_loop_edge(&self, deck: usize, edge: Edge, seconds: f64) -> AppResult<()> {
+        let snapped = self.snapped(deck, seconds);
+        self.put_loop_edge(deck, edge, snapped)
+    }
+
+    /// `edge` of the stored loop at `at_s`, a step from the other one at least, the loop
+    /// playing or not as it was.
+    fn put_loop_edge(&self, deck: usize, edge: Edge, at_s: f64) -> AppResult<()> {
+        let Some(looping) = self.stored_loop(deck) else { return Ok(()) };
+        let Some(region) = looping.region else { return Ok(()) };
+        let grid = self.state.with_track(deck, |t| t.grid()).ok().flatten();
+        let region = match edge {
+            Edge::In => {
+                LoopRegion { start_s: at_s.min(stepped(grid.as_ref(), region.end_s, -1.0)), ..region }
+            }
+            Edge::Out => {
+                LoopRegion { end_s: at_s.max(stepped(grid.as_ref(), region.start_s, 1.0)), ..region }
+            }
+        };
+        transport::set_loop(self.state, deck, Some(region.start_s), Some(region.end_s), looping.active)
+    }
+}
+
+/// `at_s` moved by so many steps of an edge of a loop.
+fn stepped(grid: Option<&BeatGrid>, at_s: f64, steps: f64) -> f64 {
+    match grid {
+        Some(grid) => grid.time_of(grid.beats_at(at_s) + steps * EDGE_STEP_BEATS),
+        None => at_s + steps * EDGE_STEP_S,
+    }
+}
+
+impl Actions {
+    /// `edge` of the loop stored on `deck` dragged to `seconds` on the waveform, in its turn;
+    /// `reply` hears how it went.
+    pub fn drag_loop_edge(&self, app: &AppHandle, deck: usize, edge: Edge, seconds: f64, reply: Reply) {
+        self.by_hand(app, deck, DeckAction::LoopInMove, reply, move |hand| {
+            hand.set_loop_edge(deck, edge, seconds)
+        });
     }
 }
 
@@ -143,10 +219,40 @@ mod tests {
     }
 
     #[test]
+    fn an_edge_of_the_loop_moves_alone_finely_and_never_past_the_other() {
+        let bench = looping();
+        press(&bench, "deck1.loop.out.move.back");
+        assert_eq!(region(&bench, 0), Some((0.0, 2.0 - 0.5 / 32.0)));
+        bench.moved("DDJ", "deck1.loop.in.move", Input::Steps { steps: 4.0, step: None }).unwrap();
+        bench.run(0.01);
+        assert_eq!(region(&bench, 0), Some((4.0 * 0.5 / 32.0, 2.0 - 0.5 / 32.0)));
+        assert!(bench.status(0).looping.active, "playing as it was");
+    }
+
+    #[test]
+    fn an_edge_dragged_lands_on_the_quantize_steps() {
+        let bench = looping();
+        bench.state.update_preferences(|p| p.dj.quantize = false);
+        let hand = bench.performing(crate::actions::Source::Interface { confirmed: false });
+        hand.set_loop_edge(0, super::Edge::Out, 3.1).unwrap();
+        bench.run(0.01);
+        assert_eq!(region(&bench, 0), Some((0.0, 3.1)), "free without quantize");
+        bench.state.update_preferences(|p| p.dj.quantize = true);
+        hand.set_loop_edge(0, super::Edge::Out, 3.1).unwrap();
+        bench.run(0.01);
+        assert_eq!(region(&bench, 0), Some((0.0, 3.0)), "on the beat");
+        hand.set_loop_edge(0, super::Edge::In, 5.0).unwrap();
+        bench.run(0.01);
+        assert_eq!(region(&bench, 0), Some((3.0 - 0.5 / 32.0, 3.0)), "a step before its end");
+    }
+
+    #[test]
     fn the_loop_keys_of_a_deck_with_no_loop_do_nothing() {
         let bench = Bench::new();
         bench.load(1, 60.0, Some(120.0));
-        for id in ["deck2.reloop.stop", "deck2.loop.in.goto", "deck2.loop.move.forward"] {
+        for id in
+            ["deck2.reloop.stop", "deck2.loop.in.goto", "deck2.loop.move.forward", "deck2.loop.out.move.back"]
+        {
             press(&bench, id);
         }
         assert!(bench.sent().is_empty());

@@ -624,10 +624,7 @@ export type CrossfaderCurve = "smooth" | "sharp";
 export type CrossfaderSide = "left" | "center" | "right";
 
 export type Cue = {
-  /**
-   * Hot cue slot, `None` for the main cue.
-   */
-  hot: number | null;
+  slot: CueSlot;
   positionS: number;
   loopLengthS: number | null;
   /**
@@ -636,6 +633,8 @@ export type Cue = {
   color: number;
   label: string;
 };
+
+export type CueSlot = "main" | { "hot": number } | { "mark": Mark };
 
 /**
  * Two decks, or four. Saved as the number, as the interface has it.
@@ -1570,6 +1569,11 @@ export type LiveState = {
   cue: boolean;
 };
 
+/**
+ * An edge of a loop: where it starts, or where it ends.
+ */
+export type LoopEdge = "in" | "out";
+
 export type LoopStatus = {
   startS: number | null;
   endS: number | null;
@@ -1584,6 +1588,12 @@ export type LoopStatus = {
  * An action the controllers in use drive, and what drives it on each.
  */
 export type Mapped = { target: Target; devices: Array<DeviceMappings> };
+
+/**
+ * Where a track's intro or outro starts or ends: the next track comes in from the start of its
+ * intro, and the Auto DJ mixes over the outro of the one playing.
+ */
+export type Mark = "introStart" | "introEnd" | "outroStart" | "outroEnd";
 
 /**
  * What a meter shows, as positions on its scale: 0 at its floor or below, 1 at full scale.
@@ -2841,6 +2851,10 @@ export type DeckActionId =
   | `hotcue${number}.delete`
   | "instrumental"
   | "instrumental.level"
+  | "intro.end"
+  | "intro.end.delete"
+  | "intro.start"
+  | "intro.start.delete"
   | "jog"
   | "jog.scratch"
   | "jog.scratch.off"
@@ -2866,17 +2880,27 @@ export type DeckActionId =
   | "loop.halve"
   | "loop.in"
   | "loop.in.goto"
+  | "loop.in.move"
+  | "loop.in.move.back"
+  | "loop.in.move.forward"
   | "loop.move"
   | "loop.move.back"
   | "loop.move.forward"
   | "loop.out"
   | "loop.out.goto"
+  | "loop.out.move"
+  | "loop.out.move.back"
+  | "loop.out.move.forward"
   | "loop.size"
   | "melody"
   | "melody.level"
   | "mute"
   | "mute.off"
   | "mute.on"
+  | "outro.end"
+  | "outro.end.delete"
+  | "outro.start"
+  | "outro.start.delete"
   | "pads.cues"
   | "pads.cut"
   | "pads.fx"

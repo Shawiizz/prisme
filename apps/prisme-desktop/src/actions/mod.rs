@@ -28,6 +28,8 @@ pub mod sampler;
 pub mod set_list;
 pub mod transport;
 mod turns;
+
+pub use loops::Edge;
 mod view;
 
 use crate::auto_dj::{AutoDj, Takeover};
@@ -423,6 +425,28 @@ impl Actions {
                 start: Box::new(move || Some(Box::new(job) as Job)),
             })
         }));
+    }
+
+    /// What the DJ's hand did on the screen as `action` would (a cue dragged along the
+    /// waveform, an edge of a loop), in its turn on the track of `deck`; `reply` hears how it
+    /// went. Refused as `action` under a record holding the deck in place.
+    fn by_hand(
+        &self,
+        app: &AppHandle,
+        deck: usize,
+        action: DeckAction,
+        reply: Reply,
+        edit: impl FnOnce(&Performing) -> AppResult<()> + Send + 'static,
+    ) {
+        let doing = app.clone();
+        self.in_turn_on(Lane::Track(deck), move || {
+            let (state, actions) = (doing.app_state(), doing.actions());
+            let library = doing.try_state::<Arc<LibraryService>>();
+            let library = library.as_ref().map(|l| &l.db);
+            let asked = actions.asked(Source::Interface { confirmed: false }, None);
+            let hand = Performing { state, actions, app: Some(&doing), library, asked };
+            reply.send(transport::record_allows(state, deck, action).and_then(|()| edit(&hand)));
+        });
     }
 
     /// Keeps in the library what `write` writes, in turn after what was kept before: the
