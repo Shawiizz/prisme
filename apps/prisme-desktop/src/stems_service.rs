@@ -287,9 +287,19 @@ fn prefers_fast(state: &AppState) -> bool {
 }
 
 /// Whether tracks are separated as they are loaded or prepared: as the DJ chose, else with
-/// a graphics card only (the processor alone takes minutes a track, on all its cores).
+/// a graphics card only (see [`separates_unchosen`]).
 pub fn separates_on_load(state: &AppState) -> bool {
-    state.preferences.read(|p| p.library.separate_on_load).unwrap_or_else(|| has_gpu(state))
+    state
+        .preferences
+        .read(|p| p.library.separate_on_load)
+        .unwrap_or_else(|| separates_unchosen(has_gpu(state)))
+}
+
+/// Whether tracks are separated as they are loaded when the DJ has not chosen: on a computer
+/// with a graphics card only (the processor alone takes minutes a track, on all its cores; a
+/// phone's chip, a minute or more, warming the phone and draining its battery).
+fn separates_unchosen(on_gpu: bool) -> bool {
+    cfg!(desktop) && on_gpu
 }
 
 /// How far the separations of each choice of models stored next to a track go (a file looked
@@ -393,7 +403,7 @@ impl Shown {
             reach: self.reach(library.stems_fast),
             gpu,
             on_gpu,
-            on_load: library.separate_on_load.unwrap_or(on_gpu),
+            on_load: library.separate_on_load.unwrap_or(separates_unchosen(on_gpu)),
             downloading: self.downloading(),
             models: models
                 .filter_map(|m| {

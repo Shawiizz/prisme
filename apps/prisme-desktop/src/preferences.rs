@@ -461,8 +461,8 @@ pub struct LibraryPreferences {
     /// The background analysis of the music folder waits while a deck plays.
     pub pause_while_playing: bool,
     /// A track loaded on a deck is separated right away, before the library's; one put in
-    /// the prepare list in the background. Not chosen: with a graphics card only (see
-    /// `stems_service::separates_on_load`).
+    /// the prepare list in the background. Not chosen: on a computer with a graphics card only
+    /// (see `stems_service::separates_on_load`).
     #[serde(rename = "stemsOnLoad")]
     pub separate_on_load: Option<bool>,
     /// The same as saved before it could be left open, when on was what nobody chose (see
