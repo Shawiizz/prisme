@@ -157,10 +157,10 @@ export class Phone {
   }
 
   /** Brings the library up over the screen shown, the palette closed, or lets it go, as `sight`
-   * asks: a track loaded leaves it. Its tracks gone through stay where the screen shows them
-   * (under the decks), but for its lists. */
+   * asks: a track loaded, or the knob turned on past the top, leaves it. Its tracks gone through
+   * stay where the screen shows them (under the decks), but for its lists. */
   private sight(sight: LibrarySight) {
-    if (sight === 'done' || (sight === 'toggle' && this.library())) {
+    if (sight === 'done' || sight === 'past' || (sight === 'toggle' && this.library())) {
       this.leaveLibrary();
       return;
     }

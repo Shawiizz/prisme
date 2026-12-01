@@ -132,6 +132,17 @@ describe('Phone', () => {
     expect(shown()).toBe(DECKS_TAB);
   });
 
+  it('lets the library go when the knob turns on past the top, back up once it turns down', () => {
+    done('library.browse');
+    expect(shown()).toBe(LIBRARY_TAB);
+    done('library.browse.past');
+    expect(shown()).toBe(DECKS_TAB);
+    done('library.browse.past');
+    expect(shown()).toBe(DECKS_TAB);
+    done('library.browse');
+    expect(shown()).toBe(LIBRARY_TAB);
+  });
+
   it('rises over the screen shown, and leaves it as it was when touched again', () => {
     touch(SETTINGS_TAB);
     touch(LIBRARY_TAB);

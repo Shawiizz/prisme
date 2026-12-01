@@ -1,6 +1,7 @@
 //! The rows picked, and the cursor among the rows shown: what the actions on the selection
 //! take.
 
+use super::lists::{Focus, Shelf};
 use super::{Browser, Entry};
 use crate::catalogue::{Track, TrackId};
 use serde::{Deserialize, Serialize};
@@ -122,6 +123,15 @@ impl Browser {
     /// Where the cursor is among the rows shown.
     pub fn cursor_index(&self) -> Option<usize> {
         self.cursor_at
+    }
+
+    /// Whether the knob is on the first of what it goes through, which a turn back leaves where
+    /// it is: the first track shown (or none to go to), or the first list.
+    pub fn knob_at_first(&self) -> bool {
+        match self.focus {
+            Focus::Tracks => self.shown.is_empty() || self.cursor_at == Some(0),
+            Focus::Lists => self.pointed == Shelf::Prepare,
+        }
     }
 
     /// Moved each time the cursor goes to another row, by a gesture or because the rows it was
