@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { clearMocks } from '@tauri-apps/api/mocks';
+import { mockBackend } from '../backend-mock';
 import { LibraryService, cursorMoved } from './library.service';
 import type { LibraryView, LibraryWindow } from '../models/backend';
 
@@ -35,7 +36,7 @@ describe('LibraryService', () => {
       library_filter: view(4, 'deep'),
       library_viewport: window(3, 40),
     };
-    mockIPC((command) => answers[command]);
+    mockBackend((command) => answers[command]);
     const library = TestBed.inject(LibraryService);
     await library.setFilter('deep');
     expect(library.view()?.filter).toBe('deep');
@@ -49,7 +50,7 @@ describe('LibraryService', () => {
 
   it('asks for each window on a clock, and keeps rows told since over an answer as old', async () => {
     const asked: number[] = [];
-    mockIPC((command, args) => {
+    mockBackend((command, args) => {
       if (command === 'library_viewport') asked.push((args as { asked: number }).asked);
       return window(7, 40);
     });
@@ -65,7 +66,7 @@ describe('LibraryService', () => {
 
   it('puts the cursor on the row it loads', async () => {
     const calls: [string, unknown][] = [];
-    mockIPC((command, args) => {
+    mockBackend((command, args) => {
       calls.push([command, args]);
       return null;
     });
@@ -76,7 +77,7 @@ describe('LibraryService', () => {
   });
 
   it('forgets what was typed once another list is shown', async () => {
-    mockIPC((command) => (command === 'library_filter' ? view(1, 'de') : null));
+    mockBackend((command) => (command === 'library_filter' ? view(1, 'de') : null));
     const library = TestBed.inject(LibraryService);
     await library.setFilter('dee');
     library['take']({ ...view(2, ''), source: { kind: 'crate', id: 3 } });
@@ -84,7 +85,7 @@ describe('LibraryService', () => {
   });
 
   it('shows what is typed while the search has the focus, then the search applied', async () => {
-    mockIPC((command, args) =>
+    mockBackend((command, args) =>
       command === 'library_filter' ? view(1, (args as { text: string }).text.slice(0, 2)) : null,
     );
     const library = TestBed.inject(LibraryService);

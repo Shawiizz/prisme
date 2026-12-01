@@ -2,6 +2,7 @@ import { ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Channel } from '@tauri-apps/api/core';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { mockBackend } from '../backend-mock';
 import { ControlState, StatusChanges, Waveform } from '../models/engine';
 import { EngineService } from './engine.service';
 import { ConfirmService } from '../../shared/confirm/confirm';
@@ -14,10 +15,12 @@ describe('EngineService', () => {
   beforeEach(() => {
     engine = TestBed.inject(EngineService);
     calls = [];
-    vi.spyOn(engine, 'call').mockImplementation(async (command, args) => {
+    const sent = async (command: string, args: Record<string, unknown> = {}) => {
       calls.push([command, args]);
       return true;
-    });
+    };
+    vi.spyOn(engine, 'call').mockImplementation(sent);
+    vi.spyOn(engine, 'ordered').mockImplementation(sent as never);
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -29,7 +32,7 @@ describe('EngineService', () => {
     engine.setKeyLock(1, false);
     engine.setVinylEnabled(0, true);
     engine.moveTempo(1, 0.75);
-    const performed = { confirmed: false, track: null, order: expect.anything() };
+    const performed = { confirmed: false, track: null };
     expect(calls).toEqual([
       ['perform_action', { target: 'deck2.cue', value: 1, ...performed }],
       ['perform_action', { target: 'deck2.cue', value: 0, ...performed }],
@@ -40,22 +43,54 @@ describe('EngineService', () => {
     ]);
   });
 
-  it('numbers the actions it sends, for the backend to perform them in that order', () => {
-    engine.press(0, 'censor');
-    engine.press(0, 'censor', false);
-    const orders = calls.map(
-      ([, args]) => (args as { order: { run: number; number: number } }).order,
-    );
-    expect(orders[1].run).toBe(orders[0].run);
-    expect(orders[1].number).toBe(orders[0].number + 1);
-  });
+  describe('sent in turn', () => {
+    afterEach(() => clearMocks());
 
-  it('numbers a key whose press is lost after its press', () => {
-    engine.press(0, 'sync');
-    engine.lose(0, 'sync');
-    const [pressed, lost] = calls.map(([, args]) => args['order'] as { number: number });
-    expect(calls[1][0]).toBe('let_go_key');
-    expect(lost.number).toBe(pressed.number + 1);
+    /** The calls the backend was sent, each held until it is let reach it (`reached`). */
+    function held() {
+      const sent: string[] = [];
+      const waiting: (() => void)[] = [];
+      mockBackend(async (command, args) => {
+        sent.push(command === 'perform_action' ? String(args['target']) : command);
+        await new Promise<void>((reached) => waiting.push(reached));
+      });
+      const reached = () => waiting.shift()?.();
+      return { sent, reached };
+    }
+
+    it('sends each action once the one before reached the backend, its answer told apart', async () => {
+      vi.restoreAllMocks();
+      const { sent, reached } = held();
+      const pressed = engine.press(0, 'censor');
+      const released = engine.press(0, 'censor', false);
+      await vi.waitFor(() => expect(sent).toEqual(['deck1.censor']));
+      reached();
+      await vi.waitFor(() => expect(sent).toEqual(['deck1.censor', 'deck1.censor']));
+      reached();
+      expect(await pressed).toBe(true);
+      expect(await released).toBe(true);
+    });
+
+    it('lets a key whose press is lost go after its press', async () => {
+      vi.restoreAllMocks();
+      const { sent, reached } = held();
+      void engine.press(0, 'sync');
+      void engine.lose(0, 'sync');
+      await vi.waitFor(() => expect(sent).toEqual(['deck1.sync']));
+      reached();
+      await vi.waitFor(() => expect(sent).toEqual(['deck1.sync', 'let_go_key']));
+      reached();
+    });
+
+    it('goes on after a call that failed, which is said', async () => {
+      vi.restoreAllMocks();
+      mockBackend((command, args) => {
+        if (args['target'] === 'deck1.play') throw { code: 'other', message: 'no deck' };
+      });
+      expect(await engine.press(0, 'play')).toBe(false);
+      expect(engine.error()).toBe('no deck');
+      expect(await engine.press(0, 'cue')).toBe(true);
+    });
   });
 
   describe('a deck that plays', () => {
@@ -118,7 +153,6 @@ describe('EngineService', () => {
             value: 1,
             confirmed: true,
             track: null,
-            order: expect.anything(),
           },
         ],
       ]);
@@ -161,7 +195,6 @@ describe('EngineService', () => {
             value: 1,
             confirmed: true,
             track: '/music/a.flac',
-            order: expect.anything(),
           },
         ],
       ]);
@@ -200,7 +233,6 @@ describe('EngineService', () => {
             value: 1,
             confirmed: true,
             track: null,
-            order: expect.anything(),
           },
         ],
       ]);
