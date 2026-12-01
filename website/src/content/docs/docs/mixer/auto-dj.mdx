@@ -58,9 +58,14 @@ From then on, the next track waits on the other deck, cued, and the bar tells yo
 
 ## How it mixes
 
-**Where the next track starts.** On its main cue if it has one, so set it where you want the
-track to come in (see [Cues and hot cues](/docs/decks/cues/)). Otherwise where the sound starts,
-silence at the head of the file skipped, on the first beat if the track has a grid.
+**Where the next track starts.** At the start of its intro if you marked it, else on its main
+cue, so set either where you want the track to come in (see
+[Intro and outro](/docs/decks/cues/#intro-and-outro)). Otherwise where the sound starts, silence
+at the head of the file skipped, on the first beat if the track has a grid.
+
+**An outro marked** on the track playing decides when the mix starts and how long it lasts,
+whatever the fade length: it starts where the outro starts and ends where it ends (where the
+track goes silent, without an end), in time with the beats when both tracks have a grid.
 
 **When both tracks have a beat grid** and their tempos are within 10 % of each other (half and
 double tempos count: an 87 BPM track goes with 174):
