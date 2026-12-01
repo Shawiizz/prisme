@@ -91,9 +91,18 @@ impl Deck {
         grid
     }
 
+    /// The loop set, playing or not; one playing around the playhead that no longer holds it
+    /// (an edge moved past it) takes it back, in phase.
     pub(crate) fn set_loop(&mut self, region: Option<LoopRegion>, active: bool) {
         if !self.controls_position() {
             return;
+        }
+        let playing = self.transport.loop_region.filter(|_| self.transport.loop_active);
+        let position = self.playhead.position_s();
+        if let (Some(before), Some(now)) = (playing, region.filter(|_| active)) {
+            if before.contains(position) && !now.contains(position) {
+                self.playhead.seek_s(now.wrap(position));
+            }
         }
         self.transport.loop_region = region;
         self.activate_loop(active && region.is_some());
