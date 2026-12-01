@@ -1,6 +1,6 @@
 ---
 title: Effets
-description: La chaîne de trois effets calés sur le tempo de chaque deck, ce que fait chaque effet et chaque potard, et comment placer les effets sur un seul stem.
+description: La chaîne de trois effets calés sur le tempo de chaque deck, ce que fait chaque effet et chaque potard, comment placer les effets sur un seul stem, et l’unité d’effets sur le master ou sur les decks choisis.
 sidebar:
   order: 1
 ---
@@ -10,7 +10,8 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 Chaque deck a une chaîne de trois emplacements d’effet, joués l’un après l’autre. Huit effets sont
 disponibles : écho, écho ping-pong, réverbération, flanger, phaser, filtre, gate et bitcrusher. Ils
 suivent le tempo du deck, et peuvent jouer sur tout le morceau ou sur un seul de ses
-[stems](/fr/docs/sound/stems/).
+[stems](/fr/docs/sound/stems/). [L’unité d’effets](#lunité-deffets) joue les mêmes effets sur le
+master, ou sur plusieurs decks à la fois.
 
 ## Activer un effet
 
@@ -106,6 +107,42 @@ Un écho sur **VOX** seul donne un vocal throw pendant que le beat continue sans
 **DRUM** hache seulement la batterie. Le reste du morceau joue sans être touché. Si vous chargez un
 morceau qui n’a pas cette partie, la chaîne revient sur tout le deck.
 
+## L’unité d’effets
+
+En plus des effets propres à chaque deck, la table de mixage logicielle a une unité d’effets, comme
+les effets de beat d’une table de club. Elle joue sur tout le master, ou sur les decks choisis
+ensemble, après leurs propres effets et leurs faders.
+
+<Steps>
+
+1. Appuyez sur **FX** à côté du crossfader, à gauche de **⋯**. L’unité s’ouvre en dessous. Les decks
+   continuent de jouer pendant qu’elle est ouverte ; appuyez de nouveau sur **FX** ou sur
+   <kbd>Échap</kbd> pour la fermer. Sur un téléphone, elle monte du bas de l’écran.
+
+2. Choisissez où elle joue : **MASTER**, ou les lettres des decks. Plusieurs decks passent
+   ensemble dans l’unité : un écho sur **B** et **C** répète les deux. Choisir **MASTER** retire
+   les decks, et choisir un deck retire **MASTER**.
+
+3. Utilisez-la ensuite comme les effets d’un deck : les touches d’emplacement **1**, **2** et
+   **3**, les huit pads, **MIX**, **AMOUNT**, le second potard, **½** et **×2**, et la touche
+   **FX** en haut pour toute sa chaîne.
+
+</Steps>
+
+La touche **FX** à côté du crossfader montre une barre tant qu’un effet de l’unité joue.
+
+Sa place dans le mix :
+
+- Sur des decks, elle vient après leurs faders et le crossfader : baissez le fader d’un deck
+  pendant qu’un écho joue dessus, et l’écho continue seul.
+- Sur **MASTER**, elle prend les decks et la ligne aux, avant le niveau du master et le limiteur. Le
+  micro reste sans effet.
+- Au casque, les decks pré-écoutés s’entendent sans elle ; le master s’entend avec.
+
+Elle suit le tempo du deck qui mène la synchro quand elle joue sur ce deck, sinon celui du premier de
+ses decks qui joue avec une grille. Elle a besoin de la table de mixage logicielle : avec une table
+externe, elle ne fait rien.
+
 ## Depuis un contrôleur
 
 Chaque emplacement répond aux actions **Effet 1 actif / coupé** (et **Effet 1 allumé**, **Effet 1
@@ -116,6 +153,10 @@ selon l’effet)**, **Période de l’effet 1 (chaque cran la divise par deux ou
 encodeur, et **Période de l’effet 1, sur la course du bouton** et **Effet 1 : l’effet, sur la course
 du bouton** pour un potard classique. De même pour les effets 2 et 3. Pour toute la chaîne :
 **Effets (toute la chaîne)** et **Effets sur la partie suivante**.
+
+L’unité d’effets a les mêmes actions pour ses emplacements et sa chaîne, dans le groupe **Unité
+d’effets**, mais pas de focus. Pour l’endroit où elle joue : **Sur le master**, **Sur le deck A**,
+**Sur le deck B** et ainsi de suite, chacune en version **activé** et **désactivé**.
 
 ### Focus et les trois potards d’effet
 

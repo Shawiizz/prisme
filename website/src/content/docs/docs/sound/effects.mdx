@@ -1,6 +1,6 @@
 ---
 title: Effects
-description: Each deck's chain of three beat-synced effects, what every effect and knob does, and how to put the effects on one stem.
+description: Each deck's chain of three beat-synced effects, what every effect and knob does, how to put the effects on one stem, and the effect unit on the master or on the decks chosen.
 sidebar:
   order: 1
 ---
@@ -10,6 +10,8 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 Each deck has a chain of three effect slots, played one after the other. Eight effects are
 available: echo, ping-pong echo, reverb, flanger, phaser, filter, gate and bitcrusher. They follow
 the deck's tempo, and they can play on the whole track or on one of its [stems](/docs/sound/stems/).
+The [effect unit](#the-effect-unit) plays the same effects on the master, or on several decks at
+once.
 
 ## Turn an effect on
 
@@ -99,6 +101,41 @@ An echo on **VOX** alone gives a vocal throw while the beat goes on dry; a gate 
 drums only. The rest of the track plays on untouched. If you load a track without that part, the
 chain goes back to the whole deck.
 
+## The effect unit
+
+Beside the decks' own effects, the software mixer has an effect unit, like the beat effects of a
+club mixer. It plays on the whole master, or on the decks you choose together, after their own
+effects and their channel faders.
+
+<Steps>
+
+1. Press **FX** beside the crossfader, left of **⋯**. The unit opens under it. The decks keep
+   playing while it is open; press **FX** again or <kbd>Esc</kbd> to close it. On a phone, it rises
+   from the bottom of the screen.
+
+2. Choose where it plays: **MASTER**, or the letters of the decks. Several decks play through it
+   together: an echo on **B** and **C** repeats both. Choosing **MASTER** takes the decks off, and
+   choosing a deck takes **MASTER** off.
+
+3. Then use it as a deck's effects: the slot keys **1**, **2** and **3**, the eight pads, **MIX**,
+   **AMOUNT**, the second knob, **½** and **×2**, and the **FX** key at its top for its whole chain.
+
+</Steps>
+
+The **FX** key beside the crossfader shows a bar while an effect of the unit plays.
+
+Where it sits in the mix:
+
+- On decks, it comes after their faders and the crossfader: pull a deck's fader down while an echo
+  plays on it, and the echo rings out on its own.
+- On **MASTER**, it takes the decks and the aux line, before the master level and the limiter. The
+  microphone stays dry.
+- In the headphones, the cued decks are heard without it; the master is heard with it.
+
+It follows the tempo of the deck leading the sync when it plays on that deck, otherwise of the first
+of its decks playing with a beat grid. It needs the software mixer: with an external mixer, it does
+nothing.
+
 ## From a controller
 
 Each slot answers to the actions **Effect 1 on / off** (and **on**, **off**), **Effect 1 on while
@@ -108,6 +145,10 @@ resonance… as the effect has)**, **Effect 1 period (a step halves or doubles i
 and **Effect 1 period, along the knob** and **Effect 1: the effect, along the knob** for a plain knob.
 The same for effects 2 and 3. For the whole chain: **Effects (the whole chain)** and **Effects on the
 next part**.
+
+The effect unit has the same actions for its slots and its chain, in the **Effect unit** group, but
+no focus. Where it plays: **On the master**, **On deck A**, **On deck B** and so on, each with
+**on** and **off**.
 
 ### Focus and the three effect knobs
 
