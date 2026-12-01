@@ -119,11 +119,16 @@ pub(super) fn cycle_fx(state: &AppState, chain: Chain, slot: usize, step: isize)
     set_fx(state, chain, slot, next)
 }
 
-/// `effect` put in the slot and on; pressed again while it plays, off.
+/// The slot off and as new: an echo, its knobs as they start.
+pub fn clear_fx(state: &AppState, chain: Chain, slot: usize) -> AppResult<()> {
+    set_slot(state, chain, slot, |fx| *fx = FxDto::default(), Command::ClearFx { chain, slot })
+}
+
+/// `effect` put in the slot and on; pressed again while it plays, the slot cleared.
 pub(super) fn press_fx(state: &AppState, chain: Chain, slot: usize, effect: Effect) -> AppResult<()> {
     let fx = self::slot(state, chain, slot);
     if fx.kind == effect && fx.enabled {
-        return set_fx_enabled(state, chain, slot, false);
+        return clear_fx(state, chain, slot);
     }
     if fx.kind != effect {
         set_fx(state, chain, slot, effect)?;
@@ -243,9 +248,13 @@ mod tests {
         let bench = Bench::new();
         let slot = || lock(&bench.state.decks)[1].fx.slots[2];
         press(&bench, "deck2.fx3.reverb");
+        set(&bench, "deck2.fx3.param2", 0.9);
         assert_eq!((slot().kind, slot().enabled), (Effect::Reverb, true));
         press(&bench, "deck2.fx3.reverb");
-        assert!(!slot().enabled, "pressed again: off");
+        assert_eq!(slot(), Default::default(), "pressed again: off and as new");
+        press(&bench, "deck2.fx3.reverb");
+        press(&bench, "deck2.fx3.off");
+        assert_eq!(slot().kind, Effect::Reverb, "switched off: kept");
         press(&bench, "deck2.fx3.previous");
         press(&bench, "deck2.fx3.previous");
         press(&bench, "deck2.fx3.previous");
