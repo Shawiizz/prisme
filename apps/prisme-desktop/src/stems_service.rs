@@ -186,6 +186,11 @@ impl Queue {
         self.played.len() + self.waiting.len()
     }
 
+    /// How many tracks are being separated or wait: those a track queued now comes after.
+    fn ahead(&self) -> usize {
+        self.len() + usize::from(self.progress.current.is_some())
+    }
+
     /// The tracks queued or being separated.
     fn held(&self) -> HashSet<PathBuf> {
         let current = self.progress.current.as_deref().map(PathBuf::from);
@@ -566,8 +571,9 @@ impl StemsService {
     /// the downloads under way, or those the DJ starts for them ([`Self::download_for`]).
     pub fn separate(&self, paths: Vec<PathBuf>) -> AppResult<SeparateDto> {
         if !self.installed().is_empty() {
-            self.enqueue(paths)?;
-            return Ok(SeparateDto::Queued);
+            let ahead = lock(&self.queue).ahead();
+            let added = self.enqueue(paths)?;
+            return Ok(SeparateDto::Queued { ahead: if added > 0 { ahead } else { 0 } });
         }
         let downloading = lock(&self.downloads).iter().any(|d| d.running);
         {
@@ -1637,5 +1643,16 @@ mod tests {
         assert_eq!(queue.len(), 0);
         queue.put_back(b, true);
         assert_eq!(queue.played, [PathBuf::from("b.mp3")]);
+    }
+
+    #[test]
+    fn a_track_queued_comes_after_the_one_separated_and_those_waiting() {
+        let mut queue = Queue::default();
+        assert_eq!(queue.ahead(), 0);
+        queue.progress.current = Some("a.mp3".into());
+        assert_eq!(queue.ahead(), 1);
+        queue.played.push_back("b.mp3".into());
+        queue.waiting.push_back("c.mp3".into());
+        assert_eq!(queue.ahead(), 3);
     }
 }
