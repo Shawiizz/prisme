@@ -127,11 +127,12 @@ impl Performing<'_> {
         self.put_loop_edge(deck, edge, snapped)
     }
 
-    /// `edge` of the stored loop at `at_s`, a step from the other one at least, the loop
-    /// playing or not as it was.
+    /// `edge` of the stored loop at `at_s`, within the track and a step from the other one at
+    /// least, the loop playing or not as it was.
     fn put_loop_edge(&self, deck: usize, edge: Edge, at_s: f64) -> AppResult<()> {
         let Some(looping) = self.stored_loop(deck) else { return Ok(()) };
         let Some(region) = looping.region else { return Ok(()) };
+        let at_s = at_s.clamp(0.0, self.state.deck_status(deck)?.duration_s);
         let grid = self.state.with_track(deck, |t| t.grid()).ok().flatten();
         let region = match edge {
             Edge::In => {
@@ -227,6 +228,24 @@ mod tests {
         bench.run(0.01);
         assert_eq!(region(&bench, 0), Some((4.0 * 0.5 / 32.0, 2.0 - 0.5 / 32.0)));
         assert!(bench.status(0).looping.active, "playing as it was");
+    }
+
+    #[test]
+    fn the_end_of_a_loop_playing_moved_before_the_track_takes_it_back_in_phase() {
+        let bench = looping();
+        bench.state.update_preferences(|p| p.dj.quantize = false);
+        bench.run(1.0);
+        let at = bench.status(0).position_s;
+        assert!(at > 1.0 && at < 2.0, "{at}");
+        let hand = bench.performing(crate::actions::Source::Interface { confirmed: false });
+        hand.set_loop_edge(0, super::Edge::Out, 1.0).unwrap();
+        bench.run(0.01);
+        let status = bench.status(0);
+        assert!(status.looping.active);
+        assert!(status.position_s < 1.0, "back in the loop: {}", status.position_s);
+        hand.set_loop_edge(0, super::Edge::In, -3.0).unwrap();
+        bench.run(0.01);
+        assert_eq!(region(&bench, 0), Some((0.0, 1.0)), "never before the track");
     }
 
     #[test]

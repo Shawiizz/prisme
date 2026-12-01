@@ -105,15 +105,8 @@ impl Performing<'_> {
         self.take_over(Takeover::Transport(deck));
         match cue {
             Some(cue) => {
-                if let Some(length_s) = cue.loop_length_s {
-                    let region = LoopRegion { start_s: cue.position_s, end_s: cue.position_s + length_s };
-                    let looping = self.state.deck_status(deck)?.looping;
-                    let plays = looping.active
-                        && looping.region.is_some_and(|r| {
-                            (r.start_s - region.start_s).abs() < SAME_LOOP_S
-                                && (r.end_s - region.end_s).abs() < SAME_LOOP_S
-                        });
-                    if plays {
+                if let Some(region) = saved_loop(&cue) {
+                    if self.plays(deck, region) {
                         return self.state.send(Command::ExitLoop { deck });
                     }
                     self.state.send(Command::SetLoop { deck, region: Some(region), active: true })?;
@@ -145,11 +138,28 @@ impl Performing<'_> {
     }
 
     /// Cue `slot` of the track on `deck` put at `seconds` (on the nearest beat with quantize), a
-    /// saved loop keeping its length: by the DJ's hand on the waveform.
+    /// saved loop keeping its length, and moving along if it plays: by the DJ's hand on the
+    /// waveform.
     pub(super) fn move_cue(&self, deck: usize, slot: CueSlot, seconds: f64) -> AppResult<()> {
         let Some(cue) = self.state.with_track(deck, |t| t.cue(slot).cloned())? else { return Ok(()) };
         let position_s = self.snapped_to_beat(deck, seconds.max(0.0));
+        if let Some(region) = saved_loop(&cue).filter(|region| self.plays(deck, *region)) {
+            let moved = region.shifted(position_s - cue.position_s);
+            self.state.send(Command::SetLoop { deck, region: Some(moved), active: true })?;
+        }
         self.put_cue(deck, Cue { position_s, ..cue })
+    }
+
+    /// Whether `deck` plays the loop `region`.
+    fn plays(&self, deck: usize, region: LoopRegion) -> bool {
+        let looping = self.state.deck_status(deck).map(|s| s.looping).ok();
+        looping.is_some_and(|l| {
+            l.active
+                && l.region.is_some_and(|r| {
+                    (r.start_s - region.start_s).abs() < SAME_LOOP_S
+                        && (r.end_s - region.end_s).abs() < SAME_LOOP_S
+                })
+        })
     }
 
     /// `seconds` on the nearest beat of the track on `deck` with quantize, else as it is.
@@ -203,6 +213,11 @@ impl Performing<'_> {
 fn main_cue_s(state: &AppState, deck: usize) -> f64 {
     let cue = state.with_track(deck, |t| t.cue(CueSlot::Main).map(|c| c.position_s));
     cue.ok().flatten().unwrap_or(0.0)
+}
+
+/// The loop a cue saves, if it saves one.
+fn saved_loop(cue: &Cue) -> Option<LoopRegion> {
+    cue.loop_length_s.map(|length_s| LoopRegion { start_s: cue.position_s, end_s: cue.position_s + length_s })
 }
 
 /// Hot cue `slot` of an action: one of the 16.
@@ -438,6 +453,16 @@ mod tests {
         bench.state.update_preferences(|p| p.dj.quantize = true);
         hand.move_cue(0, CueSlot::Hot(4), 12.3).unwrap();
         assert_eq!(cue(&bench).position_s, 12.5);
+        bench.state.update_preferences(|p| p.dj.quantize = false);
+        press(&bench, "deck1.hotcue5");
+        press(&bench, "deck1.play");
+        bench.run(0.1);
+        hand.move_cue(0, CueSlot::Hot(4), 20.0).unwrap();
+        bench.run(0.01);
+        let status = bench.status(0);
+        let region = status.looping.region.map(|r| (r.start_s, r.end_s));
+        assert_eq!((status.looping.active, region), (true, Some((20.0, 22.0))), "playing, it moves along");
+        assert!((20.0..22.0).contains(&status.position_s));
         hand.move_cue(0, CueSlot::Hot(5), 1.0).unwrap();
         assert!(bench.state.with_track(0, |t| t.cue(CueSlot::Hot(5)).is_none()).unwrap(), "none to move");
     }
