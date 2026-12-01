@@ -1,9 +1,9 @@
 //! What an action changes, its lane: a deck's track and where it plays, a deck's settings (its
 //! strip, its effects, its tempo fader), a slot of its sampler, the mixer and what all decks
 //! share, the preview, the recording, the library as it is browsed. The actions are performed in
-//! the order they are sent; one that reads or writes a file (a track or a sound opened, a
-//! recording ended, a folder read) is performed aside, and only the actions of its lane wait for
-//! it. An action waits for another lane only for what it reads there ([`follows`]): a load, the
+//! the order they are sent; one that takes long (a track or a sound opened, a recording ended, a
+//! folder read, the list sorted again) is performed aside, and only the actions of its lane wait
+//! for it. An action waits for another lane only for what it reads there ([`follows`]): a load, the
 //! selection the library's actions sent before it leave.
 
 use prisme_control::{DeckAction, DeckSwitch, GeneralAction, LibraryAction, SampleAction, Target};
@@ -84,11 +84,11 @@ fn kept_by_the_deck(action: DeckAction) -> bool {
     }
 }
 
-/// Whether `target` reads or writes a file as it is performed: aside, its lane waiting for it.
-/// A smart pad loads only into an empty slot, which the one sending it knows; a list is
+/// Whether `target` takes long as it is performed (it reads or writes a file, or sorts the whole
+/// list again): aside, its lane waiting for it. A smart pad loads only into an empty slot, which the one sending it knows; a list is
 /// opened, and the selection put in the prepare list or taken out of the list shown, in the
 /// library's database or folders.
-pub fn reads_files(target: &Target) -> bool {
+pub fn performed_aside(target: &Target) -> bool {
     takes_selection(target)
         || matches!(
             target,
@@ -99,6 +99,12 @@ pub fn reads_files(target: &Target) -> bool {
                         | LibraryAction::ListPrevious
                         | LibraryAction::Remove
                         | LibraryAction::Prepare
+                        | LibraryAction::Undo
+                        | LibraryAction::Redo
+                        | LibraryAction::SortTitle
+                        | LibraryAction::SortArtist
+                        | LibraryAction::SortBpm
+                        | LibraryAction::SortKey
                 )
         )
 }
@@ -170,7 +176,7 @@ mod tests {
 
     #[test]
     fn what_opens_a_file_waits_its_turn_the_rest_is_done_at_once() {
-        let reads = |id: &str| reads_files(&id.parse().unwrap());
+        let reads = |id: &str| performed_aside(&id.parse().unwrap());
         for id in [
             "library.load1",
             "library.load1.play",
@@ -182,6 +188,8 @@ mod tests {
             "library.list.next",
             "library.remove",
             "library.prepare",
+            "library.undo",
+            "library.sort.bpm",
         ] {
             assert!(reads(id), "{id}");
         }
@@ -196,7 +204,6 @@ mod tests {
             "library.preview.stop",
             "library.next",
             "library.browse",
-            "library.sort.title",
         ] {
             assert!(!reads(id), "{id}");
         }

@@ -5,7 +5,8 @@
 //! - while its lane has a file being read;
 //! - while the lane whose outcome it reads (a load, the selection) has actions not over;
 //! - while an action sent before it in its gesture is not over;
-//! - behind an action of its sender waiting on its lane.
+//! - behind an action of its sender waiting on its lane;
+//! - behind an action waiting that reads the outcome of its lane, whoever sent it.
 //!
 //! The rest goes on: a hot cue on one deck while the other loads, a crossfader while a folder is
 //! read. Those waiting go as soon as what held them is over, in the order they were sent.
@@ -166,6 +167,7 @@ impl Lanes {
             || self.reading.values().any(|&gesture| gesture == turn.gesture)
             || before.gestures.has(&turn.gesture)
             || before.senders.has(&(turn.lane, turn.sender.clone()))
+            || before.read.has(&turn.lane)
     }
 
     /// Starts the actions waiting that no longer have to, in the order they were sent.
@@ -211,12 +213,14 @@ impl Lanes {
     }
 }
 
-/// What the actions waiting hold up: their lanes, their gestures, their senders on their lanes.
+/// What the actions waiting hold up: their lanes, their gestures, their senders on their lanes,
+/// and the lanes whose outcome they read.
 #[derive(Default)]
 struct Held {
     lanes: Counted<Lane>,
     gestures: Counted<Gesture>,
     senders: Counted<(Lane, String)>,
+    read: Counted<Lane>,
 }
 
 impl Held {
@@ -224,6 +228,9 @@ impl Held {
         self.lanes.add(turn.lane);
         self.gestures.add(turn.gesture);
         self.senders.add((turn.lane, turn.sender.clone()));
+        if let Some(lane) = turn.follows {
+            self.read.add(lane);
+        }
     }
 }
 
@@ -398,6 +405,17 @@ mod tests {
         assert_eq!(thread.done(), ["play B"]);
         reading.send(()).unwrap();
         assert_eq!(thread.settled(), ["play B", "file", "load A", "next"]);
+    }
+
+    #[test]
+    fn what_an_action_waiting_reads_is_left_as_it_is_until_it_read_it() {
+        let thread = Thread::new();
+        let reading = thread.reading(Lane::Library, Gesture::new());
+        thread.send(sent("load A", Lane::Track(0), "CDJ").following(Lane::Library));
+        thread.send(sent("row clicked", Lane::Library, ""));
+        assert!(thread.done().is_empty());
+        reading.send(()).unwrap();
+        assert_eq!(thread.settled(), ["file", "load A", "row clicked"]);
     }
 
     #[test]

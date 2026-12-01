@@ -37,7 +37,7 @@ use crate::state::{lock, AppState, MirroredGuard};
 use keys::{Keys, Press};
 use prisme_actions::available::available;
 use prisme_actions::input::{Given, Input, Inputs};
-use prisme_actions::lane::{follows, lane, reads_files, takes_selection, Lane};
+use prisme_actions::lane::{follows, lane, performed_aside, takes_selection, Lane};
 use prisme_actions::moves::sets;
 use prisme_actions::perform::{Memory, PerformState};
 use prisme_actions::position::{fx_knob, position};
@@ -336,7 +336,8 @@ impl Actions {
 
     /// Sends `target` driven by `input`, `asked` as it was sent, in its turn (see
     /// [`Actions::perform`]). Taken, it becomes what it is sent as, and takes the track selected
-    /// then, unless it reads the selection the library's actions waiting before it leave.
+    /// then, unless it reads the selection the library's actions waiting before it leave. A key
+    /// let go opens nothing: only presses load.
     fn send_asked<H: Host>(
         &self,
         host: &H,
@@ -347,14 +348,18 @@ impl Actions {
         gesture: Gesture,
     ) {
         let (host, target, mut asked) = (host.clone(), target.clone(), asked.into_owned());
+        let let_go = matches!(input, Input::Value(value) if value <= 0.0);
         self.turns.send(Box::new(move |lanes| {
             let state = host.app_state();
-            let target = host.actions().sent_as(state, &target, lanes).unwrap_or(target);
-            let takes = takes_selection(&target) && asked.track.is_none();
-            let follows = follows(&target, !takes);
+            let sent = (!let_go).then(|| host.actions().sent_as(state, &target, lanes)).flatten();
+            let target = sent.unwrap_or(target);
+            let takes = !let_go && takes_selection(&target) && asked.track.is_none();
+            let mut follows = follows(&target, !takes);
             let later = takes && follows.is_some_and(|lane| lanes.busy(lane));
             if takes && !later {
+                // read now: the library may go on
                 asked.track = browse::selected(state);
+                follows = None;
             }
             Some(Turn {
                 lane: lane(&target),
@@ -365,9 +370,9 @@ impl Actions {
                     if later {
                         asked.track = browse::selected(host.app_state());
                     }
-                    let files = reads_files(&target);
+                    let aside = !let_go && performed_aside(&target);
                     let perform = move || answer.give(&host, perform_here(&host, &target, input, asked));
-                    if files {
+                    if aside {
                         return Some(Box::new(perform) as Job);
                     }
                     perform();
@@ -1435,6 +1440,26 @@ mod selection {
             bench.actions.sent_as(&bench.state, &"library.go".parse().unwrap(), &Lanes::default()),
             Some("library.list.open".parse().unwrap())
         );
+    }
+
+    #[test]
+    fn a_load_key_let_go_holds_no_deck_up() {
+        let bench = Arc::new(Bench::new());
+        let files = [track("first-free"), track("second-free")];
+        listed(&bench, &files);
+        pressed(&bench, "library.next");
+        let reading = held(&bench, Lane::Library);
+        for (id, value) in [("library.load", 1.0), ("library.load", 0.0), ("library.next", 1.0)] {
+            let source =
+                Source::Controller(Moved { device: "CDJ".into(), at_s: 0.0, jog_steps_per_turn: 720.0 });
+            let target: Target = id.parse().unwrap();
+            bench.actions.perform(&bench, &target, Input::Value(value), source, Answer::Told, Gesture::new());
+        }
+        pressed(&bench, "library.load");
+        reading.send(()).unwrap();
+        bench.actions.settle();
+        assert_eq!(loaded(&bench, 0), Some(files[0].0.clone()));
+        assert_eq!(loaded(&bench, 1), Some(files[1].0.clone()), "the second on the deck left free");
     }
 
     #[test]
