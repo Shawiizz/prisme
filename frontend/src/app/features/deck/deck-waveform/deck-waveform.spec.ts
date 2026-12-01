@@ -107,11 +107,12 @@ describe('DeckWaveform', () => {
     expect(hands).toEqual([]);
   });
 
-  it('leaves a cue where it was when its flag is pressed without moving', async () => {
+  it('leaves a cue where it was when its flag is pressed without sliding it', async () => {
     const { engine, at } = await zoomed([HOT_3]);
     const drag = vi.spyOn(engine, 'dragCue').mockImplementation(async () => true);
     at('pointerdown', 505, 6);
-    at('pointerup', 505, 6);
+    at('pointermove', 507, 7);
+    at('pointerup', 507, 7);
     expect(drag).not.toHaveBeenCalled();
   });
 

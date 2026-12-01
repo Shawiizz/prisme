@@ -54,7 +54,10 @@ interface Moving {
   handle: Handle;
   /** Where it is shown (s of the track): where it goes once let go. */
   atS: number;
+  startX: number;
   moved: boolean;
+  /** Let go: what it was moved to is on its way to the backend. */
+  letGo: boolean;
 }
 
 /** A press on a waveform, from where it started. */
@@ -166,7 +169,16 @@ export class DeckWaveform {
     if (handle) {
       (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
       const atS = this.handleS(handle) ?? this.zoomTime(event);
-      this.moving = { pointer: event.pointerId, deck: this.deck(), handle, atS, moved: false };
+      const startX = event.clientX;
+      this.moving = {
+        pointer: event.pointerId,
+        deck: this.deck(),
+        handle,
+        atS,
+        startX,
+        moved: false,
+        letGo: false,
+      };
       return;
     }
     const status = this.engine.deckStatus(this.deck());
@@ -210,9 +222,9 @@ export class DeckWaveform {
 
   move(event: PointerEvent) {
     const moving = this.moving;
-    if (moving?.pointer === event.pointerId) {
-      moving.moved = true;
-      moving.atS = this.snapped(moving.handle, this.zoomTime(event));
+    if (moving?.pointer === event.pointerId && !moving.letGo) {
+      moving.moved ||= Math.abs(event.clientX - moving.startX) > CLICK_PX;
+      if (moving.moved) moving.atS = this.snapped(moving.handle, this.zoomTime(event));
       return;
     }
     const drag = this.drag;
@@ -257,12 +269,13 @@ export class DeckWaveform {
 
   /** The press taken by the system (a scroll, a gesture) or its capture lost. */
   cancelled(event: PointerEvent) {
-    if (this.moving?.pointer === event.pointerId) this.moving = null;
+    if (this.moving?.pointer === event.pointerId && !this.moving.letGo) this.moving = null;
     if (this.drag?.pointer === event.pointerId) this.cancel();
   }
 
   /** What was moved put where it was let go, shown there until the backend has it. */
   private async put(moving: Moving) {
+    moving.letGo = true;
     if (moving.moved) {
       const { deck, handle, atS } = moving;
       await ('cue' in handle
