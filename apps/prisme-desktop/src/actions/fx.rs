@@ -1,6 +1,6 @@
-//! A deck's chain of beat effects: each slot's effect and settings, the chain on or off and the
-//! part of the track it is on; the slot its three knobs are focused on, and the one the screen
-//! shows.
+//! The chains of beat effects, a deck's and the unit's of the software mixer: each slot's
+//! effect and settings, the chain on or off; a deck's on the part of its track chosen, the slot
+//! its three knobs are focused on and the one the screen shows; what the unit is played on.
 
 use super::Performing;
 use crate::dto::{FxDto, SeparationDto};
@@ -9,58 +9,92 @@ use crate::state::{lock, AppState};
 use prisme_actions::engine_effect;
 use prisme_actions::position::fx_knob;
 use prisme_actions::stems::effect_parts;
-use prisme_control::{DeckAction, Effect, StemPart};
-use prisme_engine::{Command, FX_SLOTS};
+use prisme_control::{DeckAction, Effect, StemPart, UnitOn};
+use prisme_engine::{Chain, Command, FX_SLOTS, MAX_DECKS};
 
-/// Changes a slot of the deck's chain as the backend keeps it, then sends `command` to the
-/// engine.
+/// Slot `slot` of `chain` as the backend keeps it.
+pub fn slot(state: &AppState, chain: Chain, slot: usize) -> FxDto {
+    match chain {
+        Chain::Deck(deck) => lock(&state.decks)[deck].fx.slots[slot],
+        Chain::Unit => lock(&state.unit).slots[slot],
+    }
+}
+
+/// Changes a slot of `chain` as the backend keeps it, then sends `command` to the engine.
 fn set_slot(
     state: &AppState,
-    deck: usize,
+    chain: Chain,
     slot: usize,
     change: impl FnOnce(&mut FxDto),
     command: Command,
 ) -> AppResult<()> {
     check_fx_slot(slot)?;
-    state.set_deck(deck, |d| change(&mut d.fx.slots[slot]), command)
+    match chain {
+        Chain::Deck(deck) => state.set_deck(deck, |d| change(&mut d.fx.slots[slot]), command),
+        Chain::Unit => state.set_unit(|u| change(&mut u.slots[slot]), command),
+    }
 }
 
-pub fn set_fx_enabled(state: &AppState, deck: usize, slot: usize, enabled: bool) -> AppResult<()> {
-    set_slot(state, deck, slot, |fx| fx.enabled = enabled, Command::SetFxEnabled { deck, slot, enabled })
+pub fn set_fx_enabled(state: &AppState, chain: Chain, slot: usize, enabled: bool) -> AppResult<()> {
+    set_slot(state, chain, slot, |fx| fx.enabled = enabled, Command::SetFxEnabled { chain, slot, enabled })
 }
 
 /// Another effect in the slot, on or off as it was.
-pub fn set_fx(state: &AppState, deck: usize, slot: usize, kind: Effect) -> AppResult<()> {
-    let command = Command::SetFx { deck, slot, kind: engine_effect(kind) };
-    set_slot(state, deck, slot, |fx| fx.kind = kind, command)
+pub fn set_fx(state: &AppState, chain: Chain, slot: usize, kind: Effect) -> AppResult<()> {
+    let command = Command::SetFx { chain, slot, kind: engine_effect(kind) };
+    set_slot(state, chain, slot, |fx| fx.kind = kind, command)
 }
 
 /// The level of the slot's effect, 0..1.
-pub fn set_fx_mix(state: &AppState, deck: usize, slot: usize, mix: f32) -> AppResult<()> {
-    set_slot(state, deck, slot, |fx| fx.mix = mix, Command::SetFxMix { deck, slot, mix })
+pub fn set_fx_mix(state: &AppState, chain: Chain, slot: usize, mix: f32) -> AppResult<()> {
+    set_slot(state, chain, slot, |fx| fx.mix = mix, Command::SetFxMix { chain, slot, mix })
 }
 
 /// The slot's main knob, 0..1.
-pub fn set_fx_amount(state: &AppState, deck: usize, slot: usize, amount: f32) -> AppResult<()> {
-    set_slot(state, deck, slot, |fx| fx.amount = amount, Command::SetFxAmount { deck, slot, amount })
+pub fn set_fx_amount(state: &AppState, chain: Chain, slot: usize, amount: f32) -> AppResult<()> {
+    set_slot(state, chain, slot, |fx| fx.amount = amount, Command::SetFxAmount { chain, slot, amount })
 }
 
 /// The slot's second knob, 0..1.
-pub fn set_fx_param2(state: &AppState, deck: usize, slot: usize, param2: f32) -> AppResult<()> {
-    set_slot(state, deck, slot, |fx| fx.param2 = param2, Command::SetFxParam2 { deck, slot, param2 })
+pub fn set_fx_param2(state: &AppState, chain: Chain, slot: usize, param2: f32) -> AppResult<()> {
+    set_slot(state, chain, slot, |fx| fx.param2 = param2, Command::SetFxParam2 { chain, slot, param2 })
 }
 
 /// The slot's period in beats.
-pub fn set_fx_beats(state: &AppState, deck: usize, slot: usize, beats: f32) -> AppResult<()> {
-    set_slot(state, deck, slot, |fx| fx.beats = beats, Command::SetFxBeats { deck, slot, beats })
+pub fn set_fx_beats(state: &AppState, chain: Chain, slot: usize, beats: f32) -> AppResult<()> {
+    set_slot(state, chain, slot, |fx| fx.beats = beats, Command::SetFxBeats { chain, slot, beats })
 }
 
 /// The whole chain on or off, each slot keeping its own switch.
-pub fn set_fx_chain_enabled(state: &AppState, deck: usize, enabled: bool) -> AppResult<()> {
-    state.set_deck(deck, |d| d.fx.enabled = enabled, Command::SetFxChainEnabled { deck, enabled })
+pub fn set_fx_chain_enabled(state: &AppState, chain: Chain, enabled: bool) -> AppResult<()> {
+    let command = Command::SetFxChainEnabled { chain, enabled };
+    match chain {
+        Chain::Deck(deck) => state.set_deck(deck, |d| d.fx.enabled = enabled, command),
+        Chain::Unit => state.set_unit(|u| u.enabled = enabled, command),
+    }
 }
 
-/// The part of the track the chain is on, where separated (`None`: the whole deck).
+/// The unit of effects played on `on`, or no more: on the master instead of any deck, as a
+/// mixer's selector puts it, on a deck instead of the master.
+pub fn set_unit_on(state: &AppState, on: UnitOn, played: bool) -> AppResult<()> {
+    let mut unit = *lock(&state.unit);
+    match on {
+        UnitOn::Master => {
+            unit.master = played;
+            if played {
+                unit.decks = [false; MAX_DECKS];
+            }
+        }
+        UnitOn::Deck(deck) => {
+            AppState::deck_exists(deck)?;
+            unit.decks[deck] = played;
+            unit.master &= !played;
+        }
+    }
+    state.set_unit(|u| *u = unit, Command::SetUnitTo { to: unit.to() })
+}
+
+/// The part of the track the chain of `deck` is on, where separated (`None`: the whole deck).
 pub fn set_fx_part(state: &AppState, deck: usize, part: Option<StemPart>) -> AppResult<()> {
     state.set_deck(deck, |d| d.fx.part = part, Command::SetFxParts { deck, parts: effect_parts(part) })
 }
@@ -78,23 +112,23 @@ pub fn next_fx_part(state: &AppState, deck: usize) -> AppResult<()> {
 }
 
 /// The effect `step` places after the slot's (before it, negative), on or off as it was.
-pub(super) fn cycle_fx(state: &AppState, deck: usize, slot: usize, step: isize) -> AppResult<()> {
-    let effect = lock(&state.decks)[deck].fx.slots[slot].kind;
+pub(super) fn cycle_fx(state: &AppState, chain: Chain, slot: usize, step: isize) -> AppResult<()> {
+    let effect = self::slot(state, chain, slot).kind;
     let at = Effect::NAMED.iter().position(|e| *e == effect).unwrap_or(0) as isize;
     let next = Effect::NAMED[(at + step).rem_euclid(Effect::NAMED.len() as isize) as usize];
-    set_fx(state, deck, slot, next)
+    set_fx(state, chain, slot, next)
 }
 
 /// `effect` put in the slot and on; pressed again while it plays, off.
-pub(super) fn press_fx(state: &AppState, deck: usize, slot: usize, effect: Effect) -> AppResult<()> {
-    let fx = lock(&state.decks)[deck].fx.slots[slot];
+pub(super) fn press_fx(state: &AppState, chain: Chain, slot: usize, effect: Effect) -> AppResult<()> {
+    let fx = self::slot(state, chain, slot);
     if fx.kind == effect && fx.enabled {
-        return set_fx_enabled(state, deck, slot, false);
+        return set_fx_enabled(state, chain, slot, false);
     }
     if fx.kind != effect {
-        set_fx(state, deck, slot, effect)?;
+        set_fx(state, chain, slot, effect)?;
     }
-    set_fx_enabled(state, deck, slot, true)
+    set_fx_enabled(state, chain, slot, true)
 }
 
 impl Performing<'_> {
@@ -120,7 +154,7 @@ pub fn show_fx_slot(state: &AppState, deck: usize, slot: usize) -> AppResult<()>
     Ok(())
 }
 
-/// Whether a deck's chain has the slot `slot` (from 0).
+/// Whether a chain has the slot `slot` (from 0).
 fn check_fx_slot(slot: usize) -> AppResult<()> {
     if slot < FX_SLOTS {
         Ok(())
@@ -187,7 +221,7 @@ mod tests {
         set(&bench, "deck1.fx.knob3", 0.2);
         assert_eq!(slots()[2].beats, 0.25);
         assert_eq!(knobs(&bench)[2], 0.2, "the period's own memory");
-        crate::actions::fx::set_fx_beats(&bench.state, 0, 2, 2.0).unwrap();
+        crate::actions::fx::set_fx_beats(&bench.state, prisme_engine::Chain::Deck(0), 2, 2.0).unwrap();
         assert!((knobs(&bench)[2] - 4.5 / 7.0).abs() < 1e-6, "changed elsewhere");
     }
 
@@ -233,6 +267,31 @@ mod tests {
         assert_eq!(pads.unwrap()[0].fx_focus, Some(0));
         press(&bench, "deck1.fx.focus");
         assert_eq!(lock(&bench.state.perform).decks[0].fx_focus, None);
+    }
+
+    #[test]
+    fn the_unit_plays_its_effects_on_the_master_or_on_the_decks_chosen_in_use() {
+        use prisme_engine::{Command, UnitTo};
+        let bench = Bench::new();
+        press(&bench, "unit.fx2.reverb");
+        set(&bench, "unit.fx2.mix", 0.8);
+        let steps = Input::Steps { steps: 2.0, step: None };
+        bench.perform("unit.fx2.beats", steps, Source::Interface { confirmed: false }).unwrap();
+        let slot = lock(&bench.state.unit).slots[1];
+        assert_eq!((slot.kind, slot.enabled, slot.mix, slot.beats), (Effect::Reverb, true, 0.8, 4.0));
+        assert_eq!(lock(&bench.state.decks)[1].fx.slots[1], Default::default(), "no deck's");
+
+        bench.sent();
+        press(&bench, "unit.deck2");
+        press(&bench, "unit.deck3");
+        let sent = bench.sent();
+        let to = UnitTo { master: false, decks: [false, true, false, false] };
+        assert!(matches!(sent[..], [Command::SetUnitTo { to: t }] if t == to), "a deck not in use");
+        press(&bench, "unit.master.on");
+        let unit = || *lock(&bench.state.unit);
+        assert_eq!((unit().master, unit().decks), (true, [false; 4]), "the master instead");
+        press(&bench, "unit.deck1");
+        assert_eq!((unit().master, unit().decks), (false, [true, false, false, false]), "a deck instead");
     }
 
     #[test]

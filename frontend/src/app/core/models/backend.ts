@@ -1060,7 +1060,7 @@ export type FxChain = {
 };
 
 /**
- * A slot of a deck's effect chain.
+ * A slot of a chain of effects.
  */
 export type FxSettings = {
   kind: EffectKind;
@@ -1082,6 +1082,20 @@ export type FxSettings = {
    * The effect's period in beats.
    */
   beats: number;
+};
+
+/**
+ * The unit of effects of the software mixer: its chain, played on the master's music or on the
+ * decks chosen together, after their own effects and faders.
+ */
+export type FxUnit = {
+  slots: [FxSettings, FxSettings, FxSettings];
+  /**
+   * The whole chain on, each slot then as its own switch says; off, all silent.
+   */
+  enabled: boolean;
+  master: boolean;
+  decks: [boolean, boolean, boolean, boolean];
 };
 
 /**
@@ -1315,8 +1329,8 @@ export type LibraryPreferences = {
   pauseWhilePlaying: boolean;
   /**
    * A track loaded on a deck is separated right away, before the library's; one put in
-   * the prepare list in the background. Not chosen: with a graphics card only (see
-   * `stems_service::separates_on_load`).
+   * the prepare list in the background. Not chosen: on a computer with a graphics card only
+   * (see `stems_service::separates_on_load`).
    */
   stemsOnLoad: boolean | null;
   /**
@@ -1667,6 +1681,7 @@ export type MixerState = {
    * The last recording ended.
    */
   lastRecording: Recording | null;
+  unit: FxUnit;
 };
 
 /**
@@ -3022,7 +3037,56 @@ export type GlobalActionId =
   | "mixer.talkover.off"
   | "mixer.talkover.on"
   | "sampler.gain"
-  | "shift";
+  | "shift"
+  | `unit.deck${number}`
+  | `unit.deck${number}.off`
+  | `unit.deck${number}.on`
+  | "unit.fx"
+  | `unit.fx${number}`
+  | `unit.fx${number}.amount`
+  | `unit.fx${number}.beats`
+  | `unit.fx${number}.bitcrusher`
+  | `unit.fx${number}.echo`
+  | `unit.fx${number}.filter`
+  | `unit.fx${number}.flanger`
+  | `unit.fx${number}.gate`
+  | `unit.fx${number}.held`
+  | `unit.fx${number}.kind`
+  | `unit.fx${number}.mix`
+  | `unit.fx${number}.next`
+  | `unit.fx${number}.off`
+  | `unit.fx${number}.on`
+  | `unit.fx${number}.param${number}`
+  | `unit.fx${number}.period`
+  | `unit.fx${number}.phaser`
+  | `unit.fx${number}.pingPong`
+  | `unit.fx${number}.previous`
+  | `unit.fx${number}.reverb`
+  | "unit.fx.amount"
+  | "unit.fx.beats"
+  | "unit.fx.bitcrusher"
+  | "unit.fx.chain"
+  | "unit.fx.chain.off"
+  | "unit.fx.chain.on"
+  | "unit.fx.echo"
+  | "unit.fx.filter"
+  | "unit.fx.flanger"
+  | "unit.fx.gate"
+  | "unit.fx.held"
+  | "unit.fx.kind"
+  | "unit.fx.mix"
+  | "unit.fx.next"
+  | "unit.fx.off"
+  | "unit.fx.on"
+  | `unit.fx.param${number}`
+  | "unit.fx.period"
+  | "unit.fx.phaser"
+  | "unit.fx.pingPong"
+  | "unit.fx.previous"
+  | "unit.fx.reverb"
+  | "unit.master"
+  | "unit.master.off"
+  | "unit.master.on";
 
 /**
  * An action the page asks the backend for (`perform_action`).

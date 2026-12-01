@@ -5,9 +5,9 @@
 use crate::actions::browse::Library;
 use crate::audio_host::{deck_pair, layer_partner, AudioSession};
 use crate::dto::{
-    AudioInfo, AutoDjStatusDto, ChannelStripDto, CueDto, DeckStemsDto, FoldersStateDto, FxChainDto,
-    HeadphonesOutputDto, KeyDto, PreviewStateDto, RecordingDto, SeparationDto, StemMixDto, TempoDto,
-    TrackInfoDto,
+    AudioInfo, AutoDjStatusDto, ChannelStripDto, CueDto, DeckStemsDto, FoldersStateDto, FxChainDto, FxDto,
+    FxUnitDto, HeadphonesOutputDto, KeyDto, PreviewStateDto, RecordingDto, SeparationDto, StemMixDto,
+    TempoDto, TrackInfoDto,
 };
 use crate::error::{AppError, AppResult};
 use crate::folders;
@@ -25,7 +25,7 @@ use prisme_engine::{
     BeatGrid, Command, DeckStatus, EngineConfig, EngineController, EngineStatus, LoopRegion, MixMode,
     OutputRouting, StemTracks, MAX_DECKS,
 };
-use prisme_engine::{InputChannels, Rpm, VinylMode};
+use prisme_engine::{Chain, InputChannels, Rpm, VinylMode, FX_SLOTS};
 use prisme_library::{Cue, CueSlot, TrackEdits};
 use prisme_media::{TrackAudio, TrackTags};
 use prisme_session::JsonFile;
@@ -339,6 +339,8 @@ pub struct AppState {
     load_turns: LoadTurns,
     pub decks: Mirrored<[DeckSettings; MAX_DECKS]>,
     pub crossfader: Mirrored<f32>,
+    /// The unit of effects of the software mixer, as the DJ left it this session.
+    pub unit: Mirrored<FxUnitDto>,
     /// The deck chosen to lead the others; `None`: the engine picks it.
     pub sync_leader: Mutex<Option<usize>>,
     /// The microphone's and the aux line's, in the order of [`LiveSource::ALL`].
@@ -624,6 +626,7 @@ impl AppState {
             load_turns: LoadTurns::default(),
             decks: Mirrored::new(saved.map(DeckSettings::from), &revisions, Section::Decks),
             crossfader: Mirrored::new(0.0, &revisions, Section::Mixer),
+            unit: Mirrored::new(FxUnitDto::default(), &revisions, Section::Mixer),
             sync_leader: Mutex::default(),
             live: Mirrored::new(Default::default(), &revisions, Section::Routing),
             recorder: Mutex::new(None),
@@ -937,6 +940,12 @@ impl AppState {
         self.send_if_running(command)
     }
 
+    /// `change` made to the unit of effects, then `command` sent to the engine if it runs.
+    pub fn set_unit(&self, change: impl FnOnce(&mut FxUnitDto), command: Command) -> AppResult<()> {
+        self.unit.change(change);
+        self.send_if_running(command)
+    }
+
     /// `change` made to the mixer's preferences, kept for the next start, then `command` sent
     /// to the engine if it runs.
     pub fn set_mixer(&self, change: impl FnOnce(&mut MixerPreferences), command: Command) -> AppResult<()> {
@@ -1163,6 +1172,7 @@ impl AppState {
             }
         }
         let preferences = self.preferences.get();
+        commands.extend(unit_commands(&lock(&self.unit)));
         commands.extend([
             Command::SetCrossfader { position: *lock(&self.crossfader) },
             Command::SetSyncLeader { deck: *lock(&self.sync_leader) },
@@ -1279,26 +1289,39 @@ pub fn deck_commands(deck: usize, s: &DeckSettings) -> Vec<Command> {
         Command::SetTrim { deck, gain: strip.trim },
         Command::SetFilter { deck, position: strip.filter },
         Command::SetFxParts { deck, parts: prisme_actions::stems::effect_parts(s.fx.part) },
-        Command::SetFxChainEnabled { deck, enabled: s.fx.enabled },
         Command::SetSamplerGain { deck, gain: s.sampler_gain },
         Command::SetPassthrough { deck, enabled: s.passthrough },
         Command::SetRepeat { deck, enabled: s.repeat },
         Command::SetMute { deck, muted: s.mute },
     ];
-    for (slot, fx) in s.fx.slots.iter().enumerate() {
-        commands.extend([
-            Command::SetFx { deck, slot, kind: prisme_actions::engine_effect(fx.kind) },
-            Command::SetFxMix { deck, slot, mix: fx.mix },
-            Command::SetFxAmount { deck, slot, amount: fx.amount },
-            Command::SetFxParam2 { deck, slot, param2: fx.param2 },
-            Command::SetFxBeats { deck, slot, beats: fx.beats },
-            Command::SetFxEnabled { deck, slot, enabled: fx.enabled },
-        ]);
-    }
+    commands.extend(fx_commands(Chain::Deck(deck), &s.fx.slots, s.fx.enabled));
     for (i, &band) in prisme_control::Band::NAMED.iter().enumerate() {
         let band = prisme_actions::engine_band(band);
         commands.push(Command::SetEq { deck, band, gain: strip.eq[i] });
         commands.push(Command::SetEqKill { deck, band, kill: strip.kills[i] });
+    }
+    commands
+}
+
+/// Commands that put the unit of effects as `unit` describes it.
+pub fn unit_commands(unit: &FxUnitDto) -> Vec<Command> {
+    let mut commands = fx_commands(Chain::Unit, &unit.slots, unit.enabled);
+    commands.push(Command::SetUnitTo { to: unit.to() });
+    commands
+}
+
+/// Commands that put `chain` with `slots`, on or off.
+fn fx_commands(chain: Chain, slots: &[FxDto; FX_SLOTS], enabled: bool) -> Vec<Command> {
+    let mut commands = vec![Command::SetFxChainEnabled { chain, enabled }];
+    for (slot, fx) in slots.iter().enumerate() {
+        commands.extend([
+            Command::SetFx { chain, slot, kind: prisme_actions::engine_effect(fx.kind) },
+            Command::SetFxMix { chain, slot, mix: fx.mix },
+            Command::SetFxAmount { chain, slot, amount: fx.amount },
+            Command::SetFxParam2 { chain, slot, param2: fx.param2 },
+            Command::SetFxBeats { chain, slot, beats: fx.beats },
+            Command::SetFxEnabled { chain, slot, enabled: fx.enabled },
+        ]);
     }
     commands
 }

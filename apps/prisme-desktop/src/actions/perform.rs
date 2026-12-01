@@ -19,31 +19,33 @@ use prisme_actions::switch::Switch;
 use prisme_actions::view::band_index;
 use prisme_control::{
     AutoDjAction, Beats, DeckAction, DeckSwitch, Effect, FxAction, GeneralAction, Kind, LibraryAction,
-    MixerAction, MixerSwitch, Target, Turn, FX_SLOTS,
+    MixerAction, MixerSwitch, Target, Turn, UnitAction, FX_SLOTS,
 };
-use prisme_engine::Command;
 use prisme_engine::CrossfaderCurve;
+use prisme_engine::{Chain, Command};
 use transport::{PITCH_BEND, SMALL_BEND, TEMPO_STEP};
 
 impl Performing<'_> {
     /// Performs `target` driven by `input`: nothing on a deck not in use, nor for a light, nor
-    /// for an action that can do nothing as its deck stands (see `available`), whose control
-    /// picks its setting up again once it can; refused if its deck's record holds it in place
-    /// and it would move its track. A key let go goes through, letting go of what it held.
+    /// for an action of a deck or of the unit of effects that can do nothing as it stands (see
+    /// `available`), whose control picks its setting up again once it can; refused if its deck's
+    /// record holds it in place and it would move its track. A key let go goes through, letting
+    /// go of what it held.
     pub(super) fn perform(&self, target: &Target, input: Input) -> AppResult<()> {
         if target.kind() == Kind::Light
             || target.deck().is_some_and(|deck| self.state.deck_in_use(deck).is_err())
         {
             return Ok(());
         }
-        if let Target::Deck(deck, action) = *target {
-            if action.kind() != Kind::Button || input.amount() > 0.0 {
-                if !available(self, target) {
-                    if let Source::Controller(moved) = self.source() {
-                        lock(&self.actions.inputs).lose(&moved.device, target, input);
-                    }
-                    return Ok(());
+        let decided = matches!(target, Target::Deck(..) | Target::Unit(_));
+        if decided && (target.kind() != Kind::Button || input.amount() > 0.0) {
+            if !available(self, target) {
+                if let Source::Controller(moved) = self.source() {
+                    lock(&self.actions.inputs).lose(&moved.device, target, input);
                 }
+                return Ok(());
+            }
+            if let Target::Deck(deck, action) = *target {
                 transport::record_allows(self.state, deck, action)?;
             }
         }
@@ -59,6 +61,12 @@ impl Performing<'_> {
         match *target {
             Target::Deck(deck, action) => self.deck(deck, action, given),
             Target::Mixer(action) => self.mixer(action, given),
+            Target::Unit(UnitAction::Fx(slot, action)) => self.fx(Chain::Unit, slot, action, given),
+            Target::Unit(_) if !given.pressed() => Ok(()),
+            // switched above
+            Target::Unit(UnitAction::Chain(_) | UnitAction::On(..)) => {
+                Err(AppError::NotPerformed(target.to_string()))
+            }
             Target::Library(LibraryAction::PreviewSeek) => match given {
                 Given::Steps(steps) => self.skip_preview(steps),
                 Given::Value(_) => Ok(()),
@@ -89,6 +97,9 @@ impl Performing<'_> {
 
     /// An action of `deck` given `given`, by the kind of control it suits.
     fn deck(&self, deck: usize, action: DeckAction, given: Given) -> AppResult<()> {
+        if let DeckAction::Fx(slot, action) = action {
+            return self.fx(Chain::Deck(deck), slot, action, given);
+        }
         match (action.kind(), given) {
             (Kind::Fader, Given::Value(at)) => self.deck_fader(deck, action, at),
             // never: an encoder's steps on a fader are given as its position
@@ -111,11 +122,6 @@ impl Performing<'_> {
             DeckAction::Tempo => self.step_tempo(deck, steps),
             _ if steps == 0 => Ok(()),
             DeckAction::Size => deck::scale_size(state, deck, 2f64.powi(steps)),
-            DeckAction::Fx(slot, FxAction::Beats) => {
-                let (shortest, longest) = (FX_PERIODS[0], FX_PERIODS[FX_PERIODS.len() - 1]);
-                let beats = lock(&state.decks)[deck].fx.slots[slot].beats * 2f32.powi(steps);
-                fx::set_fx_beats(state, deck, slot, beats.clamp(shortest, longest))
-            }
             DeckAction::LoopMove => self.move_loop(deck, steps),
             // turned by `perform`
             _ => Err(AppError::NotPerformed(Target::Deck(deck, action).to_string())),
@@ -153,7 +159,6 @@ impl Performing<'_> {
             DeckAction::PushSlower => send(Command::Push { deck, way: if held { -1.0 } else { 0.0 } }),
             DeckAction::PushFaster => send(Command::Push { deck, way: if held { 1.0 } else { 0.0 } }),
             DeckAction::EqKill(band) => mixer::set_eq_kill(state, deck, band, held),
-            DeckAction::Fx(slot, FxAction::Held) => fx::set_fx_enabled(state, deck, slot, held),
             DeckAction::Cue => self.cue(deck, held),
             DeckAction::Roll(roll) => self.roll(deck, ROLL_BEATS[roll], held),
             DeckAction::RollBeats(Beats(beats)) => self.roll(deck, beats, held),
@@ -189,10 +194,6 @@ impl Performing<'_> {
             },
             DeckAction::HotCue(slot) => self.hot_cue(deck, slot),
             DeckAction::HotCueDelete(slot) => self.delete_hot_cue(deck, slot),
-            DeckAction::Fx(slot, FxAction::Next) => fx::cycle_fx(state, deck, slot, 1),
-            DeckAction::Fx(slot, FxAction::Previous) => fx::cycle_fx(state, deck, slot, -1),
-            DeckAction::Fx(slot, FxAction::Effect(effect)) => fx::press_fx(state, deck, slot, effect),
-            DeckAction::Fx(slot, FxAction::Focus) => self.focus_fx(deck, slot),
             DeckAction::FxPart => fx::next_fx_part(state, deck),
             DeckAction::FilterToggle => self.toggle_filter(deck),
             DeckAction::EqKillToggle(band) => {
@@ -265,28 +266,9 @@ impl Performing<'_> {
             }
             DeckAction::SamplerGain => sampler::set_sampler_gain(state, deck, at),
             DeckAction::StemLevel(part) => deck::set_stem_level(state, deck, part, at),
-            DeckAction::FxKnob(knob) => self.deck_fader(deck, self.fx_knob(deck, knob), at),
+            DeckAction::FxKnob(knob) => self.deck(deck, self.fx_knob(deck, knob), Given::Value(at)),
             DeckAction::FxSuper => {
-                (0..FX_SLOTS).try_for_each(|slot| fx::set_fx_amount(state, deck, slot, at))
-            }
-            DeckAction::Fx(slot, FxAction::Mix) => fx::set_fx_mix(state, deck, slot, at),
-            DeckAction::Fx(slot, FxAction::Amount) => fx::set_fx_amount(state, deck, slot, at),
-            DeckAction::Fx(slot, FxAction::Param2) => fx::set_fx_param2(state, deck, slot, at),
-            DeckAction::Fx(slot, FxAction::Period) => {
-                let step = self.memory().faders.give_stepped(&target, at, FX_PERIODS.len());
-                let beats = FX_PERIODS[step];
-                if lock(&state.decks)[deck].fx.slots[slot].beats == beats {
-                    return Ok(());
-                }
-                fx::set_fx_beats(state, deck, slot, beats)
-            }
-            DeckAction::Fx(slot, FxAction::Kind) => {
-                let step = self.memory().faders.give_stepped(&target, at, Effect::NAMED.len());
-                let kind = Effect::NAMED[step];
-                if lock(&state.decks)[deck].fx.slots[slot].kind == kind {
-                    return Ok(());
-                }
-                fx::set_fx(state, deck, slot, kind)
+                (0..FX_SLOTS).try_for_each(|slot| fx::set_fx_amount(state, Chain::Deck(deck), slot, at))
             }
             // a key or an encoder, never given a position here (see `Performing::deck`)
             _ => Err(AppError::NotPerformed(target.to_string())),
@@ -314,16 +296,75 @@ impl Performing<'_> {
                     DeckSwitch::Passthrough => deck::set_passthrough(state, deck, on),
                     DeckSwitch::Vinyl => deck::set_vinyl_enabled(state, deck, on),
                     DeckSwitch::JogScratch => deck::set_jog_scratch(state, deck, on),
-                    DeckSwitch::FxChain => fx::set_fx_chain_enabled(state, deck, on),
+                    DeckSwitch::FxChain => fx::set_fx_chain_enabled(state, Chain::Deck(deck), on),
                 }
             }
-            Switch::Fx(deck, slot) => fx::set_fx_enabled(state, deck, slot, on),
+            Switch::Fx(deck, slot) => fx::set_fx_enabled(state, Chain::Deck(deck), slot, on),
+            Switch::UnitFx(slot) => fx::set_fx_enabled(state, Chain::Unit, slot, on),
+            Switch::UnitChain => fx::set_fx_chain_enabled(state, Chain::Unit, on),
+            Switch::UnitOn(on_what) => fx::set_unit_on(state, on_what, on),
             Switch::Mixer(MixerSwitch::HeadphonesSplit) => mixer::set_split_cue(state, on),
             Switch::Mixer(MixerSwitch::Talkover) => mixer::set_talkover(state, on),
             Switch::Mixer(MixerSwitch::CrossfaderReverse) => mixer::set_crossfader_reverse(state, on),
             Switch::LiveOn(live) => mixer::set_live_on(state, live, on),
             Switch::LiveCue(live) => mixer::set_live_cue(state, live, on),
             Switch::Quantize => general::set_quantize(state, on),
+        }
+    }
+
+    /// An action of slot `slot` of `chain` given `given`: a key's held or pressed, a fader's
+    /// position on its scale, an encoder's steps.
+    fn fx(&self, chain: Chain, slot: usize, action: FxAction, given: Given) -> AppResult<()> {
+        let state = self.state;
+        let target = match chain {
+            Chain::Deck(deck) => Target::Deck(deck, DeckAction::Fx(slot, action)),
+            Chain::Unit => Target::Unit(UnitAction::Fx(slot, action)),
+        };
+        let current = || fx::slot(state, chain, slot);
+        match (action, given) {
+            (FxAction::Held, _) => fx::set_fx_enabled(state, chain, slot, given.pressed()),
+            (FxAction::Beats, Given::Steps(steps)) if steps != 0 => {
+                let (shortest, longest) = (FX_PERIODS[0], FX_PERIODS[FX_PERIODS.len() - 1]);
+                let beats = current().beats * 2f32.powi(steps);
+                fx::set_fx_beats(state, chain, slot, beats.clamp(shortest, longest))
+            }
+            (FxAction::Mix, Given::Value(at)) => fx::set_fx_mix(state, chain, slot, at),
+            (FxAction::Amount, Given::Value(at)) => fx::set_fx_amount(state, chain, slot, at),
+            (FxAction::Param2, Given::Value(at)) => fx::set_fx_param2(state, chain, slot, at),
+            (FxAction::Period, Given::Value(at)) => {
+                let beats = FX_PERIODS[self.memory().faders.give_stepped(&target, at, FX_PERIODS.len())];
+                if current().beats == beats {
+                    return Ok(());
+                }
+                fx::set_fx_beats(state, chain, slot, beats)
+            }
+            (FxAction::Kind, Given::Value(at)) => {
+                let kind = Effect::NAMED[self.memory().faders.give_stepped(&target, at, Effect::NAMED.len())];
+                if current().kind == kind {
+                    return Ok(());
+                }
+                fx::set_fx(state, chain, slot, kind)
+            }
+            // no steps, or an encoder given a position and a fader given steps: never
+            (
+                FxAction::Beats
+                | FxAction::Mix
+                | FxAction::Amount
+                | FxAction::Param2
+                | FxAction::Period
+                | FxAction::Kind,
+                _,
+            ) => Ok(()),
+            _ if !given.pressed() => Ok(()),
+            (FxAction::Next, _) => fx::cycle_fx(state, chain, slot, 1),
+            (FxAction::Previous, _) => fx::cycle_fx(state, chain, slot, -1),
+            (FxAction::Effect(effect), _) => fx::press_fx(state, chain, slot, effect),
+            (FxAction::Focus, _) => match chain {
+                Chain::Deck(deck) => self.focus_fx(deck, slot),
+                Chain::Unit => Err(AppError::NotPerformed(target.to_string())),
+            },
+            // switched by `perform`
+            (FxAction::Enabled(_), _) => Err(AppError::NotPerformed(target.to_string())),
         }
     }
 
@@ -457,7 +498,7 @@ mod tests {
     use prisme_actions::input::Input;
     use prisme_control::{Owner, Target};
     use prisme_engine::CrossfaderCurve;
-    use prisme_engine::{Command, LoopRegion};
+    use prisme_engine::{Chain, Command, LoopRegion};
 
     /// What pressing then letting go of `id` sends the engine.
     fn pressed(bench: &Bench, id: &str) -> Vec<Command> {
@@ -572,9 +613,9 @@ mod tests {
             bench.sent()[..],
             [
                 Command::SetEqKill { deck: 1, kill: true, .. },
-                Command::SetFxEnabled { deck: 0, slot: 1, enabled: true },
+                Command::SetFxEnabled { chain: Chain::Deck(0), slot: 1, enabled: true },
                 Command::SetEqKill { deck: 1, kill: false, .. },
-                Command::SetFxEnabled { deck: 0, slot: 1, enabled: false },
+                Command::SetFxEnabled { chain: Chain::Deck(0), slot: 1, enabled: false },
             ]
         ));
     }
@@ -764,7 +805,7 @@ mod faders {
         set(&bench, "deck1.fx3.period", 0.2);
         assert_eq!(slot().beats, 0.25);
         assert_eq!(bench.position("deck1.fx3.period"), Some(0.2));
-        crate::actions::fx::set_fx_beats(&bench.state, 0, 2, 2.0).unwrap();
+        crate::actions::fx::set_fx_beats(&bench.state, prisme_engine::Chain::Deck(0), 2, 2.0).unwrap();
         assert!(close(bench.position("deck1.fx3.period").unwrap(), 4.5 / 7.0), "changed elsewhere");
 
         set(&bench, "deck1.fx3.kind", 0.99);

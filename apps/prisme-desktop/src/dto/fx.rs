@@ -1,10 +1,10 @@
-//! The decks' effect chains.
+//! The decks' effect chains, and the unit of effects of the software mixer.
 
 use prisme_control::{Effect, StemPart};
-use prisme_engine::FX_SLOTS;
+use prisme_engine::{UnitTo, FX_SLOTS, MAX_DECKS};
 use serde::Serialize;
 
-/// A slot of a deck's effect chain.
+/// A slot of a chain of effects.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "FxSettings"))]
@@ -50,5 +50,31 @@ pub struct FxChainDto {
 impl Default for FxChainDto {
     fn default() -> Self {
         Self { slots: Default::default(), enabled: true, part: None }
+    }
+}
+
+/// The unit of effects of the software mixer: its chain, played on the master's music or on the
+/// decks chosen together, after their own effects and faders.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "FxUnit"))]
+pub struct FxUnitDto {
+    pub slots: [FxDto; FX_SLOTS],
+    /// The whole chain on, each slot then as its own switch says; off, all silent.
+    pub enabled: bool,
+    pub master: bool,
+    pub decks: [bool; MAX_DECKS],
+}
+
+impl Default for FxUnitDto {
+    fn default() -> Self {
+        Self { slots: Default::default(), enabled: true, master: false, decks: [false; MAX_DECKS] }
+    }
+}
+
+impl FxUnitDto {
+    /// What it is played on, as the engine takes it.
+    pub fn to(&self) -> UnitTo {
+        UnitTo { master: self.master, decks: self.decks }
     }
 }

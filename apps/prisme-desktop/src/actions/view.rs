@@ -3,14 +3,14 @@
 //! session's lock. A move of a control reads only the part it needs ([`Sees`]).
 
 use super::Performing;
-use crate::dto::FxDto;
+use crate::dto::{FxDto, FxUnitDto};
 use crate::preferences::{MixerPreferences, VinylSync};
 use crate::sampler::LoadedSample;
 use crate::state::{live_preferences, lock, AppState, DeckSettings, LiveSwitches, LoadedTrack};
 use prisme_actions::input::Faders;
 use prisme_actions::perform::Memory;
 use prisme_actions::switch::LiveSource;
-use prisme_actions::view::{DeckView, FxChain, FxSlot, Live, MixerView, Sees, Strip, TrackView, View};
+use prisme_actions::view::{DeckView, FxChain, FxSlot, Live, MixerView, Sees, Strip, TrackView, Unit, View};
 use prisme_control::{HOT_CUES, SAMPLE_SLOTS};
 use prisme_engine::CrossfaderCurve;
 use prisme_engine::{DeckStatus, EngineStatus};
@@ -49,7 +49,13 @@ pub fn view_with(
     let settings = state.decks_laid_out(layout);
     let tracks = lock(&state.tracks).each_ref().map(|t| t.as_ref().map(track_view));
     let samples = lock(&state.samplers).each_ref().map(loaded);
-    let mixer = mixer_view(&mixer, state.software_mixer(), *lock(&state.live), *lock(&state.crossfader));
+    let mixer = mixer_view(
+        &mixer,
+        state.software_mixer(),
+        *lock(&state.live),
+        *lock(&state.crossfader),
+        &lock(&state.unit),
+    );
     let preview_opening = lock(&state.preview).opening.is_some();
     let decks = std::array::from_fn(|d| deck_view(d, &settings[d], ranges[d], samples[d], tracks[d]));
     View {
@@ -95,6 +101,7 @@ impl Sees for Performing<'_> {
             self.state.software_mixer(),
             *lock(&self.state.live),
             *lock(&self.state.crossfader),
+            &lock(&self.state.unit),
         )
     }
 
@@ -152,6 +159,7 @@ fn mixer_view(
     internal: bool,
     switches: [LiveSwitches; 2],
     crossfader: f32,
+    unit: &FxUnitDto,
 ) -> MixerView {
     let live = |source: LiveSource| {
         let on = switches[source as usize];
@@ -171,6 +179,11 @@ fn mixer_view(
         mic: live(LiveSource::Mic),
         aux: live(LiveSource::Aux),
         talkover: mixer.talkover,
+        unit: Unit {
+            fx: FxChain { enabled: unit.enabled, slots: unit.slots.map(fx_slot) },
+            master: unit.master,
+            decks: unit.decks,
+        },
     }
 }
 
