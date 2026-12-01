@@ -50,7 +50,7 @@
         [class.is-lit]="key.on"
         [class.is-focused]="key.focused"
         [title]="key.title"
-        (click)="fx.choose(deck(), $index)"
+        (click)="pressSlot($index)"
       >
         {{ $index + 1 }}
       </button>
@@ -79,7 +79,7 @@
       {{ on.label }}
     </button>
     <app-knob
-      small
+      [small]="!knobsShown()"
       label="MIX"
       [appAssignControl]="action(fxSlot() + '.mix')"
       [labelTitle]="'Level of the effect' | t"
@@ -88,7 +88,7 @@
       (valueChange)="fx.setMix(deck(), slot(), $event)"
     />
     <app-knob
-      small
+      [small]="!knobsShown()"
       label="AMOUNT"
       [appAssignControl]="action(fxSlot() + '.amount')"
       [labelTitle]="'Main knob of the effect (see each pad)' | t"
@@ -98,7 +98,7 @@
     />
     @let second = param2();
     <app-knob
-      small
+      [small]="!knobsShown()"
       [label]="second.label"
       [appAssignControl]="action(fxSlot() + '.param2')"
       [labelTitle]="second.name"

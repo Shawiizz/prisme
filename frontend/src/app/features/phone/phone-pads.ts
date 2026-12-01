@@ -14,7 +14,7 @@ import { inSight } from './phone-sight';
     @if (!side()) {
       <app-phone-float-head [deck]="deck()" name="Pads" (closed)="closed.emit()" />
     }
-    <app-deck-pads [deck]="deck()" />
+    <app-deck-pads [deck]="deck()" [knobsInPlace]="side()" />
   `,
   styleUrl: './phone-float.scss',
   host: { '[class.side]': 'side()' },

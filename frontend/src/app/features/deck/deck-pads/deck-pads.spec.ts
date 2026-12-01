@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { FX_SLOTS } from '../../../core/models/engine';
 import { EngineService } from '../../../core/services/engine.service';
+import { FxService } from '../../../core/services/fx.service';
 import { PerformanceService } from '../../../core/services/performance.service';
 import { DeckPads } from './deck-pads';
 import type { DeckSettings, EngineStatus, FxSettings } from '../../../core/models/backend';
@@ -110,6 +111,27 @@ describe('DeckPads', () => {
     fixture.detectChanges();
     expect(disabled()).toBe(true);
     expect(element.querySelector<HTMLButtonElement>('button.slip')!.disabled).toBe(true);
+  });
+
+  it('show the knobs of the effect in the place of the pads while its slot is pressed again', async () => {
+    const fx = TestBed.inject(FxService);
+    const chosen = vi.spyOn(fx, 'choose').mockResolvedValue(true);
+    vi.spyOn(fx, 'chosen').mockReturnValue(0);
+    vi.spyOn(fx, 'focused').mockReturnValue(null);
+    const { fixture, element, mode } = await pads(0);
+    fixture.componentRef.setInput('knobsInPlace', true);
+    mode('FX');
+    fixture.detectChanges();
+    const slot = (n: number) => {
+      element.querySelectorAll<HTMLButtonElement>('.slots button')[n].click();
+      fixture.detectChanges();
+      return element.classList.contains('knobs-shown');
+    };
+    expect(slot(1)).toBe(false);
+    expect(chosen).toHaveBeenCalledWith(0, 1);
+    expect(slot(0)).toBe(true);
+    expect(slot(0)).toBe(false);
+    expect(chosen).toHaveBeenCalledTimes(1);
   });
 
   it('let CENSOR go when its pointer is lost, off the key', async () => {
