@@ -4,7 +4,7 @@
 
 use crate::view::band_index;
 use prisme_control::{
-    DeckAction, FxAction, Kind, MixerAction, Pickup, StepCarry, Target, FX_SLOTS, MAX_DECKS,
+    DeckAction, FxAction, Kind, MixerAction, Pickup, StepCarry, Target, UnitAction, FX_SLOTS, MAX_DECKS,
 };
 use std::collections::HashMap;
 
@@ -180,17 +180,23 @@ impl SilentEnd {
 /// Where the faders over a few steps or silent at an end were last given, by action, whoever
 /// moved them (see [`Stepped`], [`SilentEnd`]): every deck's EQ bands, effect periods and
 /// effects and key, the live sources' levels, the crossfader's curve.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Faders {
     silent_ends: [SilentEnd; SILENT_ENDS],
     stepped: [Stepped; STEPPED],
 }
 
+impl Default for Faders {
+    fn default() -> Self {
+        Self { silent_ends: [SilentEnd::default(); SILENT_ENDS], stepped: [Stepped::default(); STEPPED] }
+    }
+}
+
 /// The EQ bands of every deck, then the microphone's and the aux line's levels.
 const SILENT_ENDS: usize = MAX_DECKS * 3 + 2;
-/// The period then the effect of every deck's slots, every deck's key, then the crossfader's
-/// curve.
-const STEPPED: usize = MAX_DECKS * FX_SLOTS * 2 + MAX_DECKS + 1;
+/// The period then the effect of every deck's slots, every deck's key, the period then the
+/// effect of the unit's slots, then the crossfader's curve.
+const STEPPED: usize = MAX_DECKS * FX_SLOTS * 2 + MAX_DECKS + FX_SLOTS * 2 + 1;
 /// The keys a deck's key fader goes over: 12 semitones down to 12 up.
 pub const KEY_STEPS: usize = 25;
 
@@ -235,6 +241,12 @@ fn stepped(target: &Target) -> Option<usize> {
         Target::Deck(deck, DeckAction::Fx(slot, FxAction::Period)) => Some((deck * FX_SLOTS + slot) * 2),
         Target::Deck(deck, DeckAction::Fx(slot, FxAction::Kind)) => Some((deck * FX_SLOTS + slot) * 2 + 1),
         Target::Deck(deck, DeckAction::Key) => Some(MAX_DECKS * FX_SLOTS * 2 + deck),
+        Target::Unit(UnitAction::Fx(slot, FxAction::Period)) => {
+            Some(MAX_DECKS * (FX_SLOTS * 2 + 1) + slot * 2)
+        }
+        Target::Unit(UnitAction::Fx(slot, FxAction::Kind)) => {
+            Some(MAX_DECKS * (FX_SLOTS * 2 + 1) + slot * 2 + 1)
+        }
         Target::Mixer(MixerAction::CrossfaderCurve) => Some(STEPPED - 1),
         _ => None,
     }

@@ -58,6 +58,7 @@ pub fn sets(target: &Target) -> bool {
                         | FxAction::Held
                 )
         ),
+        Target::Unit(_) => true,
         Target::Mixer(action) => matches!(
             action,
             MixerAction::Crossfader

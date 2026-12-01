@@ -4,7 +4,8 @@
 
 use crate::view::Sees;
 use prisme_control::{
-    DeckAction, DeckSwitch, FxAction, GeneralAction, MixerAction, MixerSwitch, Target, Turn,
+    DeckAction, DeckSwitch, FxAction, GeneralAction, MixerAction, MixerSwitch, Target, Turn, UnitAction,
+    UnitOn,
 };
 use serde::{Deserialize, Serialize};
 
@@ -14,6 +15,12 @@ pub enum Switch {
     Deck(usize, DeckSwitch),
     /// A slot of a deck's effect chain: deck, slot.
     Fx(usize, usize),
+    /// A slot of the unit of effects.
+    UnitFx(usize),
+    /// The whole chain of the unit of effects.
+    UnitChain,
+    /// The unit of effects played on the master or on a deck.
+    UnitOn(UnitOn),
     Mixer(MixerSwitch),
     /// A live source heard in the master.
     LiveOn(LiveSource),
@@ -52,6 +59,9 @@ impl Switch {
             Target::Deck(deck, DeckAction::Fx(slot, FxAction::Enabled(turn))) => {
                 (Switch::Fx(deck, slot), turn)
             }
+            Target::Unit(UnitAction::Fx(slot, FxAction::Enabled(turn))) => (Switch::UnitFx(slot), turn),
+            Target::Unit(UnitAction::Chain(turn)) => (Switch::UnitChain, turn),
+            Target::Unit(UnitAction::On(on, turn)) => (Switch::UnitOn(on), turn),
             Target::Mixer(MixerAction::Switch(switch, turn)) => (Switch::Mixer(switch), turn),
             Target::Mixer(MixerAction::MicOn) => (Switch::LiveOn(LiveSource::Mic), Turn::Over),
             Target::Mixer(MixerAction::AuxOn) => (Switch::LiveOn(LiveSource::Aux), Turn::Over),
@@ -87,6 +97,9 @@ impl Switch {
                 DeckSwitch::FxChain => sees.deck(deck).fx.enabled,
             },
             Switch::Fx(deck, slot) => sees.deck(deck).fx.slots[slot].enabled,
+            Switch::UnitFx(slot) => sees.mixer().unit.fx.slots[slot].enabled,
+            Switch::UnitChain => sees.mixer().unit.fx.enabled,
+            Switch::UnitOn(on) => sees.mixer().unit.is_on(on),
             Switch::Mixer(switch) => {
                 let mixer = sees.mixer();
                 match switch {

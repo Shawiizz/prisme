@@ -8,7 +8,7 @@
 use crate::screen::tempo_held;
 use crate::stems::{part_in, Separation};
 use crate::view::Sees;
-use prisme_control::{DeckAction, MixerAction, MixerSwitch, StemPart, Target};
+use prisme_control::{DeckAction, MixerAction, MixerSwitch, StemPart, Target, UnitAction, UnitOn};
 
 /// What an action of a deck needs to do anything.
 enum Needs {
@@ -53,9 +53,14 @@ pub fn available(seen: &impl Sees, target: &Target) -> bool {
     }
 }
 
-/// Whether `target`, none of a deck's, can do anything: the crossfader only while Prisme mixes.
+/// Whether `target`, none of a deck's, can do anything: the crossfader and the unit of effects
+/// only while Prisme mixes, the unit put on a deck in use.
 fn mixer_available(seen: &impl Sees, target: &Target) -> bool {
     match target {
+        Target::Unit(UnitAction::On(UnitOn::Deck(deck), _)) => {
+            seen.mixer().internal && *deck < seen.decks_in_use()
+        }
+        Target::Unit(_) => seen.mixer().internal,
         Target::Mixer(
             MixerAction::Crossfader
             | MixerAction::CrossfaderCurve

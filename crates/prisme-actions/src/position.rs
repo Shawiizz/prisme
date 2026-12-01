@@ -4,8 +4,10 @@
 use crate::available::available;
 use crate::input::KEY_STEPS;
 use crate::scales::{balance_knob, eq_knob, filter_knob, headphone_knob, live_knob, trim_knob, Tempo};
-use crate::view::{band_index, Sees, View};
-use prisme_control::{DeckAction, Effect, FxAction, Kind, Measure, MixerAction, Source, Target, FX_SLOTS};
+use crate::view::{band_index, FxSlot, Sees, View};
+use prisme_control::{
+    DeckAction, Effect, FxAction, Kind, Measure, MixerAction, Source, Target, UnitAction, FX_SLOTS,
+};
 
 /// The periods an effect's period fader goes through, in beats.
 pub const FX_PERIODS: [f32; 7] = [0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0];
@@ -31,6 +33,9 @@ pub fn position(target: &Target, seen: &impl Sees) -> Option<f32> {
     match target {
         Target::Deck(deck, action) if *deck < seen.decks_in_use() => deck_position(*deck, *action, seen),
         Target::Mixer(action) => mixer_position(*action, seen),
+        Target::Unit(UnitAction::Fx(slot, action)) => {
+            fx_position(target, &seen.mixer().unit.fx.slots[*slot], *action, seen)
+        }
         _ => None,
     }
 }
@@ -66,11 +71,6 @@ pub fn output(source: &Source, view: &View) -> Option<f64> {
 fn deck_position(deck: usize, action: DeckAction, seen: &impl Sees) -> Option<f32> {
     let settings = seen.deck(deck);
     let slots = &settings.fx.slots;
-    let period = |slot: usize| {
-        let target = Target::Deck(deck, DeckAction::Fx(slot, FxAction::Period));
-        let step = FX_PERIODS.iter().position(|p| *p == slots[slot].beats).unwrap_or(0);
-        seen.faders().stepped(&target).position(step, FX_PERIODS.len())
-    };
     Some(match action {
         DeckAction::Pitch => Tempo { ratio: settings.pitch, range: settings.tempo_range }.position(),
         DeckAction::Volume => settings.volume,
@@ -97,13 +97,23 @@ fn deck_position(deck: usize, action: DeckAction, seen: &impl Sees) -> Option<f3
         DeckAction::StemLevel(part) => seen.track(deck).map_or(1.0, |t| t.stem_mix.level(part)),
         DeckAction::FxSuper => slots.iter().map(|s| s.amount).sum::<f32>() / FX_SLOTS as f32,
         DeckAction::FxKnob(knob) => return deck_position(deck, fx_knob(knob, seen.fx_focus(deck)), seen),
-        DeckAction::Fx(slot, FxAction::Mix) => slots[slot].mix,
-        DeckAction::Fx(slot, FxAction::Amount) => slots[slot].amount,
-        DeckAction::Fx(slot, FxAction::Param2) => slots[slot].param2,
-        DeckAction::Fx(slot, FxAction::Period) => period(slot),
-        DeckAction::Fx(slot, FxAction::Kind) => {
-            let step = Effect::NAMED.iter().position(|e| *e == slots[slot].effect).unwrap_or(0);
-            seen.faders().stepped(&Target::Deck(deck, action)).position(step, Effect::NAMED.len())
+        DeckAction::Fx(slot, fx) => return fx_position(&Target::Deck(deck, action), &slots[slot], fx, seen),
+        _ => return None,
+    })
+}
+
+/// Where the fader `target` of a slot of a chain of effects, `action` of it, stands.
+fn fx_position(target: &Target, slot: &FxSlot, action: FxAction, seen: &impl Sees) -> Option<f32> {
+    let stepped = |step: usize, count: usize| seen.faders().stepped(target).position(step, count);
+    Some(match action {
+        FxAction::Mix => slot.mix,
+        FxAction::Amount => slot.amount,
+        FxAction::Param2 => slot.param2,
+        FxAction::Period => {
+            stepped(FX_PERIODS.iter().position(|p| *p == slot.beats).unwrap_or(0), FX_PERIODS.len())
+        }
+        FxAction::Kind => {
+            stepped(Effect::NAMED.iter().position(|e| *e == slot.effect).unwrap_or(0), Effect::NAMED.len())
         }
         _ => return None,
     })
@@ -146,6 +156,17 @@ mod tests {
 
     fn shown(id: &str, view: &View) -> Option<f64> {
         output(&id.parse().unwrap(), view)
+    }
+
+    #[test]
+    fn the_faders_of_the_unit_stand_on_its_slots() {
+        let mut v = view();
+        let slot = &mut v.mixer.unit.fx.slots[2];
+        (slot.mix, slot.amount, slot.beats) = (0.25, 0.75, 8.0);
+        assert_eq!(at("unit.fx3.mix", &v), Some(0.25));
+        assert_eq!(at("unit.fx3.amount", &v), Some(0.75));
+        assert!(close(at("unit.fx3.period", &v), 13.0 / 14.0));
+        assert_eq!(at("unit.fx3", &v), None, "a key");
     }
 
     fn close(a: Option<f32>, b: f32) -> bool {

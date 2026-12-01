@@ -30,6 +30,8 @@ impl FromStr for Target {
     fn from_str(id: &str) -> Result<Self, Unknown> {
         let target = if id.starts_with("deck") {
             Target::of_deck(id)
+        } else if let Some(action) = id.strip_prefix("unit.") {
+            UnitAction::of(action).map(Target::Unit)
         } else if id == "shift" {
             Some(Target::Shift(None))
         } else if let Some(name) = id.strip_prefix("shift.") {
@@ -52,6 +54,15 @@ impl fmt::Display for Target {
             Target::Deck(deck, action) => write!(f, "deck{}.{action}", deck + 1),
             Target::Mixer(MixerAction::Switch(switch, turn)) => write!(f, "{}{}", switch.id(), turn.suffix()),
             Target::Mixer(action) => f.write_str(action.id()),
+            Target::Unit(UnitAction::Fx(slot, action)) => {
+                f.write_str("unit.")?;
+                write_fx(f, *slot, *action)
+            }
+            Target::Unit(UnitAction::Chain(turn)) => write!(f, "unit.fx.chain{}", turn.suffix()),
+            Target::Unit(UnitAction::On(UnitOn::Master, turn)) => write!(f, "unit.master{}", turn.suffix()),
+            Target::Unit(UnitAction::On(UnitOn::Deck(deck), turn)) => {
+                write!(f, "unit.deck{}{}", deck + 1, turn.suffix())
+            }
             Target::Library(LibraryAction::Load(deck)) => write!(f, "library.load{}", deck + 1),
             Target::Library(LibraryAction::LoadPlay(deck)) => write!(f, "library.load{}.play", deck + 1),
             Target::Library(LibraryAction::Double(deck)) => write!(f, "library.double{}", deck + 1),
@@ -117,25 +128,7 @@ impl DeckAction {
         if let Some(knob) = alone("fx.knob", FX_KNOBS) {
             return Some(DeckAction::FxKnob(knob));
         }
-        let rest = id.strip_prefix("fx")?;
-        let (slot, action) = match rest.split_once('.') {
-            Some((slot, action)) => (slot, Some(action)),
-            None => (rest, None),
-        };
-        // the first slot is `fx`, the others `fx2`, `fx3`…
-        let slot = match slot {
-            "" => 0,
-            slot => number(slot, FX_SLOTS).filter(|&slot| slot > 0)?,
-        };
-        let action = match action {
-            None => FxAction::Enabled(Turn::Over),
-            Some("on") => FxAction::Enabled(Turn::On),
-            Some("off") => FxAction::Enabled(Turn::Off),
-            Some(action) => {
-                FxAction::named(action).or_else(|| Effect::named(action).map(FxAction::Effect))?
-            }
-        };
-        Some(DeckAction::Fx(slot, action))
+        fx_slot(id).map(|(slot, action)| DeckAction::Fx(slot, action))
     }
 
     fn of_part(id: &str) -> Option<Self> {
@@ -189,17 +182,7 @@ impl fmt::Display for DeckAction {
             DeckAction::Roll(n) => write!(f, "roll{}", slot(n)),
             DeckAction::Slice(n) => write!(f, "slice{}", slot(n)),
             DeckAction::Cut(n) => write!(f, "cut{}", slot(n)),
-            DeckAction::Fx(n, action) => {
-                f.write_str("fx")?;
-                if *n > 0 {
-                    write!(f, "{}", slot(n))?;
-                }
-                match action {
-                    FxAction::Enabled(turn) => f.write_str(turn.suffix()),
-                    FxAction::Effect(effect) => write!(f, ".{}", effect.id()),
-                    action => write!(f, ".{}", action.id()),
-                }
-            }
+            DeckAction::Fx(n, action) => write_fx(f, *n, *action),
             DeckAction::FxKnob(n) => write!(f, "fx.knob{}", slot(n)),
             DeckAction::Stem(part) => f.write_str(part.id()),
             DeckAction::StemLevel(part) => write!(f, "{}.level", part.id()),
@@ -218,8 +201,59 @@ impl fmt::Display for DeckAction {
 }
 
 impl FxAction {
-    fn kind(self) -> Kind {
+    pub(super) fn kind(self) -> Kind {
         self.name().map_or(Kind::Button, |(_, kind)| kind)
+    }
+}
+
+impl UnitAction {
+    fn of(id: &str) -> Option<Self> {
+        let (switch, turn) = Turn::of(id);
+        if switch == "fx.chain" {
+            return Some(UnitAction::Chain(turn));
+        }
+        if switch == "master" {
+            return Some(UnitAction::On(UnitOn::Master, turn));
+        }
+        if let Some(deck) = switch.strip_prefix("deck") {
+            return number(deck, MAX_DECKS).map(|deck| UnitAction::On(UnitOn::Deck(deck), turn));
+        }
+        fx_slot(id)
+            .filter(|(_, action)| *action != FxAction::Focus)
+            .map(|(slot, action)| UnitAction::Fx(slot, action))
+    }
+}
+
+/// A slot of a chain of effects and what it does, as `fx…` names it: the first slot `fx`, the
+/// others `fx2`, `fx3`…
+fn fx_slot(id: &str) -> Option<(usize, FxAction)> {
+    let rest = id.strip_prefix("fx")?;
+    let (slot, action) = match rest.split_once('.') {
+        Some((slot, action)) => (slot, Some(action)),
+        None => (rest, None),
+    };
+    let slot = match slot {
+        "" => 0,
+        slot => number(slot, FX_SLOTS).filter(|&slot| slot > 0)?,
+    };
+    let action = match action {
+        None => FxAction::Enabled(Turn::Over),
+        Some("on") => FxAction::Enabled(Turn::On),
+        Some("off") => FxAction::Enabled(Turn::Off),
+        Some(action) => FxAction::named(action).or_else(|| Effect::named(action).map(FxAction::Effect))?,
+    };
+    Some((slot, action))
+}
+
+fn write_fx(f: &mut fmt::Formatter<'_>, slot: usize, action: FxAction) -> fmt::Result {
+    f.write_str("fx")?;
+    if slot > 0 {
+        write!(f, "{}", slot + 1)?;
+    }
+    match action {
+        FxAction::Enabled(turn) => f.write_str(turn.suffix()),
+        FxAction::Effect(effect) => write!(f, ".{}", effect.id()),
+        action => write!(f, ".{}", action.id()),
     }
 }
 

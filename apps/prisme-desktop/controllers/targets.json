@@ -8976,6 +8976,474 @@
   "kind": "button"
  },
  {
+  "id": "unit.fx",
+  "group": "Effect unit",
+  "label": "Effect 1 on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.on",
+  "group": "Effect unit",
+  "label": "Effect 1 on",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.off",
+  "group": "Effect unit",
+  "label": "Effect 1 off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.next",
+  "group": "Effect unit",
+  "label": "Effect 1: next effect",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.previous",
+  "group": "Effect unit",
+  "label": "Effect 1: previous effect",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.echo",
+  "group": "Effect unit",
+  "label": "Effect 1: Echo on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.pingPong",
+  "group": "Effect unit",
+  "label": "Effect 1: Ping-pong echo on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.reverb",
+  "group": "Effect unit",
+  "label": "Effect 1: Reverb on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.flanger",
+  "group": "Effect unit",
+  "label": "Effect 1: Flanger on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.phaser",
+  "group": "Effect unit",
+  "label": "Effect 1: Phaser on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.filter",
+  "group": "Effect unit",
+  "label": "Effect 1: Filter on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.gate",
+  "group": "Effect unit",
+  "label": "Effect 1: Gate on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.bitcrusher",
+  "group": "Effect unit",
+  "label": "Effect 1: Bitcrusher on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.mix",
+  "group": "Effect unit",
+  "label": "Effect 1 level",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx.amount",
+  "group": "Effect unit",
+  "label": "Effect 1 amount",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx.param2",
+  "group": "Effect unit",
+  "label": "Effect 1 second knob (tone, resonance… as the effect has)",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx.beats",
+  "group": "Effect unit",
+  "label": "Effect 1 period (a step halves or doubles it)",
+  "kind": "encoder"
+ },
+ {
+  "id": "unit.fx.period",
+  "group": "Effect unit",
+  "label": "Effect 1 period, along the knob",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx.kind",
+  "group": "Effect unit",
+  "label": "Effect 1: the effect, along the knob",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx.held",
+  "group": "Effect unit",
+  "label": "Effect 1 on while held",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2",
+  "group": "Effect unit",
+  "label": "Effect 2 on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.on",
+  "group": "Effect unit",
+  "label": "Effect 2 on",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.off",
+  "group": "Effect unit",
+  "label": "Effect 2 off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.next",
+  "group": "Effect unit",
+  "label": "Effect 2: next effect",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.previous",
+  "group": "Effect unit",
+  "label": "Effect 2: previous effect",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.echo",
+  "group": "Effect unit",
+  "label": "Effect 2: Echo on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.pingPong",
+  "group": "Effect unit",
+  "label": "Effect 2: Ping-pong echo on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.reverb",
+  "group": "Effect unit",
+  "label": "Effect 2: Reverb on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.flanger",
+  "group": "Effect unit",
+  "label": "Effect 2: Flanger on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.phaser",
+  "group": "Effect unit",
+  "label": "Effect 2: Phaser on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.filter",
+  "group": "Effect unit",
+  "label": "Effect 2: Filter on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.gate",
+  "group": "Effect unit",
+  "label": "Effect 2: Gate on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.bitcrusher",
+  "group": "Effect unit",
+  "label": "Effect 2: Bitcrusher on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.mix",
+  "group": "Effect unit",
+  "label": "Effect 2 level",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx2.amount",
+  "group": "Effect unit",
+  "label": "Effect 2 amount",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx2.param2",
+  "group": "Effect unit",
+  "label": "Effect 2 second knob (tone, resonance… as the effect has)",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx2.beats",
+  "group": "Effect unit",
+  "label": "Effect 2 period (a step halves or doubles it)",
+  "kind": "encoder"
+ },
+ {
+  "id": "unit.fx2.period",
+  "group": "Effect unit",
+  "label": "Effect 2 period, along the knob",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx2.kind",
+  "group": "Effect unit",
+  "label": "Effect 2: the effect, along the knob",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx2.held",
+  "group": "Effect unit",
+  "label": "Effect 2 on while held",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3",
+  "group": "Effect unit",
+  "label": "Effect 3 on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.on",
+  "group": "Effect unit",
+  "label": "Effect 3 on",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.off",
+  "group": "Effect unit",
+  "label": "Effect 3 off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.next",
+  "group": "Effect unit",
+  "label": "Effect 3: next effect",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.previous",
+  "group": "Effect unit",
+  "label": "Effect 3: previous effect",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.echo",
+  "group": "Effect unit",
+  "label": "Effect 3: Echo on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.pingPong",
+  "group": "Effect unit",
+  "label": "Effect 3: Ping-pong echo on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.reverb",
+  "group": "Effect unit",
+  "label": "Effect 3: Reverb on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.flanger",
+  "group": "Effect unit",
+  "label": "Effect 3: Flanger on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.phaser",
+  "group": "Effect unit",
+  "label": "Effect 3: Phaser on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.filter",
+  "group": "Effect unit",
+  "label": "Effect 3: Filter on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.gate",
+  "group": "Effect unit",
+  "label": "Effect 3: Gate on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.bitcrusher",
+  "group": "Effect unit",
+  "label": "Effect 3: Bitcrusher on / off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.mix",
+  "group": "Effect unit",
+  "label": "Effect 3 level",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx3.amount",
+  "group": "Effect unit",
+  "label": "Effect 3 amount",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx3.param2",
+  "group": "Effect unit",
+  "label": "Effect 3 second knob (tone, resonance… as the effect has)",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx3.beats",
+  "group": "Effect unit",
+  "label": "Effect 3 period (a step halves or doubles it)",
+  "kind": "encoder"
+ },
+ {
+  "id": "unit.fx3.period",
+  "group": "Effect unit",
+  "label": "Effect 3 period, along the knob",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx3.kind",
+  "group": "Effect unit",
+  "label": "Effect 3: the effect, along the knob",
+  "kind": "fader"
+ },
+ {
+  "id": "unit.fx3.held",
+  "group": "Effect unit",
+  "label": "Effect 3 on while held",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.chain",
+  "group": "Effect unit",
+  "label": "Effects (the whole chain)",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.chain.on",
+  "group": "Effect unit",
+  "label": "Effects (the whole chain): on",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.chain.off",
+  "group": "Effect unit",
+  "label": "Effects (the whole chain): off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.master",
+  "group": "Effect unit",
+  "label": "On the master",
+  "kind": "button"
+ },
+ {
+  "id": "unit.master.on",
+  "group": "Effect unit",
+  "label": "On the master: on",
+  "kind": "button"
+ },
+ {
+  "id": "unit.master.off",
+  "group": "Effect unit",
+  "label": "On the master: off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck1",
+  "group": "Effect unit",
+  "label": "On deck A",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck1.on",
+  "group": "Effect unit",
+  "label": "On deck A: on",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck1.off",
+  "group": "Effect unit",
+  "label": "On deck A: off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck2",
+  "group": "Effect unit",
+  "label": "On deck B",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck2.on",
+  "group": "Effect unit",
+  "label": "On deck B: on",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck2.off",
+  "group": "Effect unit",
+  "label": "On deck B: off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck3",
+  "group": "Effect unit",
+  "label": "On deck C",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck3.on",
+  "group": "Effect unit",
+  "label": "On deck C: on",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck3.off",
+  "group": "Effect unit",
+  "label": "On deck C: off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck4",
+  "group": "Effect unit",
+  "label": "On deck D",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck4.on",
+  "group": "Effect unit",
+  "label": "On deck D: on",
+  "kind": "button"
+ },
+ {
+  "id": "unit.deck4.off",
+  "group": "Effect unit",
+  "label": "On deck D: off",
+  "kind": "button"
+ },
+ {
   "id": "shift",
   "group": "Controller",
   "label": "Shift (second use of the controls)",

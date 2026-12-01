@@ -10,6 +10,7 @@ impl Target {
         match self {
             Target::Deck(deck, _) => Label::new("Deck {deck}").with("deck", deck_letter(*deck)),
             Target::Mixer(_) => Label::new("Mixer"),
+            Target::Unit(_) => Label::new("Effect unit"),
             Target::Library(_) => Label::new("Library"),
             Target::General(_) => Label::new("General"),
             Target::AutoDj(_) => Label::new("Auto DJ"),
@@ -21,6 +22,7 @@ impl Target {
         match self {
             Target::Deck(_, action) => deck_label(*action),
             Target::Mixer(action) => mixer_label(*action),
+            Target::Unit(action) => unit_label(*action),
             Target::Library(action) => library_label(*action),
             Target::General(action) => general_label(*action),
             Target::AutoDj(action) => Label::new(match action {
@@ -129,6 +131,17 @@ fn fx_label(slot: usize, action: FxAction) -> Label {
         FxAction::Held => "Effect {n} on while held",
     };
     Label::new(key).with("n", slot + 1)
+}
+
+fn unit_label(action: UnitAction) -> Label {
+    match action {
+        UnitAction::Fx(slot, action) => fx_label(slot, action),
+        UnitAction::Chain(turn) => switched(deck_switch_label(DeckSwitch::FxChain), turn),
+        UnitAction::On(UnitOn::Master, turn) => switched(Label::new("On the master"), turn),
+        UnitAction::On(UnitOn::Deck(deck), turn) => {
+            switched(Label::new("On deck {deck}").with("deck", deck_letter(deck)), turn)
+        }
+    }
 }
 
 fn sample_label(slot: usize, action: SampleAction) -> Label {

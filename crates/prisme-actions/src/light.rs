@@ -13,7 +13,7 @@ use crate::sync::{phase, Beat, Phase, IN_PHASE};
 use crate::view::{band_index, turns, TrackView, View};
 use prisme_control::{
     AutoDjAction, Beats, DeckAction, FxAction, GeneralAction, LibraryAction, MixerAction, SampleAction,
-    Target, Turn,
+    Target, Turn, UnitAction,
 };
 use prisme_engine::DeckStatus;
 use serde::Serialize;
@@ -84,6 +84,14 @@ pub fn light(target: &Target, view: &View) -> Option<Light> {
         (Some((switch, turn)), _) => Some(Light::lit(shows(turn, switch.is_on(view)))),
         (None, Target::Deck(deck, action)) => deck_light(*deck, *action, view),
         (None, Target::Mixer(MixerAction::MainClip)) => Some(Light::lit(view.perform.main_clipping)),
+        (None, Target::Unit(UnitAction::Fx(slot, action))) => {
+            let fx = &view.mixer.unit.fx.slots[*slot];
+            match action {
+                FxAction::Held => Some(Light::lit(fx.enabled)),
+                FxAction::Effect(effect) => Some(Light::lit(fx.enabled && fx.effect == *effect)),
+                _ => None,
+            }
+        }
         (None, Target::Library(LibraryAction::Load(deck))) => {
             Some(Light::of(deck_state(view.deck_status(*deck))))
         }
@@ -452,6 +460,26 @@ mod tests {
         v.perform.decks[0].fx_focus = Some(1);
         assert_eq!(state("deck1.fx2.focus", &v), ON);
         assert_eq!(state("deck1.fx.focus", &v), OFF);
+    }
+
+    #[test]
+    fn the_units_keys_show_its_slots_its_chain_and_what_it_is_on_while_prisme_mixes() {
+        let mut v = view();
+        let unit = &mut v.mixer.unit;
+        (unit.fx.slots[1].enabled, unit.fx.slots[1].effect) = (true, prisme_control::Effect::Reverb);
+        (unit.decks[1], unit.decks[2]) = (true, true);
+        assert_eq!(state("unit.fx2", &v), ON);
+        assert_eq!(state("unit.fx2.reverb", &v), ON);
+        assert_eq!(state("unit.fx2.echo", &v), OFF);
+        assert_eq!(state("unit.fx.held", &v), OFF);
+        assert_eq!(state("unit.fx.chain", &v), ON);
+        assert_eq!(state("unit.deck2", &v), ON);
+        assert_eq!(state("unit.deck3", &v), OFF, "a deck not in use");
+        assert_eq!(state("unit.master.off", &v), ON);
+        assert_eq!(state("unit.fx2.mix", &v), None);
+        v.mixer.internal = false;
+        assert_eq!(state("unit.deck2", &v), OFF);
+        assert_eq!(state("unit.fx2", &v), OFF);
     }
 
     #[test]

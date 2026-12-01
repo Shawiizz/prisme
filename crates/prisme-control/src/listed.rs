@@ -19,9 +19,14 @@ impl Target {
         all
     }
 
-    /// Whether it acts with `decks` decks in use: one of a deck shown, or of none.
+    /// Whether it acts with `decks` decks in use: one of a deck shown, or of none; the unit of
+    /// effects put on a deck shown.
     pub fn in_use(&self, decks: usize) -> bool {
-        self.deck().is_none_or(|deck| deck < decks)
+        let deck = match self {
+            Target::Unit(UnitAction::On(UnitOn::Deck(deck), _)) => Some(*deck),
+            _ => self.deck(),
+        };
+        deck.is_none_or(|deck| deck < decks)
     }
 }
 
@@ -84,22 +89,7 @@ fn deck_actions() -> Vec<DeckAction> {
     all.extend(PadView::NAMED.iter().map(|view| Pads(*view)));
     all.push(PadsPage);
     all.extend((0..SAMPLE_SLOTS).map(|slot| Sample(slot, SampleAction::Trigger)));
-    for slot in 0..FX_SLOTS {
-        let mut actions: Vec<FxAction> = Turn::ALL.map(FxAction::Enabled).to_vec();
-        actions.extend([FxAction::Next, FxAction::Previous]);
-        actions.extend(Effect::NAMED.iter().map(|effect| FxAction::Effect(*effect)));
-        actions.extend([
-            FxAction::Mix,
-            FxAction::Amount,
-            FxAction::Param2,
-            FxAction::Beats,
-            FxAction::Period,
-            FxAction::Kind,
-            FxAction::Focus,
-            FxAction::Held,
-        ]);
-        all.extend(actions.into_iter().map(|action| Fx(slot, action)));
-    }
+    all.extend(fx_actions(true).into_iter().map(|(slot, action)| Fx(slot, action)));
     all.extend(switched(DeckSwitch::FxChain));
     all.extend((0..FX_KNOBS).map(FxKnob));
     all.extend([FxSuper, FxPart]);
@@ -186,12 +176,36 @@ fn deck_actions() -> Vec<DeckAction> {
     all
 }
 
+/// The actions of each slot of a chain of effects, a deck's focused on its knobs or not.
+fn fx_actions(focused: bool) -> Vec<(usize, FxAction)> {
+    let mut actions: Vec<FxAction> = Turn::ALL.map(FxAction::Enabled).to_vec();
+    actions.extend([FxAction::Next, FxAction::Previous]);
+    actions.extend(Effect::NAMED.iter().map(|effect| FxAction::Effect(*effect)));
+    actions.extend([FxAction::Mix, FxAction::Amount, FxAction::Param2, FxAction::Beats]);
+    actions.extend([FxAction::Period, FxAction::Kind]);
+    actions.extend(focused.then_some(FxAction::Focus));
+    actions.push(FxAction::Held);
+    (0..FX_SLOTS).flat_map(|slot| actions.iter().map(move |action| (slot, *action))).collect()
+}
+
+/// The actions of the unit of effects: its slots, its chain, what it is on.
+fn unit_targets() -> Vec<Target> {
+    let mut all: Vec<UnitAction> =
+        fx_actions(false).into_iter().map(|(slot, action)| UnitAction::Fx(slot, action)).collect();
+    all.extend(Turn::ALL.map(UnitAction::Chain));
+    let on = |on| Turn::ALL.map(move |turn| UnitAction::On(on, turn));
+    all.extend(on(UnitOn::Master));
+    all.extend((0..MAX_DECKS).flat_map(|deck| on(UnitOn::Deck(deck))));
+    all.into_iter().map(Target::Unit).collect()
+}
+
 /// The actions of no deck, in the order shown: one each, or a switch turned each way, or one
-/// for each deck.
+/// for each deck, or a whole family.
 enum Global {
     One(Target),
     Switch(fn(Turn) -> Target),
     PerDeck(fn(usize) -> Target),
+    Family(fn() -> Vec<Target>),
 }
 
 impl Global {
@@ -200,12 +214,13 @@ impl Global {
             Global::One(target) => vec![target.clone()],
             Global::Switch(turned) => Turn::ALL.map(turned).to_vec(),
             Global::PerDeck(of) => (0..MAX_DECKS).map(of).collect(),
+            Global::Family(all) => all(),
         }
     }
 }
 
 const GLOBAL: &[Global] = {
-    use Global::{One, PerDeck, Switch};
+    use Global::{Family, One, PerDeck, Switch};
     use LibraryAction as L;
     use MixerAction as M;
     &[
@@ -221,6 +236,7 @@ const GLOBAL: &[Global] = {
         One(Target::Mixer(M::AuxOn)),
         One(Target::Mixer(M::AuxCue)),
         Switch(|turn| Target::Mixer(M::Switch(MixerSwitch::Talkover, turn))),
+        Family(unit_targets),
         One(Target::Shift(None)),
         One(Target::Library(L::Browse)),
         One(Target::Library(L::Previous)),

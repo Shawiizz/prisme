@@ -283,6 +283,22 @@ actions! {
     }
 }
 
+/// What the unit of effects is played on: the master's music, or a deck among those chosen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum UnitOn {
+    Master,
+    Deck(usize),
+}
+
+/// What the unit of effects does, its chain played on the mix: a slot of the chain (focused on
+/// no knobs: the unit has none), the whole chain on or off, or what it is on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum UnitAction {
+    Fx(usize, FxAction),
+    Chain(Turn),
+    On(UnitOn, Turn),
+}
+
 actions! {
     /// What a deck's sample slot does.
     SampleAction {
@@ -432,6 +448,8 @@ pub enum Target {
     /// Of a deck, by its place (0 for deck A).
     Deck(usize, DeckAction),
     Mixer(MixerAction),
+    /// Of the unit of effects of the software mixer.
+    Unit(UnitAction),
     Library(LibraryAction),
     General(GeneralAction),
     AutoDj(AutoDjAction),
@@ -450,6 +468,8 @@ impl Target {
         match self {
             Target::Deck(_, action) => action.kind(),
             Target::Mixer(action) => action.name().map_or(Kind::Button, |(_, kind)| kind),
+            Target::Unit(UnitAction::Fx(_, action)) => action.kind(),
+            Target::Unit(_) => Kind::Button,
             Target::Library(action) => action.name().map_or(Kind::Button, |(_, kind)| kind),
             Target::General(_) | Target::AutoDj(_) | Target::Shift(_) | Target::Mode { .. } => Kind::Button,
         }
@@ -596,6 +616,14 @@ mod tests {
             "deck1.fx4.mix",
             "deck1.fx.chain.mix",
             "deck1.fx.knob4",
+            "unit.fx.focus",
+            "unit.fx2.focus",
+            "unit.fx.knob1",
+            "unit.deck5",
+            "unit.deck0.on",
+            "unit.master.mix",
+            "unit.fx4",
+            "unit.",
             "deck1.eq.top",
             "deck1.play.on",
             "library.load5",
@@ -610,6 +638,24 @@ mod tests {
         ] {
             assert_eq!(id.parse::<Target>(), Err(Unknown(id.to_owned())), "{id}");
         }
+    }
+
+    #[test]
+    fn the_unit_of_effects_reads_its_slots_its_chain_and_what_it_is_on() {
+        let unit = |id: &str| match id.parse::<Target>() {
+            Ok(Target::Unit(action)) => Some(action),
+            _ => None,
+        };
+        assert_eq!(unit("unit.fx2.echo"), Some(UnitAction::Fx(1, FxAction::Effect(Effect::Echo))));
+        assert_eq!(unit("unit.fx.on"), Some(UnitAction::Fx(0, FxAction::Enabled(Turn::On))));
+        assert_eq!(unit("unit.fx.chain.off"), Some(UnitAction::Chain(Turn::Off)));
+        assert_eq!(unit("unit.master"), Some(UnitAction::On(UnitOn::Master, Turn::Over)));
+        assert_eq!(unit("unit.deck3.on"), Some(UnitAction::On(UnitOn::Deck(2), Turn::On)));
+        for id in ["unit.fx3.mix", "unit.fx.held", "unit.fx.chain", "unit.master.off", "unit.deck4"] {
+            assert_eq!(id.parse::<Target>().map(|t| t.to_string()).as_deref(), Ok(id));
+        }
+        let deck3 = "unit.deck3".parse::<Target>().unwrap();
+        assert_eq!((deck3.deck(), deck3.in_use(2), deck3.in_use(4)), (None, false, true));
     }
 
     #[test]

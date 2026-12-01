@@ -7,7 +7,7 @@ use crate::input::Faders;
 use crate::perform::PerformView;
 use crate::stems::{Separation, StemMix};
 use prisme_analysis::Key;
-use prisme_control::{Band, Effect, Side, FX_SLOTS, HOT_CUES, MAX_DECKS};
+use prisme_control::{Band, Effect, Side, UnitOn, FX_SLOTS, HOT_CUES, MAX_DECKS};
 use prisme_engine::{DeckStatus, EngineStatus, VinylMode};
 
 /// Slower than this, a deck under its record is still: a hand holding it, the record stopped.
@@ -185,6 +185,27 @@ pub struct MixerView {
     pub mic: Live,
     pub aux: Live,
     pub talkover: bool,
+    pub unit: Unit,
+}
+
+/// The unit of effects of the software mixer.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Unit {
+    pub fx: FxChain,
+    /// Played on the whole music of the master.
+    pub master: bool,
+    /// Played on each deck, after its fader.
+    pub decks: [bool; MAX_DECKS],
+}
+
+impl Unit {
+    /// Whether it is played on `on`.
+    pub fn is_on(&self, on: UnitOn) -> bool {
+        match on {
+            UnitOn::Master => self.master,
+            UnitOn::Deck(deck) => self.decks[deck],
+        }
+    }
 }
 
 /// A live source of the software mixer.
@@ -250,9 +271,13 @@ pub(crate) mod fixtures {
     use super::*;
     use crate::perform::PerformState;
 
-    pub fn deck() -> DeckView {
+    pub fn fx() -> FxChain {
         let slot =
             FxSlot { effect: Effect::Echo, enabled: false, mix: 0.5, amount: 0.5, param2: 0.5, beats: 1.0 };
+        FxChain { enabled: true, slots: [slot; FX_SLOTS] }
+    }
+
+    pub fn deck() -> DeckView {
         DeckView {
             pitch: 1.0,
             tempo_range: 0.08,
@@ -268,7 +293,7 @@ pub(crate) mod fixtures {
             passthrough: false,
             side: Side::Left,
             strip: Strip { trim: 1.0, eq: [1.0; 3], kills: [false; 3], filter: 0.0 },
-            fx: FxChain { enabled: true, slots: [slot; FX_SLOTS] },
+            fx: fx(),
             sampler_gain: 1.0,
             samples: 0,
             size_beats: 4.0,
@@ -310,6 +335,7 @@ pub(crate) mod fixtures {
                 mic: live,
                 aux: live,
                 talkover: false,
+                unit: Unit { fx: fx(), master: false, decks: [false; MAX_DECKS] },
             },
             quantize: false,
             auto_dj: false,
