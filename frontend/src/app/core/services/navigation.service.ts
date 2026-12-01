@@ -22,7 +22,11 @@ export interface SettingsPlace {
 /** What an action asks of the library in sight: brought up, its tracks gone through (which
  * any list of them shows), left once a track is loaded from it, or brought up and left in turn
  * (the key showing it). */
-export type LibrarySight = 'show' | 'browse' | 'done' | 'toggle';
+export type LibrarySight = 'show' | 'browse' | 'past' | 'done' | 'toggle';
+
+/** What the backend tells done of a turn of the library's knob back from its first track or
+ * list: past the top, a phone lets its library go. */
+const PAST_FIRST = 'library.browse.past';
 
 /** The actions going through the tracks of the list shown: its cursor, its order, the
  * selection, the preview, another list opened. */
@@ -38,6 +42,7 @@ const BROWSING =
  */
 export function librarySight(id: string): LibrarySight | null {
   if (id === 'general.library') return 'toggle';
+  if (id === PAST_FIRST) return 'past';
   if (!id.startsWith('library.')) return null;
   if (/^library\.load\d*(\.play)?$/.test(id)) return 'done';
   if (/^library\.double\d$/.test(id) || id === 'library.preview.stop') return null;
