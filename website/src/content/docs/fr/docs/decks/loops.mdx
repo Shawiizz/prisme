@@ -82,6 +82,15 @@ puissiez toujours en sortir.
 Pour garder une boucle avec le morceau, posez un hot cue pendant qu’elle joue : voir
 [Boucles enregistrées](/fr/docs/decks/cues/#boucles-enregistrées).
 
+### Déplacer un seul bord
+
+Pour poser un bord sur un son hors du temps, déplacez-le seul. Sur la waveform qui défile, chaque
+bord de la boucle en mémoire a un petit onglet en haut, sous les drapeaux des cues : prenez-le et
+faites-le glisser. Il se pose là où vous le lâchez, sur le pas du
+[quantize](/fr/docs/decks/sync/#quantize) (un temps, une moitié, un quart ou un huitième) quand il
+est activé. La boucle garde toujours au moins un 32e de temps, quoi que vous fassiez : un bord
+s’arrête avant l’autre.
+
 ## Boucles et slip
 
 Avec **SLIP** activé, le morceau continue en dessous pendant que la boucle joue : quand vous sortez
@@ -147,6 +156,8 @@ peuvent aussi désigner directement une boucle, un roll ou un saut de n’import
 | **Loop in**, **Loop out**, **Reloop** | Comme **IN**, **OUT** et **RELOOP** |
 | **Diviser la boucle par deux**, **Doubler la boucle** | Comme **½** et **×2** |
 | **Boucle un temps en arrière**, **Boucle un temps en avant**, **Boucle déplacée, un temps par cran** | Déplacent la boucle par temps entiers |
+| **Début de la boucle un peu plus tôt**, **… un peu plus tard**, **Début de la boucle déplacé, finement** | Déplacent le début seul, d’un 32e de temps par cran (10 ms sur un morceau sans grille) |
+| **Fin de la boucle un peu plus tôt**, **… un peu plus tard**, **Fin de la boucle déplacée, finement** | De même pour la fin |
 | **Au début de la boucle**, **À la fin de la boucle** | Placent le deck à l’une ou l’autre extrémité de la boucle en mémoire |
 | **Retour à la boucle, à l’arrêt** | Réactive la boucle en mémoire et s’arrête à son début |
 | **Oublier la boucle** | Supprime la boucle en mémoire |

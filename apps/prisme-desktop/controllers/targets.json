@@ -222,6 +222,54 @@
   "kind": "button"
  },
  {
+  "id": "deck1.intro.start",
+  "group": "Deck A",
+  "label": "Start of the intro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.intro.end",
+  "group": "Deck A",
+  "label": "End of the intro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.outro.start",
+  "group": "Deck A",
+  "label": "Start of the outro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.outro.end",
+  "group": "Deck A",
+  "label": "End of the outro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.intro.start.delete",
+  "group": "Deck A",
+  "label": "Delete the start of the intro",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.intro.end.delete",
+  "group": "Deck A",
+  "label": "Delete the end of the intro",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.outro.start.delete",
+  "group": "Deck A",
+  "label": "Delete the start of the outro",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.outro.end.delete",
+  "group": "Deck A",
+  "label": "Delete the end of the outro",
+  "kind": "button"
+ },
+ {
   "id": "deck1.jog",
   "group": "Deck A",
   "label": "Jog wheel (turn)",
@@ -1548,6 +1596,42 @@
   "kind": "encoder"
  },
  {
+  "id": "deck1.loop.in.move.back",
+  "group": "Deck A",
+  "label": "Start of the loop a little earlier",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.loop.in.move.forward",
+  "group": "Deck A",
+  "label": "Start of the loop a little later",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.loop.in.move",
+  "group": "Deck A",
+  "label": "Start of the loop moved, finely",
+  "kind": "encoder"
+ },
+ {
+  "id": "deck1.loop.out.move.back",
+  "group": "Deck A",
+  "label": "End of the loop a little earlier",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.loop.out.move.forward",
+  "group": "Deck A",
+  "label": "End of the loop a little later",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.loop.out.move",
+  "group": "Deck A",
+  "label": "End of the loop moved, finely",
+  "kind": "encoder"
+ },
+ {
   "id": "deck1.grid.here",
   "group": "Deck A",
   "label": "A beat of the grid here",
@@ -2439,6 +2523,54 @@
   "id": "deck2.hotcue16.delete",
   "group": "Deck B",
   "label": "Delete hot cue 16",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.intro.start",
+  "group": "Deck B",
+  "label": "Start of the intro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.intro.end",
+  "group": "Deck B",
+  "label": "End of the intro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.outro.start",
+  "group": "Deck B",
+  "label": "Start of the outro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.outro.end",
+  "group": "Deck B",
+  "label": "End of the outro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.intro.start.delete",
+  "group": "Deck B",
+  "label": "Delete the start of the intro",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.intro.end.delete",
+  "group": "Deck B",
+  "label": "Delete the end of the intro",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.outro.start.delete",
+  "group": "Deck B",
+  "label": "Delete the start of the outro",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.outro.end.delete",
+  "group": "Deck B",
+  "label": "Delete the end of the outro",
   "kind": "button"
  },
  {
@@ -3768,6 +3900,42 @@
   "kind": "encoder"
  },
  {
+  "id": "deck2.loop.in.move.back",
+  "group": "Deck B",
+  "label": "Start of the loop a little earlier",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.loop.in.move.forward",
+  "group": "Deck B",
+  "label": "Start of the loop a little later",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.loop.in.move",
+  "group": "Deck B",
+  "label": "Start of the loop moved, finely",
+  "kind": "encoder"
+ },
+ {
+  "id": "deck2.loop.out.move.back",
+  "group": "Deck B",
+  "label": "End of the loop a little earlier",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.loop.out.move.forward",
+  "group": "Deck B",
+  "label": "End of the loop a little later",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.loop.out.move",
+  "group": "Deck B",
+  "label": "End of the loop moved, finely",
+  "kind": "encoder"
+ },
+ {
   "id": "deck2.grid.here",
   "group": "Deck B",
   "label": "A beat of the grid here",
@@ -4659,6 +4827,54 @@
   "id": "deck3.hotcue16.delete",
   "group": "Deck C",
   "label": "Delete hot cue 16",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.intro.start",
+  "group": "Deck C",
+  "label": "Start of the intro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.intro.end",
+  "group": "Deck C",
+  "label": "End of the intro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.outro.start",
+  "group": "Deck C",
+  "label": "Start of the outro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.outro.end",
+  "group": "Deck C",
+  "label": "End of the outro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.intro.start.delete",
+  "group": "Deck C",
+  "label": "Delete the start of the intro",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.intro.end.delete",
+  "group": "Deck C",
+  "label": "Delete the end of the intro",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.outro.start.delete",
+  "group": "Deck C",
+  "label": "Delete the start of the outro",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.outro.end.delete",
+  "group": "Deck C",
+  "label": "Delete the end of the outro",
   "kind": "button"
  },
  {
@@ -5988,6 +6204,42 @@
   "kind": "encoder"
  },
  {
+  "id": "deck3.loop.in.move.back",
+  "group": "Deck C",
+  "label": "Start of the loop a little earlier",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.loop.in.move.forward",
+  "group": "Deck C",
+  "label": "Start of the loop a little later",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.loop.in.move",
+  "group": "Deck C",
+  "label": "Start of the loop moved, finely",
+  "kind": "encoder"
+ },
+ {
+  "id": "deck3.loop.out.move.back",
+  "group": "Deck C",
+  "label": "End of the loop a little earlier",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.loop.out.move.forward",
+  "group": "Deck C",
+  "label": "End of the loop a little later",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.loop.out.move",
+  "group": "Deck C",
+  "label": "End of the loop moved, finely",
+  "kind": "encoder"
+ },
+ {
   "id": "deck3.grid.here",
   "group": "Deck C",
   "label": "A beat of the grid here",
@@ -6879,6 +7131,54 @@
   "id": "deck4.hotcue16.delete",
   "group": "Deck D",
   "label": "Delete hot cue 16",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.intro.start",
+  "group": "Deck D",
+  "label": "Start of the intro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.intro.end",
+  "group": "Deck D",
+  "label": "End of the intro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.outro.start",
+  "group": "Deck D",
+  "label": "Start of the outro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.outro.end",
+  "group": "Deck D",
+  "label": "End of the outro: set, or go to",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.intro.start.delete",
+  "group": "Deck D",
+  "label": "Delete the start of the intro",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.intro.end.delete",
+  "group": "Deck D",
+  "label": "Delete the end of the intro",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.outro.start.delete",
+  "group": "Deck D",
+  "label": "Delete the start of the outro",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.outro.end.delete",
+  "group": "Deck D",
+  "label": "Delete the end of the outro",
   "kind": "button"
  },
  {
@@ -8205,6 +8505,42 @@
   "id": "deck4.loop.move",
   "group": "Deck D",
   "label": "Loop moved, a beat a step",
+  "kind": "encoder"
+ },
+ {
+  "id": "deck4.loop.in.move.back",
+  "group": "Deck D",
+  "label": "Start of the loop a little earlier",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.loop.in.move.forward",
+  "group": "Deck D",
+  "label": "Start of the loop a little later",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.loop.in.move",
+  "group": "Deck D",
+  "label": "Start of the loop moved, finely",
+  "kind": "encoder"
+ },
+ {
+  "id": "deck4.loop.out.move.back",
+  "group": "Deck D",
+  "label": "End of the loop a little earlier",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.loop.out.move.forward",
+  "group": "Deck D",
+  "label": "End of the loop a little later",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.loop.out.move",
+  "group": "Deck D",
+  "label": "End of the loop moved, finely",
   "kind": "encoder"
  },
  {

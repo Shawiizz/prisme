@@ -1,7 +1,9 @@
 import { Palette } from '../../../shared/palette';
 import { hexColor } from '../../../shared/track-colors';
 import { beatsAt, bpmAt, timeOf } from '../../../core/beat-grid';
-import type { Cue, LoopStatus, Tempo } from '../../../core/models/backend';
+import type { Cue, LoopStatus, Mark, Tempo } from '../../../core/models/backend';
+import { hotOf, markOf, startsPart } from '../../../core/cues';
+import { FLAG, LOOP_TAB, MARK_FLAG } from './waveform-handles';
 
 /** A window on the track: `fromS` to `fromS + spanS` across `width` device pixels. */
 export interface View {
@@ -26,6 +28,11 @@ const GRID_BAR = 0.5;
 const NUMBERED_EVERY = [1, 2, 4, 8, 16, 32, 64];
 /** The least room a bar number takes, in CSS pixels. */
 const NUMBER_ROOM = 30;
+/** Height of the band along the foot that spans an intro or an outro, and along the top that
+ * spans a saved loop (CSS px). */
+const BAND = 3;
+/** Opacity of the line of a mark through the waveform. */
+const MARK_LINE = 0.55;
 
 /** The number of the bar of beat `n` of a grid (beat 0 starting bar 1): before bar 1, bar -1
  * and on, as a DJ counts down to the first. */
@@ -35,7 +42,7 @@ export function barNumber(n: number, beatsPerBar: number): number {
 }
 
 /** What is drawn over the audio of a waveform, in both views: the beat grid, the loop, the
- * cues, the rolls' edges and the playhead. */
+ * cues, the intro and the outro, the rolls' edges and the playhead. */
 export class OverlayPainter {
   /** The colour of each tag of a cue, written once. */
   private readonly cueColors = new Map<number, string>();
@@ -184,21 +191,86 @@ export class OverlayPainter {
     ctx.fillRect(x1 - line, 0, line, view.height);
   }
 
-  /** A line per cue in its tag colour; with `flags`, a numbered flag at the top. */
+  /** A tab inside each edge of the stored loop, under the cues' flags, to take it by: over the
+   * audio and the grid, which would hide it. */
+  drawLoopTabs(ctx: CanvasRenderingContext2D, loop: LoopStatus | null, view: View) {
+    if (loop?.startS == null || loop.endS == null) return;
+    const r = view.ratio;
+    const [top, width, height] = [LOOP_TAB.top * r, LOOP_TAB.width * r, LOOP_TAB.height * r];
+    ctx.fillStyle = loop.active ? this.palette.light : this.palette.text3;
+    ctx.fillRect(Math.round(xOf(loop.startS, view)), top, width, height);
+    ctx.fillRect(Math.round(xOf(loop.endS, view)) - width, top, width, height);
+  }
+
+  /** A line per cue in its tag colour, a saved loop's length along the top; with `flags`, a
+   * numbered flag at the top. The marks of the intro and the outro aside (`drawMarks`). */
   drawCues(ctx: CanvasRenderingContext2D, cues: Cue[], view: View, flags: boolean) {
     const r = view.ratio;
     ctx.font = `600 ${10 * r}px ${this.palette.mono}`;
     ctx.textBaseline = 'middle';
     for (const cue of cues) {
+      if (markOf(cue) !== null) continue;
       const x = Math.round(xOf(cue.positionS, view));
-      if (x < -20 * r || x > view.width) continue;
-      ctx.fillStyle = cue.hot === null ? this.palette.light : this.cueColor(cue.color);
+      const end =
+        cue.loopLengthS === null ? x : Math.round(xOf(cue.positionS + cue.loopLengthS, view));
+      if (end < -FLAG.width * r || x > view.width) continue;
+      const hot = hotOf(cue);
+      ctx.fillStyle = hot === null ? this.palette.light : this.cueColor(cue.color);
       ctx.fillRect(x, 0, r, flags ? view.height : 5 * r);
+      if (end > x) ctx.fillRect(x, 0, end - x, BAND * r);
       if (flags) {
-        ctx.fillRect(x, 0, 14 * r, 13 * r);
+        ctx.fillRect(x, 0, FLAG.width * r, FLAG.height * r);
         ctx.fillStyle = this.palette.onLight;
-        ctx.fillText(cue.hot === null ? 'C' : `${cue.hot + 1}`, x + 3.5 * r, 7 * r);
+        ctx.fillText(hot === null ? 'C' : `${hot + 1}`, x + 3.5 * r, 7 * r);
       }
+    }
+  }
+
+  /** The intro and the outro, each a band along the foot from where it starts to where it
+   * ends (an intro marked only where it ends starts with the track; an outro marked only where
+   * it starts ends with it), and each mark a line; with `flags`, the mark's name at the foot,
+   * inside its part. */
+  drawMarks(
+    ctx: CanvasRenderingContext2D,
+    cues: Cue[],
+    durationS: number | null,
+    view: View,
+    flags: boolean,
+  ) {
+    const r = view.ratio;
+    const at = (mark: Mark) => cues.find((c) => markOf(c) === mark)?.positionS ?? null;
+    const [introStart, introEnd] = [at('introStart'), at('introEnd')];
+    const [outroStart, outroEnd] = [at('outroStart'), at('outroEnd')];
+    const band = BAND * r;
+    ctx.fillStyle = this.palette.text2;
+    const span = (from: number, to: number) => {
+      const x0 = Math.round(xOf(from, view));
+      const x1 = Math.round(xOf(to, view));
+      if (x1 > x0) ctx.fillRect(x0, view.height - band, x1 - x0, band);
+    };
+    const outroTo = outroEnd ?? durationS;
+    if (introEnd !== null) span(introStart ?? 0, introEnd);
+    if (outroStart !== null && outroTo !== null) span(outroStart, outroTo);
+    ctx.font = `600 ${9 * r}px ${this.palette.mono}`;
+    ctx.textBaseline = 'middle';
+    for (const cue of cues) {
+      const mark = markOf(cue);
+      if (mark === null) continue;
+      const x = Math.round(xOf(cue.positionS, view));
+      const flag = MARK_FLAG.width * r;
+      if (x < -flag || x > view.width + flag) continue;
+      ctx.fillStyle = this.palette.text2;
+      ctx.globalAlpha = MARK_LINE;
+      ctx.fillRect(x, 0, r, view.height);
+      ctx.globalAlpha = 1;
+      if (!flags) continue;
+      const left = startsPart(mark) ? x : x - flag;
+      const top = view.height - MARK_FLAG.height * r;
+      ctx.fillRect(left, top, flag, MARK_FLAG.height * r);
+      ctx.fillStyle = this.palette.onLight;
+      ctx.textAlign = 'center';
+      ctx.fillText(mark.startsWith('intro') ? 'INTRO' : 'OUTRO', left + flag / 2, top + 7 * r);
+      ctx.textAlign = 'start';
     }
   }
 

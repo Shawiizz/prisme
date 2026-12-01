@@ -105,10 +105,11 @@ fn tempos(grid: &BeatGrid) -> Vec<(f64, f64, f64)> {
     }
 }
 
-/// The main cue first (an import takes the first memory cue for it), then the hot cues.
+/// The main cue first (an import takes the first memory cue for it), then the hot cues: the
+/// marks of the intro and the outro have no place there.
 fn position_marks(cues: &[Cue]) -> Vec<Attributes> {
     let main = cues.iter().filter(|c| c.slot == CueSlot::Main);
-    let hot = cues.iter().filter(|c| c.slot != CueSlot::Main);
+    let hot = cues.iter().filter(|c| matches!(c.slot, CueSlot::Hot(_)));
     main.chain(hot).map(position_mark).collect()
 }
 

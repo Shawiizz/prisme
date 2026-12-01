@@ -1,15 +1,15 @@
 ---
 title: Cues and hot cues
-description: The main cue point, 16 hot cues per track on two pages of pads, their colours, saved loops, and how to set and delete them.
+description: The main cue point, 16 hot cues per track on two pages of pads, their colours, saved loops, the intro and the outro, and how to set, move and delete them.
 sidebar:
   order: 3
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-A track has one main cue point, where **CUE** brings it back, and up to 16 hot cues you jump to
-with a pad. All of them are saved with the track in your library, so they are there the next time
-you load it, on any deck.
+A track has one main cue point, where **CUE** brings it back, up to 16 hot cues you jump to with a
+pad, and the marks of its intro and its outro. All of them are saved with the track in your
+library, so they are there the next time you load it, on any deck.
 
 ## The main cue
 
@@ -94,7 +94,8 @@ to **Delete hot cue 16**). See [Actions](/docs/controllers/actions/).
 ### Saved loops
 
 A hot cue set while a loop plays saves the loop instead of a point. Its pad shows **↻** after its
-number. Pressing it brings the loop back and plays it from its start. To save a loop:
+number. Pressing it brings the loop back and plays it from its start; pressing it again while
+its loop plays leaves the loop, and the track plays on. To save a loop:
 
 <Steps>
 
@@ -103,6 +104,39 @@ number. Pressing it brings the loop back and plays it from its start. To save a 
 3. Later, press that pad to jump into the loop wherever the deck is.
 
 </Steps>
+
+## Moving a cue
+
+Take a cue by its flag on the scrolling waveform and slide it along: it lands where you let go.
+The main cue, the hot cues and the marks of the intro and the outro all move this way; a saved
+loop moves whole, keeping its length. With quantize on, the cue lands on the nearest beat. Over a
+flag, the pointer turns into a double arrow. Pressing a flag without sliding it leaves the cue
+where it is.
+
+## Intro and outro
+
+Each track can carry four marks: where its intro starts and ends, and where its outro starts and
+ends. The [Auto DJ](/docs/mixer/auto-dj/#how-it-mixes) brings the next track in from the start of
+its intro, and mixes over the whole outro of the track playing.
+
+They are in the deck's **⋯** menu, on the **Intro** and **Outro** rows, each with a **START** and
+an **END** key:
+
+| To | Do this |
+| --- | --- |
+| Set a mark | Click its key: the mark goes where the deck is, on the nearest beat with quantize |
+| Go to it | Click its key once it is set (lit) |
+| Delete it | <kbd>Shift</kbd>-click its key, or right click it |
+
+On the waveform, the intro and the outro are each a band along the foot, from where they start to
+where they end. An intro marked only where it ends starts with the track; an outro marked only
+where it starts ends with it. Each mark is a line with a flag at the foot, **INTRO** or
+**OUTRO**, inside its part.
+
+On a controller, the marks can be mapped: **Start of the intro: set, or go to**, and the same for
+the end of the intro and the start and end of the outro, each with its **Delete** action. See
+[Actions](/docs/controllers/actions/). rekordbox and Serato have no intro or outro: an export or
+an import leaves them out.
 
 ## Colours
 

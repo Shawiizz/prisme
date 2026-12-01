@@ -23,7 +23,7 @@ use machine::{Action, DeckView, Machine, TrackView, View, DECKS};
 use plan::{Audible, FadeLength};
 use prisme_actions::lane::Lane;
 use prisme_engine::{Command, MixMode};
-use prisme_library::CueSlot;
+use prisme_library::{CueSlot, Mark};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
@@ -268,8 +268,12 @@ impl Decks {
                 path: t.path.clone(),
                 load_id: t.load_id,
                 grid: t.grid(),
-                cue_s: t.cue(CueSlot::Main).map(|c| c.position_s),
+                cue_s: [CueSlot::Mark(Mark::IntroStart), CueSlot::Main]
+                    .iter()
+                    .find_map(|slot| t.cue(*slot).map(|c| c.position_s)),
                 audible: self.audible(d, t.load_id, &t.waveform),
+                outro_start_s: t.cue(CueSlot::Mark(Mark::OutroStart)).map(|c| c.position_s),
+                outro_end_s: t.cue(CueSlot::Mark(Mark::OutroEnd)).map(|c| c.position_s),
             });
             DeckView {
                 playing: deck.loaded && deck.playing,

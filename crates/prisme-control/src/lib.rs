@@ -45,7 +45,7 @@ pub use reader::{Reader, Seen, StepCarry};
 pub use schema::{profile_schema, ListedTarget, SCHEMA_URL};
 pub use source::{Measure, Source};
 pub use target::{
-    AutoDjAction, Band, Beats, DeckAction, DeckSwitch, Effect, FxAction, GeneralAction, Kind, LibraryAction,
-    MixerAction, MixerSwitch, Owner, SampleAction, Side, StemPart, Target, Turn, UnitAction, UnitOn, Unknown,
-    CUTS, FX_KNOBS, FX_SLOTS, HOT_CUES, MAX_DECKS, ROLLS, SAMPLE_SLOTS, SLICES,
+    AutoDjAction, Band, Beats, CueMark, DeckAction, DeckSwitch, Effect, FxAction, GeneralAction, Kind,
+    LibraryAction, MixerAction, MixerSwitch, Owner, SampleAction, Side, StemPart, Target, Turn, UnitAction,
+    UnitOn, Unknown, CUTS, FX_KNOBS, FX_SLOTS, HOT_CUES, MAX_DECKS, ROLLS, SAMPLE_SLOTS, SLICES,
 };

@@ -132,6 +132,12 @@ impl DeckAction {
     }
 
     fn of_part(id: &str) -> Option<Self> {
+        if let Some(mark) = CueMark::named(id) {
+            return Some(DeckAction::Mark(mark));
+        }
+        if let Some(mark) = id.strip_suffix(".delete").and_then(CueMark::named) {
+            return Some(DeckAction::MarkDelete(mark));
+        }
         if let Some(view) = id.strip_prefix("pads.").and_then(PadView::named) {
             return Some(DeckAction::Pads(view));
         }
@@ -177,6 +183,8 @@ impl fmt::Display for DeckAction {
             DeckAction::Switch(switch, turn) => write!(f, "{}{}", switch.id(), turn.suffix()),
             DeckAction::HotCue(n) => write!(f, "hotcue{}", slot(n)),
             DeckAction::HotCueDelete(n) => write!(f, "hotcue{}.delete", slot(n)),
+            DeckAction::Mark(mark) => f.write_str(mark.id()),
+            DeckAction::MarkDelete(mark) => write!(f, "{}.delete", mark.id()),
             DeckAction::Sample(n, SampleAction::Trigger) => write!(f, "sample{}", slot(n)),
             DeckAction::Sample(n, action) => write!(f, "sample{}.{}", slot(n), action.id()),
             DeckAction::Roll(n) => write!(f, "roll{}", slot(n)),

@@ -116,7 +116,7 @@ pub fn light(target: &Target, view: &View) -> Option<Light> {
 /// light of a loop, which none plays then.
 fn dark_under_record(view: &View, deck: usize, action: DeckAction) -> bool {
     action != DeckAction::Play
-        && (action == DeckAction::LoopAny || refuses(action, |_| true))
+        && (action == DeckAction::LoopAny || refuses(action, || true))
         && drive(view, deck) == Drive::Absolute
 }
 
@@ -152,6 +152,7 @@ fn deck_light(deck: usize, action: DeckAction, view: &View) -> Option<Light> {
                 None => Light::OFF,
             })
         }
+        DeckAction::Mark(mark) => track.is_some_and(|t| t.marks[mark.index()]),
         DeckAction::Loop | DeckAction::LoopAny => status.looping.active,
         DeckAction::LoopIn => status.looping.loop_in_s.is_some(),
         DeckAction::LoopSize => plays_loop(&status.looping, settings.size_beats),

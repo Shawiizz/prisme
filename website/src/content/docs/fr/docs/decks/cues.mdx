@@ -95,8 +95,8 @@ Sur un contrôleur, les 16 peuvent être assignés (**Hot cue 1** à **Hot cue 1
 ### Boucles enregistrées
 
 Un hot cue posé pendant qu’une boucle joue enregistre la boucle au lieu d’un point. Son pad affiche
-**↻** après son numéro. Un appui ramène la boucle et la joue depuis son début. Pour enregistrer une
-boucle :
+**↻** après son numéro. Un appui ramène la boucle et la joue depuis son début ; un nouvel appui pendant
+qu’elle tourne en sort, et le morceau continue. Pour enregistrer une boucle :
 
 <Steps>
 
@@ -105,6 +105,39 @@ boucle :
 3. Plus tard, appuyez sur ce pad pour sauter dans la boucle, où que soit le deck.
 
 </Steps>
+
+## Déplacer un cue
+
+Prenez un cue par son drapeau sur la waveform qui défile et faites-le glisser : il se pose là où
+vous le lâchez. Le cue principal, les hot cues et les repères de l’intro et de l’outro se déplacent
+tous ainsi ; une boucle enregistrée se déplace d’un bloc, sans changer de longueur. Avec le
+quantize, le cue se pose sur le temps le plus proche. Au-dessus d’un drapeau, le pointeur devient
+une double flèche. Un appui sur un drapeau sans glisser laisse le cue où il est.
+
+## Intro et outro
+
+Chaque morceau peut porter quatre repères : où son intro commence et finit, et où son outro
+commence et finit. L’[Auto DJ](/fr/docs/mixer/auto-dj/#comment-il-mixe) fait entrer le morceau
+suivant au début de son intro, et enchaîne sur toute l’outro du morceau qui joue.
+
+Ils sont dans le menu **⋯** du deck, sur les lignes **Intro** et **Outro**, chacune avec une touche
+**DÉBUT** et une touche **FIN** :
+
+| Pour | Faites ceci |
+| --- | --- |
+| Poser un repère | Cliquez sur sa touche : le repère se pose où en est le deck, sur le temps le plus proche avec le quantize |
+| Y aller | Cliquez sur sa touche une fois posé (allumée) |
+| L’effacer | <kbd>Maj</kbd>-clic sur sa touche, ou clic droit |
+
+Sur la waveform, l’intro et l’outro sont chacune une bande au pied, de leur début à leur fin. Une
+intro marquée seulement à sa fin commence avec le morceau ; une outro marquée seulement à son début
+finit avec lui. Chaque repère est une ligne avec un drapeau au pied, **INTRO** ou **OUTRO**, à
+l’intérieur de sa partie.
+
+Sur un contrôleur, les repères s’assignent : **Début de l’intro : poser, ou y aller**, et de même
+pour la fin de l’intro, le début et la fin de l’outro, chacun avec son action **Effacer**. Voir
+[Actions](/fr/docs/controllers/actions/). rekordbox et Serato n’ont ni intro ni outro : un export ou
+un import les laisse de côté.
 
 ## Couleurs
 

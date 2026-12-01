@@ -1,6 +1,8 @@
 //! What each action does, by its target, with what its control gives: a key pressed or let go,
 //! a fader's position, an encoder's steps.
 
+use super::cues::mark_slot;
+use super::loops::Edge;
 use super::{deck, fx, general, mixer, sampler, transport, Performing, Source};
 use crate::commands::audio::turn_turntables_on;
 use crate::dto::AudioSettings;
@@ -23,6 +25,7 @@ use prisme_control::{
 };
 use prisme_engine::CrossfaderCurve;
 use prisme_engine::{Chain, Command};
+use prisme_library::CueSlot;
 use transport::{PITCH_BEND, SMALL_BEND, TEMPO_STEP};
 
 impl Performing<'_> {
@@ -123,6 +126,8 @@ impl Performing<'_> {
             _ if steps == 0 => Ok(()),
             DeckAction::Size => deck::scale_size(state, deck, 2f64.powi(steps)),
             DeckAction::LoopMove => self.move_loop(deck, steps),
+            DeckAction::LoopInMove => self.move_loop_edge(deck, Edge::In, steps),
+            DeckAction::LoopOutMove => self.move_loop_edge(deck, Edge::Out, steps),
             // turned by `perform`
             _ => Err(AppError::NotPerformed(Target::Deck(deck, action).to_string())),
         }
@@ -193,7 +198,9 @@ impl Performing<'_> {
                 _ => Ok(()),
             },
             DeckAction::HotCue(slot) => self.hot_cue(deck, slot),
-            DeckAction::HotCueDelete(slot) => self.delete_hot_cue(deck, slot),
+            DeckAction::HotCueDelete(slot) => self.delete_cue(deck, CueSlot::Hot(slot as u8)),
+            DeckAction::Mark(mark) => self.mark(deck, mark),
+            DeckAction::MarkDelete(mark) => self.delete_cue(deck, mark_slot(mark)),
             DeckAction::FxPart => fx::next_fx_part(state, deck),
             DeckAction::FilterToggle => self.toggle_filter(deck),
             DeckAction::EqKillToggle(band) => {

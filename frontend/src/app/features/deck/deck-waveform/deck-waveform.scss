@@ -37,6 +37,10 @@
   &:active {
     cursor: grabbing;
   }
+  // a cue's flag, a mark's or a tab of the loop's edge, taken to move it along
+  &.on-handle {
+    cursor: ew-resize;
+  }
 }
 .overview {
   background: var(--pr-base);

@@ -28,11 +28,13 @@ import { BACKEND_NAMES } from '../models/audio';
 import type {
   ActionId,
   BackendError,
+  CueSlot,
   DeckActionId,
   DeckMode,
   DeckSettings,
   DeckStatus,
   EngineStatus,
+  LoopEdge,
   MixerState,
   Outcome,
   StemPart,
@@ -308,6 +310,18 @@ export class EngineService {
   /** The track on `deck` put at `seconds`. */
   seek(deck: number, seconds: number) {
     return this.call('seek_deck', { deck, seconds });
+  }
+
+  /** Cue `slot` of the track on `deck` dragged along the waveform to `seconds` (on the nearest
+   * beat with quantize), a saved loop keeping its length. Whether it was done. */
+  dragCue(deck: number, slot: CueSlot, seconds: number) {
+    return this.attempt(() => this.ordered('drag_cue', { deck, slot, seconds }));
+  }
+
+  /** `edge` of the loop stored on `deck` dragged along the waveform to `seconds` (on the
+   * quantize's steps if it is on). Whether it was done. */
+  dragLoopEdge(deck: number, edge: LoopEdge, seconds: number) {
+    return this.attempt(() => this.ordered('drag_loop_edge', { deck, edge, seconds }));
   }
 
   /** The track dragged by hand to `seconds` at `atMs` (the pointer event's time), as the

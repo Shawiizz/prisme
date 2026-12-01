@@ -2,7 +2,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { EngineService } from './engine.service';
 import { attempt, errorText } from '../errors';
-import type { Cue, DeckActionId, PadPageNames } from '../models/backend';
+import { hotOf, markOf } from '../cues';
+import type { Cue, DeckActionId, Mark, PadPageNames } from '../models/backend';
 
 /** Performance actions on a deck: hot cues, the pads of a page (loops, rolls, beat jumps, the
  * slicer, fader cuts), slip, censor, reverse, the motor (brake, spinback). */
@@ -26,7 +27,12 @@ export class PerformanceService {
   }
 
   hotCue(deck: number, slot: number): Cue | null {
-    return this.engine.tracks()[deck]?.cues.find((c) => c.hot === slot) ?? null;
+    return this.engine.tracks()[deck]?.cues.find((c) => hotOf(c) === slot) ?? null;
+  }
+
+  /** The mark `mark` of the intro or the outro of the track on `deck`, if set. */
+  mark(deck: number, mark: Mark): Cue | null {
+    return this.engine.tracks()[deck]?.cues.find((c) => markOf(c) === mark) ?? null;
   }
 
   /** Jumps to the hot cue, or sets it there if the slot is empty. */
