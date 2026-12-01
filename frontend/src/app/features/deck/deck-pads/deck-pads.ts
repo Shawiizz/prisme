@@ -1,5 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  booleanAttribute,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FxService } from '../../../core/services/fx.service';
 import { SamplerService } from '../../../core/services/sampler.service';
 import { EngineService } from '../../../core/services/engine.service';
@@ -57,10 +65,17 @@ const bit = (bits: number, pad: number) => (bits & (1 << pad)) !== 0;
   selector: 'app-deck-pads',
   templateUrl: './deck-pads.html',
   styleUrl: './deck-pads.scss',
+  host: { '[class.knobs-shown]': 'knobsShown()' },
   imports: [Knob, NgTemplateOutlet, Press, TPipe, AssignTarget],
 })
 export class DeckPads {
   readonly deck = input.required<number>();
+  /** The effect's knobs in the place of the pads, its slot pressed again (no room for both). */
+  readonly knobsInPlace = input(false, { transform: booleanAttribute });
+  private readonly knobsAsked = signal(false);
+  protected readonly knobsShown = computed(
+    () => this.knobsInPlace() && this.knobsAsked() && this.keys() === 'fx',
+  );
 
   private readonly engine = inject(EngineService);
   protected readonly performance = inject(PerformanceService);
@@ -285,6 +300,16 @@ export class DeckPads {
 
   protected turnPage() {
     this.shown.turnPage(this.deck());
+  }
+
+  /** Chooses the slot `slot` of the chain; the one chosen, its knobs in place, shows them or
+   * the pads again. */
+  protected pressSlot(slot: number) {
+    if (this.knobsInPlace() && slot === this.slot()) {
+      this.knobsAsked.update((asked) => !asked);
+    } else {
+      this.fx.choose(this.deck(), slot);
+    }
   }
 
   /** Right click deletes a hot cue, stops a sound playing, or else takes it off its pad. */
