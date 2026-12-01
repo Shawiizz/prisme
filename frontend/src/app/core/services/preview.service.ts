@@ -4,7 +4,6 @@ import { listen } from '@tauri-apps/api/event';
 import { Waveform, decodeWaveform } from '../models/engine';
 import { EngineService } from './engine.service';
 import { MixerService } from './mixer.service';
-import { same } from '../same';
 
 /**
  * The preview: a track of the library heard in the headphones alone before it goes on a deck,
@@ -20,7 +19,7 @@ export class PreviewService {
   private readonly mixer = inject(MixerService);
 
   /** The track previewed, from when the engine has it. */
-  readonly track = computed(() => this.engine.told().preview.track, { equal: same });
+  readonly track = computed(() => this.engine.told().preview.track);
   private readonly trackId = computed(() => this.track()?.id ?? null);
   readonly waveform = signal<Waveform | null>(null);
   /** Where the preview plays, once the engine reports it. */

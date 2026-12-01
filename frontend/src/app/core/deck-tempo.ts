@@ -1,7 +1,6 @@
 import { Signal, computed, inject } from '@angular/core';
 import { EngineService } from './services/engine.service';
 import { formatPitch } from '../shared/time';
-import { same } from './same';
 import type { SyncState, TempoFader } from './models/backend';
 
 const STILL: TempoFader = {
@@ -24,7 +23,7 @@ export function deckTempo(deck: Signal<number>) {
   const vinyl = computed(() => settings().vinylEnabled);
   const syncState = computed<SyncState>(() => status()?.sync.state ?? 'off');
   const rate = computed(() => status()?.rate ?? 1);
-  const fader = computed(() => status()?.tempo ?? STILL, { equal: same });
+  const fader = computed(() => status()?.tempo ?? STILL);
   /** The fader does not set the tempo: a record does, or sync. */
   const held = computed(() => fader().held);
   /** How far the fader goes either way: 0.08 for ±8 %. */

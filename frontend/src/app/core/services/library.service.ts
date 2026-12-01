@@ -10,13 +10,14 @@ import { attempt, errorText } from '../errors';
 import { folderName } from '../folders';
 import { t } from '../i18n/i18n';
 import { ConfirmService } from '../../shared/confirm/confirm';
-import { same } from '../same';
+import { kept } from '../same';
 import type {
   AnalysisProgress,
   DirListing,
   HistorySession,
   LibraryMenu,
   LibraryRow,
+  LibrarySort,
   LibraryView,
   LibraryWindow,
   MusicFolder,
@@ -31,6 +32,7 @@ import type {
 } from '../models/backend';
 
 const NO_WINDOW: LibraryWindow = { seq: -1, first: 0, rows: [] };
+const UNSORTED: LibrarySort = { column: 'title', descending: false };
 
 /** Whether the cursor went to another row of the list shown `before`, which `now` shows the
  * same way: a key or a controller moved it, not rows coming, going or moving before it. */
@@ -81,17 +83,15 @@ export class LibraryService {
   readonly window = signal<LibraryWindow>(NO_WINDOW);
   /** The crates, the sets, the prepare list and the tracks from elsewhere, as the side panel
    * shows them. */
-  readonly lists = computed(() => this.engine.told().lists, { equal: same });
+  readonly lists = computed(() => this.engine.told().lists);
   /** What is typed in the search while it has the focus: shown rather than the search applied,
    * which follows a keystroke behind. */
   private readonly typing = signal<string | null>(null);
   readonly filter = computed(() => this.typing() ?? this.view()?.filter ?? '');
 
-  readonly source = computed(() => this.view()?.source ?? null, { equal: same });
+  readonly source = computed(() => this.view()?.source ?? null);
   readonly scope = computed<SearchScope>(() => this.view()?.scope ?? 'list');
-  readonly sort = computed(() => this.view()?.sort ?? { column: 'title', descending: false }, {
-    equal: same,
-  });
+  readonly sort = computed(() => this.view()?.sort ?? UNSORTED);
   readonly count = computed(() => this.view()?.count ?? 0);
   /** Moves each time a list is shown, searched, sorted or scoped, the same one again too. */
   readonly listed = computed(() => this.view()?.listed ?? 0);
@@ -114,7 +114,7 @@ export class LibraryService {
     return source?.kind === 'history' ? source.id : null;
   });
   /** The folder being browsed, if any. */
-  readonly currentFolder = computed(() => this.view()?.folder ?? null, { equal: same });
+  readonly currentFolder = computed(() => this.view()?.folder ?? null);
   /** The folders whose folders or tracks changed on the disk, as last told. */
   readonly changedFolders = signal<readonly string[]>([]);
 
@@ -363,7 +363,7 @@ export class LibraryService {
   /** The list pinned over the list shown, to build a set in. */
   readonly set = computed(() => this.lists().set);
   /** The track the whole library is ranked against, the last of the set built. */
-  readonly suggesting = computed(() => this.view()?.suggesting ?? null, { equal: same });
+  readonly suggesting = computed(() => this.view()?.suggesting ?? null);
 
   /** The whole library ranked by how well each track would follow the end of the set built. */
   suggest() {
@@ -419,11 +419,12 @@ export class LibraryService {
   /** The list and the rows sent last, whichever came first: a view told before another is not
    * shown after it. The rows of the same window come again as what they show changes: told,
    * they take the place of those an answer gave (`viewport`). */
-  private take(view: LibraryView) {
+  private take(told: LibraryView) {
     const before = this.view();
+    const view = kept(before, told);
     if (view.seq >= (before?.seq ?? -1)) {
       // another list shown, its search emptied: what was typed for the one before goes
-      if (before && !same(view.source, before.source)) this.typing.set(null);
+      if (before && view.source !== before.source) this.typing.set(null);
       this.view.set(view);
     }
     if (view.window.seq >= this.window().seq) this.window.set(view.window);

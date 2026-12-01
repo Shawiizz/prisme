@@ -1,6 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { EngineService } from './engine.service';
-import { same } from '../same';
 import type {
   Band,
   ChannelStrip,
@@ -30,14 +29,12 @@ export class MixerService {
   private readonly routed = computed(() => this.engine.told().routing);
 
   /** The knobs beside the channels, and the crossfader, as the backend shows them. */
-  readonly knobs = computed<MixerKnobs>(() => this.told().knobs, { equal: same });
+  readonly knobs = computed<MixerKnobs>(() => this.told().knobs);
   /** The mode the user chose. */
   readonly mode = computed<MixMode>(() => this.routed().mode);
   /** Where the user wants the headphones: those of the software mixer, or with an external
    * mixer those of the preview. */
-  readonly headphones = computed<HeadphonesOutput>(() => this.routed().headphones, {
-    equal: same,
-  });
+  readonly headphones = computed<HeadphonesOutput>(() => this.routed().headphones);
   /** First output (0-based) of the headphones in use; `null` when they are not heard. With an
    * external mixer, a pair no deck uses, for the preview alone. */
   readonly headphonesInUse = computed(() => this.routed().headphonesInUse);
@@ -50,8 +47,8 @@ export class MixerService {
   /** First output (0-based) of the booth the DJ wants, and of the booth in use. */
   readonly booth = computed(() => this.routed().booth);
   readonly boothInUse = computed(() => this.routed().boothInUse);
-  readonly mic = computed<LiveState>(() => this.routed().mic, { equal: same });
-  readonly aux = computed<LiveState>(() => this.routed().aux, { equal: same });
+  readonly mic = computed<LiveState>(() => this.routed().mic);
+  readonly aux = computed<LiveState>(() => this.routed().aux);
   /** While the microphone is on, the music ducks by `talkoverDepthDb`. */
   readonly talkover = computed(() => this.told().talkover);
   readonly talkoverDepthDb = computed(() => this.told().talkoverDepthDb);
@@ -66,23 +63,10 @@ export class MixerService {
   readonly allInOneMixes = computed(() => this.routed().allInOneMixes);
   /** The routing as the backend tells it: first outputs of the decks, the pairs the
    * headphones and the booth can take and where they are heard. */
-  readonly routing = computed<
-    Pick<
-      RoutingState,
-      'deckOutputs' | 'headphonesChoices' | 'headphonesNote' | 'boothChoices' | 'boothNote'
-    >
-  >(
-    () => {
-      const { deckOutputs, headphonesChoices, headphonesNote, boothChoices, boothNote } =
-        this.routed();
-      return { deckOutputs, headphonesChoices, headphonesNote, boothChoices, boothNote };
-    },
-    { equal: same },
-  );
+  readonly routing = computed<RoutingState>(() => this.routed());
   /** What the Rec menu offers. */
   readonly recordOptions = computed<RoutingState['recordOptions']>(
     () => this.routed().recordOptions,
-    { equal: same },
   );
 
   /** The outputs of `deck` to an external mixer, counting from 1 (`3-4`). */

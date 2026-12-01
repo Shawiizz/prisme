@@ -32,7 +32,6 @@ import { inSight } from './phone-sight';
 import { TrackMenu } from '../library/track-menu/track-menu';
 import { COLUMNS } from '../library/track-table/columns';
 import { lastName, parentOf, shortPath } from '../../core/folders';
-import { same } from '../../core/same';
 import type { LibraryRow, LibraryView, SortColumn } from '../../core/models/backend';
 
 /** Height of a row: a finger's, and room for a cover. */
@@ -179,13 +178,10 @@ export class PhoneLibrary {
   /** The lists of the library are open, to go to another. */
   protected readonly browsing = signal(false);
   /** The list a controller's knob points at, while it goes through the lists. */
-  private readonly pointed = computed(
-    () => {
-      const view = this.library.view();
-      return view?.focus === 'lists' ? view.pointed : null;
-    },
-    { equal: same },
-  );
+  private readonly pointed = computed(() => {
+    const view = this.library.view();
+    return view?.focus === 'lists' ? view.pointed : null;
+  });
   protected readonly importing = signal(false);
   protected readonly pickingFolder = signal(false);
 

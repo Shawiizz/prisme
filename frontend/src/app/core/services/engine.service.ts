@@ -19,7 +19,7 @@ import {
 } from '../models/engine';
 import { Playhead, followPlayhead } from '../playhead';
 import { ConfirmService, Question } from '../../shared/confirm/confirm';
-import { same, sameItems } from '../same';
+import { kept, sameItems } from '../same';
 import { withChanges } from '../told';
 import { deckLetter } from '../../shared/time';
 import { t } from '../i18n/i18n';
@@ -200,7 +200,7 @@ export class EngineService {
   private take({ controls, ...changes }: StatusChanges, mirrored: () => void) {
     // nothing changed: the backend only says it still tells
     if (!controls && this.status() && Object.keys(changes).length === 0) return;
-    const s = withChanges(this.status(), changes);
+    const s = kept(this.status(), withChanges(this.status(), changes));
     this.playheads = s.decks.map((d, i) => followPlayhead(this.playheads[i] ?? null, d));
     if (controls) {
       this.applyControls(controls);
@@ -211,34 +211,25 @@ export class EngineService {
 
   /** The sections the backend changed of what the app mirrors (`changed`, the first time all
    * of them): of the mixer the fields that changed, the other sections whole (the decks'
-   * settings, their tracks, a new load's waveform followed). The sections not sent, and the
-   * decks and tracks that are the same, stay as they are, for the views that follow them. */
+   * settings, their tracks, a new load's waveform followed). What is the same as before stays
+   * as it was, for the views that follow it. */
   private applyControls(changed: ControlsTold) {
     const before = this.controls();
     const mixer = changed.mixer && ({ ...before?.mixer, ...changed.mixer } as MixerState);
-    const decks = changed.decks?.map((d, deck) =>
-      same(d, this.decks()[deck]) ? this.decks()[deck] : d,
-    );
-    const controls = {
+    const controls = kept(before, {
       ...before,
       ...changed,
       ...(mixer && { mixer }),
-      ...(decks && { decks }),
-    } as ControlState;
-    if (decks?.some((d, deck) => d !== this.decks()[deck])) this.decks.set(decks);
+    } as ControlState);
+    if (changed.decks) this.decks.set(controls.decks);
     if (changed.tracks) {
-      const before = this.tracks();
-      const tracks = changed.tracks.map((track, deck) =>
-        same(track, before[deck]) ? before[deck] : track,
-      );
-      if (tracks.some((t, deck) => t !== before[deck])) {
-        this.tracks.set(tracks);
-        tracks.forEach((track, deck) => {
-          if (track?.loadId === before[deck]?.loadId) return;
-          this.patch(this.waveforms, deck, null);
-          if (track) this.watchWaveform(deck, track.loadId);
-        });
-      }
+      const was = this.tracks();
+      this.tracks.set(controls.tracks);
+      controls.tracks.forEach((track, deck) => {
+        if (track?.loadId === was[deck]?.loadId) return;
+        this.patch(this.waveforms, deck, null);
+        if (track) this.watchWaveform(deck, track.loadId);
+      });
     }
     this.controls.set(controls);
   }

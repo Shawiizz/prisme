@@ -1,6 +1,5 @@
 import { Signal, computed, inject } from '@angular/core';
 import { EngineService } from './services/engine.service';
-import { same } from './same';
 import { Text, t } from './i18n/i18n';
 import type { DeckMode, SignalState } from './models/backend';
 
@@ -45,7 +44,7 @@ export const DECK_MODES: readonly { id: DeckMode; label: string; title: Text }[]
  */
 export function deckVinyl(deck: Signal<number>) {
   const engine = inject(EngineService);
-  const vinyl = computed(() => engine.deckStatus(deck())?.vinyl ?? null, { equal: same });
+  const vinyl = computed(() => engine.deckStatus(deck())?.vinyl ?? null);
   const settings = computed(() => engine.decks()[deck()]);
   /** After the end of the record the deck plays on by itself until handed back. */
   const mode = computed<DeckMode>(() => engine.deckStatus(deck())?.mode ?? 'int');
