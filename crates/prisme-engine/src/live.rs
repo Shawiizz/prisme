@@ -114,6 +114,11 @@ impl LiveInput {
         self.peak = self.peak.max(peak * self.level);
     }
 
+    /// Heard in the master, or fading out of it.
+    pub(crate) fn is_heard(&self) -> bool {
+        !(self.main.is_settled() && self.main.target() == 0.0)
+    }
+
     /// Adds the block read into the master bus.
     pub(crate) fn mix_into(&mut self, bus: &mut [f32]) {
         add_gliding(&self.audio[..bus.len()], bus, &mut self.main);

@@ -11,7 +11,8 @@
 //!   input as it comes instead of its track (passthrough).
 //! * The software mixer gives each deck a channel (trim, EQ with kills, filter, fader),
 //!   applies the crossfader, mixes in a microphone and an aux line, and gives the master its
-//!   gain, a limiter and a balance, and a copy to the booth.
+//!   gain, a limiter and a balance, and a copy to the booth; a unit of effects plays on the
+//!   master's music or on the decks chosen, after their own effects and faders.
 //! * A track of the library can be heard in the headphones alone before it goes on a deck
 //!   (`preview`).
 //!
@@ -38,7 +39,7 @@ mod sync;
 mod tempo;
 mod vinyl;
 
-pub use command::{Command, CrossfaderSide, DeckId, Garbage, RecordSource, Rpm, VinylMode};
+pub use command::{Chain, Command, CrossfaderSide, DeckId, Garbage, RecordSource, Rpm, UnitTo, VinylMode};
 pub use deck::JOG_TURN_S;
 pub use engine::{create, Engine, EngineConfig, EngineController};
 pub use grid::{Anchor, BeatGrid, BEATS_PER_BAR};

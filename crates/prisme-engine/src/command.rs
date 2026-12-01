@@ -14,6 +14,28 @@ use std::sync::Arc;
 /// Index of a deck (0-based).
 pub type DeckId = usize;
 
+/// The chain of effects a command is for: a deck's, or the unit's played on the mix.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Chain {
+    Deck(DeckId),
+    Unit,
+}
+
+/// What the unit's effects are played on: the whole music of the master, or the decks chosen
+/// together, after their faders.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UnitTo {
+    pub master: bool,
+    pub decks: [bool; crate::status::MAX_DECKS],
+}
+
+impl UnitTo {
+    /// Whether deck `deck` goes through the unit.
+    pub fn takes(&self, deck: DeckId) -> bool {
+        self.master || self.decks.get(deck).copied().unwrap_or(false)
+    }
+}
+
 /// How a deck's speed and position are driven.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -372,45 +394,49 @@ pub enum Command {
         deck: DeckId,
         position: f32,
     },
-    /// The effect in a slot of the deck's chain (`slot` < [`FX_SLOTS`](crate::FX_SLOTS)).
+    /// The effect in a slot of a chain (`slot` < [`FX_SLOTS`](crate::FX_SLOTS)).
     SetFx {
-        deck: DeckId,
+        chain: Chain,
         slot: usize,
         kind: EffectKind,
     },
     SetFxEnabled {
-        deck: DeckId,
+        chain: Chain,
         slot: usize,
         enabled: bool,
     },
     /// Level of the slot's effect, 0..1.
     SetFxMix {
-        deck: DeckId,
+        chain: Chain,
         slot: usize,
         mix: f32,
     },
     /// The slot's main knob (feedback, depth...), 0..1.
     SetFxAmount {
-        deck: DeckId,
+        chain: Chain,
         slot: usize,
         amount: f32,
     },
     /// The slot's second knob (tone, resonance...), 0..1.
     SetFxParam2 {
-        deck: DeckId,
+        chain: Chain,
         slot: usize,
         param2: f32,
     },
     /// The slot's period in beats.
     SetFxBeats {
-        deck: DeckId,
+        chain: Chain,
         slot: usize,
         beats: f32,
     },
-    /// The deck's whole chain on or off, each slot keeping its own switch.
+    /// A whole chain on or off, each slot keeping its own switch.
     SetFxChainEnabled {
-        deck: DeckId,
+        chain: Chain,
         enabled: bool,
+    },
+    /// Software mixer: what the unit's effects are played on.
+    SetUnitTo {
+        to: UnitTo,
     },
     /// The parts of the track the deck's effects are on, where they are separated; none: the
     /// whole deck, after its channel strip.

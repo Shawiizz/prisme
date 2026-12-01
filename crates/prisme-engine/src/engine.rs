@@ -10,7 +10,7 @@
 //! * garbage (replaced tracks and decoders): engine -> controller, freed there, so the
 //!   audio thread never frees memory.
 
-use crate::command::{Command, DeckId, Garbage, RecordSource};
+use crate::command::{Chain, Command, DeckId, Garbage, RecordSource};
 use crate::deck::Deck;
 use crate::grid::BeatGrid;
 use crate::mixer::{DeckMix, MixMode, Mixer};
@@ -19,7 +19,7 @@ use crate::recording::{input_pair, Recording};
 use crate::scope::{self, ScopeTap};
 use crate::status::{EngineStatus, RecordingStatus, MAX_DECKS};
 use crate::sync::{LeaderClock, LEADER_RESUME_S};
-use prisme_dsp::{db_to_gain, DenormalGuard, FxSlot};
+use prisme_dsp::{db_to_gain, Beat, DenormalGuard, FxChain, FxSlot};
 use prisme_timecode::{DecoderConfig, TimecodeDecoder, TimecodeFormat};
 
 /// Room for a whole session restored at once when the audio starts again, before the engine
@@ -219,7 +219,8 @@ impl Engine {
             self.mixer.add_deck(d, mix, out, out_ch);
         }
         self.mixer.read_live(input, in_ch, offset, frames);
-        self.mixer.finish(frames, out, out_ch);
+        let unit_beat = self.unit_beat();
+        self.mixer.finish(frames, out, out_ch, unit_beat);
         if let Some(recording) = self.recording.as_mut() {
             let buffer = &mut self.record_buffer[..frames * 2];
             match recording.source {
@@ -241,6 +242,16 @@ impl Engine {
         if let Some(track) = ended {
             self.discard(Garbage::Track(track));
         }
+    }
+
+    /// The beat the unit's effects follow: the leader's if the unit is on it, else that of the
+    /// first deck it is on that plays to a grid, else the leader's.
+    fn unit_beat(&self) -> Beat {
+        let to = self.mixer.unit_to();
+        let on = |d: &DeckId| to.takes(*d);
+        let playing = (0..self.decks.len()).filter(on).find(|&d| self.decks[d].can_lead());
+        let deck = self.leader.filter(on).or(playing).or(self.leader);
+        deck.map_or(Beat::DEFAULT, |d| self.decks[d].effect_beat())
     }
 
     /// The chosen leader if it can lead, else the current one if it still can, or, resumed
@@ -433,13 +444,18 @@ impl Engine {
                     self.discard(Garbage::Recording(old.sink));
                 }
             }
-            SetFx { deck, slot, kind } => self.fx_slot(deck, slot, |s| s.set_kind(kind)),
-            SetFxEnabled { deck, slot, enabled } => self.fx_slot(deck, slot, |s| s.set_enabled(enabled)),
-            SetFxMix { deck, slot, mix } => self.fx_slot(deck, slot, |s| s.set_mix(mix)),
-            SetFxAmount { deck, slot, amount } => self.fx_slot(deck, slot, |s| s.set_amount(amount)),
-            SetFxParam2 { deck, slot, param2 } => self.fx_slot(deck, slot, |s| s.set_param2(param2)),
-            SetFxBeats { deck, slot, beats } => self.fx_slot(deck, slot, |s| s.set_beats(beats)),
-            SetFxChainEnabled { deck, enabled } if valid(deck) => self.decks[deck].fx.set_enabled(enabled),
+            SetFx { chain, slot, kind } => self.fx_slot(chain, slot, |s| s.set_kind(kind)),
+            SetFxEnabled { chain, slot, enabled } => self.fx_slot(chain, slot, |s| s.set_enabled(enabled)),
+            SetFxMix { chain, slot, mix } => self.fx_slot(chain, slot, |s| s.set_mix(mix)),
+            SetFxAmount { chain, slot, amount } => self.fx_slot(chain, slot, |s| s.set_amount(amount)),
+            SetFxParam2 { chain, slot, param2 } => self.fx_slot(chain, slot, |s| s.set_param2(param2)),
+            SetFxBeats { chain, slot, beats } => self.fx_slot(chain, slot, |s| s.set_beats(beats)),
+            SetFxChainEnabled { chain, enabled } => {
+                if let Some(chain) = self.chain(chain) {
+                    chain.set_enabled(enabled);
+                }
+            }
+            SetUnitTo { to } => self.mixer.set_unit_to(to),
             SetFxParts { deck, parts } if valid(deck) => self.decks[deck].set_fx_parts(parts),
             SetCrossfaderCurve { curve } => self.mixer.curve = curve,
             SetCrossfaderReverse { enabled } => self.mixer.crossfader_reverse = enabled,
@@ -472,9 +488,17 @@ impl Engine {
         }
     }
 
-    /// Changes a slot of a deck's effect chain, if both exist.
-    fn fx_slot(&mut self, deck: usize, slot: usize, change: impl FnOnce(&mut FxSlot)) {
-        if let Some(slot) = self.decks.get_mut(deck).and_then(|d| d.fx.slot_mut(slot)) {
+    /// A deck's chain of effects if the deck exists, or the unit's.
+    fn chain(&mut self, chain: Chain) -> Option<&mut FxChain> {
+        match chain {
+            Chain::Deck(deck) => self.decks.get_mut(deck).map(|d| &mut d.fx),
+            Chain::Unit => Some(&mut self.mixer.unit),
+        }
+    }
+
+    /// Changes a slot of a chain of effects, if both exist.
+    fn fx_slot(&mut self, chain: Chain, slot: usize, change: impl FnOnce(&mut FxSlot)) {
+        if let Some(slot) = self.chain(chain).and_then(|c| c.slot_mut(slot)) {
             change(slot);
         }
     }

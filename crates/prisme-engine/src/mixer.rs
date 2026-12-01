@@ -1,11 +1,11 @@
 //! Where the decks go: each on its own outputs to an external mixer, or through the
-//! software mixer (channel volumes, crossfader, the live inputs, master with its limiter and
-//! balance, booth, headphones).
+//! software mixer (channel volumes, crossfader, the unit of effects, the live inputs, master
+//! with its limiter and balance, booth, headphones).
 
-use crate::command::CrossfaderSide;
+use crate::command::{CrossfaderSide, UnitTo};
 use crate::live::{LiveInput, LiveSource, Talkover};
 use crate::status::MAX_DECKS;
-use prisme_dsp::{DelayLine, Limiter, Smoothed};
+use prisme_dsp::{Beat, DelayLine, FxChain, Limiter, Smoothed};
 use serde::{Deserialize, Serialize};
 use std::f32::consts::FRAC_PI_2;
 
@@ -147,6 +147,14 @@ pub(crate) struct Mixer {
     unmuted: [Smoothed; MAX_DECKS],
     /// Each deck's channel fader times its side of the crossfader, over the block.
     faders: [Ramp; MAX_DECKS],
+    /// The effects played on the decks and the aux line it is given, together.
+    pub(crate) unit: FxChain,
+    unit_to: UnitTo,
+    /// How much of each deck, and of the aux line, goes through the unit rather than straight
+    /// to the master: 0 or 1, gliding when what it is on changes.
+    sent: [Smoothed; MAX_DECKS],
+    aux_sent: Smoothed,
+    unit_bus: Vec<f32>,
     master_bus: Vec<f32>,
     /// The master without the microphone, for the headphones: the DJ does not hear their own
     /// voice there, late, unless they cue it.
@@ -188,6 +196,11 @@ impl Mixer {
             talkover: Talkover::new(sample_rate),
             unmuted: std::array::from_fn(|_| Smoothed::new(1.0, GLIDE_S, sample_rate)),
             faders: [Ramp::new(1.0); MAX_DECKS],
+            unit: FxChain::new(sample_rate, max_block_frames),
+            unit_to: UnitTo::default(),
+            sent: std::array::from_fn(|_| Smoothed::new(0.0, GLIDE_S, sample_rate)),
+            aux_sent: Smoothed::new(0.0, GLIDE_S, sample_rate),
+            unit_bus: vec![0.0; max_block_frames * 2],
             master_bus: vec![0.0; max_block_frames * 2],
             music_bus: vec![0.0; max_block_frames * 2],
             cue_bus: vec![0.0; max_block_frames * 2],
@@ -216,6 +229,19 @@ impl Mixer {
         }
     }
 
+    pub(crate) fn set_unit_to(&mut self, to: UnitTo) {
+        self.unit_to = to;
+        let level = |on: bool| if on { 1.0 } else { 0.0 };
+        for (deck, sent) in self.sent.iter_mut().enumerate() {
+            sent.set(level(to.takes(deck)));
+        }
+        self.aux_sent.set(level(to.master));
+    }
+
+    pub(crate) fn unit_to(&self) -> UnitTo {
+        self.unit_to
+    }
+
     pub(crate) fn live(&mut self, source: LiveSource) -> &mut LiveInput {
         match source {
             LiveSource::Mic => &mut self.mic,
@@ -233,6 +259,7 @@ impl Mixer {
 
     pub(crate) fn begin(&mut self, frames: usize) {
         self.master_bus[..frames * 2].fill(0.0);
+        self.unit_bus[..frames * 2].fill(0.0);
         self.cue_bus[..frames * 2].fill(0.0);
         self.master.next(self.master_gain);
         self.cue.next(self.cue_mix.clamp(0.0, 1.0));
@@ -260,18 +287,15 @@ impl Mixer {
             }
             MixMode::Internal => {
                 let gain = self.faders[index];
-                let master = &mut self.master_bus[..n];
-                let unmuted = &mut self.unmuted[index];
-                match steady.filter(|_| gain.is_steady()) {
-                    Some(level) => accumulate(master, deck.audio, gain.to * level),
-                    None => {
-                        let pairs = master.chunks_exact_mut(2).zip(deck.audio.chunks_exact(2));
-                        for (i, (bus, frame)) in pairs.enumerate() {
-                            let g = gain.at(i, frames) * unmuted.tick();
-                            bus[0] += frame[0] * g;
-                            bus[1] += frame[1] * g;
-                        }
+                let (master, unit) = (&mut self.master_bus[..n], &mut self.unit_bus[..n]);
+                let (unmuted, sent) = (&mut self.unmuted[index], &mut self.sent[index]);
+                let level = steady.filter(|_| gain.is_steady()).map(|level| gain.to * level);
+                match (level, sent.is_settled()) {
+                    (Some(level), true) => {
+                        let bus = if sent.target() > 0.0 { unit } else { master };
+                        accumulate(bus, deck.audio, level);
                     }
+                    _ => split(deck.audio, master, unit, sent, |i| gain.at(i, frames) * unmuted.tick()),
                 }
                 if deck.cue {
                     accumulate(&mut self.cue_bus[..n], deck.audio, 1.0);
@@ -281,16 +305,26 @@ impl Mixer {
     }
 
     /// Writes the buses of the internal mixer to their outputs: the music (the decks and the
-    /// aux line, ducked under the microphone) and the microphone, limited, to the master with
-    /// its balance and to the booth; the cued sources and the music to the headphones, blended
-    /// or split.
-    pub(crate) fn finish(&mut self, frames: usize, out: &mut [f32], out_channels: usize) {
+    /// aux line, what the unit is on through its effects at `beat`, ducked under the
+    /// microphone) and the microphone, limited, to the master with its balance and to the
+    /// booth; the cued sources and the music to the headphones, blended or split.
+    pub(crate) fn finish(&mut self, frames: usize, out: &mut [f32], out_channels: usize, beat: Beat) {
         if self.routing.mode != MixMode::Internal {
             return;
         }
         let n = frames * 2;
-        let master = &mut self.master_bus[..n];
-        self.aux.mix_into(master);
+        let (master, unit) = (&mut self.master_bus[..n], &mut self.unit_bus[..n]);
+        if self.aux_sent.is_settled() {
+            self.aux.mix_into(if self.aux_sent.target() > 0.0 { &mut *unit } else { &mut *master });
+        } else if self.aux.is_heard() {
+            // the music bus, written over below, holds the aux line until it is shared out
+            let aux = &mut self.music_bus[..n];
+            aux.fill(0.0);
+            self.aux.mix_into(aux);
+            split(aux, master, unit, &mut self.aux_sent, |_| 1.0);
+        }
+        self.unit.process(unit, beat);
+        accumulate(master, unit, 1.0);
         self.talkover.duck(master, self.mic.is_on());
         self.music_bus[..n].copy_from_slice(master);
         self.mic.mix_into(master);
@@ -387,6 +421,26 @@ fn crossfader_gain(away: f32, curve: CrossfaderCurve) -> f32 {
     }
 }
 
+/// Adds `audio` at the gain of each frame, given its index, to the master or to the unit's
+/// bus, shared out between them as `sent` goes from 0 (the master) to 1 (the unit).
+fn split(
+    audio: &[f32],
+    master: &mut [f32],
+    unit: &mut [f32],
+    sent: &mut Smoothed,
+    mut gain: impl FnMut(usize) -> f32,
+) {
+    let buses = master.chunks_exact_mut(2).zip(unit.chunks_exact_mut(2));
+    for (i, ((m, u), frame)) in buses.zip(audio.chunks_exact(2)).enumerate() {
+        let (g, s) = (gain(i), sent.tick());
+        let (to_master, to_unit) = (g * (1.0 - s), g * s);
+        m[0] += frame[0] * to_master;
+        m[1] += frame[1] * to_master;
+        u[0] += frame[0] * to_unit;
+        u[1] += frame[1] * to_unit;
+    }
+}
+
 fn accumulate(bus: &mut [f32], audio: &[f32], gain: f32) {
     for (b, s) in bus.iter_mut().zip(audio) {
         *b += s * gain;
@@ -477,7 +531,7 @@ mod tests {
         m.begin(1);
         m.add_deck(0, deck(&[0.1, 0.2], CrossfaderSide::Left, false), &mut out, 4);
         m.add_deck(1, deck(&[0.3, 0.4], CrossfaderSide::Right, false), &mut out, 4);
-        m.finish(1, &mut out, 4);
+        m.finish(1, &mut out, 4, Beat::DEFAULT);
         assert_eq!(out, [0.1, 0.2, 0.3, 0.4], "no crossfader in external mode");
     }
 
@@ -490,7 +544,7 @@ mod tests {
         m.begin(1);
         m.add_deck(0, deck(&[0.1, 0.1], CrossfaderSide::Left, false), &mut out, 4);
         m.add_deck(1, deck(&[0.3, 0.3], CrossfaderSide::Right, true), &mut out, 4);
-        m.finish(1, &mut out, 4);
+        m.finish(1, &mut out, 4, Beat::DEFAULT);
         assert!((out[0] - 0.1).abs() < 1e-6, "deck 2 is faded out of the master");
         assert!((out[2] - 0.3).abs() < 1e-6, "but heard in the headphones");
 
@@ -499,7 +553,7 @@ mod tests {
         m.begin(1);
         m.add_deck(0, deck(&[0.1, 0.1], CrossfaderSide::Left, false), &mut out, 4);
         m.add_deck(1, deck(&[0.3, 0.3], CrossfaderSide::Right, true), &mut out, 4);
-        m.finish(1, &mut out, 4);
+        m.finish(1, &mut out, 4, Beat::DEFAULT);
         assert!((out[2] - 0.1).abs() < 1e-6, "headphones on the master");
     }
 
@@ -514,7 +568,7 @@ mod tests {
                 out = [0.0; 4];
                 m.begin(1);
                 m.add_deck(0, deck(&[0.5, 0.5], CrossfaderSide::Center, true), &mut out, 4);
-                m.finish(1, &mut out, 4);
+                m.finish(1, &mut out, 4, Beat::DEFAULT);
             }
             out
         };
@@ -551,7 +605,7 @@ mod tests {
                 m.begin(64);
                 let deck = DeckMix { audio: &audio, volume, side: CrossfaderSide::Left, cue: false };
                 m.add_deck(0, deck, &mut out, 4);
-                m.finish(64, &mut out, 4);
+                m.finish(64, &mut out, 4, Beat::DEFAULT);
                 out.chunks_exact(4).map(|f| f[channel]).collect()
             };
             let mut volume = 1.0;
@@ -578,7 +632,7 @@ mod tests {
         m.begin(1);
         m.add_deck(0, deck(&[0.1, 0.3], CrossfaderSide::Left, false), &mut out, 4);
         m.add_deck(1, deck(&[0.4, 0.2], CrossfaderSide::Right, true), &mut out, 4);
-        m.finish(1, &mut out, 4);
+        m.finish(1, &mut out, 4, Beat::DEFAULT);
         assert!((out[2] - 0.3).abs() < 1e-6, "the cued deck in mono: {}", out[2]);
         assert!((out[3] - 0.2).abs() < 1e-6, "the master in mono, whatever the blend: {}", out[3]);
     }
@@ -597,7 +651,7 @@ mod tests {
             m.begin(64);
             let audio = if block == 0 { impulse } else { [0.0; 128] };
             m.add_deck(0, deck(&audio, CrossfaderSide::Center, true), &mut out, 4);
-            m.finish(64, &mut out, 4);
+            m.finish(64, &mut out, 4, Beat::DEFAULT);
             heard.extend(out.chunks_exact(4).map(|f| (f[0], f[2])));
         }
         let master_at = heard.iter().position(|(master, _)| *master > 0.1).unwrap();

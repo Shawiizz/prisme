@@ -3,15 +3,15 @@
 mod common;
 
 use common::{constant_track, silent_track, sine_track, Rig, BLOCK, SR};
-use prisme_engine::{Command, EffectKind, Parts, Stem, FX_SLOTS};
+use prisme_engine::{Chain, Command, EffectKind, Parts, Stem, FX_SLOTS};
 
 /// An effect in a slot of deck A, at full level.
 fn put(rig: &mut Rig, slot: usize, kind: EffectKind, beats: f32, amount: f32) {
-    rig.send(Command::SetFx { deck: 0, slot, kind });
-    rig.send(Command::SetFxBeats { deck: 0, slot, beats });
-    rig.send(Command::SetFxAmount { deck: 0, slot, amount });
-    rig.send(Command::SetFxMix { deck: 0, slot, mix: 1.0 });
-    rig.send(Command::SetFxEnabled { deck: 0, slot, enabled: true });
+    rig.send(Command::SetFx { chain: Chain::Deck(0), slot, kind });
+    rig.send(Command::SetFxBeats { chain: Chain::Deck(0), slot, beats });
+    rig.send(Command::SetFxAmount { chain: Chain::Deck(0), slot, amount });
+    rig.send(Command::SetFxMix { chain: Chain::Deck(0), slot, mix: 1.0 });
+    rig.send(Command::SetFxEnabled { chain: Chain::Deck(0), slot, enabled: true });
 }
 
 /// A rig playing a track of a steady level on deck A.
@@ -45,7 +45,7 @@ fn three_slots_off_change_nothing() {
     for (slot, kind) in [EffectKind::Reverb, EffectKind::Gate, EffectKind::Bitcrusher].into_iter().enumerate()
     {
         put(&mut rig, slot, kind, 0.5, 1.0);
-        rig.send(Command::SetFxEnabled { deck: 0, slot, enabled: false });
+        rig.send(Command::SetFxEnabled { chain: Chain::Deck(0), slot, enabled: false });
     }
     assert_eq!(record(&mut rig, 1.0), dry);
 }
@@ -78,10 +78,10 @@ fn each_slot_keeps_its_own_settings() {
     put(&mut rig, 0, EffectKind::Gate, 1.0, 1.0);
     for slot in 1..FX_SLOTS {
         put(&mut rig, slot, EffectKind::Gate, 8.0, 0.0);
-        rig.send(Command::SetFxMix { deck: 0, slot, mix: 0.0 });
-        rig.send(Command::SetFxEnabled { deck: 0, slot, enabled: false });
+        rig.send(Command::SetFxMix { chain: Chain::Deck(0), slot, mix: 0.0 });
+        rig.send(Command::SetFxEnabled { chain: Chain::Deck(0), slot, enabled: false });
     }
-    rig.send(Command::SetFxEnabled { deck: 0, slot: FX_SLOTS, enabled: false });
+    rig.send(Command::SetFxEnabled { chain: Chain::Deck(0), slot: FX_SLOTS, enabled: false });
     rig.run(0.5);
     let chopped = silent_share(&record(&mut rig, 2.0));
     assert!((0.4..0.6).contains(&chopped), "the first slot still gates every beat: {chopped}");
@@ -119,7 +119,7 @@ fn the_part_takes_the_whole_chain() {
 fn the_second_knob_reaches_its_slot() {
     let mut rig = steady();
     put(&mut rig, 1, EffectKind::Gate, 1.0, 1.0);
-    rig.send(Command::SetFxParam2 { deck: 0, slot: 1, param2: 0.25 });
+    rig.send(Command::SetFxParam2 { chain: Chain::Deck(0), slot: 1, param2: 0.25 });
     rig.run(0.5);
     let closed = silent_share(&record(&mut rig, 2.0));
     assert!((0.7..0.8).contains(&closed), "open a quarter of each beat: {closed}");
@@ -135,12 +135,12 @@ fn the_chain_switched_off_and_on_again_gives_back_its_slots() {
     let mut rig = steady();
     put(&mut rig, 0, EffectKind::Gate, 1.0, 1.0);
     put(&mut rig, 2, EffectKind::Bitcrusher, 1.0, 1.0);
-    rig.send(Command::SetFxChainEnabled { deck: 0, enabled: false });
+    rig.send(Command::SetFxChainEnabled { chain: Chain::Deck(0), enabled: false });
     rig.run(0.5);
     let bypassed = record(&mut rig, 1.0);
     assert_eq!(bypassed, dry, "nothing while the chain is off");
 
-    rig.send(Command::SetFxChainEnabled { deck: 0, enabled: true });
+    rig.send(Command::SetFxChainEnabled { chain: Chain::Deck(0), enabled: true });
     rig.run(0.5);
     let gated = silent_share(&record(&mut rig, 2.0));
     assert!((0.4..0.6).contains(&gated), "the gate is back: {gated}");

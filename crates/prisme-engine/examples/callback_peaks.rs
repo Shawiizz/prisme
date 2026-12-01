@@ -7,7 +7,7 @@
 //! With `on vocals` at 1, the first deck's reverb is on its vocals alone; with `jumps` at 1,
 //! the first deck jumps every second (a hot cue), its key lock starting again.
 
-use prisme_engine::{create, Command, EffectKind, EngineConfig, Parts, Stem, VinylMode};
+use prisme_engine::{create, Chain, Command, EffectKind, EngineConfig, Parts, Stem, VinylMode};
 use prisme_media::TrackAudio;
 use prisme_timecode::testing::SignalGenerator;
 use prisme_timecode::SERATO_CV02_A;
@@ -35,12 +35,12 @@ fn main() {
         Command::SetVinylEnabled { deck: 1, enabled: true },
         Command::SetVinylMode { deck: 1, mode: VinylMode::Relative },
         Command::SetKeyLock { deck: 1, enabled: key_locked >= 2 },
-        Command::SetFx { deck: 0, slot: 0, kind: EffectKind::Reverb },
-        Command::SetFxEnabled { deck: 0, slot: 0, enabled: reverbs >= 1 },
+        Command::SetFx { chain: Chain::Deck(0), slot: 0, kind: EffectKind::Reverb },
+        Command::SetFxEnabled { chain: Chain::Deck(0), slot: 0, enabled: reverbs >= 1 },
         Command::SetStems { deck: 0, stems: [Some(track(90)), None, None] },
         Command::SetFxParts { deck: 0, parts: if on_vocals { Parts::of(Stem::Vocals) } else { Parts::NONE } },
-        Command::SetFx { deck: 1, slot: 0, kind: EffectKind::Reverb },
-        Command::SetFxEnabled { deck: 1, slot: 0, enabled: reverbs >= 2 },
+        Command::SetFx { chain: Chain::Deck(1), slot: 0, kind: EffectKind::Reverb },
+        Command::SetFxEnabled { chain: Chain::Deck(1), slot: 0, enabled: reverbs >= 2 },
     ] {
         assert!(controller.send(command).is_ok());
     }
