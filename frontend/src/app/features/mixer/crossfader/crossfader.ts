@@ -4,9 +4,10 @@ import { TPipe } from '../../../core/i18n/t.pipe';
 import { Fader } from '../../../shared/fader/fader';
 import { AssignTarget } from '../../../shared/assign/assign';
 import { MixerMenu } from '../mixer-menu/mixer-menu';
+import { FxUnitMenu } from '../fx-unit/fx-unit-menu';
 
 /** The crossfader of the software mixer, between its two sides, the microphone's key when one
- * is plugged in, and the menu of the mixer. */
+ * is plugged in, the unit of effects and the menu of the mixer. */
 @Component({
   selector: 'app-crossfader',
   template: `
@@ -36,6 +37,7 @@ import { MixerMenu } from '../mixer-menu/mixer-menu';
         MIC
       </button>
     }
+    <app-fx-unit-menu />
     <app-mixer-menu />
   `,
   styles: `
@@ -55,7 +57,7 @@ import { MixerMenu } from '../mixer-menu/mixer-menu';
     }
   `,
   host: { class: 'pr-panel', '[class.live]': 'mic().inUse' },
-  imports: [Fader, MixerMenu, TPipe, AssignTarget],
+  imports: [Fader, FxUnitMenu, MixerMenu, TPipe, AssignTarget],
 })
 export class Crossfader {
   protected readonly mixer = inject(MixerService);

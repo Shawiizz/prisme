@@ -1,0 +1,102 @@
+<div class="head">
+  <span class="pr-label">{{ 'Effect unit' | t }}</span>
+  <button
+    class="pr-btn pr-btn--sm chain"
+    appAssign="unit.fx.chain"
+    [class.is-on]="unit().enabled"
+    [attr.aria-pressed]="unit().enabled"
+    [title]="chainTitle()"
+    (click)="fx.setChainEnabled('unit', !unit().enabled)"
+  >
+    FX
+  </button>
+</div>
+
+<div class="places" role="group" [attr.aria-label]="'Where the effects play' | t">
+  @for (place of places(); track place.id) {
+    <button
+      class="pr-btn pr-btn--sm"
+      [class.master]="place.on === 'master'"
+      [appAssign]="place.id"
+      [class.is-on]="place.played"
+      [attr.aria-pressed]="place.played"
+      [title]="place.title"
+      (click)="fx.setUnitOn(place.on, !place.played)"
+    >
+      {{ place.label }}
+    </button>
+  }
+</div>
+@if (nowhere()) {
+  <p class="hint">{{ 'Choose the master or the decks the effects play on' | t }}</p>
+}
+
+<div class="pads">
+  @for (pad of pads(); track pad.kind) {
+    <button
+      class="pr-pad pr-pad--set"
+      [appAssign]="slotId() + '.' + pad.kind"
+      [class.is-hot]="pad.active"
+      [style.--tag]="pad.elsewhere ? 'var(--pr-text-3)' : null"
+      [title]="pad.title"
+      (click)="fx.press('unit', slot(), pad.kind)"
+    >
+      <span>{{ pad.label }}</span>
+    </button>
+  }
+</div>
+
+<div class="controls">
+  <div
+    class="pr-seg slots"
+    [class.bypassed]="!unit().enabled"
+    role="radiogroup"
+    [attr.aria-label]="'Effect the pads and knobs act on' | t"
+  >
+    @for (key of slotKeys(); track $index) {
+      <button
+        role="radio"
+        [attr.aria-checked]="slot() === $index"
+        [class.is-lit]="key.on"
+        [title]="key.title"
+        (click)="slot.set($index)"
+      >
+        {{ $index + 1 }}
+      </button>
+    }
+  </div>
+  <app-knob
+    small
+    label="MIX"
+    [appAssignControl]="slotId() + '.mix'"
+    [labelTitle]="'Level of the effect' | t"
+    [readout]="percent(effect().mix)"
+    [value]="effect().mix"
+    (valueChange)="fx.setMix('unit', slot(), $event)"
+  />
+  <app-knob
+    small
+    label="AMOUNT"
+    [appAssignControl]="slotId() + '.amount'"
+    [labelTitle]="'Main knob of the effect (see each pad)' | t"
+    [readout]="percent(effect().amount)"
+    [value]="effect().amount"
+    (valueChange)="fx.setAmount('unit', slot(), $event)"
+  />
+  @let second = param2();
+  <app-knob
+    small
+    [label]="second.label"
+    [appAssignControl]="slotId() + '.param2'"
+    [labelTitle]="second.name"
+    [defaultValue]="0.5"
+    [readout]="percent(effect().param2)"
+    [value]="effect().param2"
+    (valueChange)="fx.setParam2('unit', slot(), $event)"
+  />
+  <div class="beats" [title]="'Period of the effect, in beats' | t">
+    <button class="pr-btn pr-btn--sm" (click)="fx.stepBeats('unit', slot(), -1)">½</button>
+    <button class="pr-btn pr-btn--sm" (click)="fx.stepBeats('unit', slot(), 1)">×2</button>
+    <span class="pr-num">{{ beats(effect().beats) }}</span>
+  </div>
+</div>

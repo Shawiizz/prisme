@@ -108,6 +108,10 @@ app-phone-stems.float {
     &.is-on {
       color: var(--pr-on-light);
     }
+    // an effect of the unit heard: a bar under its key
+    &.fx.playing {
+      box-shadow: inset 0 -2px 0 var(--pr-light);
+    }
   }
 }
 

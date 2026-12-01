@@ -14,7 +14,7 @@ import { Press } from '../../../shared/press';
 import { AssignTarget, deckAction } from '../../../shared/assign/assign';
 import { PadMode, PadsService } from '../../../core/services/pads.service';
 import { deckStems } from '../../../core/deck-stems';
-import { EFFECT_NAMES, PARAM2 } from '../../../core/effects';
+import { EFFECT_NAMES, EFFECT_PADS, PARAM2 } from '../../../core/effects';
 import type { EffectKind, PageLights } from '../../../core/models/backend';
 
 interface Pad {
@@ -44,34 +44,6 @@ const SAMPLE_COLOR = 'var(--pr-tag-violet)';
 const SIZE_COLOR = 'var(--pr-light)';
 /** The bar of an effect pad whose effect sounds in another slot of the chain. */
 const ELSEWHERE_COLOR = 'var(--pr-text-3)';
-/** How an effects' pad shows its effect: its name in four letters on a narrow pad, with what
- * its AMOUNT knob does. */
-const EFFECT_PADS: Record<EffectKind, { label: string; short: string; title: Text }> = {
-  echo: { label: 'ECHO', short: 'ECHO', title: () => t('Echo on the beat · amount: feedback') },
-  pingPong: {
-    label: 'PING',
-    short: 'PING',
-    title: () => t('Ping-pong echo, bouncing left and right · amount: feedback'),
-  },
-  reverb: { label: 'VERB', short: 'VERB', title: () => t('Reverb · amount: room size') },
-  flanger: { label: 'FLANGE', short: 'FLNG', title: () => t('Flanger · amount: feedback') },
-  phaser: { label: 'PHASE', short: 'PHSR', title: () => t('Phaser · amount: feedback') },
-  filter: {
-    label: 'FILTER',
-    short: 'FLTR',
-    title: () => t('Filter sweeping on the beat · amount: depth'),
-  },
-  gate: {
-    label: 'GATE',
-    short: 'GATE',
-    title: () => t('Gate, cutting the sound on the beat · amount: depth'),
-  },
-  bitcrusher: {
-    label: 'CRUSH',
-    short: 'CRSH',
-    title: () => t('Bitcrusher, lowering the resolution · amount: crush'),
-  },
-};
 /** Pad `pad` of a page is lit, or marked. */
 const bit = (bits: number, pad: number) => (bits & (1 << pad)) !== 0;
 

@@ -1,12 +1,14 @@
-import { Component, output, viewChild } from '@angular/core';
+import { Component, booleanAttribute, input, output, viewChild } from '@angular/core';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { Dismiss, overlay } from '../../shared/overlay';
 import { Sheet } from '../../shared/sheet';
+import { FxUnit } from '../mixer/fx-unit/fx-unit';
 import { MixerControls } from '../mixer/mixer-controls/mixer-controls';
 import { inSight } from './phone-sight';
 
 /** The software mixer beside its channels, risen over the table: the master and the booth,
- * the limiter, the crossfader's curve, the headphones, the microphone and the aux line. */
+ * the limiter, the crossfader's curve, the headphones, the microphone and the aux line; or its
+ * unit of effects (`unit`). */
 @Component({
   selector: 'app-phone-mixer',
   template: `
@@ -18,11 +20,15 @@ import { inSight } from './phone-sight';
       (dismissed)="closed.emit()"
       animate.enter="pr-rise-in"
       role="dialog"
-      [attr.aria-label]="'Mixer' | t"
+      [attr.aria-label]="unit() ? ('Effect unit' | t) : ('Mixer' | t)"
     >
       <button class="grip" (click)="sheet.close()" [attr.aria-label]="'Close' | t"></button>
-      <h4>{{ 'Mixer' | t }}</h4>
-      <app-mixer-controls />
+      @if (unit()) {
+        <app-fx-unit class="unit" />
+      } @else {
+        <h4>{{ 'Mixer' | t }}</h4>
+        <app-mixer-controls />
+      }
     </section>
   `,
   styles: `
@@ -46,6 +52,9 @@ import { inSight } from './phone-sight';
         background: var(--pr-line-2);
       }
     }
+    .unit {
+      margin-top: 8px;
+    }
     h4 {
       margin: 12px 0 4px;
       font: 600 var(--pr-size-label) / 1 var(--pr-font);
@@ -54,9 +63,10 @@ import { inSight } from './phone-sight';
       color: var(--pr-text-3);
     }
   `,
-  imports: [Dismiss, MixerControls, Sheet, TPipe],
+  imports: [Dismiss, FxUnit, MixerControls, Sheet, TPipe],
 })
 export class PhoneMixer {
+  readonly unit = input(false, { transform: booleanAttribute });
   readonly closed = output<void>();
   private readonly sheet = viewChild.required(Sheet);
 
@@ -65,6 +75,6 @@ export class PhoneMixer {
       () => true,
       () => this.sheet().close(),
     );
-    inSight(() => ({ kind: 'mixer' }));
+    inSight(() => (this.unit() ? null : { kind: 'mixer' }));
   }
 }

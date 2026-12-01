@@ -116,6 +116,15 @@
           </button>
         }
         <button
+          class="pr-btn pr-reach key fx"
+          [class.is-on]="unit()"
+          [class.playing]="fx.unitPlaying()"
+          (click)="unit.set(true)"
+          [attr.aria-label]="'Effect unit' | t"
+        >
+          FX
+        </button>
+        <button
           class="pr-btn pr-btn--icon pr-reach key"
           [class.is-on]="mixing()"
           (click)="mixing.set(true)"
@@ -129,6 +138,9 @@
 </div>
 @if (mixing()) {
   <app-phone-mixer (closed)="mixing.set(false)" />
+}
+@if (unit()) {
+  <app-phone-mixer unit (closed)="unit.set(false)" />
 }
 
 @if (wide()) {

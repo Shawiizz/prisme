@@ -3,6 +3,7 @@ import { Component, computed, inject, linkedSignal, output, signal } from '@angu
 import { closedByBack } from '../../core/back';
 import { landscape } from '../../core/orientation';
 import { EngineService } from '../../core/services/engine.service';
+import { FxService } from '../../core/services/fx.service';
 import { MixerService } from '../../core/services/mixer.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { Fader } from '../../shared/fader/fader';
@@ -75,6 +76,9 @@ export class PhoneTable {
   protected readonly letter = deckLetter;
   /** The sheet of the mixer is open. */
   protected readonly mixing = signal(false);
+  /** The sheet of the unit of effects is open. */
+  protected readonly unit = signal(false);
+  protected readonly fx = inject(FxService);
   /** What floats over the table. Held sideways, the pads are down the sides already and the
    * pitch has no key: only the stems stay open. */
   protected readonly floating = linkedSignal<boolean, Floating | null>({

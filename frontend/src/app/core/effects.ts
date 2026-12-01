@@ -13,6 +13,35 @@ export const EFFECT_NAMES: Record<EffectKind, Text> = {
   bitcrusher: () => t('Bitcrusher'),
 };
 
+/** How an effects' pad shows its effect: its name in four letters on a narrow pad, with what
+ * its AMOUNT knob does. */
+export const EFFECT_PADS: Record<EffectKind, { label: string; short: string; title: Text }> = {
+  echo: { label: 'ECHO', short: 'ECHO', title: () => t('Echo on the beat · amount: feedback') },
+  pingPong: {
+    label: 'PING',
+    short: 'PING',
+    title: () => t('Ping-pong echo, bouncing left and right · amount: feedback'),
+  },
+  reverb: { label: 'VERB', short: 'VERB', title: () => t('Reverb · amount: room size') },
+  flanger: { label: 'FLANGE', short: 'FLNG', title: () => t('Flanger · amount: feedback') },
+  phaser: { label: 'PHASE', short: 'PHSR', title: () => t('Phaser · amount: feedback') },
+  filter: {
+    label: 'FILTER',
+    short: 'FLTR',
+    title: () => t('Filter sweeping on the beat · amount: depth'),
+  },
+  gate: {
+    label: 'GATE',
+    short: 'GATE',
+    title: () => t('Gate, cutting the sound on the beat · amount: depth'),
+  },
+  bitcrusher: {
+    label: 'CRUSH',
+    short: 'CRSH',
+    title: () => t('Bitcrusher, lowering the resolution · amount: crush'),
+  },
+};
+
 /** What the second knob of each effect does: its label on the knob, and its name in full. */
 export const PARAM2: Record<EffectKind, { label: string; name: Text }> = {
   echo: { label: 'TONE', name: () => t('Tone of the repeats') },
