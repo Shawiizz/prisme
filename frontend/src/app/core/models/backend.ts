@@ -1315,8 +1315,8 @@ export type LibraryPreferences = {
   pauseWhilePlaying: boolean;
   /**
    * A track loaded on a deck is separated right away, before the library's; one put in
-   * the prepare list in the background. Not chosen: with a graphics card only (see
-   * `stems_service::separates_on_load`).
+   * the prepare list in the background. Not chosen: on a computer with a graphics card only
+   * (see `stems_service::separates_on_load`).
    */
   stemsOnLoad: boolean | null;
   /**
@@ -2152,7 +2152,9 @@ export type SearchScope = "list" | "library";
 /**
  * What became of tracks to separate.
  */
-export type Separated = "queued" | "needsModels";
+export type Separated = { "outcome": "queued"; ahead: number } | {
+  "outcome": "needsModels";
+};
 
 /**
  * How far a track is separated, the further the greater.

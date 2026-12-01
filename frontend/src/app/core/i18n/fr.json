@@ -613,6 +613,8 @@
   "Drums level": "Niveau de la batterie",
   "Bass level": "Niveau de la basse",
   "Melody level": "Niveau de la mélodie",
+  "Added to the queue: a track is being separated first": "Ajouté à la file : un morceau est déjà en cours de séparation",
+  "Added to the queue: {n} tracks to separate first": "Ajouté à la file : {n} morceaux à séparer avant lui",
   "Separate the tracks as they are loaded or prepared": "Séparer les morceaux dès qu'ils sont chargés ou mis en préparation",
   "A track loaded on a deck right away, from where it plays: its stems come within seconds. A track put in Prepare in the background, ready before the set. Off at first on a phone and on a computer without a graphics card for it: the processor alone takes minutes a track.": "Un morceau chargé sur un deck tout de suite, à partir de là où il joue : ses stems arrivent en quelques secondes. Un morceau mis en préparation en arrière-plan, prêt avant le set. Désactivé au départ sur téléphone et sur un ordinateur sans carte graphique adaptée : le processeur seul met plusieurs minutes par morceau.",
   "Separate the whole library": "Séparer toute la bibliothèque",

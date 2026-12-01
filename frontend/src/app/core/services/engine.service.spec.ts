@@ -4,6 +4,7 @@ import { Channel } from '@tauri-apps/api/core';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { ControlState, StatusChanges, Waveform } from '../models/engine';
 import { EngineService } from './engine.service';
+import { ToastService } from './toast.service';
 import { ConfirmService } from '../../shared/confirm/confirm';
 import type { Cue, DeckSettings, TrackInfo } from '../models/backend';
 
@@ -67,33 +68,27 @@ describe('EngineService', () => {
       eject,
     });
 
-    it('says for a few seconds, and not as an error, that it keeps its track', async () => {
-      vi.useFakeTimers();
+    const toasts = () => TestBed.inject(ToastService).shown();
+
+    it('says in a toast, and not as an error, that it keeps its track', async () => {
       expect(await engine.failed(refused(false))).toBe(false);
-      expect(engine.refusal()).toBe('Deck A is playing: nothing is loaded on it');
+      expect(toasts()).toEqual([
+        expect.objectContaining({
+          text: 'Deck A is playing: nothing is loaded on it',
+          kind: 'refusal',
+        }),
+      ]);
       expect(engine.error()).toBeNull();
-      vi.advanceTimersByTime(5000);
-      expect(engine.refusal()).toBeNull();
-      vi.useRealTimers();
     });
 
-    it('says for a few seconds that a record holds its deck in place', async () => {
+    it('says in a toast that a record holds its deck in place', async () => {
       const held = {
         code: 'recordHolds',
         deck: 1,
       };
       expect(await engine.failed(held)).toBe(false);
-      expect(engine.refusal()).toBe('The record holds deck B in ABS');
+      expect(toasts().map((t) => t.text)).toEqual(['The record holds deck B in ABS']);
       expect(engine.error()).toBeNull();
-    });
-
-    it('takes a refusal back at the next thing asked', async () => {
-      await engine.failed(refused(true));
-      expect(engine.refusal()).toBe('Deck A is playing: its track stays on it');
-      vi.mocked(engine.call).mockRestore();
-      mockIPC(() => undefined);
-      await engine.press(0, 'play');
-      expect(engine.refusal()).toBeNull();
     });
 
     it('gives its track up once the DJ says so, the action asked again', async () => {

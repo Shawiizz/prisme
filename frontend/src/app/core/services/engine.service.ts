@@ -24,6 +24,7 @@ import { withChanges } from '../told';
 import { deckLetter } from '../../shared/time';
 import { t } from '../i18n/i18n';
 import { errorText, isBackendError } from '../errors';
+import { ToastService } from './toast.service';
 import { BACKEND_NAMES } from '../models/audio';
 import type {
   ActionId,
@@ -39,8 +40,6 @@ import type {
   VinylChange,
 } from '../models/backend';
 
-/** How long a refusal stays said. */
-const REFUSAL_MS = 5000;
 /** How long after a state it failed to take the page listens anew. */
 const RELISTEN_MS = 1000;
 /** How often the page looks whether a state came, and how many looks in a row may find none
@@ -122,11 +121,9 @@ export class EngineService {
   readonly deckIndexes = computed(() => (this.status()?.decks ?? []).map((_, deck) => deck), {
     equal: sameItems,
   });
+  /** What failed last, until it is told (a toast). */
   readonly error = signal<string | null>(null);
-  /** Why what the DJ just asked was not done, nothing being wrong: said for a few seconds,
-   * or until the next thing asked. */
-  readonly refusal = signal<string | null>(null);
-  private refusalTimer?: ReturnType<typeof setTimeout>;
+  private readonly toasts = inject(ToastService);
   /** This page's load, and how many actions it sent: the backend performs them in that order,
    * whatever order their calls reach it in. */
   private readonly run = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
@@ -371,12 +368,6 @@ export class EngineService {
     s.set(copy);
   }
 
-  private refuse(text: string) {
-    clearTimeout(this.refusalTimer);
-    this.refusal.set(text);
-    this.refusalTimer = setTimeout(() => this.refusal.set(null), REFUSAL_MS);
-  }
-
   /** Has the backend perform action `target` given `value`: a key's 1 pressed and 0 let go, a
    * fader's position, or an encoder's steps, as a controller's control would;
    * `confirmed`, the DJ said yes to what it replaces, the track of the library it takes the one
@@ -388,7 +379,6 @@ export class EngineService {
   /** Loads the track at `path` on `deck`, or on the first deck without a track (`null`); asked
    * again once the DJ says yes to what it replaces. Whether it was done. */
   async loadTrack(path: string, deck: number | null, confirmed = false): Promise<boolean> {
-    this.refusal.set(null);
     try {
       await this.ordered('load_track', { path, deck, confirmed });
       this.error.set(null);
@@ -437,7 +427,6 @@ export class EngineService {
     args: Record<string, unknown>,
     again?: () => Promise<boolean>,
   ): Promise<boolean> {
-    this.refusal.set(null);
     try {
       await invoke(command, args);
       this.error.set(null);
@@ -469,7 +458,7 @@ export class EngineService {
     keys?: (action: string) => AnswerKeys,
   ): Promise<boolean> {
     if (isBackendError(error) && (error.code === 'deckPlays' || error.code === 'recordHolds')) {
-      this.refuse(errorText(error));
+      this.toasts.show(errorText(error), 'refusal');
       return false;
     }
     if (
