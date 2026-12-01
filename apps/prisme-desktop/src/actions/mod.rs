@@ -34,7 +34,7 @@ mod view;
 use crate::auto_dj::{AutoDj, Takeover};
 use crate::error::{AppError, AppResult};
 use crate::library_service::LibraryService;
-use crate::state::{lock, AppState, MirroredGuard, PadsShown};
+use crate::state::{lock, AppState, MirroredGuard};
 use keys::{Keys, Press};
 use prisme_actions::available::available;
 use prisme_actions::input::{Given, Input, Inputs};
@@ -871,7 +871,7 @@ impl Performing<'_> {
     }
 
     /// What the pads hold, which the interface shows.
-    fn perform_state(&self) -> MirroredGuard<'_, PerformState, PadsShown> {
+    fn perform_state(&self) -> MirroredGuard<'_, PerformState> {
         lock(&self.state.perform)
     }
 

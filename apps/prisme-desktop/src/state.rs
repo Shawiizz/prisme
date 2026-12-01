@@ -5,9 +5,9 @@
 use crate::actions::browse::Library;
 use crate::audio_host::{deck_pair, layer_partner, AudioSession};
 use crate::dto::{
-    AudioInfo, AutoDjStatusDto, ChannelStripDto, CueDto, DeckPadsDto, DeckStemsDto, FoldersStateDto,
-    FxChainDto, HeadphonesOutputDto, KeyDto, PreviewStateDto, RecordingDto, SeparationDto, StemMixDto,
-    TempoDto, TrackInfoDto,
+    AudioInfo, AutoDjStatusDto, ChannelStripDto, CueDto, DeckStemsDto, FoldersStateDto, FxChainDto,
+    HeadphonesOutputDto, KeyDto, PreviewStateDto, RecordingDto, SeparationDto, StemMixDto, TempoDto,
+    TrackInfoDto,
 };
 use crate::error::{AppError, AppResult};
 use crate::folders;
@@ -23,7 +23,7 @@ use prisme_analysis::TrackAnalysis;
 use prisme_audio_io::Backend;
 use prisme_engine::{
     BeatGrid, Command, DeckStatus, EngineConfig, EngineController, EngineStatus, LoopRegion, MixMode,
-    OutputRouting, StemTracks, MAX_DECKS, SAMPLE_SLOTS,
+    OutputRouting, StemTracks, MAX_DECKS,
 };
 use prisme_engine::{InputChannels, Rpm, VinylMode};
 use prisme_library::{Cue, CueSlot, TrackEdits};
@@ -321,10 +321,6 @@ fn routed(p: &Preferences) -> impl PartialEq {
     (mode, all_in_one_mixes, headphones, booth, mic.input, aux.input, p.dj.decks())
 }
 
-/// What the interface is shown of the pads: each deck's slots of its effect chain, and whether
-/// the library takes the whole window.
-pub type PadsShown = ([DeckPadsDto; MAX_DECKS], bool);
-
 /// The analysis of a track loaded on a deck, awaited while this lives (see
 /// [`AppState::await_analysis`]).
 pub struct AwaitedAnalysis<'a>(&'a AtomicUsize);
@@ -339,7 +335,7 @@ pub struct AppState {
     /// Changed by [`AppState::update_preferences`] only, which the interface hears of.
     pub preferences: JsonFile<Preferences>,
     pub session: Mutex<Option<AudioSession>>,
-    pub tracks: Mirrored<[Option<LoadedTrack>; MAX_DECKS], [Option<TrackInfoDto>; MAX_DECKS]>,
+    pub tracks: Mirrored<[Option<LoadedTrack>; MAX_DECKS]>,
     load_turns: LoadTurns,
     pub decks: Mirrored<[DeckSettings; MAX_DECKS]>,
     pub crossfader: Mirrored<f32>,
@@ -363,9 +359,9 @@ pub struct AppState {
     /// Where the decks were as the audio last stopped to start again: kept for the start
     /// after it, should that one fail or its engine never run.
     carried: Mutex<[Option<Place>; MAX_DECKS]>,
-    pub samplers: Mirrored<Samplers, [[Option<PathBuf>; SAMPLE_SLOTS]; MAX_DECKS]>,
+    pub samplers: Mirrored<Samplers>,
     /// What the actions keep between presses (see `prisme_actions::perform`).
-    pub perform: Mirrored<PerformState, PadsShown>,
+    pub perform: Mirrored<PerformState>,
     /// What the headphones preview, as the interface shows it (see `preview::Previews`).
     pub preview: Mirrored<PreviewStateDto>,
     /// The separation into stems, as the interface shows it (see `StemsService::show`).
@@ -453,52 +449,46 @@ impl Revisions {
     }
 }
 
-/// State the interface mirrors (`ControlStateDto`): changed in what the interface is shown of
-/// it (`S`), it moves the revision of its section, by which the status stream tells the
-/// interface of a change.
-pub struct Mirrored<T, S = T> {
+/// State the interface mirrors (`ControlStateDto`): taken to be changed, it moves the revision
+/// of its section, by which the status stream looks at that section again (and sends it only
+/// if what it shows changed).
+pub struct Mirrored<T> {
     value: Mutex<T>,
     revisions: Arc<Revisions>,
     section: Section,
-    shown: fn(&T) -> S,
 }
 
-impl<T: Clone> Mirrored<T> {
-    /// Shown whole.
+impl<T> Mirrored<T> {
     fn new(value: T, revisions: &Arc<Revisions>, section: Section) -> Self {
-        Mirrored::showing(value, revisions, section, T::clone)
-    }
-}
-
-impl<T, S> Mirrored<T, S> {
-    /// Shown as `shown` makes it.
-    fn showing(value: T, revisions: &Arc<Revisions>, section: Section, shown: fn(&T) -> S) -> Self {
-        Self { value: Mutex::new(value), revisions: revisions.clone(), section, shown }
-    }
-}
-
-impl<T, S: PartialEq> Mirrored<T, S> {
-    /// Holds `value` from now: its section moves only if what it shows changed.
-    pub fn set(&self, value: T) {
-        *self.guard() = value;
+        Self { value: Mutex::new(value), revisions: revisions.clone(), section }
     }
 
-    /// `change` made to what it holds: its section moves only if what it shows changed.
+    /// `change` made to what it holds.
     pub fn change<R>(&self, change: impl FnOnce(&mut T) -> R) -> R {
         change(&mut self.guard())
     }
 }
 
-/// A [`Mirrored`] locked: read freely, changed through it alone.
-pub struct MirroredGuard<'a, T, S: PartialEq> {
-    guard: MutexGuard<'a, T>,
-    revision: &'a AtomicU64,
-    shown: fn(&T) -> S,
-    /// What it showed before it was first taken to be changed.
-    before: Option<S>,
+impl<T: PartialEq> Mirrored<T> {
+    /// Holds `value` from now: its section moves only if it held another (what is shown again
+    /// and again, as it is looked for, moves it only when it changes).
+    pub fn set(&self, value: T) {
+        let mut held = self.guard();
+        if *held != value {
+            *held = value;
+        }
+    }
 }
 
-impl<T, S: PartialEq> Deref for MirroredGuard<'_, T, S> {
+/// A [`Mirrored`] locked: read freely, changed through it alone.
+pub struct MirroredGuard<'a, T> {
+    guard: MutexGuard<'a, T>,
+    revision: &'a AtomicU64,
+    /// It was taken to be changed.
+    changed: bool,
+}
+
+impl<T> Deref for MirroredGuard<'_, T> {
     type Target = T;
 
     fn deref(&self) -> &T {
@@ -506,20 +496,18 @@ impl<T, S: PartialEq> Deref for MirroredGuard<'_, T, S> {
     }
 }
 
-impl<T, S: PartialEq> DerefMut for MirroredGuard<'_, T, S> {
+impl<T> DerefMut for MirroredGuard<'_, T> {
     fn deref_mut(&mut self) -> &mut T {
-        if self.before.is_none() {
-            self.before = Some((self.shown)(&self.guard));
-        }
+        self.changed = true;
         &mut self.guard
     }
 }
 
-/// Moved while the lock is still held, if what it shows changed: a revision read before the
-/// change sees its value once it can lock it.
-impl<T, S: PartialEq> Drop for MirroredGuard<'_, T, S> {
+/// Moved while the lock is still held: a revision read before the change sees its value once
+/// it can lock it.
+impl<T> Drop for MirroredGuard<'_, T> {
     fn drop(&mut self) {
-        if self.before.take().is_some_and(|before| (self.shown)(&self.guard) != before) {
+        if self.changed {
             self.revision.fetch_add(1, Ordering::SeqCst);
         }
     }
@@ -556,16 +544,15 @@ impl<L: Lock> Lock for Arc<L> {
     }
 }
 
-impl<T, S: PartialEq> Lock for Mirrored<T, S> {
+impl<T> Lock for Mirrored<T> {
     type Guard<'a>
-        = MirroredGuard<'a, T, S>
+        = MirroredGuard<'a, T>
     where
-        T: 'a,
-        S: 'a;
+        T: 'a;
 
-    fn guard(&self) -> MirroredGuard<'_, T, S> {
+    fn guard(&self) -> MirroredGuard<'_, T> {
         let revision = self.revisions.of(self.section);
-        MirroredGuard { guard: self.value.guard(), revision, shown: self.shown, before: None }
+        MirroredGuard { guard: self.value.guard(), revision, changed: false }
     }
 }
 
@@ -633,9 +620,7 @@ impl AppState {
         Self {
             preferences,
             session: Mutex::new(None),
-            tracks: Mirrored::showing(Default::default(), &revisions, Section::Tracks, |tracks| {
-                std::array::from_fn(|deck| tracks[deck].as_ref().map(|t| t.info(deck)))
-            }),
+            tracks: Mirrored::new(Default::default(), &revisions, Section::Tracks),
             load_turns: LoadTurns::default(),
             decks: Mirrored::new(saved.map(DeckSettings::from), &revisions, Section::Decks),
             crossfader: Mirrored::new(0.0, &revisions, Section::Mixer),
@@ -648,12 +633,8 @@ impl AppState {
             all_in_one: Mutex::default(),
             awaited_analyses: AtomicUsize::new(0),
             carried: Mutex::default(),
-            samplers: Mirrored::showing(Samplers::default(), &revisions, Section::Decks, |samplers| {
-                samplers.each_ref().map(|slots| slots.each_ref().map(|s| s.as_ref().map(|s| s.path.clone())))
-            }),
-            perform: Mirrored::showing(PerformState::default(), &revisions, Section::Perform, |perform| {
-                (perform.decks.each_ref().map(DeckPadsDto::from), perform.library_only)
-            }),
+            samplers: Mirrored::new(Samplers::default(), &revisions, Section::Decks),
+            perform: Mirrored::new(PerformState::default(), &revisions, Section::Perform),
             preview: Mirrored::new(PreviewStateDto::default(), &revisions, Section::Preview),
             stems: Mirrored::new(Default::default(), &revisions, Section::Stems),
             controllers: Mirrored::new(Default::default(), &revisions, Section::Controllers),
