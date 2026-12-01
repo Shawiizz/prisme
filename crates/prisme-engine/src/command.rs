@@ -405,6 +405,11 @@ pub enum Command {
         slot: usize,
         enabled: bool,
     },
+    /// The slot off, and as new once its tail has rung out.
+    ClearFx {
+        chain: Chain,
+        slot: usize,
+    },
     /// Level of the slot's effect, 0..1.
     SetFxMix {
         chain: Chain,

@@ -65,6 +65,20 @@ pub const MAX_BEATS: f32 = 8.0;
 const GLIDE_S: f32 = 0.02;
 /// Below this level the tail of a switched-off effect is over.
 const SILENT: f32 = 1e-4;
+/// How a slot starts: an echo at half level and half amount, its second knob in the middle,
+/// a beat long.
+const NEW_KIND: EffectKind = EffectKind::Echo;
+const NEW_MIX: f32 = 0.5;
+const NEW_AMOUNT: f32 = 0.5;
+const NEW_BEATS: f32 = 1.0;
+
+/// What a cleared slot still has to put back as new (see [`FxSlot::clear`]), a bit each.
+const PENDING_KIND: u8 = 1;
+const PENDING_MIX: u8 = 1 << 1;
+const PENDING_AMOUNT: u8 = 1 << 2;
+const PENDING_PARAM2: u8 = 1 << 3;
+const PENDING_BEATS: u8 = 1 << 4;
+const PENDING_ALL: u8 = (1 << 5) - 1;
 
 /// The knobs of an effect at a frame: they glide, a turn heard without a click.
 #[derive(Debug, Clone, Copy, Default)]
@@ -103,6 +117,8 @@ pub struct FxSlot {
     beats: f32,
     /// Something is still coming out of the effect.
     sounding: bool,
+    /// What goes back as new once the effect is silent, cleared: the settings not given since.
+    pending: u8,
     /// Frames a sent effect has been silent for: a delay is silent between its repeats.
     quiet_frames: usize,
     sends: Vec<f32>,
@@ -122,15 +138,16 @@ impl FxSlot {
     pub fn new(sample_rate: f32, max_block_frames: usize) -> Self {
         Self {
             sample_rate,
-            kind: EffectKind::Echo,
+            kind: NEW_KIND,
             enabled: false,
             bypassed: false,
             send: Smoothed::new(0.0, GLIDE_S, sample_rate),
-            mix: Smoothed::new(0.5, GLIDE_S, sample_rate),
-            amount: Smoothed::new(0.5, GLIDE_S, sample_rate),
+            mix: Smoothed::new(NEW_MIX, GLIDE_S, sample_rate),
+            amount: Smoothed::new(NEW_AMOUNT, GLIDE_S, sample_rate),
             param2: Smoothed::new(PARAM2_DEFAULT, GLIDE_S, sample_rate),
-            beats: 1.0,
+            beats: NEW_BEATS,
             sounding: false,
+            pending: 0,
             quiet_frames: 0,
             sends: vec![0.0; max_block_frames],
             knobs: vec![Knobs::default(); max_block_frames],
@@ -152,15 +169,52 @@ impl FxSlot {
 
     /// Changes the effect; the new one starts from silence.
     pub fn set_kind(&mut self, kind: EffectKind) {
+        self.pending &= !PENDING_KIND;
         if kind != self.kind {
             self.kind = kind;
             self.reset_effect();
         }
     }
 
+    /// On, a cleared slot as new at once; off, its tail rings out.
     pub fn set_enabled(&mut self, enabled: bool) {
+        if enabled {
+            self.as_new();
+        }
         self.enabled = enabled;
         self.switch();
+    }
+
+    /// Switched off, and put back as new once what it still gives has rung out: an echo's
+    /// repeats go on as they were. A setting given meanwhile stays.
+    pub fn clear(&mut self) {
+        self.set_enabled(false);
+        self.pending = PENDING_ALL;
+        if !self.sounding {
+            self.as_new();
+        }
+    }
+
+    /// The settings of a cleared slot not given since, as new.
+    fn as_new(&mut self) {
+        let pending = std::mem::take(&mut self.pending);
+        let due = |bit: u8| pending & bit != 0;
+        if due(PENDING_KIND) && self.kind != NEW_KIND {
+            self.kind = NEW_KIND;
+            self.reset_effect();
+        }
+        if due(PENDING_MIX) {
+            self.mix.reset(NEW_MIX);
+        }
+        if due(PENDING_AMOUNT) {
+            self.amount.reset(NEW_AMOUNT);
+        }
+        if due(PENDING_PARAM2) {
+            self.param2.reset(PARAM2_DEFAULT);
+        }
+        if due(PENDING_BEATS) {
+            self.beats = NEW_BEATS;
+        }
     }
 
     /// Silences the slot with its chain, or lets it sound again if it is on; a tail rings
@@ -182,22 +236,26 @@ impl FxSlot {
 
     /// Level of the effect, 0..1.
     pub fn set_mix(&mut self, mix: f32) {
+        self.pending &= !PENDING_MIX;
         self.mix.set(mix.clamp(0.0, 1.0));
     }
 
     /// The effect's main knob (feedback, depth...), 0..1.
     pub fn set_amount(&mut self, amount: f32) {
+        self.pending &= !PENDING_AMOUNT;
         self.amount.set(amount.clamp(0.0, 1.0));
     }
 
     /// The effect's second knob (tone, damping, width, depth, resonance, length, downsampling:
     /// see each effect), 0..1.
     pub fn set_param2(&mut self, param2: f32) {
+        self.pending &= !PENDING_PARAM2;
         self.param2.set(param2.clamp(0.0, 1.0));
     }
 
     /// The effect's period in beats, [``MIN_BEATS``]..[``MAX_BEATS``].
     pub fn set_beats(&mut self, beats: f32) {
+        self.pending &= !PENDING_BEATS;
         self.beats = beats.clamp(MIN_BEATS, MAX_BEATS);
     }
 
@@ -255,6 +313,7 @@ impl FxSlot {
         let faded_out = !self.sounds() && self.send.is_settled();
         if faded_out && (!sent || tail_over) {
             self.reset_effect();
+            self.as_new();
         }
     }
 
@@ -349,6 +408,39 @@ mod tests {
         echo.set_enabled(false);
         let tail = run(&mut echo, &vec![0.0; RATE as usize]);
         assert!(tail.iter().any(|v| v.abs() > 0.01), "switched off, it still rings");
+    }
+
+    #[test]
+    fn a_slot_cleared_rings_out_then_starts_again_as_new_but_what_was_given_since() {
+        let mut reverb = slot(EffectKind::Reverb);
+        reverb.set_amount(0.9);
+        reverb.set_beats(4.0);
+        run(&mut reverb, &impulse(0.5));
+        reverb.clear();
+        let tail = run(&mut reverb, &vec![0.0; (0.2 * RATE) as usize]);
+        assert!(tail.iter().any(|v| v.abs() > 1e-3), "the tail rings out");
+        assert_eq!(reverb.kind(), EffectKind::Reverb, "still the reverb's");
+        reverb.set_param2(0.9);
+        run(&mut reverb, &vec![0.0; 10 * RATE as usize]);
+        assert_eq!((reverb.kind(), reverb.beats), (NEW_KIND, NEW_BEATS));
+        assert_eq!((reverb.amount.target(), reverb.param2.target()), (NEW_AMOUNT, 0.9));
+
+        let mut gate = slot(EffectKind::Gate);
+        gate.clear();
+        assert_eq!(gate.kind(), EffectKind::Gate, "fading out");
+        run(&mut gate, &vec![0.5; (0.2 * RATE) as usize]);
+        assert_eq!(gate.kind(), NEW_KIND);
+
+        let mut silent = FxSlot::new(RATE, 256);
+        silent.set_kind(EffectKind::Phaser);
+        silent.clear();
+        assert_eq!(silent.kind(), NEW_KIND, "nothing to ring out");
+
+        let mut flanger = slot(EffectKind::Flanger);
+        run(&mut flanger, &impulse(0.2));
+        flanger.clear();
+        flanger.set_enabled(true);
+        assert_eq!(flanger.kind(), NEW_KIND, "on again: as new at once");
     }
 
     #[test]

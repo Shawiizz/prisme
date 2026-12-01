@@ -446,6 +446,7 @@ impl Engine {
             }
             SetFx { chain, slot, kind } => self.fx_slot(chain, slot, |s| s.set_kind(kind)),
             SetFxEnabled { chain, slot, enabled } => self.fx_slot(chain, slot, |s| s.set_enabled(enabled)),
+            ClearFx { chain, slot } => self.fx_slot(chain, slot, FxSlot::clear),
             SetFxMix { chain, slot, mix } => self.fx_slot(chain, slot, |s| s.set_mix(mix)),
             SetFxAmount { chain, slot, amount } => self.fx_slot(chain, slot, |s| s.set_amount(amount)),
             SetFxParam2 { chain, slot, param2 } => self.fx_slot(chain, slot, |s| s.set_param2(param2)),
