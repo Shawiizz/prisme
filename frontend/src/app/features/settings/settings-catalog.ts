@@ -463,7 +463,7 @@ const COMPUTER_ONLY_SETTINGS: readonly string[] = [
   'about.automaticUpdates',
 ];
 /** The settings only Android has the means of yet. */
-const ANDROID_ONLY_SETTINGS: readonly string[] = ['dj.lockControls', 'dj.screenOn'];
+const ANDROID_ONLY_SETTINGS: readonly string[] = ['dj.lockControls'];
 
 export const SETTINGS = ALL_SETTINGS.filter(
   (s) =>
