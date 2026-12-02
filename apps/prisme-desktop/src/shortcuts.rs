@@ -59,7 +59,7 @@ struct DeckKeys {
 }
 
 /// The library's and the windows' keys: code, Control, Shift, action.
-const OTHER_KEYS: [(&str, bool, bool, &str); 22] = [
+const OTHER_KEYS: [(&str, bool, bool, &str); 24] = [
     ("ArrowUp", false, false, "library.previous"),
     ("ArrowDown", false, false, "library.next"),
     ("ArrowLeft", false, true, "library.load1"),
@@ -82,6 +82,8 @@ const OTHER_KEYS: [(&str, bool, bool, &str); 22] = [
     ("KeyP", true, true, "general.palette"),
     ("Comma", true, false, "general.settings"),
     ("F11", false, false, "general.fullscreen"),
+    ("Equal", false, false, "general.zoom.in"),
+    ("Minus", false, false, "general.zoom.out"),
 ];
 
 fn shortcut(control: String, code: &str, ctrl: bool, shift: bool) -> Shortcut {

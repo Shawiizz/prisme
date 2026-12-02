@@ -82,9 +82,13 @@ impl Keys {
     pub fn due(&self, now_s: f64, view: &View) -> Vec<(Target, Target)> {
         let mut held = lock(&self.0);
         held.retain(|k| match k.target {
-            Target::Deck(deck, DeckAction::TempoUp | DeckAction::TempoDown) => {
-                deck < view.decks_in_use && !screen::tempo_held(view, deck)
-            }
+            Target::Deck(
+                deck,
+                DeckAction::TempoUp
+                | DeckAction::TempoDown
+                | DeckAction::TempoUpCoarse
+                | DeckAction::TempoDownCoarse,
+            ) => deck < view.decks_in_use && !screen::tempo_held(view, deck),
             _ => true,
         });
         held.iter_mut()

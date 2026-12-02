@@ -2711,6 +2711,11 @@ export type UiPreferences = {
    * How the decks are laid out in their own window.
    */
   decksLayout: DecksLayout;
+  /**
+   * How close the scrolling waveforms show the tracks: each step in shows √2 times less of
+   * them, 0 their own 10 seconds (see [`UiPreferences::WAVEFORM_ZOOMS`]).
+   */
+  waveformZoom: number;
 };
 
 /**
@@ -3005,17 +3010,22 @@ export type DeckActionId =
   | "tap"
   | "tempo"
   | "tempo.down"
+  | "tempo.down.coarse"
   | "tempo.faster"
   | "tempo.reset"
   | "tempo.slower"
   | "tempo.up"
+  | "tempo.up.coarse"
   | "tempo.zero"
   | "tempoRange"
   | "tempoRange.previous"
   | "trim"
   | "vinyl"
+  | "vinyl.absolute"
+  | "vinyl.next"
   | "vinyl.off"
   | "vinyl.on"
+  | "vinyl.relative"
   | "vocals"
   | "vocals.level"
   | "volume";
@@ -3041,6 +3051,9 @@ export type GlobalActionId =
   | "general.settings"
   | "general.tempoRange"
   | "general.tempoRange.previous"
+  | "general.zoom.in"
+  | "general.zoom.out"
+  | "general.zoom.reset"
   | "library.add"
   | "library.browse"
   | "library.clearSelection"

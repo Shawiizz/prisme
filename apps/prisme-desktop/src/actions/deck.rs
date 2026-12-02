@@ -824,6 +824,8 @@ mod tests {
         assert!(asked(bench.press("deck1.vinyl.on", 1.0), Some("deck1.vinyl.on")));
         assert!(asked(bench.press("deck1.vinyl", 1.0), Some("deck1.vinyl.on")), "turned over to on");
         assert!(asked(bench.press("deck1.passthrough", 1.0), Some("deck1.passthrough.on")));
+        assert!(asked(bench.press("deck1.vinyl.absolute", 1.0), Some("deck1.vinyl.absolute")));
+        assert!(asked(bench.press("deck1.vinyl.next", 1.0), Some("deck1.vinyl.next")));
         for mode in [Drive::Relative, Drive::Absolute, Drive::Thru] {
             assert!(asked(set_mode(&bench.state, 0, mode, None), None), "{mode:?}");
         }

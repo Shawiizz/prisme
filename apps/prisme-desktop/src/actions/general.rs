@@ -1,9 +1,11 @@
-//! What the DJ sets for every deck (quantize), and the recording of the mix (see `recording`).
+//! What the DJ sets for every deck (quantize, the waveforms' zoom), and the recording of the
+//! mix (see `recording`).
 
 use super::Performing;
 use crate::dto::{AudioInfo, RecordOptionDto, RecordingDto};
 use crate::error::{AppError, AppResult};
 use crate::library_service::LibraryService;
+use crate::preferences::UiPreferences;
 use crate::recording::Recorder;
 use crate::state::{free_inputs, lock, AppState};
 use prisme_engine::Command;
@@ -20,6 +22,16 @@ const FOLDER: &str = "Prisme Recordings";
 pub fn set_quantize(state: &AppState, enabled: bool) -> AppResult<()> {
     state.update_preferences(|p| p.dj.quantize = enabled);
     state.send_if_running(Command::SetQuantize { enabled })
+}
+
+/// The scrolling waveforms zoomed in `steps` (out below zero), or back to their own (`None`);
+/// kept for the next start.
+pub fn zoom_waveforms(state: &AppState, steps: Option<i8>) {
+    let (out, inn) = UiPreferences::WAVEFORM_ZOOMS.into_inner();
+    state.update_settings(|p| {
+        p.ui.waveform_zoom =
+            steps.map_or(0, |steps| p.ui.waveform_zoom.saturating_add(steps).clamp(out, inn));
+    });
 }
 
 /// Starts recording `source`, never the master of a software mixer not in use (silence);

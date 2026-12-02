@@ -15,8 +15,9 @@ use prisme_library::CueSlot;
 /// The speed change while a bend key is held, and while a small one is.
 pub const PITCH_BEND: f64 = 0.03;
 pub const SMALL_BEND: f64 = 0.01;
-/// A step of the tempo (a ratio), kept.
+/// A step of the tempo (a ratio), kept, and a coarse one.
 pub const TEMPO_STEP: f64 = 0.001;
+pub const COARSE_TEMPO_STEP: f64 = 0.005;
 /// The length of the loop a deck's loop key plays (beats), whatever its size.
 pub const LOOP_KEY_BEATS: f64 = 4.0;
 /// Seconds of track a second a search runs through beside the track's play.

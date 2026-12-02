@@ -16,6 +16,7 @@ use prisme_actions::scales::{
     balance_amount, eq_gain, eq_knob, filter_amount, headphone_gain, live_gain, live_knob, next_tempo_range,
     trim_gain, Tempo,
 };
+use prisme_actions::screen::Drive;
 use prisme_actions::switch::LiveSource;
 use prisme_actions::switch::Switch;
 use prisme_actions::view::band_index;
@@ -26,7 +27,7 @@ use prisme_control::{
 use prisme_engine::CrossfaderCurve;
 use prisme_engine::{Chain, Command};
 use prisme_library::CueSlot;
-use transport::{PITCH_BEND, SMALL_BEND, TEMPO_STEP};
+use transport::{COARSE_TEMPO_STEP, PITCH_BEND, SMALL_BEND, TEMPO_STEP};
 
 impl Performing<'_> {
     /// Performs `target` driven by `input`: nothing on a deck not in use, nor for a light, nor
@@ -124,7 +125,7 @@ impl Performing<'_> {
         };
         match action {
             DeckAction::GridMove => self.edit_grid(deck, action, given),
-            DeckAction::Tempo => self.step_tempo(deck, steps),
+            DeckAction::Tempo => self.step_tempo(deck, steps, TEMPO_STEP),
             _ if steps == 0 => Ok(()),
             DeckAction::Size => deck::scale_size(state, deck, 2f64.powi(steps)),
             DeckAction::LoopMove => self.move_loop(deck, steps),
@@ -223,8 +224,19 @@ impl Performing<'_> {
             DeckAction::SyncLeader => deck::toggle_leader(state, deck),
             DeckAction::SyncOnce => deck::match_once(state, deck),
             DeckAction::TempoReset => deck::set_pitch(state, deck, 1.0),
-            DeckAction::TempoUp => self.step_tempo(deck, 1),
-            DeckAction::TempoDown => self.step_tempo(deck, -1),
+            DeckAction::TempoUp => self.step_tempo(deck, 1, TEMPO_STEP),
+            DeckAction::TempoDown => self.step_tempo(deck, -1, TEMPO_STEP),
+            DeckAction::TempoUpCoarse => self.step_tempo(deck, 1, COARSE_TEMPO_STEP),
+            DeckAction::TempoDownCoarse => self.step_tempo(deck, -1, COARSE_TEMPO_STEP),
+            DeckAction::VinylAbsolute => self.drive(deck, action, Drive::Absolute),
+            DeckAction::VinylRelative => self.drive(deck, action, Drive::Relative),
+            DeckAction::VinylNext => {
+                let chosen = {
+                    let d = &lock(&state.decks)[deck];
+                    Drive::of(d.passthrough, d.vinyl_enabled, d.vinyl_mode, false)
+                };
+                self.drive(deck, action, chosen.next())
+            }
             DeckAction::TempoRange => self.next_tempo_range(Some(deck), 1),
             DeckAction::TempoRangePrevious => self.next_tempo_range(Some(deck), -1),
             DeckAction::KeyUp => deck::key_to(state, deck, key() + 1),
@@ -292,7 +304,7 @@ impl Performing<'_> {
         match switch {
             Switch::Deck(deck, switch) => {
                 if on && matches!(switch, DeckSwitch::Passthrough | DeckSwitch::Vinyl) {
-                    self.read_turntables(deck, switch)?;
+                    self.read_turntables(deck, DeckAction::Switch(switch, Turn::On))?;
                 }
                 let send = |command| transport::send(state, deck, command);
                 match switch {
@@ -379,13 +391,21 @@ impl Performing<'_> {
         }
     }
 
-    /// Before `deck` is put on its record or its input by `switch`: the turntables turned on if
+    /// Before `deck` is put on its record or its input by `action`: the turntables turned on if
     /// they must be and the DJ said yes, else the DJ asked (see `deck::read_turntables`).
-    fn read_turntables(&self, deck: usize, switch: DeckSwitch) -> AppResult<()> {
+    fn read_turntables(&self, deck: usize, action: DeckAction) -> AppResult<()> {
         let turn_on = |saved: &AudioSettings| turn_turntables_on(self.state, saved);
         let yes = matches!(self.source(), Source::Interface { confirmed: true });
-        let target = Target::Deck(deck, DeckAction::Switch(switch, Turn::On));
+        let target = Target::Deck(deck, action);
         deck::read_turntables(self.state, deck, Some(&target), yes.then_some(&turn_on as deck::TurnOn))
+    }
+
+    /// `deck` driven by `mode`, chosen by `action`.
+    fn drive(&self, deck: usize, action: DeckAction, mode: Drive) -> AppResult<()> {
+        if mode != Drive::Internal {
+            self.read_turntables(deck, action)?;
+        }
+        deck::set_mode(self.state, deck, mode, None)
     }
 
     /// So many beats ahead, or back below zero.
@@ -397,11 +417,11 @@ impl Performing<'_> {
     /// that steps back bring it to the track's own again. A controller's go past its fader's
     /// range too, from a tempo there (kept from a sync, given by the Auto DJ) as from any; the
     /// interface's stop at its ends, as its fader's cap does.
-    fn step_tempo(&self, deck: usize, steps: i32) -> AppResult<()> {
+    fn step_tempo(&self, deck: usize, steps: i32, step: f64) -> AppResult<()> {
         if steps == 0 {
             return Ok(());
         }
-        let ratio = lock(&self.state.decks)[deck].pitch + f64::from(steps) * TEMPO_STEP;
+        let ratio = lock(&self.state.decks)[deck].pitch + f64::from(steps) * step;
         let mut ratio = ((ratio / TEMPO_STEP).round() * TEMPO_STEP).max(0.0);
         if matches!(self.source(), Source::Interface { .. }) {
             let range = self.state.tempo_range(deck);
@@ -482,6 +502,15 @@ impl Performing<'_> {
             GeneralAction::TempoRange => self.next_tempo_range(None, 1),
             GeneralAction::TempoRangePrevious => self.next_tempo_range(None, -1),
             GeneralAction::Record => self.record(),
+            GeneralAction::ZoomIn | GeneralAction::ZoomOut | GeneralAction::ZoomReset => {
+                let steps = match action {
+                    GeneralAction::ZoomIn => Some(1),
+                    GeneralAction::ZoomOut => Some(-1),
+                    _ => None,
+                };
+                general::zoom_waveforms(self.state, steps);
+                Ok(())
+            }
             GeneralAction::Library => {
                 let mut perform = lock(&self.state.perform);
                 perform.library_only = !perform.library_only;
@@ -1010,6 +1039,54 @@ mod switches {
         assert!((pitch() - 1.2).abs() < 1e-9, "past the fader's range: {}", pitch());
         press(&bench, "deck1.tempo.reset");
         assert_eq!(pitch(), 1.0);
+        press(&bench, "deck1.tempo.up.coarse");
+        press(&bench, "deck1.tempo.up");
+        assert!((pitch() - 1.006).abs() < 1e-9, "{}", pitch());
+        press(&bench, "deck1.tempo.down.coarse");
+        press(&bench, "deck1.tempo.down.coarse");
+        assert!((pitch() - 0.996).abs() < 1e-9, "{}", pitch());
+    }
+
+    #[test]
+    fn the_vinyl_mode_keys_choose_who_drives_the_deck_their_lights_showing_it() {
+        let bench = Bench::new();
+        let mode = || {
+            let d = lock(&bench.state.decks)[1];
+            (d.vinyl_enabled, d.vinyl_mode)
+        };
+        let lights = || {
+            ["deck2.vinyl.absolute", "deck2.vinyl.relative", "deck2.vinyl.next"].map(|id| light(&bench, id))
+        };
+        press(&bench, "deck2.vinyl.next");
+        assert_eq!(mode(), (true, VinylMode::Absolute));
+        assert_eq!(lights(), [true, false, true]);
+        press(&bench, "deck2.vinyl.next");
+        assert_eq!(mode(), (true, VinylMode::Relative));
+        assert_eq!(lights(), [false, true, true]);
+        press(&bench, "deck2.vinyl.next");
+        assert_eq!(mode(), (false, VinylMode::Relative), "internal");
+        assert_eq!(lights(), [false, false, false]);
+        press(&bench, "deck2.vinyl.relative");
+        assert_eq!(mode(), (true, VinylMode::Relative));
+        press(&bench, "deck2.vinyl.absolute");
+        assert_eq!(mode(), (true, VinylMode::Absolute));
+        assert!(bench.state.preferences.read(|p| p.decks[1].vinyl_enabled), "kept");
+    }
+
+    #[test]
+    fn the_waveforms_zoom_in_and_out_within_their_steps_and_back() {
+        let bench = Bench::new();
+        let zoom = || bench.state.preferences.read(|p| p.ui.waveform_zoom);
+        for _ in 0..5 {
+            press(&bench, "general.zoom.in");
+        }
+        assert_eq!(zoom(), 3);
+        press(&bench, "general.zoom.reset");
+        assert_eq!(zoom(), 0);
+        for _ in 0..5 {
+            press(&bench, "general.zoom.out");
+        }
+        assert_eq!(zoom(), -3);
     }
 
     #[test]

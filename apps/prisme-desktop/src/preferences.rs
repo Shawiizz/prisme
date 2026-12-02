@@ -61,6 +61,14 @@ pub struct UiPreferences {
     pub decks_screen: Option<String>,
     /// How the decks are laid out in their own window.
     pub decks_layout: DecksLayout,
+    /// How close the scrolling waveforms show the tracks: each step in shows √2 times less of
+    /// them, 0 their own 10 seconds (see [`UiPreferences::WAVEFORM_ZOOMS`]).
+    pub waveform_zoom: i8,
+}
+
+impl UiPreferences {
+    /// The steps the waveforms zoom by, out and in.
+    pub const WAVEFORM_ZOOMS: RangeInclusive<i8> = -3..=3;
 }
 
 /// How the decks are laid out in their own window.
