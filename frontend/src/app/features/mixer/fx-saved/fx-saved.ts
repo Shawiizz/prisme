@@ -71,16 +71,23 @@ import { PHONE } from '../../../core/platform';
     }
   `,
   styles: `
+    // the key fills the host: where it stands sets its size and its type
     :host {
       position: relative;
       flex: none;
-    }
-    .key {
+      display: block;
       max-width: 96px;
-      padding: 0 8px;
-      overflow: hidden;
+      height: var(--pr-h-sm);
       font: 600 10.5px / 1 var(--pr-font);
       letter-spacing: 0.06em;
+    }
+    .key {
+      width: 100%;
+      height: 100%;
+      padding: 0 8px;
+      overflow: hidden;
+      font: inherit;
+      letter-spacing: inherit;
       text-overflow: ellipsis;
       white-space: nowrap;
     }

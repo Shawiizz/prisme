@@ -156,8 +156,14 @@
     font-stretch: 85%;
     letter-spacing: 0.05em;
   }
-  .pr-btn {
+  .pr-btn,
+  app-fx-saved {
     height: var(--pr-h-lg);
+  }
+  app-fx-saved {
+    font: 600 11px / 1 var(--pr-font);
+    font-stretch: 85%;
+    letter-spacing: 0.05em;
   }
   // the loop keys on two rows: in, out, halve, double; then reloop, slip, censor
   &.loop {
@@ -365,9 +371,13 @@
     gap: 6px 4px;
     --knob-size: 36px;
     --knob-label-width: 40px;
-    .pr-btn {
+    .pr-btn,
+    app-fx-saved {
       width: 100%;
+      max-width: none;
       height: 28px;
+    }
+    .pr-btn {
       padding: 0;
     }
     > app-knob {
@@ -378,7 +388,10 @@
       grid-area: 3 / 1;
     }
     > .part {
-      grid-area: 3 / 2 / auto / span 2;
+      grid-area: 3 / 2;
+    }
+    > app-fx-saved {
+      grid-area: 3 / 3;
     }
   }
   .beats {
