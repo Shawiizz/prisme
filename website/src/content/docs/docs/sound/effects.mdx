@@ -1,6 +1,6 @@
 ---
 title: Effects
-description: Each deck's chain of three beat-synced effects, what every effect and knob does, how to put the effects on one stem, and the effect unit on the master or on the decks chosen.
+description: Each deck's chain of three beat-synced effects, what every effect and knob does, how to put each effect on a stem, chains saved to put back, and the effect unit on the master or on the decks chosen.
 sidebar:
   order: 1
 ---
@@ -9,7 +9,7 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 
 Each deck has a chain of three effect slots, played one after the other. Eight effects are
 available: echo, ping-pong echo, reverb, flanger, phaser, filter, gate and bitcrusher. They follow
-the deck's tempo, and they can play on the whole track or on one of its [stems](/docs/sound/stems/).
+the deck's tempo, and each can play on the whole track or on one of its [stems](/docs/sound/stems/).
 The [effect unit](#the-effect-unit) plays the same effects on the master, or on several decks at
 once.
 
@@ -86,24 +86,50 @@ The **FX** key beside the slot keys switches the whole chain. Off, nothing of th
 each slot keeps its own switch: press **FX** again and the same effects come back. Use it to drop all
 the effects on a beat and bring them back together.
 
-Where the chain sits in the deck:
+Where a slot sits in the deck:
 
-- On the whole deck, the effects come after the EQ and filter of the
-  [software mixer](/docs/mixer/mixer/) and before the channel fader. The
-  [sampler](/docs/decks/sampler/)'s sounds go through them too. With an external mixer, they act on
-  what the deck sends to its outputs.
-- On a stem, they act on that part of the track alone, before the EQ.
+- On the whole deck, it comes after the EQ and filter of the [software mixer](/docs/mixer/mixer/)
+  and before the channel fader. The [sampler](/docs/decks/sampler/)'s sounds go through it too.
+  With an external mixer, it acts on what the deck sends to its outputs.
+- On a stem, it acts on that part of the track alone, before the EQ.
 
 ## On a stem
 
-When the deck's track is [separated into stems](/docs/sound/stems/), the key beside **FX** chooses
-where the chain plays. It reads **DECK** for the whole track; press it to go through the parts:
-**VOX** and **INST** for a track separated into vocals and instrumental, or **VOX**, **DRUM**,
-**BASS** and **MELO** for a track separated into four, then back to **DECK**.
+When the deck's track is [separated into stems](/docs/sound/stems/), each slot can play on a part
+of it. The key beside **FX** shows where the slot chosen plays: **DECK** for the whole track. Press it
+to go through the parts: **VOX** and **INST** for a track separated into vocals and instrumental, or
+**VOX**, **DRUM**, **BASS** and **MELO** for a track separated into four, then back to **DECK**. The
+slot keys show the part of each slot on a stem under its number.
 
-An echo on **VOX** alone gives a vocal throw while the beat goes on dry; a gate on **DRUM** chops the
-drums only. The rest of the track plays on untouched. If you load a track without that part, the
-chain goes back to the whole deck.
+An echo on **VOX** gives a vocal throw while the beat goes on dry; a gate on **DRUM** chops the drums
+only. Each slot has its own part, so both play at once with the echo in slot 1 and the gate in
+slot 2. The rest of the track plays on untouched.
+
+Slots on the same part play in order, one after the other. A slot on **INST** takes the drums as a
+slot on **DRUM** leaves them: the drums go through their own effect, then with the bass and the other
+instruments through the instrumental's. If you load a track without the part of a slot, that slot
+goes back to the whole deck.
+
+## Saved chains
+
+Keep a chain you like, and put it back in one go on any deck or on the effect unit.
+
+<Steps>
+
+1. Set the chain up: the effect of each slot, on or off, its knobs and its period.
+
+2. Press **Chains**, beside the key of the parts (in the effect unit, beside its **FX**). Type a
+   name, then press **Save** or <kbd>Enter</kbd>. Saving under a name already kept replaces that
+   chain.
+
+3. To put a chain back, press the key again and click its name. Each slot takes the effect, the
+   switch, the knobs and the period saved. The parts of the track the slots are on stay as they were.
+
+</Steps>
+
+The key shows the name of the chain put back or saved last. The cross beside a name forgets that
+chain. The chains saved are shared by all the decks and the unit, and stay from one start to the
+next.
 
 ## The effect unit
 
@@ -147,8 +173,9 @@ held**, **Effect 1: next effect**, **Effect 1: previous effect**, **Effect 1: Ec
 on for each effect, **Effect 1 level** (**MIX**), **Effect 1 amount**, **Effect 1 second knob (tone,
 resonance… as the effect has)**, **Effect 1 period (a step halves or doubles it)** for an encoder,
 and **Effect 1 period, along the knob** and **Effect 1: the effect, along the knob** for a plain knob.
-The same for effects 2 and 3. For the whole chain: **Effects (the whole chain)** and **Effects on the
-next part**.
+The same for effects 2 and 3. For the whole chain: **Effects (the whole chain)**, **Next saved chain
+of effects** and **Previous saved chain of effects**, which go round the chains saved. **Effect shown
+on the next part** puts the slot shown on the screen on the next part of the track.
 
 The effect unit has the same actions for its slots and its chain, in the **Effect unit** group, but
 no focus. Where it plays: **On the master**, **On deck A**, **On deck B** and so on, each with

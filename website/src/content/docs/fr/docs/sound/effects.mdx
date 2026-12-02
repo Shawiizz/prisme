@@ -1,6 +1,6 @@
 ---
 title: Effets
-description: La chaîne de trois effets calés sur le tempo de chaque deck, ce que fait chaque effet et chaque potard, comment placer les effets sur un seul stem, et l’unité d’effets sur le master ou sur les decks choisis.
+description: La chaîne de trois effets calés sur le tempo de chaque deck, ce que fait chaque effet et chaque potard, comment placer chaque effet sur un stem, les chaînes enregistrées à remettre, et l’unité d’effets sur le master ou sur les decks choisis.
 sidebar:
   order: 1
 ---
@@ -9,7 +9,7 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 
 Chaque deck a une chaîne de trois emplacements d’effet, joués l’un après l’autre. Huit effets sont
 disponibles : écho, écho ping-pong, réverbération, flanger, phaser, filtre, gate et bitcrusher. Ils
-suivent le tempo du deck, et peuvent jouer sur tout le morceau ou sur un seul de ses
+suivent le tempo du deck, et chacun peut jouer sur tout le morceau ou sur un seul de ses
 [stems](/fr/docs/sound/stems/). [L’unité d’effets](#lunité-deffets) joue les mêmes effets sur le
 master, ou sur plusieurs decks à la fois.
 
@@ -91,24 +91,55 @@ chaîne ne sonne, mais chaque emplacement garde son propre interrupteur : appuy
 **FX** et les mêmes effets reviennent. Servez-vous-en pour couper tous les effets sur un temps et les
 faire revenir ensemble.
 
-Où se place la chaîne dans le deck :
+Où se place un emplacement dans le deck :
 
-- Sur tout le deck, les effets viennent après l’EQ et le filtre de la
+- Sur tout le deck, il vient après l’EQ et le filtre de la
   [table de mixage logicielle](/fr/docs/mixer/mixer/) et avant le fader de voie. Les sons du
-  [sampler](/fr/docs/decks/sampler/) passent aussi par eux. Avec une table externe, ils agissent sur
-  ce que le deck envoie à ses sorties.
-- Sur un stem, ils agissent sur cette seule partie du morceau, avant l’EQ.
+  [sampler](/fr/docs/decks/sampler/) passent aussi par lui. Avec une table externe, il agit sur ce
+  que le deck envoie à ses sorties.
+- Sur un stem, il agit sur cette seule partie du morceau, avant l’EQ.
 
 ## Sur un stem
 
-Quand le morceau du deck est [séparé en stems](/fr/docs/sound/stems/), la touche à côté de **FX**
-choisit où joue la chaîne. Elle affiche **DECK** pour tout le morceau ; appuyez dessus pour passer
-d’une partie à l’autre : **VOX** et **INST** pour un morceau séparé en voix et instru, ou **VOX**,
-**DRUM**, **BASS** et **MELO** pour un morceau séparé en quatre, puis retour à **DECK**.
+Quand le morceau du deck est [séparé en stems](/fr/docs/sound/stems/), chaque emplacement peut
+jouer sur une de ses parties. La touche à côté de **FX** montre où joue l’emplacement choisi :
+**DECK** pour tout le morceau. Appuyez dessus pour passer d’une partie à l’autre : **VOX** et
+**INST** pour un morceau séparé en voix et instru, ou **VOX**, **DRUM**, **BASS** et **MELO** pour
+un morceau séparé en quatre, puis retour à **DECK**. Les touches d’emplacement montrent sous leur
+numéro la partie de chaque emplacement placé sur un stem.
 
-Un écho sur **VOX** seul donne un vocal throw pendant que le beat continue sans effet ; un gate sur
-**DRUM** hache seulement la batterie. Le reste du morceau joue sans être touché. Si vous chargez un
-morceau qui n’a pas cette partie, la chaîne revient sur tout le deck.
+Un écho sur **VOX** donne un vocal throw pendant que le beat continue sans effet ; un gate sur
+**DRUM** hache seulement la batterie. Chaque emplacement a sa propre partie : avec l’écho dans
+l’emplacement 1 et le gate dans l’emplacement 2, les deux jouent en même temps. Le reste du morceau
+joue sans être touché.
+
+Les emplacements sur la même partie jouent dans l’ordre, l’un après l’autre. Un emplacement sur
+**INST** prend la batterie telle que la laisse un emplacement sur **DRUM** : la batterie passe par
+son propre effet, puis avec la basse et les autres instruments par celui de l’instru. Si vous chargez
+un morceau qui n’a pas la partie d’un emplacement, cet emplacement revient sur tout le deck.
+
+## Chaînes enregistrées
+
+Gardez une chaîne qui vous plaît, et remettez-la d’un coup sur n’importe quel deck ou sur l’unité
+d’effets.
+
+<Steps>
+
+1. Réglez la chaîne : l’effet de chaque emplacement, allumé ou éteint, ses potards et sa période.
+
+2. Appuyez sur **Chaînes**, à côté de la touche des parties (dans l’unité d’effets, à côté de son
+   **FX**). Tapez un nom, puis appuyez sur **Enregistrer** ou sur <kbd>Entrée</kbd>. Enregistrer
+   sous un nom déjà gardé remplace cette chaîne.
+
+3. Pour remettre une chaîne, appuyez de nouveau sur la touche et cliquez sur son nom. Chaque
+   emplacement reprend l’effet, l’interrupteur, les potards et la période enregistrés. Les parties
+   du morceau où jouent les emplacements restent telles quelles.
+
+</Steps>
+
+La touche affiche le nom de la dernière chaîne remise ou enregistrée. La croix à côté d’un nom oublie
+cette chaîne. Les chaînes enregistrées sont communes à tous les decks et à l’unité, et restent d’un
+démarrage à l’autre.
 
 ## L’unité d’effets
 
@@ -155,7 +186,9 @@ l’effet 1** (**MIX**), **Intensité de l’effet 1**, **Second bouton de l’e
 selon l’effet)**, **Période de l’effet 1 (chaque cran la divise par deux ou la double)** pour un
 encodeur, et **Période de l’effet 1, sur la course du bouton** et **Effet 1 : l’effet, sur la course
 du bouton** pour un potard classique. De même pour les effets 2 et 3. Pour toute la chaîne :
-**Effets (toute la chaîne)** et **Effets sur la partie suivante**.
+**Effets (toute la chaîne)**, **Chaîne d’effets enregistrée suivante** et **Chaîne d’effets
+enregistrée précédente**, qui font le tour des chaînes enregistrées. **Effet affiché sur la partie
+suivante** place l’emplacement affiché à l’écran sur la partie suivante du morceau.
 
 L’unité d’effets a les mêmes actions pour ses emplacements et sa chaîne, dans le groupe **Unité
 d’effets**, mais pas de focus. Pour l’endroit où elle joue : **Sur le master**, **Sur le deck A**,
