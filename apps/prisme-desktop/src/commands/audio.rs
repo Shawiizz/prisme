@@ -135,8 +135,8 @@ pub async fn apply_audio_settings(
 const ANSWER: Duration = Duration::from_secs(120);
 
 /// Restarts the audio with `settings` if they changed or it does not run, and keeps them for
-/// the next start. A USB card chosen is asked for again, even refused, and the DJ's answer
-/// awaited.
+/// the next start, and as the setup of the card they play on. A USB card chosen is asked for
+/// again, even refused, and the DJ's answer awaited.
 fn apply(state: &AppState, settings: AudioSettings) -> AppResult<()> {
     let saved = state.preferences.read(|p| p.audio.clone());
     let running = lock(&state.session).is_some();
@@ -148,6 +148,7 @@ fn apply(state: &AppState, settings: AudioSettings) -> AppResult<()> {
     usb_asks::ask_again();
     state.moved(Section::Audio);
     let deadline = Instant::now() + ANSWER;
+    let mut on_them = false;
     loop {
         let answers = usb_asks::answers();
         match start(state, &settings) {
@@ -161,14 +162,29 @@ fn apply(state: &AppState, settings: AudioSettings) -> AppResult<()> {
             }
             started => {
                 started?;
+                on_them = true;
                 break;
             }
         }
     }
-    state.update_preferences(|p| p.audio = settings);
+    let card = on_them.then(|| card_set_up(state, &settings)).flatten();
+    state.update_preferences(|p| {
+        if let Some(card) = &card {
+            p.remember_setup(card, &settings);
+        }
+        p.audio = settings;
+    });
     *lock(&state.busy_output) = None;
     state.moved(Section::Audio);
     Ok(())
+}
+
+/// The card the audio of `settings` plays on, unless they choose nothing (the system's default
+/// output).
+fn card_set_up(state: &AppState, settings: &AudioSettings) -> Option<String> {
+    let chosen = settings.backend != Backend::SYSTEM || settings.output.is_some() || settings.input.is_some();
+    let output = lock(&state.session).as_ref().map(|s| s.output.clone()).filter(|_| chosen)?;
+    Some(crate::audio_watchdog::card_of(&output))
 }
 
 /// The turntables turned on for the driver of the settings kept (`saved`), as the settings

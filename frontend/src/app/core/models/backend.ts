@@ -887,6 +887,10 @@ export type DjPreferences = {
    */
   lockControls: boolean;
   /**
+   * On a phone, the screen stays on while Prisme is in sight, not only while a deck plays.
+   */
+  screenOn: boolean;
+  /**
    * The headphones go to the deck a track is loaded on, alone.
    */
   cueOnLoad: boolean;
@@ -2280,6 +2284,7 @@ export type Setting =
   | { "setting": "knobMagnet"; "value": boolean }
   | { "setting": "quantizeStep"; "value": QuantizeStep }
   | { "setting": "lockControls"; "value": boolean }
+  | { "setting": "screenOn"; "value": boolean }
   | { "setting": "cueOnLoad"; "value": boolean }
   | { "setting": "protectPlaying"; "value": boolean }
   | { "setting": "column"; "value": { column: string; shown: boolean } }

@@ -31,6 +31,8 @@ pub struct Showing {
     pub duration_s: f64,
     /// Its buttons play and pause the decks.
     pub controls: bool,
+    /// The screen stays on while Prisme is in sight, not only while a deck plays.
+    pub screen_on: bool,
 }
 
 /// What the player is told (`PlayerState.parse`).
@@ -74,6 +76,8 @@ pub fn showing(
         path: shown.and_then(|deck| named[deck].as_ref()).map(|track| track.path.clone()),
         duration_s: status.map_or(0.0, |s| s.duration_s),
         controls,
+        // the DJ's, told by the player that follows the decks
+        screen_on: false,
     };
     let place = match (shown, status) {
         (Some(deck), Some(status)) => {
@@ -114,6 +118,7 @@ mod android {
     pub struct LockPlayer {
         named: [Option<Named>; MAX_DECKS],
         controls: bool,
+        screen_on: bool,
         told: Told<Showing>,
         cover: Option<String>,
         /// Counts the covers asked for: one read once another was asked for is not shown.
@@ -130,13 +135,15 @@ mod android {
                     path: t.path.display().to_string(),
                 })
             });
-            self.controls = state.preferences.read(|p| p.dj.lock_controls);
+            (self.controls, self.screen_on) =
+                state.preferences.read(|p| (p.dj.lock_controls, p.dj.screen_on));
         }
 
         /// What the player shows of `view` at `now_s`, `heard` the deck heard: its cover told when
         /// another track is shown, the rest when it changed or drifted (see [`Told::tell`]).
         pub fn follow(&mut self, app: &AppHandle, view: &View, heard: Shown, now_s: f64) {
             let (showing, place) = showing(view, heard, &self.named, self.controls);
+            let showing = Showing { screen_on: self.screen_on, ..showing };
             if showing.path != self.cover {
                 self.cover = showing.path.clone();
                 let asked = self.covers.fetch_add(1, Ordering::AcqRel) + 1;
@@ -252,7 +259,7 @@ mod tests {
             told,
             serde_json::json!({
                 "decks": [], "shown": 1, "path": "a.mp3", "durationS": 0.0, "controls": false,
-                "positionS": 3.0, "speed": 1.0
+                "screenOn": false, "positionS": 3.0, "speed": 1.0
             })
         );
     }

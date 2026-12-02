@@ -97,7 +97,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tag_writer::TagWriter;
 use tauri::Manager;
-use tracing::{error, warn};
+use tracing::{error, info, warn};
 
 /// How long quitting waits for the actions sent before to be done.
 const CLOSE_WAIT: Duration = Duration::from_secs(2);
@@ -571,20 +571,39 @@ fn open_json<T: Serialize + DeserializeOwned + Default + Clone + Send + 'static>
     file
 }
 
-/// The saved devices, or the default ones if they are missing (interface unplugged), or another
-/// output if another application holds the default one; none if the audio runs already, the
-/// DJ having chosen devices meanwhile.
+/// The audio set up on a card there now, the last set up first, in place of the one saved
+/// (`saved`) that is not: saved from then on. Whether one started.
+fn start_a_setup_kept(state: &AppState, saved: &AudioSettings) -> bool {
+    for setup in state.preferences.read(|p| p.audio_setups.clone()) {
+        let audio = AudioSettings { simulate: saved.simulate, ..setup.audio };
+        if audio.same_devices(saved) || !audio_host::devices_available(&audio) {
+            continue;
+        }
+        if commands::audio::start_audio_unless_running(state, &audio).is_ok() {
+            info!("the audio set up on {} started in place of the saved one", setup.card);
+            state.update_preferences(|p| p.audio = AudioSettings { simulate: p.audio.simulate, ..audio });
+            return true;
+        }
+    }
+    false
+}
+
+/// The saved devices, or those set up on a card there if they are missing (interface unplugged),
+/// else the default ones, or another output if another application holds the default one; none
+/// if the audio runs already, the DJ having chosen devices meanwhile.
 fn start_saved_audio(state: &AppState) {
     let mut settings = state.preferences.get().audio;
     settings.simulate |= dev_startup::simulate_requested();
     let start = |settings: &AudioSettings| commands::audio::start_audio_unless_running(state, settings);
     let Err(e) = start(&settings) else { return };
-    warn!("saved audio settings unusable ({e}), using the default devices");
+    warn!("saved audio settings unusable ({e})");
     // the card chosen is there but does not open: another application holds it
     let held = settings.output.as_ref().filter(|_| audio_host::devices_available(&settings));
     if let Some(output) = held {
         *lock(&state.busy_output) = Some(audio_watchdog::card_of(&output.into()));
         state.moved(Section::Audio);
+    } else if start_a_setup_kept(state, &settings) {
+        return;
     }
     let defaults = settings.on_default_devices();
     let e = match start(&defaults) {

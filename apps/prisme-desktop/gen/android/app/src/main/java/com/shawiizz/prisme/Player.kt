@@ -33,6 +33,7 @@ data class PlayerState(
   val durationS: Double,
   val speed: Double,
   val controls: Boolean,
+  val screenOn: Boolean,
 ) {
   val playing: Boolean
     get() = decks.any { it.playing }
@@ -61,6 +62,7 @@ data class PlayerState(
         durationS = o.getDouble("durationS"),
         speed = o.getDouble("speed"),
         controls = o.getBoolean("controls"),
+        screenOn = o.getBoolean("screenOn"),
       )
     }
   }
