@@ -84,7 +84,6 @@ use actions::Actions;
 use controllers::Controllers;
 use crash_recovery::{CrashRecovery, SavedDeck};
 use dto::AudioSettings;
-use error::AppError;
 use library_service::LibraryService;
 use midi_clock::MidiClock;
 use prisme_audio_io::DeviceKind;
@@ -589,7 +588,7 @@ fn start_saved_audio(state: &AppState) {
     let defaults = settings.on_default_devices();
     let e = match start(&defaults) {
         Ok(_) => return,
-        Err(AppError::Audio(e)) if e.device_busy() => e,
+        Err(e) if e.device_busy() => e,
         Err(e) => return error!("audio could not start: {e}"),
     };
     let busy = prisme_audio_io::default_output();

@@ -159,10 +159,15 @@ mod tests {
 
     #[test]
     fn the_periods_offered_are_those_the_driver_accepts_with_their_length() {
-        let sizes = BufferSizeDto::offered(Some((100, 600)), 48_000);
+        let frames =
+            |range| BufferSizeDto::offered(range, 48_000).iter().map(|s| s.frames).collect::<Vec<_>>();
+        let sizes = BufferSizeDto::offered(Some((128, 600)), 48_000);
         assert_eq!(sizes.iter().map(|s| s.frames).collect::<Vec<_>>(), [128, 256, 512]);
         assert!((sizes[0].ms - 2.666).abs() < 0.01);
         assert_eq!(BufferSizeDto::offered(None, 0).len(), 7, "every one, at 48 kHz");
+        assert_eq!(frames(Some((144, 4096))), [144, 256, 512, 1024, 2048], "the shortest first, between two");
+        assert_eq!(frames(Some((16, 4096)))[0], 32, "below those offered, the shortest of them");
+        assert!(frames(Some((480, 480))).is_empty(), "a period the system sets is not offered");
         let kept = AudioSettings::default();
         let draft =
             |output: Option<&str>| AudioSettings { output: output.map(DeviceChoice::from), ..kept.clone() };
