@@ -167,24 +167,30 @@ fn apply(state: &AppState, settings: AudioSettings) -> AppResult<()> {
             }
         }
     }
-    let card = on_them.then(|| card_set_up(state, &settings)).flatten();
-    state.update_preferences(|p| {
-        if let Some(card) = &card {
-            p.remember_setup(card, &settings);
-        }
-        p.audio = settings;
-    });
+    state.update_preferences(|p| p.audio = settings.clone());
+    if on_them {
+        remember_setup(state, &settings);
+    }
     *lock(&state.busy_output) = None;
     state.moved(Section::Audio);
     Ok(())
 }
 
-/// The card the audio of `settings` plays on, unless they choose nothing (the system's default
-/// output).
-fn card_set_up(state: &AppState, settings: &AudioSettings) -> Option<String> {
+/// Keeps `settings`, running on their devices, as the setup of the card they play on, unless
+/// they choose nothing (the system's default output) or it is kept already.
+pub fn remember_setup(state: &AppState, settings: &AudioSettings) {
     let chosen = settings.backend != Backend::SYSTEM || settings.output.is_some() || settings.input.is_some();
-    let output = lock(&state.session).as_ref().map(|s| s.output.clone()).filter(|_| chosen)?;
-    Some(crate::audio_watchdog::card_of(&output))
+    let Some(output) = lock(&state.session).as_ref().map(|s| s.output.clone()).filter(|_| chosen) else {
+        return;
+    };
+    let card = crate::audio_watchdog::card_of(&output);
+    let setup = AudioSettings { simulate: false, ..settings.clone() };
+    let kept = state.preferences.read(|p| {
+        p.audio_setups.first().is_some_and(|s| s.audio == setup && p.setup_of(&card) == Some(&setup))
+    });
+    if !kept {
+        state.update_preferences(|p| p.remember_setup(&card, &setup));
+    }
 }
 
 /// The turntables turned on for the driver of the settings kept (`saved`), as the settings

@@ -595,7 +595,11 @@ fn start_saved_audio(state: &AppState) {
     let mut settings = state.preferences.get().audio;
     settings.simulate |= dev_startup::simulate_requested();
     let start = |settings: &AudioSettings| commands::audio::start_audio_unless_running(state, settings);
-    let Err(e) = start(&settings) else { return };
+    let e = match start(&settings) {
+        Ok(Some(_)) => return commands::audio::remember_setup(state, &settings),
+        Ok(None) => return,
+        Err(e) => e,
+    };
     warn!("saved audio settings unusable ({e})");
     // the card chosen is there but does not open: another application holds it
     let held = settings.output.as_ref().filter(|_| audio_host::devices_available(&settings));

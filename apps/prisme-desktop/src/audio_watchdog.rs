@@ -206,7 +206,7 @@ fn move_to_saved(
     *looks_left = 0;
     info!("saved audio devices found, moving to them");
     match start_audio_instead_of(state, id, saved) {
-        Ok(_) => {}
+        Ok(_) => crate::commands::audio::remember_setup(state, saved),
         Err(e) => {
             warn!("saved audio devices unusable ({e}), back to the previous ones");
             if let Err(e) = start_audio_unless_running(state, current) {
