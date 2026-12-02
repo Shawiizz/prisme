@@ -31,8 +31,12 @@ cpal = { workspace = true, features = ["realtime", "asio"] }
 windows = { version = "0.62", features = [
     "Win32_Devices_Properties",
     "Win32_Media_Audio",
+    "Win32_Media_KernelStreaming",
+    "Win32_Media_Multimedia",
+    "Win32_Security",
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",
+    "Win32_System_Threading",
     "Win32_Foundation",
 ] }
 

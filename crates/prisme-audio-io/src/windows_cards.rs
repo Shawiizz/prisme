@@ -20,16 +20,25 @@ const COMPUTER: GUID = GUID::from_u128(0x00000000_0000_0000_ffff_ffffffffffff);
 /// into the computer its adapter.
 pub(crate) fn card_of(endpoint: &str) -> Option<String> {
     let _com = Com::enter();
-    let wide: Vec<u16> = endpoint.encode_utf16().chain(Some(0)).collect();
-    // SAFETY: COM is entered on this thread, and the id is a terminated wide string that
-    // outlives the call
-    let device = unsafe {
-        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
-        enumerator.GetDevice(PCWSTR(wide.as_ptr())).ok()?
-    };
+    let device = mm_device(endpoint)?;
     match container(&device)? {
         COMPUTER => adapter(&device),
         container => Some(format!("{container:?}")),
+    }
+}
+
+/// The endpoint of cpal's id `id` ("wasapi:{0.0.0.00000000}.{…}"): its MMDevice id.
+pub(crate) fn endpoint_of(id: &str) -> &str {
+    id.split_once(':').map_or(id, |(_, endpoint)| endpoint)
+}
+
+/// The device of the endpoint `endpoint` (its MMDevice id), COM entered on this thread.
+pub(crate) fn mm_device(endpoint: &str) -> Option<IMMDevice> {
+    let wide: Vec<u16> = endpoint.encode_utf16().chain(Some(0)).collect();
+    // SAFETY: the id is a terminated wide string that outlives the call
+    unsafe {
+        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        enumerator.GetDevice(PCWSTR(wide.as_ptr())).ok()
     }
 }
 
@@ -58,10 +67,10 @@ fn adapter(device: &IMMDevice) -> Option<String> {
 }
 
 /// COM entered on this thread for the time it lives, if it was not already.
-struct Com(bool);
+pub(crate) struct Com(bool);
 
 impl Com {
-    fn enter() -> Self {
+    pub(crate) fn enter() -> Self {
         // SAFETY: balanced by CoUninitialize in drop when it succeeded; a thread already in
         // another apartment keeps it (RPC_E_CHANGED_MODE), which serves as well
         Self(unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok())

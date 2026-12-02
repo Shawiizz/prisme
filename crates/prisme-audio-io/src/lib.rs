@@ -11,6 +11,8 @@ mod perf;
 mod stream;
 mod usb;
 #[cfg(windows)]
+mod wasapi_exclusive;
+#[cfg(windows)]
 mod windows_cards;
 
 pub use devices::{
@@ -47,6 +49,14 @@ pub enum AudioError {
     UsbAsked(String),
     #[error("USB card: {0} was not allowed")]
     UsbRefused(String),
+    /// Another application holds the device for itself alone.
+    #[error("{0} is held by another application")]
+    DeviceHeld(String),
+    /// Windows does not let applications hold the device alone (its properties, Advanced).
+    #[error("Windows does not let applications hold {0} alone")]
+    ExclusiveRefused(String),
+    #[error("Windows audio: {0}")]
+    Wasapi(String),
     #[error(transparent)]
     Backend(#[from] cpal::Error),
 }
@@ -54,6 +64,10 @@ pub enum AudioError {
 impl AudioError {
     /// Whether another application holds the device (one opening it for itself alone).
     pub fn device_busy(&self) -> bool {
-        matches!(self, AudioError::Backend(e) if e.kind() == cpal::ErrorKind::DeviceBusy)
+        match self {
+            AudioError::Backend(e) => e.kind() == cpal::ErrorKind::DeviceBusy,
+            AudioError::DeviceHeld(_) => true,
+            _ => false,
+        }
     }
 }

@@ -22,6 +22,9 @@ pub(crate) fn drivers() -> MutexGuard<'static, ()> {
 pub enum Backend {
     /// Windows' shared audio: works with every device, adds latency.
     Wasapi,
+    /// Windows' audio with the device held alone: lower latency, the other applications silent
+    /// on it meanwhile.
+    WasapiExclusive,
     /// Windows: the sound card's own low latency driver.
     Asio,
     /// The audio of macOS and iOS, low latency as it is.
@@ -45,8 +48,9 @@ impl Default for Backend {
 }
 
 impl Backend {
-    pub const ALL: [Backend; 7] = [
+    pub const ALL: [Backend; 8] = [
         Backend::Wasapi,
+        Backend::WasapiExclusive,
         Backend::Asio,
         Backend::CoreAudio,
         Backend::Alsa,
@@ -89,8 +93,9 @@ impl Backend {
 
     fn host_id(self) -> Option<cpal::HostId> {
         match self {
+            // the devices held alone are those of the shared audio, listed by it
             #[cfg(windows)]
-            Backend::Wasapi => Some(cpal::HostId::Wasapi),
+            Backend::Wasapi | Backend::WasapiExclusive => Some(cpal::HostId::Wasapi),
             #[cfg(windows)]
             Backend::Asio => Some(cpal::HostId::Asio),
             #[cfg(target_vendor = "apple")]
@@ -112,6 +117,7 @@ impl fmt::Display for Backend {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.pad(match self {
             Backend::Wasapi => "WASAPI",
+            Backend::WasapiExclusive => "WASAPI exclusive",
             Backend::Asio => "ASIO",
             Backend::CoreAudio => "Core Audio",
             Backend::Alsa => "ALSA",
@@ -180,6 +186,11 @@ pub fn list_devices(backend: Backend) -> Result<Vec<DeviceInfo>, AudioError> {
         for device in devices {
             let (Some(id), Some(name)) = (device_id(&device), device_name(&device)) else { continue };
             let Some(config) = first_config(&device, kind) else { continue };
+            let buffer_range = match backend {
+                #[cfg(windows)]
+                Backend::WasapiExclusive => crate::wasapi_exclusive::periods(&id),
+                _ => buffer_range(config.buffer_size()),
+            };
             list.push(DeviceInfo {
                 is_default: Some(&id) == default.as_ref(),
                 card: card_of(backend, &device, &id, &name),
@@ -189,7 +200,7 @@ pub fn list_devices(backend: Backend) -> Result<Vec<DeviceInfo>, AudioError> {
                 backend,
                 channels: config.channels(),
                 sample_rate: config.sample_rate(),
-                buffer_range: buffer_range(config.buffer_size()),
+                buffer_range,
             });
         }
     }
@@ -248,9 +259,8 @@ fn card_of(backend: Backend, device: &cpal::Device, id: &str, name: &str) -> Car
         // the card as Windows tells it apart (see `windows_cards`); named by its interface
         // ("PIONEER DDJ-SB2"), the endpoint by what it is ("Speakers (…)")
         #[cfg(windows)]
-        Backend::Wasapi => {
-            let endpoint = id.split_once(':').map_or(id, |(_, endpoint)| endpoint);
-            let Some(card) = crate::windows_cards::card_of(endpoint) else {
+        Backend::Wasapi | Backend::WasapiExclusive => {
+            let Some(card) = crate::windows_cards::card_of(crate::windows_cards::endpoint_of(id)) else {
                 return named(id.to_owned());
             };
             let interface = device.description().ok().and_then(|d| d.driver().map(str::to_owned));
