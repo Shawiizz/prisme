@@ -24,8 +24,11 @@ import { sameSlot } from '../../../core/cues';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import type { Cue, LoopStatus, QuantizeStep } from '../../../core/models/backend';
 
-/** Seconds of real time shown in the scrolling view (and the phase strip). */
-export const ZOOM_SPAN_S = 10;
+/** Seconds of real time shown in the scrolling view (and the phase strip) at the waveforms'
+ * `zoom`: 10 at their own, √2 times fewer a step in. */
+export function zoomSpanS(zoom: number): number {
+  return 10 / Math.SQRT2 ** zoom;
+}
 /** A press moving less than this (CSS px) has not moved: on the scrolling view, it does nothing. */
 const CLICK_PX = 3;
 /** The hand's positions go to the engine at most this often (ms), with the time the
@@ -403,10 +406,15 @@ export class DeckWaveform {
     return share * (this.track()?.durationS ?? 0);
   }
 
-  /** Seconds of the track shown in the scrolling view: ZOOM_SPAN_S of real time, so that
-   * beatmatched decks show their beats at the same spacing. */
+  /** Seconds of real time shown in the scrolling view, the same on every deck. */
+  private realSpan(): number {
+    return zoomSpanS(this.preferences.ui().waveformZoom);
+  }
+
+  /** Seconds of the track shown in the scrolling view: as much real time on every deck, so
+   * that beatmatched decks show their beats at the same spacing. */
   private zoomSpan(): number {
-    return ZOOM_SPAN_S * (this.engine.deckStatus(this.deck())?.rate ?? 1);
+    return this.realSpan() * (this.engine.deckStatus(this.deck())?.rate ?? 1);
   }
 
   private draw() {
@@ -452,7 +460,15 @@ export class DeckWaveform {
       .with(lanes?.size.height);
     if (!this.showing.isNew()) return;
     const overlay: WaveformOverlay = { tempo: track.tempo, cues: moved.cues, loop };
-    this.painter.drawZoomed(zoom.ctx, waveform, overlay, position, span, ZOOM_SPAN_S, zoom.size);
+    this.painter.drawZoomed(
+      zoom.ctx,
+      waveform,
+      overlay,
+      position,
+      span,
+      this.realSpan(),
+      zoom.size,
+    );
     this.painter.drawOverview(
       overview.ctx,
       waveform,

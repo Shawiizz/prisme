@@ -11,9 +11,10 @@ import {
 import { beatsAt, timeOf } from '../../../core/beat-grid';
 import { EngineService } from '../../../core/services/engine.service';
 import { MixerService } from '../../../core/services/mixer.service';
+import { PreferencesService } from '../../../core/services/preferences.service';
 import { t } from '../../../core/i18n/i18n';
 import { TPipe } from '../../../core/i18n/t.pipe';
-import { ZOOM_SPAN_S } from '../deck-waveform/deck-waveform';
+import { zoomSpanS } from '../deck-waveform/deck-waveform';
 import { fitToDevicePixels, forgetCanvas } from '../../../shared/device-pixels';
 import { Showing, everyFrame } from '../../../shared/frames';
 import { palette } from '../../../shared/palette';
@@ -39,6 +40,7 @@ export class PhaseStrip {
   readonly across = input(false, { transform: booleanAttribute });
   private readonly engine = inject(EngineService);
   protected readonly mixer = inject(MixerService);
+  private readonly preferences = inject(PreferencesService);
   private readonly lane = viewChild.required<ElementRef<HTMLCanvasElement>>('lane');
   private readonly palette = palette();
   private readonly showing = new Showing();
@@ -98,7 +100,7 @@ export class PhaseStrip {
     const ratio = window.devicePixelRatio || 1;
     const { width, height } = fitToDevicePixels(canvas, this.redraw);
     const [first, second] = this.pair();
-    this.showing.start().with(width).with(height);
+    this.showing.start().with(width).with(height).with(this.zoom());
     this.show(first);
     this.show(second);
     if (!this.showing.isNew()) return;
@@ -124,6 +126,10 @@ export class PhaseStrip {
       .with(this.rate(deck));
   }
 
+  private zoom(): number {
+    return this.preferences.ui().waveformZoom;
+  }
+
   private rate(deck: number): number {
     return this.engine.deckStatus(deck)?.rate ?? 1;
   }
@@ -140,7 +146,7 @@ export class PhaseStrip {
     const tempo = this.engine.tracks()[deck]?.tempo;
     const position = this.engine.livePosition(deck);
     if (!tempo || position === null) return;
-    const span = ZOOM_SPAN_S * this.rate(deck);
+    const span = zoomSpanS(this.zoom()) * this.rate(deck);
     const from = position - span / 2;
     const first = Math.ceil(beatsAt(tempo, Math.max(from, 0)));
     const last = Math.floor(beatsAt(tempo, from + span));

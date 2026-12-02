@@ -1,7 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { EngineService } from '../../../core/services/engine.service';
-import type { Cue, DeckSettings, EngineStatus, TrackInfo } from '../../../core/models/backend';
+import { tellPreferences } from '../../../core/services/preferences.service';
+import type {
+  Cue,
+  DeckSettings,
+  EngineStatus,
+  Preferences,
+  TrackInfo,
+} from '../../../core/models/backend';
 
 describe('DeckWaveform', () => {
   /** What the canvases' observer, made once as the module loads, is told of their sizes. */
@@ -32,6 +39,7 @@ describe('DeckWaveform', () => {
   async function shown(canMove = true, cues: Cue[] = []) {
     const { DeckWaveform } = await import('./deck-waveform');
     mockIPC(() => undefined);
+    tellPreferences({ ui: { waveformZoom: 0 } } as Preferences);
     const engine = TestBed.inject(EngineService);
     const hands: string[] = [];
     engine.status.set({ decks: [0, 1].map(() => ({ canMove })) } as unknown as EngineStatus);
