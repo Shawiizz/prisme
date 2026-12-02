@@ -1,4 +1,5 @@
-//! A computer: held awake by Prisme itself while a deck plays.
+//! A computer: held awake by Prisme itself while a deck plays, or while its window is in sight if
+//! the DJ chose so.
 
 use super::KeepAwake;
 use crate::state::AppState;
@@ -11,9 +12,10 @@ use tracing::error;
 const LINGER: Duration = Duration::from_secs(60);
 const CHECK: Duration = Duration::from_secs(1);
 
-/// Holds the computer awake while a deck plays, and for [`LINGER`] after the last one
-/// stopped.
-pub fn while_playing(app: AppHandle) {
+/// Holds the computer and its screen awake while a deck plays, and for [`LINGER`] after the last
+/// one stopped; all the while a window of Prisme is in sight (shown, not minimised) if the DJ
+/// chose so.
+pub fn while_needed(app: AppHandle) {
     let spawned = std::thread::Builder::new().name("prisme-keep-awake".into()).spawn(move || {
         let state = app.state::<AppState>();
         let mut last_played = LastPlayed::default();
@@ -21,7 +23,9 @@ pub fn while_playing(app: AppHandle) {
         let mut request: Option<Option<KeepAwake>> = None;
         loop {
             std::thread::sleep(CHECK);
-            if !last_played.keeps_awake(state.is_playing(), Instant::now()) {
+            let playing = last_played.keeps_awake(state.is_playing(), Instant::now());
+            let screen_on = state.preferences.read(|p| p.dj.screen_on) && in_sight(&app);
+            if !playing && !screen_on {
                 request = None;
             } else if request.is_none() {
                 request = Some(KeepAwake::new());
@@ -31,6 +35,13 @@ pub fn while_playing(app: AppHandle) {
     if let Err(e) = spawned {
         error!("the computer may sleep during a set: {e}");
     }
+}
+
+/// Whether a window of Prisme shows on the screen.
+fn in_sight(app: &AppHandle) -> bool {
+    app.webview_windows()
+        .values()
+        .any(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(true))
 }
 
 /// When a deck last played.

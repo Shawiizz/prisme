@@ -352,7 +352,7 @@ fn start_services(app: &tauri::App, library: &Arc<LibraryService>) {
     let state = app.state::<AppState>();
     audio_watchdog::start(app.handle().clone());
     #[cfg(desktop)]
-    keep_awake::while_playing(app.handle().clone());
+    keep_awake::while_needed(app.handle().clone());
     history::start(app.handle().clone());
     let auto_dj = state.preferences.read(|p| p.auto_dj);
     app.manage(auto_dj::AutoDj::new(app.handle().clone(), auto_dj));

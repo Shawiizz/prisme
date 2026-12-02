@@ -24,7 +24,7 @@ unsafe impl Send for KeepAwake {}
 impl KeepAwake {
     /// `None` if Windows refuses the request: the computer may then sleep as usual.
     pub fn new() -> Option<Self> {
-        let mut reason: Vec<u16> = "Prisme is playing".encode_utf16().chain([0]).collect();
+        let mut reason: Vec<u16> = "Prisme is in use".encode_utf16().chain([0]).collect();
         let context = REASON_CONTEXT {
             Version: POWER_REQUEST_CONTEXT_VERSION,
             Flags: POWER_REQUEST_CONTEXT_SIMPLE_STRING,

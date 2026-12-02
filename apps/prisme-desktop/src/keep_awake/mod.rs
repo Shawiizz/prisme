@@ -27,6 +27,6 @@ pub use macos::run_at_full_speed;
 #[cfg(mobile)]
 pub use mobile::run_at_full_speed;
 #[cfg(desktop)]
-pub use playing::while_playing;
+pub use playing::while_needed;
 #[cfg(windows)]
 pub use windows::run_at_full_speed;

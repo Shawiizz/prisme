@@ -10,7 +10,7 @@ impl KeepAwake {
     /// `None` without systemd's login manager: the computer may then sleep as usual.
     pub fn new() -> Option<Self> {
         Command::new("systemd-inhibit")
-            .args(["--what=idle:sleep", "--who=Prisme", "--why=Prisme is playing", "--mode=block"])
+            .args(["--what=idle:sleep", "--who=Prisme", "--why=Prisme is in use", "--mode=block"])
             .arg("cat")
             .stdin(Stdio::piped())
             .stdout(Stdio::null())

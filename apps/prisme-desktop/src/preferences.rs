@@ -246,7 +246,7 @@ pub struct DjPreferences {
     pub knob_magnet: bool,
     /// On a phone, the decks play and pause from its lock screen and its notifications.
     pub lock_controls: bool,
-    /// On a phone, the screen stays on while Prisme is in sight, not only while a deck plays.
+    /// The screen stays on while Prisme is in sight, not only while a deck plays.
     pub screen_on: bool,
     /// The headphones go to the deck a track is loaded on, alone.
     pub cue_on_load: bool,
@@ -287,6 +287,24 @@ impl QuantizeStep {
     }
 }
 
+/// The words of a driver's name that say nothing of its card.
+const DRIVER_WORDS: [&str; 7] = ["asio", "driver", "audio", "usb", "sound", "device", "interface"];
+
+/// Whether the driver named `driver` is likely the card `card`'s own: a word of its name
+/// begins one of the card's ("UMC ASIO Driver", "UMC404HD 192k").
+fn driver_of(driver: &str, card: &str) -> bool {
+    let words = |name: &str| -> Vec<String> {
+        let lower = name.to_lowercase();
+        lower
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| w.len() >= 3 && !DRIVER_WORDS.contains(w))
+            .map(str::to_owned)
+            .collect()
+    };
+    let card = words(card);
+    words(driver).iter().any(|w| card.iter().any(|c| c.starts_with(w.as_str())))
+}
+
 impl Preferences {
     /// Keeps `audio` as the setup of the card `card` (its name).
     pub fn remember_setup(&mut self, card: &str, audio: &AudioSettings) {
@@ -297,9 +315,12 @@ impl Preferences {
         self.audio_setups.truncate(SETUPS_KEPT);
     }
 
-    /// The setup kept for the card `card` (its name).
+    /// The setup kept for the card `card` (its name): of the card itself, else of a driver of
+    /// its own, named apart from it ("UMC ASIO Driver" for "UMC404HD 192k").
     pub fn setup_of(&self, card: &str) -> Option<&AudioSettings> {
-        self.audio_setups.iter().find(|s| same_card(&s.card, card)).map(|s| &s.audio)
+        let own_driver = |s: &AudioSetup| s.audio.backend.one_device() && driver_of(&s.card, card);
+        let setup = self.audio_setups.iter().find(|s| same_card(&s.card, card));
+        setup.or_else(|| self.audio_setups.iter().find(|s| own_driver(s))).map(|s| &s.audio)
     }
 
     /// Takes over what a file from an older Prisme kept elsewhere: the record every turntable
@@ -632,6 +653,18 @@ mod tests {
             p.remember_setup(&format!("Card {n}"), &AudioSettings::default());
         }
         assert_eq!(p.audio_setups.len(), SETUPS_KEPT, "the oldest forgotten");
+    }
+
+    #[test]
+    fn a_driver_of_its_own_is_found_by_its_card() {
+        use prisme_audio_io::Backend;
+        let asio = AudioSettings { backend: Backend::Asio, ..AudioSettings::default() };
+        let mut p = Preferences::default();
+        p.remember_setup("UMC ASIO Driver", &asio);
+        p.remember_setup("Focusrite USB ASIO", &AudioSettings::default());
+        assert_eq!(p.setup_of("UMC404HD 192k"), Some(&asio), "the card of the driver");
+        assert_eq!(p.setup_of("Scarlett 2i2 USB"), None, "the words of every driver tell nothing");
+        assert_eq!(p.setup_of("Focusrite Scarlett"), None, "a shared word, but no driver of its own");
     }
 
     #[test]

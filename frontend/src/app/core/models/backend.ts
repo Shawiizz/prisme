@@ -887,7 +887,7 @@ export type DjPreferences = {
    */
   lockControls: boolean;
   /**
-   * On a phone, the screen stays on while Prisme is in sight, not only while a deck plays.
+   * The screen stays on while Prisme is in sight, not only while a deck plays.
    */
   screenOn: boolean;
   /**
