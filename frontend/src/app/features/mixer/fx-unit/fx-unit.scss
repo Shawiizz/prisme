@@ -6,7 +6,11 @@
 .head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--pr-space-1);
+  // the saved chains and the chain's key at the right
+  app-fx-saved {
+    margin-left: auto;
+  }
 }
 
 .chain,

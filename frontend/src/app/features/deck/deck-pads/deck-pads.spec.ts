@@ -6,6 +6,7 @@ import { FxService } from '../../../core/services/fx.service';
 import { PerformanceService } from '../../../core/services/performance.service';
 import { DeckPads } from './deck-pads';
 import type { DeckSettings, EngineStatus, FxSettings } from '../../../core/models/backend';
+import type { ControlState } from '../../../core/models/engine';
 
 describe('DeckPads', () => {
   let calls: string[];
@@ -37,7 +38,7 @@ describe('DeckPads', () => {
       param2: 0.5,
       beats: 1,
     };
-    const fx = { slots: Array(FX_SLOTS).fill(slot), enabled: true, part: null };
+    const fx = { slots: Array(FX_SLOTS).fill(slot), enabled: true, parts: [null, null, null] };
     engine.decks.set(
       [0, 1].map(
         () => ({ fx, samples: [], samplerGain: 1, sizeBeats: 4 }) as unknown as DeckSettings,
@@ -118,6 +119,10 @@ describe('DeckPads', () => {
     const chosen = vi.spyOn(fx, 'choose').mockResolvedValue(true);
     vi.spyOn(fx, 'chosen').mockReturnValue(0);
     vi.spyOn(fx, 'focused').mockReturnValue(null);
+    vi.spyOn(fx, 'saved').mockReturnValue(null);
+    TestBed.inject(EngineService).controls.set({
+      mixer: { fxChains: [] },
+    } as unknown as ControlState);
     const { fixture, element, mode } = await pads(0);
     fixture.componentRef.setInput('knobsInPlace', true);
     mode('FX');

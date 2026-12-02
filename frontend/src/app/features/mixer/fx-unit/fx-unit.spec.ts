@@ -29,11 +29,12 @@ describe('FxUnit', () => {
       enabled: true,
       master: false,
       decks: [false, false, false, false],
+      saved: null,
     };
     change(unit);
     const engine = TestBed.inject(EngineService);
     engine.status.set({ decks: [{}, {}] } as EngineStatus);
-    engine.controls.set({ mixer: { unit } } as unknown as ControlState);
+    engine.controls.set({ mixer: { unit, fxChains: [] } } as unknown as ControlState);
     performed = [];
     vi.spyOn(engine, 'perform').mockImplementation(async (id, value) => {
       performed.push([id, value]);

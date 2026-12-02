@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { EngineService } from './engine.service';
 import { sameItems } from '../same';
-import type { ActionId, EffectKind, FxUnit } from '../models/backend';
+import type { ActionId, EffectKind, FxUnit, SavedFxChain } from '../models/backend';
 
 /** What a slot's action is named after its slot's id. */
 type FxName = '' | `.${EffectKind}` | '.mix' | '.amount' | '.param2' | '.beats';
@@ -22,8 +22,8 @@ const fxId = (chain: FxChainId, slot: number, name: FxName = ''): ActionId => {
 /**
  * The chains of beat effects, each deck's and the unit's of the software mixer: in each slot,
  * which effect, on or off, its level, its two knobs and its period; the whole chain on or off.
- * A deck's chain on the part of the track chosen, the slot the pads and knobs of the screen act
- * on, and the slot a controller's knobs are focused on, if any; what the unit is played on.
+ * Each slot of a deck's chain on the part of the track chosen, the slot the pads and knobs of
+ * the screen act on, and the slot a controller's knobs are focused on, if any; what the unit is played on.
  */
 @Injectable({ providedIn: 'root' })
 export class FxService {
@@ -47,6 +47,28 @@ export class FxService {
     const somewhere = unit.master || unit.decks.some(Boolean);
     return unit.enabled && somewhere && unit.slots.some((slot) => slot.enabled);
   });
+
+  /** The chains of effects saved, in the order saved. */
+  readonly savedChains = computed<SavedFxChain[]>(() => this.engine.told().mixer.fxChains);
+
+  /** The id of the chain saved put on `chain` last, if any. */
+  saved(chain: FxChainId): number | null {
+    return chain === 'unit' ? this.unit().saved : this.engine.decks()[chain].fx.saved;
+  }
+
+  /** The effects of `chain` kept as `name`, over the chain saved of that name if one is. */
+  saveChain(chain: FxChainId, name: string) {
+    return this.engine.call('save_fx_chain', { deck: chain === 'unit' ? null : chain, name });
+  }
+
+  /** The chain saved `id` put on `chain`: each slot's effect, on or off, knobs and period. */
+  loadChain(chain: FxChainId, id: number) {
+    return this.engine.call('load_fx_chain', { deck: chain === 'unit' ? null : chain, id });
+  }
+
+  deleteChain(id: number) {
+    return this.engine.call('delete_fx_chain', { id });
+  }
 
   /** The slot the pads and knobs of the screen act on. */
   chosen(deck: number): number {
@@ -98,7 +120,8 @@ export class FxService {
     return this.engine.turn(on === 'master' ? 'unit.master' : `unit.deck${on + 1}`, played);
   }
 
-  /** The chain on the next part it can be on, after the last on the whole deck again. */
+  /** The slot the screen shows on the next part of the track it can be on, after the last on
+   * the whole deck again. */
   nextPart(deck: number) {
     return this.engine.press(deck, 'fx.part');
   }

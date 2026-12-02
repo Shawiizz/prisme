@@ -23,6 +23,7 @@ import { AssignTarget, deckAction } from '../../../shared/assign/assign';
 import { PadMode, PadsService } from '../../../core/services/pads.service';
 import { deckStems } from '../../../core/deck-stems';
 import { EFFECT_NAMES, EFFECT_PADS, PARAM2 } from '../../../core/effects';
+import { FxSaved } from '../../mixer/fx-saved/fx-saved';
 import type { EffectKind, PageLights } from '../../../core/models/backend';
 
 interface Pad {
@@ -66,7 +67,7 @@ const bit = (bits: number, pad: number) => (bits & (1 << pad)) !== 0;
   templateUrl: './deck-pads.html',
   styleUrl: './deck-pads.scss',
   host: { '[class.knobs-shown]': 'knobsShown()' },
-  imports: [Knob, NgTemplateOutlet, Press, TPipe, AssignTarget],
+  imports: [Knob, NgTemplateOutlet, Press, TPipe, AssignTarget, FxSaved],
 })
 export class DeckPads {
   readonly deck = input.required<number>();
@@ -114,13 +115,19 @@ export class DeckPads {
    * while a controller's effect knobs are focused on it. */
   protected readonly slotKeys = computed(() => {
     const focused = this.fx.focused(this.deck());
-    return this.chain().slots.map((fx, slot) => {
-      const title = fx.enabled
+    const chain = this.chain();
+    return chain.slots.map((fx, slot) => {
+      const stem = this.stemKnobs().find((k) => k.part === chain.parts[slot]);
+      let title = fx.enabled
         ? t('Effect {n}: {effect}', { n: slot + 1, effect: EFFECT_NAMES[fx.kind]() })
         : t('Effect {n}: off', { n: slot + 1 });
+      if (stem) {
+        title = t('{effect} · on {part}', { effect: title, part: stem.name });
+      }
       return {
         on: fx.enabled,
         focused: focused === slot,
+        part: stem?.label ?? null,
         title: focused === slot ? t('{effect} · on the effect knobs', { effect: title }) : title,
       };
     });
@@ -138,14 +145,15 @@ export class DeckPads {
     return { label: knob.label, name: knob.name() };
   });
   private readonly stemKnobs = deckStems(this.deck).knobs;
-  /** Where the effects are: the whole deck, or a part of the track as its stems call it. */
+  /** Where the effect shown is: the whole deck, or a part of the track as its stems call it. */
   protected readonly effectPart = computed(() => {
-    const part = this.chain().part;
+    const part = this.chain().parts[this.slot()];
     const stem = this.stemKnobs().find((k) => k.part === part);
     return {
       on: part !== null,
       label: stem?.label ?? 'DECK',
-      title: t('Effects on: {part}. Click for the next part', {
+      title: t('Effect {n} on: {part}. Click for the next part', {
+        n: this.slot() + 1,
         part: stem ? stem.name : t('the whole deck'),
       }),
       choice: (this.engine.tracks()[this.deck()]?.separation ?? 'none') !== 'none',

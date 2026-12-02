@@ -98,6 +98,11 @@
       height: 3px;
       border-radius: 1px;
     }
+    // the part of the track the slot is on, when not the whole deck
+    .slot-part {
+      font-size: 8px;
+      line-height: 1;
+    }
     &.is-lit {
       color: var(--pr-text);
     }

@@ -18,6 +18,8 @@ const TEXTS: { [C in Code]: (e: Of<C>) => string } = {
   invalidDeck: (e) => t('There is no deck {deck}', onDeck(e.deck)),
   noTrack: (e) => t('No track on deck {deck}', onDeck(e.deck)),
   emptyCrateName: () => t('A crate needs a name'),
+  emptyFxChainName: () => t('A chain of effects needs a name'),
+  noSavedFxChain: () => t('This chain of effects is no longer saved'),
   smartCrate: () => t('A smart crate picks its own tracks'),
   noListPinned: () => t('No list is pinned'),
   emptySet: () => t('Add a track to the list first'),

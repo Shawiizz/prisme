@@ -53,6 +53,9 @@
         (click)="pressSlot($index)"
       >
         {{ $index + 1 }}
+        @if (key.part) {
+          <small class="slot-part">{{ key.part }}</small>
+        }
       </button>
     }
   </div>
@@ -78,6 +81,7 @@
     >
       {{ on.label }}
     </button>
+    <app-fx-saved [chain]="deck()" />
     <app-knob
       [small]="!knobsShown()"
       label="MIX"

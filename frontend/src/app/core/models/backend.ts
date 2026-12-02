@@ -224,6 +224,8 @@ export type BackendError =
   | { "code": "invalidDeck"; deck: number }
   | { "code": "noTrack"; deck: number }
   | { "code": "emptyCrateName" }
+  | { "code": "emptyFxChainName" }
+  | { "code": "noSavedFxChain"; id: number }
   | { "code": "smartCrate" }
   | { "code": "noListPinned" }
   | { "code": "emptySet" }
@@ -1053,9 +1055,13 @@ export type FxChain = {
    */
   enabled: boolean;
   /**
-   * The part of the track the chain is on, where separated; none: the whole deck.
+   * The part of the track each slot is on, where separated; none: the whole deck.
    */
-  part: StemPart | null;
+  parts: [StemPart | null, StemPart | null, StemPart | null];
+  /**
+   * The saved chain put on it last, by its id.
+   */
+  saved: number | null;
 };
 
 /**
@@ -1095,6 +1101,10 @@ export type FxUnit = {
   enabled: boolean;
   master: boolean;
   decks: [boolean, boolean, boolean, boolean];
+  /**
+   * The saved chain put on it last, by its id.
+   */
+  saved: number | null;
 };
 
 /**
@@ -1693,6 +1703,10 @@ export type MixerState = {
    */
   lastRecording: Recording | null;
   unit: FxUnit;
+  /**
+   * The chains of effects saved, to put back on a deck's or the unit's.
+   */
+  fxChains: Array<SavedFxChain>;
 };
 
 /**
@@ -2150,6 +2164,17 @@ export type Rule =
   | { "kind": "bpm"; min: number | null; max: number | null }
   | { "kind": "year"; min: number | null; max: number | null }
   | { "kind": "key"; camelot: Array<string> };
+
+/**
+ * A chain of effects kept under a name, put back on a deck's or the unit's in one go: the
+ * effect of each slot, on or off, its knobs and its period. The parts of the track the slots
+ * are on stay as they are where it goes.
+ */
+export type SavedFxChain = {
+  id: number;
+  name: string;
+  slots: [FxSettings, FxSettings, FxSettings];
+};
 
 /**
  * A screen plugged in.
@@ -2851,6 +2876,8 @@ export type DeckActionId =
   | "fx.pingPong"
   | "fx.previous"
   | "fx.reverb"
+  | "fx.saved.next"
+  | "fx.saved.previous"
   | "fx.super"
   | "grid.bar"
   | "grid.earlier"
@@ -3117,6 +3144,8 @@ export type GlobalActionId =
   | "unit.fx.pingPong"
   | "unit.fx.previous"
   | "unit.fx.reverb"
+  | "unit.fx.saved.next"
+  | "unit.fx.saved.previous"
   | "unit.master"
   | "unit.master.off"
   | "unit.master.on";

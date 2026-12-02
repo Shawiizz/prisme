@@ -9,6 +9,7 @@ import { formatBeats } from '../../../shared/beats';
 import { percent } from '../../../shared/readout';
 import { deckLetter } from '../../../shared/time';
 import { AssignTarget } from '../../../shared/assign/assign';
+import { FxSaved } from '../fx-saved/fx-saved';
 import type { EffectKind } from '../../../core/models/backend';
 
 const EFFECTS = Object.keys(EFFECT_PADS) as EffectKind[];
@@ -22,7 +23,7 @@ const EFFECTS = Object.keys(EFFECT_PADS) as EffectKind[];
   selector: 'app-fx-unit',
   templateUrl: './fx-unit.html',
   styleUrl: './fx-unit.scss',
-  imports: [Knob, TPipe, AssignTarget],
+  imports: [Knob, TPipe, AssignTarget, FxSaved],
 })
 export class FxUnit {
   protected readonly fx = inject(FxService);
