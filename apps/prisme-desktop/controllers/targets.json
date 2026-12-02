@@ -1166,7 +1166,19 @@
  {
   "id": "deck1.fx.part",
   "group": "Deck A",
-  "label": "Effects on the next part",
+  "label": "Effect shown on the next part",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.fx.saved.next",
+  "group": "Deck A",
+  "label": "Next saved chain of effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.fx.saved.previous",
+  "group": "Deck A",
+  "label": "Previous saved chain of effects",
   "kind": "button"
  },
  {
@@ -3470,7 +3482,19 @@
  {
   "id": "deck2.fx.part",
   "group": "Deck B",
-  "label": "Effects on the next part",
+  "label": "Effect shown on the next part",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.fx.saved.next",
+  "group": "Deck B",
+  "label": "Next saved chain of effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.fx.saved.previous",
+  "group": "Deck B",
+  "label": "Previous saved chain of effects",
   "kind": "button"
  },
  {
@@ -5774,7 +5798,19 @@
  {
   "id": "deck3.fx.part",
   "group": "Deck C",
-  "label": "Effects on the next part",
+  "label": "Effect shown on the next part",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.fx.saved.next",
+  "group": "Deck C",
+  "label": "Next saved chain of effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.fx.saved.previous",
+  "group": "Deck C",
+  "label": "Previous saved chain of effects",
   "kind": "button"
  },
  {
@@ -8078,7 +8114,19 @@
  {
   "id": "deck4.fx.part",
   "group": "Deck D",
-  "label": "Effects on the next part",
+  "label": "Effect shown on the next part",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.fx.saved.next",
+  "group": "Deck D",
+  "label": "Next saved chain of effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.fx.saved.previous",
+  "group": "Deck D",
+  "label": "Previous saved chain of effects",
   "kind": "button"
  },
  {
@@ -9777,6 +9825,18 @@
   "id": "unit.deck4.off",
   "group": "Effect unit",
   "label": "On deck D: off",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.saved.next",
+  "group": "Effect unit",
+  "label": "Next saved chain of effects",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.saved.previous",
+  "group": "Effect unit",
+  "label": "Previous saved chain of effects",
   "kind": "button"
  },
  {

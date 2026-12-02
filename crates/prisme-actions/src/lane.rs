@@ -73,6 +73,8 @@ fn kept_by_the_deck(action: DeckAction) -> bool {
         | DeckAction::FxKnob(_)
         | DeckAction::FxSuper
         | DeckAction::FxPart
+        | DeckAction::FxSavedNext
+        | DeckAction::FxSavedPrevious
         | DeckAction::SamplerGain
         | DeckAction::CrossfaderSide(_)
         | DeckAction::HeadphonesSolo

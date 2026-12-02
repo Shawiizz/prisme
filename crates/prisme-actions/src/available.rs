@@ -194,6 +194,8 @@ fn needs(action: DeckAction) -> Needs {
         | DeckAction::LoopAny
         // the screen's pads, which any deck shows
         | DeckAction::Pads(_)
+        | DeckAction::FxSavedNext
+        | DeckAction::FxSavedPrevious
         | DeckAction::PadsPage => Needs::Nothing,
     }
 }

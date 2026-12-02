@@ -63,6 +63,8 @@ impl fmt::Display for Target {
             Target::Unit(UnitAction::On(UnitOn::Deck(deck), turn)) => {
                 write!(f, "unit.deck{}{}", deck + 1, turn.suffix())
             }
+            Target::Unit(UnitAction::SavedNext) => f.write_str("unit.fx.saved.next"),
+            Target::Unit(UnitAction::SavedPrevious) => f.write_str("unit.fx.saved.previous"),
             Target::Library(LibraryAction::Load(deck)) => write!(f, "library.load{}", deck + 1),
             Target::Library(LibraryAction::LoadPlay(deck)) => write!(f, "library.load{}.play", deck + 1),
             Target::Library(LibraryAction::Double(deck)) => write!(f, "library.double{}", deck + 1),
@@ -216,6 +218,11 @@ impl FxAction {
 
 impl UnitAction {
     fn of(id: &str) -> Option<Self> {
+        match id {
+            "fx.saved.next" => return Some(UnitAction::SavedNext),
+            "fx.saved.previous" => return Some(UnitAction::SavedPrevious),
+            _ => {}
+        }
         let (switch, turn) = Turn::of(id);
         if switch == "fx.chain" {
             return Some(UnitAction::Chain(turn));

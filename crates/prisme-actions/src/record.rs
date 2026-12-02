@@ -117,6 +117,8 @@ pub fn refuses(action: DeckAction, set: impl FnOnce() -> bool) -> bool {
         | DeckAction::FxKnob(_)
         | DeckAction::FxSuper
         | DeckAction::FxPart
+        | DeckAction::FxSavedNext
+        | DeckAction::FxSavedPrevious
         | DeckAction::Stem(_)
         | DeckAction::StemLevel(_)
         | DeckAction::Sample(..)

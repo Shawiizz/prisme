@@ -141,6 +141,8 @@ fn unit_label(action: UnitAction) -> Label {
         UnitAction::On(UnitOn::Deck(deck), turn) => {
             switched(Label::new("On deck {deck}").with("deck", deck_letter(deck)), turn)
         }
+        UnitAction::SavedNext => Label::new("Next saved chain of effects"),
+        UnitAction::SavedPrevious => Label::new("Previous saved chain of effects"),
     }
 }
 
@@ -268,7 +270,9 @@ fn deck_label(action: DeckAction) -> Label {
         Spinback => "Spinback while held",
         ReverseHeld => "Reverse while held",
         FxSuper => "Effect amounts together (super knob)",
-        FxPart => "Effects on the next part",
+        FxPart => "Effect shown on the next part",
+        FxSavedNext => "Next saved chain of effects",
+        FxSavedPrevious => "Previous saved chain of effects",
         Pitch => "Tempo",
         Volume => "Volume",
         Trim => "Gain",

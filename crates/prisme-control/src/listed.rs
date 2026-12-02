@@ -94,7 +94,7 @@ fn deck_actions() -> Vec<DeckAction> {
     all.extend(fx_actions(true).into_iter().map(|(slot, action)| Fx(slot, action)));
     all.extend(switched(DeckSwitch::FxChain));
     all.extend((0..FX_KNOBS).map(FxKnob));
-    all.extend([FxSuper, FxPart]);
+    all.extend([FxSuper, FxPart, FxSavedNext, FxSavedPrevious]);
     all.extend((0..ROLLS).map(Roll));
     all.extend((0..SLICES).map(Slice));
     all.extend((0..CUTS).map(Cut));
@@ -204,6 +204,7 @@ fn unit_targets() -> Vec<Target> {
     let on = |on| Turn::ALL.map(move |turn| UnitAction::On(on, turn));
     all.extend(on(UnitOn::Master));
     all.extend((0..MAX_DECKS).flat_map(|deck| on(UnitOn::Deck(deck))));
+    all.extend([UnitAction::SavedNext, UnitAction::SavedPrevious]);
     all.into_iter().map(Target::Unit).collect()
 }
 

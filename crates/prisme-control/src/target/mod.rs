@@ -306,12 +306,15 @@ pub enum UnitOn {
 }
 
 /// What the unit of effects does, its chain played on the mix: a slot of the chain (focused on
-/// no knobs: the unit has none), the whole chain on or off, or what it is on.
+/// no knobs: the unit has none), the whole chain on or off, what it is on, or the next or the
+/// previous chain saved put on it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum UnitAction {
     Fx(usize, FxAction),
     Chain(Turn),
     On(UnitOn, Turn),
+    SavedNext,
+    SavedPrevious,
 }
 
 actions! {
@@ -347,7 +350,8 @@ actions! {
             GridPin = "grid.pin", GridUnpin = "grid.unpin",
             GridEarlier = "grid.earlier", GridLater = "grid.later", GridFaster = "grid.faster",
             GridSlower = "grid.slower", Tap = "tap", SlipHeld = "slip.held",
-            FilterToggle = "filter.toggle", FxPart = "fx.part", JogTouch = "jog.touch",
+            FilterToggle = "filter.toggle", FxPart = "fx.part", FxSavedNext = "fx.saved.next",
+            FxSavedPrevious = "fx.saved.previous", JogTouch = "jog.touch",
             PadsPage = "pads.page";
         Fader: Pitch = "pitch", Volume = "volume", Trim = "trim", Filter = "filter",
             Position = "position", Key = "key", SamplerGain = "sampler.gain", FxSuper = "fx.super";
@@ -672,6 +676,7 @@ mod tests {
         assert_eq!(unit("unit.fx.chain.off"), Some(UnitAction::Chain(Turn::Off)));
         assert_eq!(unit("unit.master"), Some(UnitAction::On(UnitOn::Master, Turn::Over)));
         assert_eq!(unit("unit.deck3.on"), Some(UnitAction::On(UnitOn::Deck(2), Turn::On)));
+        assert_eq!(unit("unit.fx.saved.previous"), Some(UnitAction::SavedPrevious));
         for id in ["unit.fx3.mix", "unit.fx.held", "unit.fx.chain", "unit.master.off", "unit.deck4"] {
             assert_eq!(id.parse::<Target>().map(|t| t.to_string()).as_deref(), Ok(id));
         }
