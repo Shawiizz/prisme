@@ -10,12 +10,12 @@
 //! track as read from the end, mirrored. Out of [`KeyLock::applies`] (scratching, very slow
 //! or fast) the deck plays without it.
 //!
-//! Parts of the track read apart from the rest (for an effect on them alone) go through a
-//! stretcher of four channels, the rest and the parts, which stretches both alike so that
-//! they still add up. Going from one stretcher to the other crossfades, once the one coming
-//! in has caught up.
+//! Parts of the track read apart from the rest (for effects on them alone) go through a
+//! stretcher of more channels, the rest and each group of parts, which stretches them all alike
+//! so that they still add up: one for each number of groups, the fewest channels doing. Going
+//! from one stretcher to another crossfades, once the one coming in has caught up.
 
-use crate::stems::Reader;
+use crate::stems::{Reader, APART_CHANNELS, APART_GROUPS};
 use signalsmith_stretch::Stretch;
 
 const MIN_SPEED: f64 = 0.5;
@@ -31,9 +31,14 @@ const MAX_TRACK_RATE: f64 = 384_000.0;
 const CATCH_UP_PER_FRAME: usize = 12;
 /// How long going from the whole track to parts apart, or back, crossfades (output frames).
 const SWITCH_FRAMES: usize = 1024;
-/// Channels of the whole track, and of the rest with the parts apart.
+/// Channels of the whole track, and of the rest with every group of parts apart.
 const WHOLE: usize = 2;
-const APART: usize = 4;
+const APART: usize = APART_CHANNELS;
+
+/// Channels of the stretcher of `groups` groups of parts apart: the rest, then each group.
+const fn channels(groups: usize) -> usize {
+    WHOLE * (1 + groups)
+}
 
 /// A time-stretcher following the playhead, or not.
 struct Stretcher {
@@ -87,21 +92,23 @@ impl Stretcher {
 }
 
 pub(crate) struct KeyLock {
-    whole: Stretcher,
-    apart: Stretcher,
-    /// Parts are read apart from the rest now.
-    setting_apart: bool,
-    /// Output frames left of the crossfade from the other stretcher.
+    /// A stretcher for each number of groups of parts read apart: none (the whole track) to all.
+    stretchers: [Stretcher; 1 + APART_GROUPS],
+    /// How many groups are read apart now, and how many were while switching from them.
+    groups: usize,
+    before: usize,
+    /// Output frames left of the crossfade from the stretcher before.
     switching: usize,
-    /// Interleaved input, four channels wide, sized for the longest block at the highest
-    /// speed and track rate, a stretcher catching up.
+    /// Interleaved input, as wide as all the parts apart, sized for the longest block at the
+    /// highest speed and track rate, a stretcher catching up.
     input: Vec<f32>,
-    /// The rest and the parts added up, for the whole track's stretcher while both run.
-    added: Vec<f32>,
-    /// What a stretcher gives, its delay run through included, four channels wide.
+    /// The input as a stretcher of fewer channels takes it, while two run.
+    narrowed: Vec<f32>,
+    /// What a stretcher gives, its delay run through included.
     given: Vec<f32>,
-    /// What the stretcher of the parts apart gives for the block, four channels wide.
+    /// What the stretcher now gives for the block, and the one before while switching.
     stretched: Vec<f32>,
+    faded: Vec<f32>,
     /// Source frame (fractional) of the next input, mirrored when backwards.
     feed: f64,
     /// The track is read backwards: its frames mirrored around its start.
@@ -112,22 +119,25 @@ pub(crate) struct KeyLock {
 
 impl KeyLock {
     pub(crate) fn new(out_rate: u32, max_block_frames: usize) -> Self {
-        let whole = Stretcher::new(WHOLE, out_rate);
-        let delay = whole.stretch.output_latency();
+        let stretchers: [Stretcher; 1 + APART_GROUPS] =
+            std::array::from_fn(|groups| Stretcher::new(channels(groups), out_rate));
+        let whole = &stretchers[0].stretch;
+        let delay = whole.output_latency();
         let given = max_block_frames + delay.min(max_block_frames * CATCH_UP_PER_FRAME);
         // a block reads from where a stretcher catching up is to where the feed goes
         let rates = (MAX_TRACK_RATE / f64::from(out_rate)).max(1.0);
         let longest = ((max_block_frames + delay) as f64 * MAX_SPEED * rates).ceil() as usize + 2;
-        let frames = longest.max(whole.stretch.input_latency());
+        let frames = longest.max(whole.input_latency());
         Self {
-            whole,
-            apart: Stretcher::new(APART, out_rate),
-            setting_apart: false,
+            stretchers,
+            groups: 0,
+            before: 0,
             switching: 0,
             input: vec![0.0; frames * APART],
-            added: vec![0.0; frames * WHOLE],
+            narrowed: vec![0.0; frames * APART],
             given: vec![0.0; given * APART],
             stretched: vec![0.0; max_block_frames * APART],
+            faded: vec![0.0; max_block_frames * APART],
             feed: 0.0,
             backwards: false,
             key_shift: 0,
@@ -150,15 +160,16 @@ impl KeyLock {
 
     /// Stops following the playhead (the deck plays without the key lock).
     pub(crate) fn disengage(&mut self) {
-        self.whole.engaged = false;
-        self.apart.engaged = false;
+        for stretcher in &mut self.stretchers {
+            stretcher.engaged = false;
+        }
         self.switching = 0;
     }
 
     /// Renders `out` from `source` at `speed`, backwards if negative, the playhead being at
     /// `position` (source frames) in the loop `loop_frames`; returns where the playhead is
-    /// afterwards. With `apart`, the parts the source sets apart go there and the rest to
-    /// `out`.
+    /// afterwards. With `apart`, the groups of parts the source sets apart go there one after
+    /// the other, each as long as `out`, and the rest to `out`.
     pub(crate) fn render(
         &mut self,
         source: &mut Reader,
@@ -192,52 +203,59 @@ impl KeyLock {
     ) -> f64 {
         let ratio = source.sample_rate() as f64 / self.out_rate;
         let step = speed * ratio;
-        for stretcher in [&mut self.whole, &mut self.apart] {
+        for stretcher in &mut self.stretchers {
             stretcher.transpose(source.sample_rate(), self.key_shift, ratio);
         }
-        let stretch = &self.whole.stretch;
+        let stretch = &self.stretchers[0].stretch;
         let wanted = position + stretch.input_latency() as f64 + stretch.output_latency() as f64 * step;
-        let setting_apart = apart.is_some();
-        if (self.feed - wanted).abs() > JUMP_FRAMES || !(self.whole.engaged || self.apart.engaged) {
+        let groups = if apart.is_some() { source.groups_apart() } else { 0 };
+        let engaged = self.stretchers.iter().any(|s| s.engaged);
+        if (self.feed - wanted).abs() > JUMP_FRAMES || !engaged {
             self.disengage();
             self.feed = wanted.floor();
-            self.setting_apart = setting_apart;
+            (self.groups, self.before) = (groups, groups);
         }
-        if setting_apart != self.setting_apart {
-            // the other stretcher still plays while this one comes in
-            self.setting_apart = setting_apart;
+        if groups != self.groups {
+            // the stretcher before still plays while this one comes in; one before it stops
+            if self.before != groups {
+                self.stretchers[self.before].engaged = false;
+            }
+            (self.before, self.groups) = (self.groups, groups);
             self.switching = SWITCH_FRAMES;
         }
-        if !self.stretchers().0.engaged {
+        if !self.stretchers[self.groups].engaged {
             self.start(source, loop_frames, speed, step);
         }
-        if self.switching == 0 {
-            self.stretchers().1.engaged = false;
+        if self.switching == 0 && self.before != self.groups {
+            self.stretchers[self.before].engaged = false;
+            self.before = self.groups;
         }
 
         let frames = out.len() / 2;
         let advance = frames as f64 * step;
-        let lag = self.whole.lag.max(self.apart.lag);
+        let fading = self.before != self.groups;
+        let running = [self.groups, self.before];
+        let lag = running.iter().map(|&g| self.stretchers[g].lag).fold(0.0, f64::max);
         let start = (self.feed - lag).floor() as isize;
+        let width = channels(self.groups.max(self.before));
         // a track above MAX_TRACK_RATE is read short rather than overflowing the input
         let read_frames =
             (((self.feed + advance).floor() as isize - start) as usize).min(self.input.len() / APART);
-        let channels = if self.apart.engaged { APART } else { WHOLE };
-        let input = &mut self.input[..read_frames * channels];
+        let input = &mut self.input[..read_frames * width];
         let span = Span { start, loop_frames, backwards: self.backwards };
-        read(source, span, input, channels, self.feed.floor() as isize);
+        read(source, span, input, width, self.feed.floor() as isize);
         let at = Input { start, feed: self.feed, advance, step };
-        if self.apart.engaged {
-            stretch_block(&mut self.apart, input, at, &mut self.given, &mut self.stretched[..frames * APART]);
-        }
-        if self.whole.engaged {
-            let whole_input = if channels == APART {
-                add_up(input, &mut self.added[..read_frames * WHOLE]);
-                &self.added[..read_frames * WHOLE]
-            } else {
+        let Self { stretchers, narrowed, given, stretched, faded, .. } = self;
+        let runs = [(running[0], stretched), (running[1], faded)];
+        for (groups, into) in runs.into_iter().take(if fading { 2 } else { 1 }) {
+            let channels = channels(groups);
+            let fed = if channels == width {
                 &*input
+            } else {
+                narrow(input, width, &mut narrowed[..read_frames * channels], channels);
+                &narrowed[..read_frames * channels]
             };
-            stretch_block(&mut self.whole, whole_input, at, &mut self.given, out);
+            stretch_block(&mut stretchers[groups], fed, at, given, &mut into[..frames * channels]);
         }
         self.mix(out, apart);
         self.feed += advance;
@@ -248,20 +266,11 @@ impl KeyLock {
         after
     }
 
-    /// The stretcher of the way the track is read now, and the other.
-    fn stretchers(&mut self) -> (&mut Stretcher, &mut Stretcher) {
-        if self.setting_apart {
-            (&mut self.apart, &mut self.whole)
-        } else {
-            (&mut self.whole, &mut self.apart)
-        }
-    }
-
     /// Restarts the stretcher of the way the track is read now, behind the feed by its delay,
     /// with what comes before.
     fn start(&mut self, source: &mut Reader, loop_frames: Option<(f64, f64)>, speed: f64, step: f64) {
-        let Self { whole, apart, input, setting_apart, feed, backwards, .. } = self;
-        let now = if *setting_apart { apart } else { whole };
+        let Self { stretchers, input, groups, feed, backwards, .. } = self;
+        let now = &mut stretchers[*groups];
         let channels = now.channels;
         let preroll = now.stretch.input_latency();
         let behind = now.stretch.output_latency() as f64 * step;
@@ -272,40 +281,46 @@ impl KeyLock {
         now.start(preroll_input, speed, step);
     }
 
-    /// What the stretchers gave into `out` and `apart`: the rest and the parts apart, or the
-    /// whole track, crossfading from one to the other while switching.
+    /// What the stretchers gave into `out` and `apart`: the rest and the groups of parts apart,
+    /// crossfading from what the stretcher before gave, all of it into `out`, while switching.
     fn mix(&mut self, out: &mut [f32], mut apart: Option<&mut [f32]>) {
-        if !self.apart.engaged {
-            if let Some(apart) = apart {
-                apart.fill(0.0);
-            }
-            return;
-        }
+        let fading = self.before != self.groups;
         // the crossfade waits for the stretcher coming in to catch up
-        let ready = self.stretchers().0.behind == 0;
-        let stretched = &self.stretched[..out.len() * 2];
-        for (i, (frame, parts)) in out.chunks_exact_mut(2).zip(stretched.chunks_exact(APART)).enumerate() {
-            // how much the parts apart are heard: 1 once switched to them, 0 once switched away
-            let left =
-                if ready { self.switching.saturating_sub(i).min(SWITCH_FRAMES) } else { SWITCH_FRAMES };
-            let left = left as f32 / SWITCH_FRAMES as f32;
-            let heard = if self.setting_apart { 1.0 - left } else { left };
-            let whole = if self.whole.engaged { 1.0 - heard } else { 0.0 };
+        let ready = self.stretchers[self.groups].behind == 0;
+        let (now, before) = (channels(self.groups), channels(self.before));
+        let len = out.len();
+        for (i, frame) in out.chunks_exact_mut(2).enumerate() {
+            // how much the stretcher before is still heard
+            let left = match (fading, ready) {
+                (false, _) => 0,
+                (true, true) => self.switching.saturating_sub(i).min(SWITCH_FRAMES),
+                (true, false) => SWITCH_FRAMES,
+            };
+            let faded = left as f32 / SWITCH_FRAMES as f32;
+            let heard = 1.0 - faded;
+            let given = &self.stretched[i * now..(i + 1) * now];
+            let (mut l, mut r) = (heard * given[0], heard * given[1]);
             match apart.as_deref_mut() {
                 Some(apart) => {
-                    frame[0] = whole * frame[0] + heard * parts[0];
-                    frame[1] = whole * frame[1] + heard * parts[1];
-                    apart[2 * i] = heard * parts[2];
-                    apart[2 * i + 1] = heard * parts[3];
+                    for g in 0..APART_GROUPS {
+                        let (gl, gr) = given.get(2 + 2 * g..4 + 2 * g).map_or((0.0, 0.0), |p| (p[0], p[1]));
+                        apart[g * len + 2 * i] = heard * gl;
+                        apart[g * len + 2 * i + 1] = heard * gr;
+                    }
                 }
                 None => {
-                    frame[0] = whole * frame[0] + heard * (parts[0] + parts[2]);
-                    frame[1] = whole * frame[1] + heard * (parts[1] + parts[3]);
+                    let (gl, gr) = add_frame(&given[2..]);
+                    (l, r) = (l + heard * gl, r + heard * gr);
                 }
             }
+            if fading {
+                let (bl, br) = add_frame(&self.faded[i * before..(i + 1) * before]);
+                (l, r) = (l + faded * bl, r + faded * br);
+            }
+            (frame[0], frame[1]) = (l, r);
         }
         if ready {
-            self.switching = self.switching.saturating_sub(out.len() / 2);
+            self.switching = self.switching.saturating_sub(len / 2);
         }
     }
 }
@@ -347,8 +362,8 @@ struct Span {
     backwards: bool,
 }
 
-/// Reads interleaved frames from the start of `span`, two channels (the whole track) or four
-/// (the rest, then the parts apart); frames past the end of an active loop come from its
+/// Reads interleaved frames from the start of `span`, two channels (the whole track) or more (the
+/// rest, then the groups of parts apart, the groups past them added to the rest); frames past the end of an active loop come from its
 /// start, as the playhead will play them. The stem gains move with the frames read from
 /// `heard_from` (those before were heard already, or will never be).
 fn read(source: &mut Reader, span: Span, out: &mut [f32], channels: usize, heard_from: isize) {
@@ -364,10 +379,10 @@ fn read(source: &mut Reader, span: Span, out: &mut [f32], channels: usize, heard
         if span.backwards {
             index = -index;
         }
-        if channels == APART {
-            frame.copy_from_slice(&source.frame_apart(index));
-        } else {
+        if channels == WHOLE {
             (frame[0], frame[1]) = source.frame(index);
+        } else {
+            narrow_frame(&source.frame_apart(index), frame);
         }
         if at >= heard_from {
             source.advance();
@@ -375,18 +390,34 @@ fn read(source: &mut Reader, span: Span, out: &mut [f32], channels: usize, heard
     }
 }
 
-/// The rest and the parts apart added up into the whole track.
-fn add_up(apart: &[f32], whole: &mut [f32]) {
-    for (frame, parts) in whole.chunks_exact_mut(WHOLE).zip(apart.chunks_exact(APART)) {
-        frame[0] = parts[0] + parts[2];
-        frame[1] = parts[1] + parts[3];
+/// `input`, `width` channels wide, as `channels` take it: the groups past them added to the rest.
+fn narrow(input: &[f32], width: usize, narrowed: &mut [f32], channels: usize) {
+    for (frame, wide) in narrowed.chunks_exact_mut(channels).zip(input.chunks_exact(width)) {
+        narrow_frame(wide, frame);
     }
+}
+
+/// A frame of the rest and groups apart into `frame`, of as many or fewer channels: the groups
+/// past them added to the rest.
+#[inline]
+fn narrow_frame(wide: &[f32], frame: &mut [f32]) {
+    let (kept, past) = wide.split_at(frame.len());
+    frame.copy_from_slice(kept);
+    let (l, r) = add_frame(past);
+    frame[0] += l;
+    frame[1] += r;
+}
+
+/// A frame of the rest and the parts apart added up.
+#[inline]
+fn add_frame(parts: &[f32]) -> (f32, f32) {
+    parts.chunks_exact(2).fold((0.0, 0.0), |(l, r), p| (l + p[0], r + p[1]))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::stems::{Parts, Stem, Stems};
+    use crate::stems::{Parts, Stem, Stems, APART_GROUPS};
     use prisme_media::TrackAudio;
     use std::f32::consts::TAU;
 
@@ -456,8 +487,8 @@ mod tests {
         assert!(
             (lock.feed
                 - after
-                - lock.whole.stretch.input_latency() as f64
-                - lock.whole.stretch.output_latency() as f64)
+                - lock.stretchers[0].stretch.input_latency() as f64
+                - lock.stretchers[0].stretch.output_latency() as f64)
                 .abs()
                 < 2.0
         );
@@ -509,7 +540,8 @@ mod tests {
                 lock.render(&mut Stems::new().reader(&track), position, loop_frames, &mut block, None, 1.0);
             assert!((RATE as f64..RATE as f64 * 1.25).contains(&position));
         }
-        let lead = lock.whole.stretch.input_latency() as f64 + lock.whole.stretch.output_latency() as f64;
+        let lead = lock.stretchers[0].stretch.input_latency() as f64
+            + lock.stretchers[0].stretch.output_latency() as f64;
         assert!((lock.feed - (position + lead)).abs() < 2.0, "no restart at each wrap");
     }
 
@@ -564,7 +596,8 @@ mod tests {
                 lock.render(&mut Stems::new().reader(&track), position, loop_frames, &mut block, None, -1.0);
             assert!((RATE as f64..=RATE as f64 * 1.25).contains(&position), "{position}");
         }
-        let lead = lock.whole.stretch.input_latency() as f64 + lock.whole.stretch.output_latency() as f64;
+        let lead = lock.stretchers[0].stretch.input_latency() as f64
+            + lock.stretchers[0].stretch.output_latency() as f64;
         assert!((lock.feed - (-position + lead)).abs() < 2.0, "no restart at each wrap");
         let level = block.iter().fold(0.0f32, |m, s| m.max(s.abs()));
         assert!(level > 0.8, "{level}");
@@ -593,7 +626,7 @@ mod tests {
             None,
             None,
         ]);
-        stems.set_apart(Parts::of(Stem::Vocals));
+        stems.set_apart([Parts::of(Stem::Vocals), Parts::NONE, Parts::NONE]);
         (track, stems)
     }
 
@@ -609,12 +642,12 @@ mod tests {
     ) -> (Vec<f32>, Vec<f32>, f64) {
         let (mut rest, mut parts, mut position) = (Vec::new(), Vec::new(), position);
         let mut block = vec![0.0f32; 256 * 2];
-        let mut part = vec![0.0f32; 256 * 2];
+        let mut part = vec![0.0f32; 256 * 2 * APART_GROUPS];
         for _ in 0..blocks {
             let room = apart.then_some(&mut part[..]);
             position = lock.render(&mut stems.reader(track), position, None, &mut block, room, 1.06);
             rest.extend(block.chunks_exact(2).map(|f| f[0]));
-            parts.extend(part.chunks_exact(2).map(|f| if apart { f[0] } else { 0.0 }));
+            parts.extend(part[..256 * 2].chunks_exact(2).map(|f| if apart { f[0] } else { 0.0 }));
         }
         (rest, parts, position)
     }
@@ -648,6 +681,30 @@ mod tests {
             .map(|b| b.iter().fold(0.0, |m, s| f32::max(m, s.abs())))
             .collect();
         let (low, high) = levels.iter().fold((f32::MAX, 0.0f32), |(l, h), &v| (l.min(v), h.max(v)));
+        assert!(low > 0.8 && high < 1.2, "level from {low} to {high}");
+    }
+
+    #[test]
+    fn more_groups_apart_crossfade_and_still_add_up() {
+        let (track, mut stems) = sung();
+        let mut lock = KeyLock::new(RATE, 1024);
+        let mut position = RATE as f64;
+        let mut room = vec![0.0f32; 256 * 2 * APART_GROUPS];
+        let mut block = vec![0.0f32; 256 * 2];
+        let mut levels = Vec::new();
+        for groups in [1, 2, 1] {
+            let second = if groups == 2 { Parts::OTHER } else { Parts::NONE };
+            stems.set_apart([Parts::of(Stem::Vocals), second, Parts::NONE]);
+            for _ in 0..200 {
+                position =
+                    lock.render(&mut stems.reader(&track), position, None, &mut block, Some(&mut room), 1.06);
+                assert_eq!(lock.groups, groups);
+                let whole = (0..256)
+                    .map(|i| block[2 * i] + (0..APART_GROUPS).map(|g| room[g * 512 + 2 * i]).sum::<f32>());
+                levels.push(whole.fold(0.0, |m, s| f32::max(m, s.abs())));
+            }
+        }
+        let (low, high) = levels[20..].iter().fold((f32::MAX, 0.0f32), |(l, h), &v| (l.min(v), h.max(v)));
         assert!(low > 0.8 && high < 1.2, "level from {low} to {high}");
     }
 

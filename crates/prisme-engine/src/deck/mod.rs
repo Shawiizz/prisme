@@ -3,6 +3,7 @@
 
 mod bar_mix;
 mod cut;
+mod fx_parts;
 mod hand;
 mod jog;
 mod motor;
@@ -16,13 +17,14 @@ use crate::keylock::KeyLock;
 use crate::playhead::Playhead;
 use crate::sampler::Sampler;
 use crate::status::{DeckStatus, LoopStatus, SyncStatus};
-use crate::stems::{Parts, StemMix};
+use crate::stems::{Parts, StemMix, APART_GROUPS};
 use crate::strip::ChannelStrip;
 use crate::sync::{self, DeckSync, LeaderBeat, SyncTarget};
 use crate::tempo::PlatterTempo;
 use crate::vinyl::{self, VinylControl, VinylDrive};
 use bar_mix::BarMix;
 use cut::Cut;
+use fx_parts::FxParts;
 use hand::{Hand, Step};
 pub use jog::TURN_S as JOG_TURN_S;
 use jog::{Jog, Turn};
@@ -86,8 +88,8 @@ pub(crate) struct Deck {
     pub(crate) key_lock_enabled: bool,
     key_lock: KeyLock,
     pub(crate) fx: FxChain,
-    /// The parts of the track the effects are on (none: the whole deck), and room for them.
-    fx_parts: Parts,
+    /// The parts of the track each effect is on, and room for each group of them.
+    fx_parts: FxParts,
     apart: Vec<f32>,
     pub(crate) sampler: Sampler,
     pub(crate) sync: DeckSync,
@@ -134,8 +136,8 @@ impl Deck {
             key_lock_enabled: false,
             key_lock: KeyLock::new(sample_rate, max_block_frames),
             fx: FxChain::new(sample_rate as f32, max_block_frames),
-            fx_parts: Parts::NONE,
-            apart: vec![0.0; max_block_frames * 2],
+            fx_parts: FxParts::default(),
+            apart: vec![0.0; max_block_frames * 2 * APART_GROUPS],
             sampler: Sampler::new(),
             sync: DeckSync::new(),
             transport: Transport::default(),
@@ -164,9 +166,9 @@ impl Deck {
         self.through.target() == 1.0
     }
 
-    /// Renders one block from the input (see [`Deck::process`]) with the effect on the parts
-    /// of the track it is on; in passthrough, the input itself. Returns whether the effect is
-    /// done, else it goes on the whole deck after its channel strip.
+    /// Renders one block from the input (see [`Deck::process`]) with the effects on parts of
+    /// the track; in passthrough, the input itself. The effects on the whole deck come after its
+    /// channel strip ([`Deck::fx_on_deck`]).
     pub(crate) fn render(
         &mut self,
         input: &[f32],
@@ -174,17 +176,17 @@ impl Deck {
         out_rate: f64,
         target: Option<SyncTarget>,
         beat: Beat,
-    ) -> bool {
+    ) {
         let settled = |s: &Smoothed, value: f32| s.is_settled() && s.target() == value;
         if settled(&self.through, 1.0) {
             out.copy_from_slice(input);
             // the track stands meanwhile, as its averaged speed tells once a record lets go
             self.speed = 0.0;
             self.sync.observe(0.0, None, (out.len() / 2) as f64 / out_rate);
-            return false;
+            return;
         }
         self.process(input, out, out_rate, target);
-        let fx_done = self.fx_on_parts(out, beat);
+        self.fx_on_parts(out, beat);
         if !settled(&self.through, 0.0) {
             for (o, i) in out.chunks_exact_mut(2).zip(input.chunks_exact(2)) {
                 let through = self.through.tick();
@@ -192,7 +194,6 @@ impl Deck {
                 o[1] += (i[1] - o[1]) * through;
             }
         }
-        fx_done
     }
 
     /// Plays the parts of the track as `mix` says: the parts it changes from the next bar if
@@ -258,7 +259,7 @@ impl Deck {
         if let Some(mix) = self.bar_mix.follow(playhead_s, seconds * moved.max(0.0), self.next_bar_s()) {
             self.playhead.set_stem_mix(mix);
         }
-        let apart = (!self.fx_parts.is_empty()).then(|| &mut self.apart[..out.len()]);
+        let apart = self.fx_parts.any().then(|| &mut self.apart[..out.len() * APART_GROUPS]);
         let key_locked = self.key_lock_enabled || self.key_lock.key_shift() != 0;
         if ramp {
             // the key lock lets go while the motor moves the record, as it does under a hand
@@ -419,37 +420,49 @@ impl Deck {
         if at_unity(&self.motion) && at_unity(&self.level) {
             return;
         }
-        let apart = &mut self.apart[..if self.fx_parts.is_empty() { 0 } else { out.len() }];
-        let mut apart = apart.chunks_exact_mut(2);
-        for frame in out.chunks_exact_mut(2) {
+        let len = out.len();
+        let groups = if self.fx_parts.any() { APART_GROUPS } else { 0 };
+        for (n, frame) in out.chunks_exact_mut(2).enumerate() {
             let gain = self.motion.tick() * self.level.tick();
             frame[0] *= gain;
             frame[1] *= gain;
-            if let Some(part) = apart.next() {
-                part[0] *= gain;
-                part[1] *= gain;
+            for g in 0..groups {
+                let at = g * len + 2 * n;
+                self.apart[at] *= gain;
+                self.apart[at + 1] *= gain;
             }
         }
     }
 
-    /// Puts the effects on `parts` of the track, or on the whole deck (none).
-    pub(crate) fn set_fx_parts(&mut self, parts: Parts) {
-        self.fx_parts = parts;
-        self.playhead.set_apart(parts);
+    /// Puts the effect of `slot` on `parts` of the track, or on the whole deck (none).
+    pub(crate) fn set_fx_parts(&mut self, slot: usize, parts: Parts) {
+        self.fx_parts.set(slot, parts);
+        self.playhead.set_apart(self.fx_parts.apart());
     }
 
-    /// The effects on the parts they are on, mixed back into `out` (before the sampler and the
-    /// channel strip); false when they are on the whole deck, to be applied after them.
-    fn fx_on_parts(&mut self, out: &mut [f32], beat: Beat) -> bool {
-        if self.fx_parts.is_empty() {
-            return false;
+    /// The effects on parts of the track, each group through its slots, mixed back into `out`
+    /// (before the sampler and the channel strip).
+    fn fx_on_parts(&mut self, out: &mut [f32], beat: Beat) {
+        let len = out.len();
+        let Self { fx, fx_parts, apart, .. } = self;
+        for (g, group) in fx_parts.groups().iter().enumerate() {
+            let (these, later) = apart[..len * APART_GROUPS].split_at_mut((g + 1) * len);
+            let these = &mut these[g * len..];
+            fx.process_slots(these, beat, |slot| fx_parts.group_of(slot) == Some(g));
+            let into = match group.into {
+                Some(h) => &mut later[(h - g - 1) * len..(h - g) * len],
+                None => &mut *out,
+            };
+            for (sample, part) in into.iter_mut().zip(these.iter()) {
+                *sample += part;
+            }
         }
-        let apart = &mut self.apart[..out.len()];
-        self.fx.process(apart, beat);
-        for (sample, part) in out.iter_mut().zip(apart.iter()) {
-            *sample += part;
-        }
-        true
+    }
+
+    /// The effects on the whole deck, after its channel strip.
+    pub(crate) fn fx_on_deck(&mut self, out: &mut [f32], beat: Beat) {
+        let parts = &self.fx_parts;
+        self.fx.process_slots(out, beat, |slot| parts.on_deck(slot));
     }
 
     /// Transposes the track; this goes through the key lock's stretcher, on or off.

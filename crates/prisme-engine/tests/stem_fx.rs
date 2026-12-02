@@ -16,7 +16,7 @@ fn heard(stems: StemTracks, gate: Option<Parts>, key_lock: bool) -> f32 {
     if let Some(parts) = gate {
         rig.send(Command::SetFx { chain: Chain::Deck(0), slot: 0, kind: EffectKind::Gate });
         rig.send(Command::SetFxMix { chain: Chain::Deck(0), slot: 0, mix: 1.0 });
-        rig.send(Command::SetFxParts { deck: 0, parts });
+        rig.send(Command::SetFxParts { deck: 0, slot: 0, parts });
         rig.send(Command::SetFxEnabled { chain: Chain::Deck(0), slot: 0, enabled: true });
     }
     rig.send(Command::SetPlaying { deck: 0, playing: true });
@@ -50,5 +50,48 @@ fn an_effect_on_the_part_holding_everything_acts_as_on_the_deck() {
         let dry = heard(all_drums(), None, key_lock);
         assert!((on_drums / on_deck - 1.0).abs() < 0.05, "key lock {key_lock}: {on_drums} vs {on_deck}");
         assert!((on_the_rest / dry - 1.0).abs() < 0.02, "key lock {key_lock}: nothing else to chop");
+    }
+}
+
+/// The level of a sine played all as drums, with a gate of `beats` in each slot given, on the
+/// parts given.
+fn gated(gates: &[(usize, f32, Parts)], key_lock: bool) -> f32 {
+    let mut rig = Rig::new();
+    rig.send(Command::LoadTrack { deck: 0, track: sine_track(10.0, 0.6) });
+    rig.send(Command::SetStems { deck: 0, stems: [None, Some(sine_track(10.0, 0.6)), None] });
+    rig.send(Command::SetKeyLock { deck: 0, enabled: key_lock });
+    rig.send(Command::SetPitch { deck: 0, ratio: 1.04 });
+    for &(slot, beats, parts) in gates {
+        let chain = Chain::Deck(0);
+        rig.send(Command::SetFx { chain, slot, kind: EffectKind::Gate });
+        rig.send(Command::SetFxBeats { chain, slot, beats });
+        rig.send(Command::SetFxMix { chain, slot, mix: 1.0 });
+        rig.send(Command::SetFxParts { deck: 0, slot, parts });
+        rig.send(Command::SetFxEnabled { chain, slot, enabled: true });
+    }
+    rig.send(Command::SetPlaying { deck: 0, playing: true });
+    rig.run(1.0);
+    rig.run_rms(2.0)
+}
+
+#[test]
+fn each_slot_plays_on_its_own_parts() {
+    let drums = Parts::of(Stem::Drums);
+    let instrumental = drums.and(Parts::of(Stem::Bass)).and(Parts::OTHER);
+    for key_lock in [false, true] {
+        let gated = |gates: &[(usize, f32, Parts)]| gated(gates, key_lock);
+        let one_gate = gated(&[(0, 1.0, Parts::NONE)]);
+        let on_both = gated(&[(0, 1.0, Parts::of(Stem::Vocals)), (1, 1.0, drums)]);
+        assert!(
+            (on_both / one_gate - 1.0).abs() < 0.05,
+            "key lock {key_lock}: the drums' gate alone chops: {on_both} vs {one_gate}"
+        );
+        let on_the_deck = gated(&[(0, 1.0, Parts::NONE), (1, 0.25, Parts::NONE)]);
+        let nested = gated(&[(0, 1.0, instrumental), (1, 0.25, drums)]);
+        assert!(on_the_deck < 0.9 * one_gate, "key lock {key_lock}: {on_the_deck} vs {one_gate}");
+        assert!(
+            (nested / on_the_deck - 1.0).abs() < 0.05,
+            "key lock {key_lock}: the drums through theirs, then the instrumental's: {nested} vs {on_the_deck}"
+        );
     }
 }

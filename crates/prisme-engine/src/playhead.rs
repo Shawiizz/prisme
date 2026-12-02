@@ -2,7 +2,7 @@
 
 use crate::keylock::KeyLock;
 use crate::looping::LoopRegion;
-use crate::stems::{Parts, StemMix, StemTracks, Stems};
+use crate::stems::{Apart, StemMix, StemTracks, Stems, APART_CHANNELS};
 use prisme_media::TrackAudio;
 use std::sync::Arc;
 
@@ -64,9 +64,9 @@ impl Playhead {
         self.stems.set_mix(mix);
     }
 
-    /// Renders `parts` apart from the rest, where `render` is given room for them.
-    pub(crate) fn set_apart(&mut self, parts: Parts) {
-        self.stems.set_apart(parts);
+    /// Renders `groups` of parts apart from the rest, where `render` is given room for them.
+    pub(crate) fn set_apart(&mut self, groups: Apart) {
+        self.stems.set_apart(groups);
     }
 
     /// Makes the playhead wrap around `region` (`None`: no loop).
@@ -129,8 +129,8 @@ impl Playhead {
     }
 
     /// Renders interleaved stereo into `out` while moving at `speed` (1.0 = original
-    /// tempo) at the output rate `out_rate`; with `apart`, the parts set apart go there and
-    /// the rest to `out`. Uses 4-point Catmull-Rom interpolation; outside the track it plays
+    /// tempo) at the output rate `out_rate`; with `apart`, the groups set apart go there one
+    /// after the other, each as long as `out`, and the rest to `out`. Uses 4-point Catmull-Rom interpolation; outside the track it plays
     /// silence (the needle can go before the start).
     pub(crate) fn render(&mut self, out: &mut [f32], apart: Option<&mut [f32]>, out_rate: f64, speed: f64) {
         self.render_with(out, apart, out_rate, || speed);
@@ -159,6 +159,7 @@ impl Playhead {
         let ratio = track.sample_rate() as f64 / out_rate;
         let wrap = self.wrap_frames();
         let mut source = self.stems.reader(track);
+        let len = out.len();
         for (n, frame) in out.chunks_exact_mut(2).enumerate() {
             let i = self.position.floor();
             let t = (self.position - i) as f32;
@@ -171,9 +172,12 @@ impl Playhead {
                 }
                 Some(apart) => {
                     let [p0, p1, p2, p3] = [-1, 0, 1, 2].map(|d| source.frame_apart(i + d));
-                    let [l, r, al, ar] = std::array::from_fn(|c| catmull_rom(p0[c], p1[c], p2[c], p3[c], t));
-                    (frame[0], frame[1]) = (l, r);
-                    (apart[2 * n], apart[2 * n + 1]) = (al, ar);
+                    let c: [f32; APART_CHANNELS] =
+                        std::array::from_fn(|c| catmull_rom(p0[c], p1[c], p2[c], p3[c], t));
+                    (frame[0], frame[1]) = (c[0], c[1]);
+                    for (g, group) in c[2..].chunks_exact(2).enumerate() {
+                        (apart[g * len + 2 * n], apart[g * len + 2 * n + 1]) = (group[0], group[1]);
+                    }
                 }
             }
             source.advance();

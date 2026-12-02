@@ -87,7 +87,7 @@ fn each_slot_keeps_its_own_settings() {
     assert!((0.4..0.6).contains(&chopped), "the first slot still gates every beat: {chopped}");
 }
 
-/// The level of a sine with gates in the first and last slots on `parts` (the whole deck if
+/// The level of a sine with gates in the first and last slots, both on `parts` (the whole deck if
 /// none), or without them.
 fn heard(vocals_silent: bool, gates: Option<Parts>) -> f32 {
     let mut rig = Rig::new();
@@ -97,7 +97,9 @@ fn heard(vocals_silent: bool, gates: Option<Parts>) -> f32 {
     if let Some(parts) = gates {
         put(&mut rig, 0, EffectKind::Gate, 1.0, 1.0);
         put(&mut rig, FX_SLOTS - 1, EffectKind::Gate, 0.25, 1.0);
-        rig.send(Command::SetFxParts { deck: 0, parts });
+        for slot in [0, FX_SLOTS - 1] {
+            rig.send(Command::SetFxParts { deck: 0, slot, parts });
+        }
     }
     rig.send(Command::SetPlaying { deck: 0, playing: true });
     rig.run(1.0);
@@ -105,7 +107,7 @@ fn heard(vocals_silent: bool, gates: Option<Parts>) -> f32 {
 }
 
 #[test]
-fn the_part_takes_the_whole_chain() {
+fn slots_on_one_part_take_it_in_turn() {
     let dry = heard(true, None);
     let on_silent_vocals = heard(true, Some(Parts::of(Stem::Vocals)));
     assert!((on_silent_vocals / dry - 1.0).abs() < 1e-4, "{on_silent_vocals} vs {dry}");

@@ -361,8 +361,15 @@ impl FxChain {
 
     /// Applies the slots in order to interleaved stereo, in place.
     pub fn process(&mut self, stereo: &mut [f32], beat: Beat) {
-        for slot in &mut self.slots {
-            slot.process(stereo, beat);
+        self.process_slots(stereo, beat, |_| true);
+    }
+
+    /// Applies, in order, the slots whose index `which` takes.
+    pub fn process_slots(&mut self, stereo: &mut [f32], beat: Beat, which: impl Fn(usize) -> bool) {
+        for (index, slot) in self.slots.iter_mut().enumerate() {
+            if which(index) {
+                slot.process(stereo, beat);
+            }
         }
     }
 }

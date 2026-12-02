@@ -443,10 +443,11 @@ pub enum Command {
     SetUnitTo {
         to: UnitTo,
     },
-    /// The parts of the track the deck's effects are on, where they are separated; none: the
+    /// The parts of the track an effect of the deck is on, where they are separated; none: the
     /// whole deck, after its channel strip.
     SetFxParts {
         deck: DeckId,
+        slot: usize,
         parts: Parts,
     },
     /// Puts a sound in a sampler slot of the deck (`None` empties it).

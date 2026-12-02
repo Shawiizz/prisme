@@ -38,7 +38,11 @@ fn main() {
         Command::SetFx { chain: Chain::Deck(0), slot: 0, kind: EffectKind::Reverb },
         Command::SetFxEnabled { chain: Chain::Deck(0), slot: 0, enabled: reverbs >= 1 },
         Command::SetStems { deck: 0, stems: [Some(track(90)), None, None] },
-        Command::SetFxParts { deck: 0, parts: if on_vocals { Parts::of(Stem::Vocals) } else { Parts::NONE } },
+        Command::SetFxParts {
+            deck: 0,
+            slot: 0,
+            parts: if on_vocals { Parts::of(Stem::Vocals) } else { Parts::NONE },
+        },
         Command::SetFx { chain: Chain::Deck(1), slot: 0, kind: EffectKind::Reverb },
         Command::SetFxEnabled { chain: Chain::Deck(1), slot: 0, enabled: reverbs >= 2 },
     ] {

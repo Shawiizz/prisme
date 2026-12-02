@@ -204,15 +204,13 @@ impl Engine {
             let deck_out = &mut self.deck_out[..frames * 2];
             let deck = &mut self.decks[d];
             let beat = deck.effect_beat();
-            let fx_done = deck.render(deck_in, deck_out, rate, target, beat);
+            deck.render(deck_in, deck_out, rate, target, beat);
             deck.sampler.render(deck_out, rate);
             match self.mixer.routing.mode {
                 MixMode::Internal => deck.strip.process(deck_out),
                 MixMode::External => deck.strip.filter(deck_out),
             }
-            if !fx_done {
-                deck.fx.process(deck_out, beat);
-            }
+            deck.fx_on_deck(deck_out, beat);
             deck.cut.gate(deck_out);
             deck.peak = deck_out.iter().fold(deck.peak, |p, s| p.max(s.abs()));
             let mix = DeckMix { audio: deck_out, volume: deck.volume, side: deck.side, cue: deck.cue };
@@ -457,7 +455,7 @@ impl Engine {
                 }
             }
             SetUnitTo { to } => self.mixer.set_unit_to(to),
-            SetFxParts { deck, parts } if valid(deck) => self.decks[deck].set_fx_parts(parts),
+            SetFxParts { deck, slot, parts } if valid(deck) => self.decks[deck].set_fx_parts(slot, parts),
             SetCrossfaderCurve { curve } => self.mixer.curve = curve,
             SetCrossfaderReverse { enabled } => self.mixer.crossfader_reverse = enabled,
             SetLimiter { enabled } => self.mixer.set_limiter(enabled),
