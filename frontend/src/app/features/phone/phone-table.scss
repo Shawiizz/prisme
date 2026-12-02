@@ -69,6 +69,11 @@
   left: 8px;
   right: 8px;
 }
+// no software mixer, no room under the waveforms: the panel rises over them from the bottom
+.middle.free .float {
+  top: auto;
+  bottom: 8px;
+}
 app-phone-pitch.float,
 app-phone-stems.float {
   top: auto;

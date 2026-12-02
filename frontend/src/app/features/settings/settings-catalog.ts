@@ -272,6 +272,15 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
       ),
   },
   {
+    id: 'dj.screenOn',
+    page: 'dj',
+    label: () => t('Screen always on'),
+    description: () =>
+      t(
+        'The screen stays on while Prisme is in sight; off, only while a deck plays, and a minute after.',
+      ),
+  },
+  {
     id: 'dj.cueOnLoad',
     page: 'dj',
     label: () => t('Headphones on the deck a track is loaded on'),
@@ -454,7 +463,7 @@ const COMPUTER_ONLY_SETTINGS: readonly string[] = [
   'about.automaticUpdates',
 ];
 /** The settings only Android has the means of yet. */
-const ANDROID_ONLY_SETTINGS: readonly string[] = ['dj.lockControls'];
+const ANDROID_ONLY_SETTINGS: readonly string[] = ['dj.lockControls', 'dj.screenOn'];
 
 export const SETTINGS = ALL_SETTINGS.filter(
   (s) =>

@@ -621,6 +621,17 @@
                     <span></span>
                   </button>
                 </app-setting-row>
+                <app-setting-row id="dj.screenOn">
+                  <button
+                    class="pr-switch"
+                    role="switch"
+                    [attr.aria-checked]="dj().screenOn"
+                    settingControl
+                    (click)="set('screenOn', !dj().screenOn)"
+                  >
+                    <span></span>
+                  </button>
+                </app-setting-row>
               }
             </div>
           </section>
