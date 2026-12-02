@@ -340,6 +340,7 @@ actions! {
             StartPlay = "start.play", StartKeep = "start.keep", End = "end", Eject = "eject",
             SyncOnce = "sync.once", SyncLeader = "sync.leader", SearchBack = "search.back",
             SearchForward = "search.forward", TempoUp = "tempo.up", TempoDown = "tempo.down",
+            TempoUpCoarse = "tempo.up.coarse", TempoDownCoarse = "tempo.down.coarse",
             BendDownSmall = "bend.down.small", BendUpSmall = "bend.up.small", PushSlower = "push.slower",
             PushFaster = "push.faster", KeySync = "key.sync",
             LoopClear = "loop.clear", ReloopStop = "reloop.stop", LoopInGoto = "loop.in.goto",
@@ -352,7 +353,8 @@ actions! {
             GridSlower = "grid.slower", Tap = "tap", SlipHeld = "slip.held",
             FilterToggle = "filter.toggle", FxPart = "fx.part", FxSavedNext = "fx.saved.next",
             FxSavedPrevious = "fx.saved.previous", JogTouch = "jog.touch",
-            PadsPage = "pads.page";
+            PadsPage = "pads.page", VinylAbsolute = "vinyl.absolute",
+            VinylRelative = "vinyl.relative", VinylNext = "vinyl.next";
         Fader: Pitch = "pitch", Volume = "volume", Trim = "trim", Filter = "filter",
             Position = "position", Key = "key", SamplerGain = "sampler.gain", FxSuper = "fx.super";
         Encoder: Jog = "jog", JogSearch = "jog.search", Size = "size", Tempo = "tempo",
@@ -453,7 +455,8 @@ actions! {
             TempoRange = "general.tempoRange", TempoRangePrevious = "general.tempoRange.previous",
             Help = "general.help", Palette = "general.palette", Settings = "general.settings",
             FullScreen = "general.fullscreen", Decks = "general.decks", Assign = "general.assign",
-            Close = "general.close";
+            Close = "general.close", ZoomIn = "general.zoom.in", ZoomOut = "general.zoom.out",
+            ZoomReset = "general.zoom.reset";
     }
     {
         Quantize(Turn),

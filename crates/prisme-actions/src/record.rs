@@ -76,6 +76,8 @@ pub fn refuses(action: DeckAction, set: impl FnOnce() -> bool) -> bool {
         | DeckAction::Tempo
         | DeckAction::TempoUp
         | DeckAction::TempoDown
+        | DeckAction::TempoUpCoarse
+        | DeckAction::TempoDownCoarse
         | DeckAction::TempoReset
         | DeckAction::TempoRange
         | DeckAction::TempoRangePrevious
@@ -135,6 +137,9 @@ pub fn refuses(action: DeckAction, set: impl FnOnce() -> bool) -> bool {
             | DeckSwitch::FxChain,
             _,
         )
+        | DeckAction::VinylAbsolute
+        | DeckAction::VinylRelative
+        | DeckAction::VinylNext
         | DeckAction::Beat
         | DeckAction::Clip
         | DeckAction::Ending

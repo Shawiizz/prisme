@@ -59,6 +59,8 @@ fn kept_by_the_deck(action: DeckAction) -> bool {
         | DeckAction::Tempo
         | DeckAction::TempoUp
         | DeckAction::TempoDown
+        | DeckAction::TempoUpCoarse
+        | DeckAction::TempoDownCoarse
         | DeckAction::TempoReset
         | DeckAction::TempoRange
         | DeckAction::TempoRangePrevious
@@ -81,7 +83,10 @@ fn kept_by_the_deck(action: DeckAction) -> bool {
         | DeckAction::Size
         | DeckAction::SizeHalve
         | DeckAction::SizeDouble
-        | DeckAction::SyncLeader => true,
+        | DeckAction::SyncLeader
+        | DeckAction::VinylAbsolute
+        | DeckAction::VinylRelative
+        | DeckAction::VinylNext => true,
         _ => false,
     }
 }

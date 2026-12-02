@@ -98,6 +98,8 @@ fn needs(action: DeckAction) -> Needs {
         | DeckAction::Tempo
         | DeckAction::TempoUp
         | DeckAction::TempoDown
+        | DeckAction::TempoUpCoarse
+        | DeckAction::TempoDownCoarse
         | DeckAction::TempoReset => Needs::OwnTempo,
         DeckAction::Volume
         | DeckAction::Trim
@@ -161,6 +163,9 @@ fn needs(action: DeckAction) -> Needs {
         | DeckAction::SyncOnce
         | DeckAction::SyncLeader
         | DeckAction::Switch(..)
+        | DeckAction::VinylAbsolute
+        | DeckAction::VinylRelative
+        | DeckAction::VinylNext
         | DeckAction::TempoRange
         | DeckAction::TempoRangePrevious
         | DeckAction::BendDown

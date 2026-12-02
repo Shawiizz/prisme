@@ -125,6 +125,15 @@ impl Drive {
             (false, true, VinylMode::Absolute) => Drive::Absolute,
         }
     }
+
+    /// The one after it as a DVS's mode key goes round them: absolute, relative, internal.
+    pub fn next(self) -> Self {
+        match self {
+            Drive::Absolute => Drive::Relative,
+            Drive::Relative => Drive::Internal,
+            Drive::Internal | Drive::Thru => Drive::Absolute,
+        }
+    }
 }
 
 /// A deck's tempo fader as shown.
@@ -264,6 +273,12 @@ pub fn heard_key(view: &View, deck: usize) -> Option<Key> {
 pub fn drive(sees: &impl Sees, deck: usize) -> Drive {
     let settings = sees.deck(deck);
     Drive::of(settings.passthrough, settings.vinyl, settings.vinyl_mode, sees.status(deck).vinyl.run_out)
+}
+
+/// Who the DJ chose to drive `deck`, the needle run out or not.
+pub fn chosen_drive(sees: &impl Sees, deck: usize) -> Drive {
+    let settings = sees.deck(deck);
+    Drive::of(settings.passthrough, settings.vinyl, settings.vinyl_mode, false)
 }
 
 /// Whether something else than its fader holds the tempo of `deck`: its record, or the sync.

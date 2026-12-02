@@ -1530,6 +1530,18 @@
   "kind": "button"
  },
  {
+  "id": "deck1.tempo.up.coarse",
+  "group": "Deck A",
+  "label": "Tempo up 0.5 %",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.tempo.down.coarse",
+  "group": "Deck A",
+  "label": "Tempo down 0.5 %",
+  "kind": "button"
+ },
+ {
   "id": "deck1.tempo",
   "group": "Deck A",
   "label": "Tempo, 0.1 % a step",
@@ -2235,6 +2247,24 @@
   "id": "deck1.vinyl.off",
   "group": "Deck A",
   "label": "Vinyl control: off",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.vinyl.absolute",
+  "group": "Deck A",
+  "label": "Vinyl control, absolute (the record gives the place)",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.vinyl.relative",
+  "group": "Deck A",
+  "label": "Vinyl control, relative (the record gives the speed)",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.vinyl.next",
+  "group": "Deck A",
+  "label": "Vinyl control: absolute, relative, internal in turn",
   "kind": "button"
  },
  {
@@ -3846,6 +3876,18 @@
   "kind": "button"
  },
  {
+  "id": "deck2.tempo.up.coarse",
+  "group": "Deck B",
+  "label": "Tempo up 0.5 %",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.tempo.down.coarse",
+  "group": "Deck B",
+  "label": "Tempo down 0.5 %",
+  "kind": "button"
+ },
+ {
   "id": "deck2.tempo",
   "group": "Deck B",
   "label": "Tempo, 0.1 % a step",
@@ -4551,6 +4593,24 @@
   "id": "deck2.vinyl.off",
   "group": "Deck B",
   "label": "Vinyl control: off",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.vinyl.absolute",
+  "group": "Deck B",
+  "label": "Vinyl control, absolute (the record gives the place)",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.vinyl.relative",
+  "group": "Deck B",
+  "label": "Vinyl control, relative (the record gives the speed)",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.vinyl.next",
+  "group": "Deck B",
+  "label": "Vinyl control: absolute, relative, internal in turn",
   "kind": "button"
  },
  {
@@ -6162,6 +6222,18 @@
   "kind": "button"
  },
  {
+  "id": "deck3.tempo.up.coarse",
+  "group": "Deck C",
+  "label": "Tempo up 0.5 %",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.tempo.down.coarse",
+  "group": "Deck C",
+  "label": "Tempo down 0.5 %",
+  "kind": "button"
+ },
+ {
   "id": "deck3.tempo",
   "group": "Deck C",
   "label": "Tempo, 0.1 % a step",
@@ -6867,6 +6939,24 @@
   "id": "deck3.vinyl.off",
   "group": "Deck C",
   "label": "Vinyl control: off",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.vinyl.absolute",
+  "group": "Deck C",
+  "label": "Vinyl control, absolute (the record gives the place)",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.vinyl.relative",
+  "group": "Deck C",
+  "label": "Vinyl control, relative (the record gives the speed)",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.vinyl.next",
+  "group": "Deck C",
+  "label": "Vinyl control: absolute, relative, internal in turn",
   "kind": "button"
  },
  {
@@ -8478,6 +8568,18 @@
   "kind": "button"
  },
  {
+  "id": "deck4.tempo.up.coarse",
+  "group": "Deck D",
+  "label": "Tempo up 0.5 %",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.tempo.down.coarse",
+  "group": "Deck D",
+  "label": "Tempo down 0.5 %",
+  "kind": "button"
+ },
+ {
   "id": "deck4.tempo",
   "group": "Deck D",
   "label": "Tempo, 0.1 % a step",
@@ -9183,6 +9285,24 @@
   "id": "deck4.vinyl.off",
   "group": "Deck D",
   "label": "Vinyl control: off",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.vinyl.absolute",
+  "group": "Deck D",
+  "label": "Vinyl control, absolute (the record gives the place)",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.vinyl.relative",
+  "group": "Deck D",
+  "label": "Vinyl control, relative (the record gives the speed)",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.vinyl.next",
+  "group": "Deck D",
+  "label": "Vinyl control: absolute, relative, internal in turn",
   "kind": "button"
  },
  {
@@ -10257,6 +10377,24 @@
   "id": "general.close",
   "group": "General",
   "label": "Close what is open (Escape)",
+  "kind": "button"
+ },
+ {
+  "id": "general.zoom.in",
+  "group": "General",
+  "label": "Waveforms: zoom in",
+  "kind": "button"
+ },
+ {
+  "id": "general.zoom.out",
+  "group": "General",
+  "label": "Waveforms: zoom out",
+  "kind": "button"
+ },
+ {
+  "id": "general.zoom.reset",
+  "group": "General",
+  "label": "Waveforms: zoom back to 10 seconds",
   "kind": "button"
  }
 ]

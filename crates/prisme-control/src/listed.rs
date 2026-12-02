@@ -123,6 +123,8 @@ fn deck_actions() -> Vec<DeckAction> {
         SearchForward,
         TempoUp,
         TempoDown,
+        TempoUpCoarse,
+        TempoDownCoarse,
         Tempo,
         BendDownSmall,
         BendUpSmall,
@@ -168,6 +170,7 @@ fn deck_actions() -> Vec<DeckAction> {
         all.extend(actions.map(|action| Sample(slot, action)));
     }
     all.extend(switched(DeckSwitch::Vinyl));
+    all.extend([VinylAbsolute, VinylRelative, VinylNext]);
     all.extend(switched(DeckSwitch::JogScratch));
     all.extend([
         Beat,
@@ -303,6 +306,9 @@ const GLOBAL: &[Global] = {
         One(Target::General(GeneralAction::Decks)),
         One(Target::General(GeneralAction::Assign)),
         One(Target::General(GeneralAction::Close)),
+        One(Target::General(GeneralAction::ZoomIn)),
+        One(Target::General(GeneralAction::ZoomOut)),
+        One(Target::General(GeneralAction::ZoomReset)),
     ]
 };
 

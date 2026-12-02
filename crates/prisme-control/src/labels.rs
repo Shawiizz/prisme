@@ -67,6 +67,9 @@ fn general_label(action: GeneralAction) -> Label {
         GeneralAction::Decks => Label::new("Bring the decks to the front"),
         GeneralAction::Assign => Label::new("Assign keys and controls"),
         GeneralAction::Close => Label::new("Close what is open (Escape)"),
+        GeneralAction::ZoomIn => Label::new("Waveforms: zoom in"),
+        GeneralAction::ZoomOut => Label::new("Waveforms: zoom out"),
+        GeneralAction::ZoomReset => Label::new("Waveforms: zoom back to 10 seconds"),
         GeneralAction::Quantize(turn) => switched(Label::new("Quantize"), turn),
     }
 }
@@ -293,6 +296,8 @@ fn deck_label(action: DeckAction) -> Label {
         SearchForward => "Run through the track while held",
         TempoUp => "Tempo up 0.1 %",
         TempoDown => "Tempo down 0.1 %",
+        TempoUpCoarse => "Tempo up 0.5 %",
+        TempoDownCoarse => "Tempo down 0.5 %",
         Tempo => "Tempo, 0.1 % a step",
         BendDownSmall => "Slow down a little while held",
         BendUpSmall => "Speed up a little while held",
@@ -325,6 +330,9 @@ fn deck_label(action: DeckAction) -> Label {
         SlipHeld => "Slip while held",
         FilterToggle => "Filter heard or not",
         PadsPage => "Pads: the other page (1–8, 9–16)",
+        VinylAbsolute => "Vinyl control, absolute (the record gives the place)",
+        VinylRelative => "Vinyl control, relative (the record gives the speed)",
+        VinylNext => "Vinyl control: absolute, relative, internal in turn",
         SamplerGain => "Sampler level",
         Beat => "Light: on the beat",
         Clip => "Light: the level past full scale",

@@ -21,6 +21,8 @@ pub fn sets(target: &Target) -> bool {
                 | DeckAction::Tempo
                 | DeckAction::TempoUp
                 | DeckAction::TempoDown
+                | DeckAction::TempoUpCoarse
+                | DeckAction::TempoDownCoarse
                 | DeckAction::TempoReset
                 | DeckAction::Volume
                 | DeckAction::Trim

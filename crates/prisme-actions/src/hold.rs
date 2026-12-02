@@ -26,9 +26,13 @@ pub fn interface_rule(target: &Target) -> Option<(Timing, Option<Target>)> {
         Target::Deck(deck, DeckAction::Switch(DeckSwitch::Sync, Turn::Over)) => {
             Some((Timing::Held(SYNC_HOLD_MS), Some(Target::Deck(deck, DeckAction::SyncOnce))))
         }
-        Target::Deck(_, DeckAction::TempoUp | DeckAction::TempoDown) => {
-            Some((Timing::Repeated { wait: REPEAT_WAIT_MS, every: REPEAT_EVERY_MS }, None))
-        }
+        Target::Deck(
+            _,
+            DeckAction::TempoUp
+            | DeckAction::TempoDown
+            | DeckAction::TempoUpCoarse
+            | DeckAction::TempoDownCoarse,
+        ) => Some((Timing::Repeated { wait: REPEAT_WAIT_MS, every: REPEAT_EVERY_MS }, None)),
         _ => None,
     }
 }

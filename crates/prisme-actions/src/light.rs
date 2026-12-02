@@ -7,7 +7,7 @@ use crate::available::available;
 use crate::cue::at_cue;
 use crate::pads::{plays_loop, slice_at, ROLL_BEATS};
 use crate::record::refuses;
-use crate::screen::{drive, Drive};
+use crate::screen::{chosen_drive, drive, Drive};
 use crate::stems::part_in;
 use crate::switch::Switch;
 use crate::sync::{phase, Beat, Phase, IN_PHASE};
@@ -199,6 +199,9 @@ fn deck_light(deck: usize, action: DeckAction, view: &View) -> Option<Light> {
         DeckAction::Phase => phase_of(deck, view) == Phase::In,
         DeckAction::PhaseAhead => phase_of(deck, view) == Phase::Ahead,
         DeckAction::PhaseBehind => phase_of(deck, view) == Phase::Behind,
+        DeckAction::VinylAbsolute => chosen_drive(view, deck) == Drive::Absolute,
+        DeckAction::VinylRelative => chosen_drive(view, deck) == Drive::Relative,
+        DeckAction::VinylNext => matches!(chosen_drive(view, deck), Drive::Absolute | Drive::Relative),
         _ => return None,
     };
     Some(Light::lit(lit))
