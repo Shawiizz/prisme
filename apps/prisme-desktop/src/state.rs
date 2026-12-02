@@ -1288,13 +1288,17 @@ pub fn deck_commands(deck: usize, s: &DeckSettings) -> Vec<Command> {
         Command::SetKeyLock { deck, enabled: s.key_lock },
         Command::SetTrim { deck, gain: strip.trim },
         Command::SetFilter { deck, position: strip.filter },
-        Command::SetFxParts { deck, parts: prisme_actions::stems::effect_parts(s.fx.part) },
         Command::SetSamplerGain { deck, gain: s.sampler_gain },
         Command::SetPassthrough { deck, enabled: s.passthrough },
         Command::SetRepeat { deck, enabled: s.repeat },
         Command::SetMute { deck, muted: s.mute },
     ];
     commands.extend(fx_commands(Chain::Deck(deck), &s.fx.slots, s.fx.enabled));
+    commands.extend(s.fx.parts.iter().enumerate().map(|(slot, &part)| Command::SetFxParts {
+        deck,
+        slot,
+        parts: prisme_actions::stems::effect_parts(part),
+    }));
     for (i, &band) in prisme_control::Band::NAMED.iter().enumerate() {
         let band = prisme_actions::engine_band(band);
         commands.push(Command::SetEq { deck, band, gain: strip.eq[i] });
@@ -1311,7 +1315,7 @@ pub fn unit_commands(unit: &FxUnitDto) -> Vec<Command> {
 }
 
 /// Commands that put `chain` with `slots`, on or off.
-fn fx_commands(chain: Chain, slots: &[FxDto; FX_SLOTS], enabled: bool) -> Vec<Command> {
+pub(crate) fn fx_commands(chain: Chain, slots: &[FxDto; FX_SLOTS], enabled: bool) -> Vec<Command> {
     let mut commands = vec![Command::SetFxChainEnabled { chain, enabled }];
     for (slot, fx) in slots.iter().enumerate() {
         commands.extend([

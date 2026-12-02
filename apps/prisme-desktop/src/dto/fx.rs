@@ -2,10 +2,10 @@
 
 use prisme_control::{Effect, StemPart};
 use prisme_engine::{UnitTo, FX_SLOTS, MAX_DECKS};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// A slot of a chain of effects.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "FxSettings"))]
 pub struct FxDto {
@@ -43,14 +43,28 @@ pub struct FxChainDto {
     pub slots: [FxDto; FX_SLOTS],
     /// The whole chain on, each slot then as its own switch says; off, all silent.
     pub enabled: bool,
-    /// The part of the track the chain is on, where separated; none: the whole deck.
-    pub part: Option<StemPart>,
+    /// The part of the track each slot is on, where separated; none: the whole deck.
+    pub parts: [Option<StemPart>; FX_SLOTS],
+    /// The saved chain put on it last, by its id.
+    pub saved: Option<u32>,
 }
 
 impl Default for FxChainDto {
     fn default() -> Self {
-        Self { slots: Default::default(), enabled: true, part: None }
+        Self { slots: Default::default(), enabled: true, parts: [None; FX_SLOTS], saved: None }
     }
+}
+
+/// A chain of effects kept under a name, put back on a deck's or the unit's in one go: the
+/// effect of each slot, on or off, its knobs and its period. The parts of the track the slots
+/// are on stay as they are where it goes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct SavedFxChain {
+    pub id: u32,
+    pub name: String,
+    pub slots: [FxDto; FX_SLOTS],
 }
 
 /// The unit of effects of the software mixer: its chain, played on the master's music or on the
@@ -64,11 +78,19 @@ pub struct FxUnitDto {
     pub enabled: bool,
     pub master: bool,
     pub decks: [bool; MAX_DECKS],
+    /// The saved chain put on it last, by its id.
+    pub saved: Option<u32>,
 }
 
 impl Default for FxUnitDto {
     fn default() -> Self {
-        Self { slots: Default::default(), enabled: true, master: false, decks: [false; MAX_DECKS] }
+        Self {
+            slots: Default::default(),
+            enabled: true,
+            master: false,
+            decks: [false; MAX_DECKS],
+            saved: None,
+        }
     }
 }
 

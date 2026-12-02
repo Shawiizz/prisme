@@ -1,6 +1,6 @@
 //! What the user chooses once and finds again at the next start.
 
-use crate::dto::{AudioSettings, HeadphonesOutputDto};
+use crate::dto::{AudioSettings, HeadphonesOutputDto, SavedFxChain};
 use prisme_engine::MAX_DECKS;
 use prisme_engine::{CrossfaderCurve, InputChannels, MixMode, RecordSource, Rpm, VinylMode};
 use prisme_timecode::{TimecodeFormat, SERATO_CV02_A};
@@ -26,6 +26,8 @@ pub struct Preferences {
     pub declined_sound_cards: Vec<String>,
     pub ui: UiPreferences,
     pub updates: UpdatePreferences,
+    /// The chains of effects the DJ saved, in the order saved.
+    pub fx_chains: Vec<SavedFxChain>,
 }
 
 /// How a computer brings Prisme's new versions.

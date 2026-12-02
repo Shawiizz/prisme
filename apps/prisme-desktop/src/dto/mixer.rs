@@ -3,7 +3,7 @@
 use crate::actions::general;
 use crate::audio_host::deck_pair;
 use crate::choices::{self, BoothChoice, LiveNote, OutputNote};
-use crate::dto::FxUnitDto;
+use crate::dto::{FxUnitDto, SavedFxChain};
 use crate::state::{free_inputs, live_channels, live_preferences, lock, AppState, EXTERNAL_MIXER_OUTPUTS};
 use prisme_actions::knobs::{self, MixerKnobs};
 use prisme_actions::switch::LiveSource;
@@ -132,6 +132,8 @@ pub struct MixerStateDto {
     /// The last recording ended.
     pub last_recording: Option<RecordingDto>,
     pub unit: FxUnitDto,
+    /// The chains of effects saved, to put back on a deck's or the unit's.
+    pub fx_chains: Vec<SavedFxChain>,
 }
 
 impl MixerStateDto {
@@ -148,6 +150,7 @@ impl MixerStateDto {
             talkover_depth_db: mixer.talkover_depth_db,
             last_recording: lock(&state.recorded).clone(),
             unit: *lock(&state.unit),
+            fx_chains: state.preferences.read(|p| p.fx_chains.clone()),
         }
     }
 }

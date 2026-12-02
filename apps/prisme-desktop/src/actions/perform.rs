@@ -66,6 +66,8 @@ impl Performing<'_> {
             Target::Mixer(action) => self.mixer(action, given),
             Target::Unit(UnitAction::Fx(slot, action)) => self.fx(Chain::Unit, slot, action, given),
             Target::Unit(_) if !given.pressed() => Ok(()),
+            Target::Unit(UnitAction::SavedNext) => fx::step_fx_chain(self.state, Chain::Unit, 1),
+            Target::Unit(UnitAction::SavedPrevious) => fx::step_fx_chain(self.state, Chain::Unit, -1),
             // switched above
             Target::Unit(UnitAction::Chain(_) | UnitAction::On(..)) => {
                 Err(AppError::NotPerformed(target.to_string()))
@@ -201,7 +203,9 @@ impl Performing<'_> {
             DeckAction::HotCueDelete(slot) => self.delete_cue(deck, CueSlot::Hot(slot as u8)),
             DeckAction::Mark(mark) => self.mark(deck, mark),
             DeckAction::MarkDelete(mark) => self.delete_cue(deck, mark_slot(mark)),
-            DeckAction::FxPart => fx::next_fx_part(state, deck),
+            DeckAction::FxPart => self.next_fx_part(deck),
+            DeckAction::FxSavedNext => fx::step_fx_chain(state, Chain::Deck(deck), 1),
+            DeckAction::FxSavedPrevious => fx::step_fx_chain(state, Chain::Deck(deck), -1),
             DeckAction::FilterToggle => self.toggle_filter(deck),
             DeckAction::EqKillToggle(band) => {
                 let killed = lock(&state.decks)[deck].strip.kills[band_index(band)];

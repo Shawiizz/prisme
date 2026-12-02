@@ -16,6 +16,7 @@ pub mod diagnostics;
 pub mod edits;
 pub mod export;
 pub mod folders;
+pub mod fx_chains;
 pub mod history;
 pub mod import;
 pub mod library;

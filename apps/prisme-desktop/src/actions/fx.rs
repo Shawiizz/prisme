@@ -3,9 +3,9 @@
 //! its three knobs are focused on and the one the screen shows; what the unit is played on.
 
 use super::Performing;
-use crate::dto::{FxDto, SeparationDto};
+use crate::dto::{FxDto, SavedFxChain, SeparationDto};
 use crate::error::{AppError, AppResult};
-use crate::state::{lock, AppState};
+use crate::state::{fx_commands, lock, AppState};
 use prisme_actions::engine_effect;
 use prisme_actions::position::fx_knob;
 use prisme_actions::stems::effect_parts;
@@ -94,21 +94,25 @@ pub fn set_unit_on(state: &AppState, on: UnitOn, played: bool) -> AppResult<()> 
     state.set_unit(|u| *u = unit, Command::SetUnitTo { to: unit.to() })
 }
 
-/// The part of the track the chain of `deck` is on, where separated (`None`: the whole deck).
-pub fn set_fx_part(state: &AppState, deck: usize, part: Option<StemPart>) -> AppResult<()> {
-    state.set_deck(deck, |d| d.fx.part = part, Command::SetFxParts { deck, parts: effect_parts(part) })
+/// The part of the track slot `slot` of the chain of `deck` is on, where separated (`None`: the
+/// whole deck).
+pub fn set_fx_part(state: &AppState, deck: usize, slot: usize, part: Option<StemPart>) -> AppResult<()> {
+    check_fx_slot(slot)?;
+    let command = Command::SetFxParts { deck, slot, parts: effect_parts(part) };
+    state.set_deck(deck, |d| d.fx.parts[slot] = part, command)
 }
 
-/// The chain of `deck` on the next part of its track it can be on (as the track is separated),
-/// after the last on the whole deck again.
-pub fn next_fx_part(state: &AppState, deck: usize) -> AppResult<()> {
+/// Slot `slot` of the chain of `deck` on the next part of its track it can be on (as the track
+/// is separated), after the last on the whole deck again.
+pub fn next_fx_part(state: &AppState, deck: usize, slot: usize) -> AppResult<()> {
+    check_fx_slot(slot)?;
     let separation = state.with_track(deck, |t| t.separation()).unwrap_or(SeparationDto::None);
     let parts = separation.parts();
-    let next = match lock(&state.decks)[deck].fx.part {
+    let next = match lock(&state.decks)[deck].fx.parts[slot] {
         None => parts.first(),
         Some(part) => parts.iter().position(|&p| p == part).and_then(|at| parts.get(at + 1)),
     };
-    set_fx_part(state, deck, next.copied())
+    set_fx_part(state, deck, slot, next.copied())
 }
 
 /// The effect `step` places after the slot's (before it, negative), on or off as it was.
@@ -136,6 +140,98 @@ pub(super) fn press_fx(state: &AppState, chain: Chain, slot: usize, effect: Effe
     set_fx_enabled(state, chain, slot, true)
 }
 
+/// The effects of `chain` kept as `name`, over the chain of that name if one is; returns its id.
+pub fn save_fx_chain(state: &AppState, chain: Chain, name: &str) -> AppResult<u32> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(AppError::EmptyFxChainName);
+    }
+    let slots = slots(state, chain)?;
+    let mut id = 0;
+    state.update_preferences(|p| {
+        let chains = &mut p.fx_chains;
+        id = match chains.iter_mut().find(|c| c.name == name) {
+            Some(kept) => {
+                kept.slots = slots;
+                kept.id
+            }
+            None => {
+                let id = chains.iter().map(|c| c.id + 1).max().unwrap_or(1);
+                chains.push(SavedFxChain { id, name: name.to_owned(), slots });
+                id
+            }
+        };
+    });
+    set_saved(state, chain, id);
+    Ok(id)
+}
+
+/// The saved chain `id` put on `chain`: each slot's effect, on or off, its knobs and its period.
+pub fn load_fx_chain(state: &AppState, chain: Chain, id: u32) -> AppResult<()> {
+    let saved = state.preferences.read(|p| p.fx_chains.iter().find(|c| c.id == id).map(|c| c.slots));
+    let saved = saved.ok_or(AppError::NoSavedFxChain { id })?;
+    let enabled = match chain {
+        Chain::Deck(deck) => {
+            AppState::deck_exists(deck)?;
+            state.decks.change(|d| {
+                d[deck].fx.slots = saved;
+                d[deck].fx.enabled
+            })
+        }
+        Chain::Unit => state.unit.change(|u| {
+            u.slots = saved;
+            u.enabled
+        }),
+    };
+    set_saved(state, chain, id);
+    fx_commands(chain, &saved, enabled).into_iter().try_for_each(|c| state.send_if_running(c))
+}
+
+/// The saved chain after the one `chain` holds (`step` -1: before it), round the list; with
+/// none held, the first (the last).
+pub fn step_fx_chain(state: &AppState, chain: Chain, step: isize) -> AppResult<()> {
+    let ids: Vec<u32> = state.preferences.read(|p| p.fx_chains.iter().map(|c| c.id).collect());
+    let held = match chain {
+        Chain::Deck(deck) => {
+            AppState::deck_exists(deck)?;
+            lock(&state.decks)[deck].fx.saved
+        }
+        Chain::Unit => lock(&state.unit).saved,
+    };
+    let count = ids.len() as isize;
+    let next = match held.and_then(|id| ids.iter().position(|&i| i == id)) {
+        _ if count == 0 => return Ok(()),
+        Some(at) => (at as isize + step).rem_euclid(count),
+        None if step > 0 => 0,
+        None => count - 1,
+    };
+    load_fx_chain(state, chain, ids[next as usize])
+}
+
+/// The saved chain `id` forgotten.
+pub fn delete_fx_chain(state: &AppState, id: u32) -> AppResult<()> {
+    state.update_preferences(|p| p.fx_chains.retain(|c| c.id != id));
+    Ok(())
+}
+
+/// The slots of `chain` as the backend keeps them.
+fn slots(state: &AppState, chain: Chain) -> AppResult<[FxDto; FX_SLOTS]> {
+    Ok(match chain {
+        Chain::Deck(deck) => {
+            AppState::deck_exists(deck)?;
+            lock(&state.decks)[deck].fx.slots
+        }
+        Chain::Unit => lock(&state.unit).slots,
+    })
+}
+
+fn set_saved(state: &AppState, chain: Chain, id: u32) {
+    match chain {
+        Chain::Deck(deck) => state.decks.change(|d| d[deck].fx.saved = Some(id)),
+        Chain::Unit => state.unit.change(|u| u.saved = Some(id)),
+    }
+}
+
 impl Performing<'_> {
     /// Slot `slot` of the chain of `deck` focused on the three knobs, or let go of.
     pub(super) fn focus_fx(&self, deck: usize, slot: usize) -> AppResult<()> {
@@ -148,6 +244,12 @@ impl Performing<'_> {
     /// The fader knob `knob` of the chain of `deck` turns (see `position::fx_knob`).
     pub(super) fn fx_knob(&self, deck: usize, knob: usize) -> DeckAction {
         fx_knob(knob, self.perform_state().decks[deck].fx_focus)
+    }
+
+    /// The slot of the chain of `deck` the screen shows on the next part of its track.
+    pub(super) fn next_fx_part(&self, deck: usize) -> AppResult<()> {
+        let slot = self.perform_state().decks[deck].fx_shown;
+        next_fx_part(self.state, deck, slot)
     }
 }
 
@@ -304,19 +406,65 @@ mod tests {
     }
 
     #[test]
-    fn the_chain_goes_from_part_to_part_of_the_track_as_it_is_separated() {
+    fn a_chain_saved_comes_back_on_any_chain_and_the_keys_go_through_them() {
+        use crate::error::AppError;
+        use prisme_engine::{Chain, Command};
         let bench = Bench::new();
-        let part = |bench: &Bench| lock(&bench.state.decks)[0].fx.part;
+        let deck = |d: usize| lock(&bench.state.decks)[d].fx;
+        assert!(matches!(
+            super::save_fx_chain(&bench.state, Chain::Deck(0), " "),
+            Err(AppError::EmptyFxChainName)
+        ));
+        press(&bench, "deck1.fx2.reverb");
+        set(&bench, "deck1.fx2.mix", 0.8);
+        let build = super::save_fx_chain(&bench.state, Chain::Deck(0), " Build ").unwrap();
+        press(&bench, "deck1.fx3.gate");
+        let gate = super::save_fx_chain(&bench.state, Chain::Deck(0), "Gate").unwrap();
+        assert_eq!(super::save_fx_chain(&bench.state, Chain::Deck(0), "Build").unwrap(), build, "over it");
+        let names = || {
+            bench.state.preferences.read(|p| p.fx_chains.iter().map(|c| c.name.clone()).collect::<Vec<_>>())
+        };
+        assert_eq!(names(), ["Build", "Gate"]);
+
+        super::load_fx_chain(&bench.state, Chain::Deck(1), gate).unwrap();
+        assert_eq!((deck(1).slots, deck(1).saved), (deck(0).slots, Some(gate)));
+        let mix = |c: &Command| matches!(c, Command::SetFxMix { chain: Chain::Deck(1), slot: 1, mix } if *mix == 0.8);
+        assert!(bench.sent().iter().any(mix), "to the engine");
+        press(&bench, "deck2.fx.saved.next");
+        assert_eq!(deck(1).saved, Some(build), "round the list");
+        press(&bench, "unit.fx.saved.previous");
+        assert_eq!(lock(&bench.state.unit).saved, Some(gate), "none held: the last");
+        assert_eq!(lock(&bench.state.unit).slots[2].kind, Effect::Gate);
+
+        super::delete_fx_chain(&bench.state, gate).unwrap();
+        assert_eq!(names(), ["Build"]);
+        assert!(matches!(
+            super::load_fx_chain(&bench.state, Chain::Deck(0), gate),
+            Err(AppError::NoSavedFxChain { .. })
+        ));
+    }
+
+    #[test]
+    fn the_slot_shown_goes_from_part_to_part_of_the_track_as_it_is_separated() {
+        use prisme_control::StemPart::{Instrumental, Vocals};
+        use prisme_engine::{Command, FX_SLOTS};
+        let bench = Bench::new();
+        let parts = |bench: &Bench| lock(&bench.state.decks)[0].fx.parts;
         press(&bench, "deck1.fx.part");
-        assert_eq!(part(&bench), None, "no track: the whole deck");
+        assert_eq!(parts(&bench), [None; FX_SLOTS], "no track: the whole deck");
         bench.load(0, 1.0, None);
         lock(&bench.state.tracks)[0].as_mut().unwrap().stems[prisme_engine::Stem::Vocals as usize] =
             Some(std::sync::Arc::new(prisme_media::TrackAudio::from_interleaved(48_000, vec![0.0; 2])));
         press(&bench, "deck1.fx.part");
-        assert_eq!(part(&bench), Some(prisme_control::StemPart::Vocals));
+        assert_eq!(parts(&bench), [Some(Vocals), None, None]);
+        super::show_fx_slot(&bench.state, 0, 2).unwrap();
+        bench.sent();
         press(&bench, "deck1.fx.part");
-        assert_eq!(part(&bench), Some(prisme_control::StemPart::Instrumental));
         press(&bench, "deck1.fx.part");
-        assert_eq!(part(&bench), None);
+        assert_eq!(parts(&bench), [Some(Vocals), None, Some(Instrumental)], "each slot on its own part");
+        let sent = bench.sent();
+        assert!(matches!(sent.last(), Some(Command::SetFxParts { deck: 0, slot: 2, .. })), "to the engine");
+        press(&bench, "deck1.fx.part");
+        assert_eq!(parts(&bench), [Some(Vocals), None, None]);
     }
 }

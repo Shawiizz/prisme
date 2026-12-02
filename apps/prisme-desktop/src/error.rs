@@ -25,6 +25,10 @@ pub enum AppError {
     NoTrack { deck: usize },
     #[error("a crate needs a name")]
     EmptyCrateName,
+    #[error("a chain of effects saved needs a name")]
+    EmptyFxChainName,
+    #[error("no chain of effects saved as {id}")]
+    NoSavedFxChain { id: u32 },
     #[error("a smart crate picks its own tracks")]
     SmartCrate,
     /// No list is pinned over the list shown for tracks to go to.
