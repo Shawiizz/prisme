@@ -41,7 +41,7 @@ grimpe. Chaque décrochage est une période que l’ordinateur n’a pas termin�
   **Décrochages** : elle affiche la période la plus lente ; si celle-ci approche la durée
   d’une période, le buffer est trop petit pour cet ordinateur.
 - **Prenez le pilote le plus rapide.** Sur Windows, ASIO tient en général un buffer plus
-  petit que WASAPI. Sur Linux, JACK (PipeWire compris) plutôt qu’ALSA à travers le serveur de
+  petit que WASAPI ; sans pilote ASIO, WASAPI exclusif. Sur Linux, JACK (PipeWire compris) plutôt qu’ALSA à travers le serveur de
   son.
 - **Laissez le processeur au son.** Gardez **Mettre l’analyse de la bibliothèque en pause
   quand un deck joue** activé (**Réglages**, **Bibliothèque**). Séparer des stems sur le

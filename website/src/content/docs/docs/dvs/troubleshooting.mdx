@@ -103,7 +103,8 @@ Every nudge or scratch reaches your ears after the time the sound card takes to 
 signal in and send the music out. Measure it in **Settings**, **Audio**, **Latency** (see
 [Check the latency](/docs/dvs/setup/#check-the-latency)), then:
 
-- Use the fastest driver of your system: **ASIO** on Windows rather than **WASAPI**,
+- Use the fastest driver of your system: **ASIO** on Windows rather than **WASAPI** (or
+  **WASAPI exclusive** without an ASIO driver),
   **JACK** on Linux rather than **ALSA** through the sound server. Core Audio on a Mac is fast
   as it is.
 - Lower the **Buffer** in **Settings**, **Audio**, one step at a time, until the

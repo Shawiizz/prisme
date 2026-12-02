@@ -29,7 +29,7 @@ The sound card and how fast it answers. See [Audio setup](/docs/start/audio/).
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Driver type** | The audio system Prisme plays through. **ASIO** and **JACK** answer fastest; the others work with every device. Only those your system offers are shown: **WASAPI** and **ASIO** (with an ASIO driver installed) on Windows, **Core Audio** on a Mac, **ALSA** and **JACK** on Linux, **AAudio** and **USB** on Android. | WASAPI on Windows, Core Audio on a Mac, ALSA on Linux, AAudio on Android |
+| **Driver type** | The audio system Prisme plays through. **ASIO** and **JACK** answer fastest, then **WASAPI exclusive**; the others work with every device. Only those your system offers are shown: **WASAPI**, **WASAPI exclusive** and **ASIO** (with an ASIO driver installed) on Windows, **Core Audio** on a Mac, **ALSA** and **JACK** on Linux, **AAudio** and **USB** on Android. | WASAPI on Windows, Core Audio on a Mac, ALSA on Linux, AAudio on Android |
 | **Output** | Where the decks come out: a device, with its number of outputs and its sample rate. With ASIO it is the **ASIO driver** (**Default driver** first), with USB the **USB sound card** (**The first plugged in**). | **Default device** |
 | **Buffer** | The size of an audio period, in samples and milliseconds, from 32 to 2048 samples among those the driver accepts. Smaller is more responsive; raise it if the sound crackles. | **Driver default** |
 | **Latency** | Measures the round trip from an output to an input joined by a cable: the time from the turntables to the speakers through Prisme. Choose **Out** and **In**, press **Measure**. | — |

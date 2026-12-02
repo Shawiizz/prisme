@@ -21,11 +21,12 @@ Applying restarts the audio: the sound cuts for a moment. Do it before your set,
 
 ## Driver type
 
-The **Driver type** row lists the drivers your system offers. ASIO and JACK answer fastest; the others work with every device.
+The **Driver type** row lists the drivers your system offers. ASIO and JACK answer fastest, then WASAPI exclusive; the others work with every device.
 
 | Driver | System | What it is |
 | --- | --- | --- |
 | **WASAPI** | Windows | Windows' shared audio. Works with every device and lets other apps play at the same time, with more latency. The default on Windows. |
+| **WASAPI exclusive** | Windows | Windows' audio with the sound card held by Prisme alone: a few milliseconds of latency, and no sound from the other apps on that card while Prisme plays. |
 | **ASIO** | Windows | The sound card's own low-latency driver, installed with the card's software. One driver carries both the outputs and the inputs. |
 | **Core Audio** | macOS | The audio of macOS, low latency as it is. |
 | **ALSA** | Linux | The sound card itself, or the sound server through its `default` device. The default on Linux. |
@@ -40,6 +41,13 @@ Choosing another driver resets the device and the buffer to that driver's defaul
 With a DJ interface, use **ASIO** if its maker provides an ASIO driver: the latency is lower and the turntable inputs come through the same driver. With ASIO the device row is called **ASIO driver**, and on the **Turntables** page a switch, **Turntables plugged into the inputs of this driver**, uses the inputs of the same card.
 
 With **WASAPI**, the outputs and the turntable input are chosen apart: the **Output** here, the **Input (DVS interface)** on the **Turntables** page. When the output is **Default device**, Prisme follows Windows' default output if you change it.
+
+Without an ASIO driver, **WASAPI exclusive** comes close: Prisme holds the card for itself, and
+the **Buffer** goes down to the shortest period the card takes, often 3 ms. The other apps (a
+browser, a call) have no sound on that card meanwhile. The outputs and the turntable input are
+chosen apart, as with WASAPI. If Windows refuses, allow it in the card's properties: in the
+**Sound** control panel, the card's **Properties**, **Advanced** tab, **Allow applications to
+take exclusive control of this device**.
 
 ### Linux: ALSA and JACK
 

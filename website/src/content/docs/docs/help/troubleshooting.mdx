@@ -39,7 +39,8 @@ dropout is a period the computer did not finish in time.
 - **Raise the buffer.** In **Settings**, **Audio**, **Buffer**, take the next size up, press
   **Apply**, and play for a while. Hover the **Dropouts** chip: it shows the slowest period;
   if it comes close to the length of a period, the buffer is too small for this computer.
-- **Use the fastest driver.** On Windows, ASIO usually holds a smaller buffer than WASAPI.
+- **Use the fastest driver.** On Windows, ASIO usually holds a smaller buffer than WASAPI;
+  without an ASIO driver, WASAPI exclusive.
   On Linux, JACK (PipeWire included) rather than ALSA through the sound server.
 - **Leave the processor to the sound.** Keep **Pause the analysis of the library while a
   deck plays** on (**Settings**, **Library**). Separating stems on the processor alone, with

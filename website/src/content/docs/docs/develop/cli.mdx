@@ -43,7 +43,7 @@ cargo run --release -p prisme-cli -- devices
 
 | Option | |
 | --- | --- |
-| `--backend <name>` | How the sound card is reached: `wasapi`, `asio`, `core-audio`, `alsa`, `jack` or `aaudio`. Default: the system's own (WASAPI on Windows, CoreAudio on macOS, ALSA on Linux). |
+| `--backend <name>` | How the sound card is reached: `wasapi`, `wasapi-exclusive`, `asio`, `core-audio`, `alsa`, `jack` or `aaudio`. Default: the system's own (WASAPI on Windows, CoreAudio on macOS, ALSA on Linux). |
 | `--output <name>` | Part of the output device's name. Default: the default device. |
 | `--buffer <frames>` | The buffer size asked of the sound card, in frames. |
 | `--gain <gain>` | The master gain, 1 for unity. Default 1. |
