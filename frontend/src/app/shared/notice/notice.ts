@@ -107,7 +107,7 @@ export class NoticeService {
       width: max-content;
       max-width: calc(100vw - 32px);
       padding: var(--pr-space-2) var(--pr-space-2) var(--pr-space-2) var(--pr-space-4);
-      box-shadow: 0 16px 48px rgb(0 0 0 / 0.5);
+      box-shadow: 0 16px 48px var(--pr-shadow);
     }
     // to be seen: bigger, at the top of the screen where the eyes are
     .prominent {
@@ -149,7 +149,7 @@ export class NoticeService {
       border-color: var(--pr-warn);
       box-shadow:
         inset 3px 0 0 var(--pr-warn),
-        0 16px 48px rgb(0 0 0 / 0.5);
+        0 16px 48px var(--pr-shadow);
     }
     .actions {
       display: flex;
@@ -163,8 +163,9 @@ export class NoticeService {
       stroke-width: 1.4;
       stroke-linejoin: round;
     }
-    // over the tabs, under the thumb
+    // over the tabs, under the thumb, the prominent ones too: their own height, not the screen's
     .phone {
+      top: auto;
       bottom: calc(72px + env(safe-area-inset-bottom));
       width: calc(100vw - 24px);
     }
