@@ -894,6 +894,10 @@ export type DjPreferences = {
    */
   screenOn: boolean;
   /**
+   * The file a recording of the set is written in.
+   */
+  recordFormat: RecordFormat;
+  /**
    * The headphones go to the deck a track is loaded on, alone.
    */
   cueOnLoad: boolean;
@@ -2020,6 +2024,11 @@ export type Readout = { "db": number | null } | { "percent": number } | {
 } | { "filter": number };
 
 /**
+ * The file a recording of the set is written in.
+ */
+export type RecordFormat = "flac" | "wav";
+
+/**
  * A source the Rec menu offers.
  */
 export type RecordOption = {
@@ -2288,6 +2297,7 @@ export type Setting =
   | { "setting": "quantizeStep"; "value": QuantizeStep }
   | { "setting": "lockControls"; "value": boolean }
   | { "setting": "screenOn"; "value": boolean }
+  | { "setting": "recordFormat"; "value": RecordFormat }
   | { "setting": "cueOnLoad"; "value": boolean }
   | { "setting": "protectPlaying"; "value": boolean }
   | { "setting": "column"; "value": { column: string; shown: boolean } }

@@ -4656,6 +4656,7 @@ version = "0.11.0"
 dependencies = [
  "chrono",
  "dirs",
+ "flacenc",
  "hidapi",
  "hound",
  "jni 0.21.1",
@@ -4685,6 +4686,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "symphonia",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

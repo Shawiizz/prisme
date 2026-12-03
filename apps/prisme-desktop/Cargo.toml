@@ -39,6 +39,7 @@ thiserror.workspace = true
 percent-encoding.workspace = true
 notify.workspace = true
 hound.workspace = true
+flacenc.workspace = true
 chrono.workspace = true
 rtrb.workspace = true
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
@@ -53,6 +54,7 @@ prisme-actions = { workspace = true, features = ["ts"] }
 prisme-audio-io = { workspace = true, features = ["ts"] }
 prisme-library = { workspace = true, features = ["ts"] }
 ts-rs.workspace = true
+symphonia.workspace = true
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"

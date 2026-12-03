@@ -4,7 +4,7 @@ use crate::dto::{PreferencesDto, TakenKeyDto, TargetDto};
 use crate::error::{AppError, AppResult};
 use crate::library_service::LibraryService;
 use crate::preferences::{
-    DeckCount, DecksLayout, KeyPreference, Language, Preferences, QuantizeStep, VinylSync,
+    DeckCount, DecksLayout, KeyPreference, Language, Preferences, QuantizeStep, RecordFormat, VinylSync,
 };
 use crate::shortcuts;
 use crate::state::{lock, AppState};
@@ -35,6 +35,7 @@ pub enum Setting {
     QuantizeStep(QuantizeStep),
     LockControls(bool),
     ScreenOn(bool),
+    RecordFormat(RecordFormat),
     CueOnLoad(bool),
     ProtectPlaying(bool),
     /// A column of the track table shown, or hidden.
@@ -111,6 +112,7 @@ impl Setting {
             }
             Setting::LockControls(on) => p.dj.lock_controls = on,
             Setting::ScreenOn(on) => p.dj.screen_on = on,
+            Setting::RecordFormat(format) => p.dj.record_format = format,
             Setting::CueOnLoad(on) => p.dj.cue_on_load = on,
             Setting::ProtectPlaying(on) => p.dj.protect_playing = on,
             Setting::Column { column, shown } => {

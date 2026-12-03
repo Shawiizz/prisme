@@ -17,7 +17,7 @@ gemm = "0.19"
 rayon = "1"
 libm = "0.2"
 half = { version = "2", features = ["bytemuck"] }
-flacenc = "0.5"
+flacenc.workspace = true
 rubato = "5"
 wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "wgsl"] }
 bytemuck = { version = "1", features = ["derive"] }

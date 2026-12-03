@@ -248,6 +248,8 @@ pub struct DjPreferences {
     pub lock_controls: bool,
     /// The screen stays on while Prisme is in sight, not only while a deck plays.
     pub screen_on: bool,
+    /// The file a recording of the set is written in.
+    pub record_format: RecordFormat,
     /// The headphones go to the deck a track is loaded on, alone.
     pub cue_on_load: bool,
     /// A load onto a deck that plays is refused, rather than asked about.
@@ -348,6 +350,18 @@ impl DjPreferences {
     }
 }
 
+/// The file a recording of the set is written in.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum RecordFormat {
+    /// Lossless, about half the size of a WAV file.
+    #[default]
+    Flac,
+    /// Read by every program.
+    Wav,
+}
+
 /// Two decks, or four. Saved as the number, as the interface has it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "usize", into = "usize")]
@@ -392,6 +406,7 @@ impl Default for DjPreferences {
             knob_magnet: true,
             lock_controls: true,
             screen_on: true,
+            record_format: RecordFormat::Flac,
             cue_on_load: false,
             protect_playing: false,
         }
