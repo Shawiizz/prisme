@@ -1,6 +1,7 @@
 //! What the user chooses once and finds again at the next start.
 
 use crate::dto::{AudioSettings, HeadphonesOutputDto, SavedFxChain};
+use prisme_audio_io::base_device_name;
 use prisme_engine::MAX_DECKS;
 use prisme_engine::{CrossfaderCurve, InputChannels, MixMode, RecordSource, Rpm, VinylMode};
 use prisme_timecode::{TimecodeFormat, SERATO_CV02_A};
@@ -28,6 +29,29 @@ pub struct Preferences {
     pub updates: UpdatePreferences,
     /// The chains of effects the DJ saved, in the order saved.
     pub fx_chains: Vec<SavedFxChain>,
+    /// The audio set up on each sound card, the last first: put back when the card is plugged in
+    /// again, or at the start when the one saved is not there.
+    pub audio_setups: Vec<AudioSetup>,
+}
+
+/// The audio the DJ set up on a sound card.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AudioSetup {
+    /// The card, by the name of its model wherever it is plugged (see [`base_device_name`]).
+    pub card: String,
+    pub audio: AudioSettings,
+}
+
+/// The sound cards whose setups are kept, the last set up.
+const SETUPS_KEPT: usize = 8;
+
+/// Whether the cards named `a` and `b` are one model: the same name wherever they are plugged, or
+/// one inside the other ("UMC404HD 192k", "USB Audio (UMC404HD 192k)").
+fn same_card(a: &str, b: &str) -> bool {
+    let (a, b) = (base_device_name(a), base_device_name(b));
+    let (short, long) = if a.len() <= b.len() { (&a, &b) } else { (&b, &a) };
+    short.len() >= 3 && long.contains(short.as_str())
 }
 
 /// How a computer brings Prisme's new versions.
@@ -222,6 +246,8 @@ pub struct DjPreferences {
     pub knob_magnet: bool,
     /// On a phone, the decks play and pause from its lock screen and its notifications.
     pub lock_controls: bool,
+    /// The screen stays on while Prisme is in sight, not only while a deck plays.
+    pub screen_on: bool,
     /// The headphones go to the deck a track is loaded on, alone.
     pub cue_on_load: bool,
     /// A load onto a deck that plays is refused, rather than asked about.
@@ -261,7 +287,42 @@ impl QuantizeStep {
     }
 }
 
+/// The words of a driver's name that say nothing of its card.
+const DRIVER_WORDS: [&str; 7] = ["asio", "driver", "audio", "usb", "sound", "device", "interface"];
+
+/// Whether the driver named `driver` is likely the card `card`'s own: a word of its name
+/// begins one of the card's ("UMC ASIO Driver", "UMC404HD 192k").
+fn driver_of(driver: &str, card: &str) -> bool {
+    let words = |name: &str| -> Vec<String> {
+        let lower = name.to_lowercase();
+        lower
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| w.len() >= 3 && !DRIVER_WORDS.contains(w))
+            .map(str::to_owned)
+            .collect()
+    };
+    let card = words(card);
+    words(driver).iter().any(|w| card.iter().any(|c| c.starts_with(w.as_str())))
+}
+
 impl Preferences {
+    /// Keeps `audio` as the setup of the card `card` (its name).
+    pub fn remember_setup(&mut self, card: &str, audio: &AudioSettings) {
+        let card = base_device_name(card);
+        self.audio_setups.retain(|s| s.card != card);
+        let audio = AudioSettings { simulate: false, ..audio.clone() };
+        self.audio_setups.insert(0, AudioSetup { card, audio });
+        self.audio_setups.truncate(SETUPS_KEPT);
+    }
+
+    /// The setup kept for the card `card` (its name): of the card itself, else of a driver of
+    /// its own, named apart from it ("UMC ASIO Driver" for "UMC404HD 192k").
+    pub fn setup_of(&self, card: &str) -> Option<&AudioSettings> {
+        let own_driver = |s: &AudioSetup| s.audio.backend.one_device() && driver_of(&s.card, card);
+        let setup = self.audio_setups.iter().find(|s| same_card(&s.card, card));
+        setup.or_else(|| self.audio_setups.iter().find(|s| own_driver(s))).map(|s| &s.audio)
+    }
+
     /// Takes over what a file from an older Prisme kept elsewhere: the record every turntable
     /// had goes to each without one of its own, the separation on load is settled (see
     /// [`LibraryPreferences::settle`]). `true` if something changed.
@@ -330,6 +391,7 @@ impl Default for DjPreferences {
             deck_count: DeckCount::Two,
             knob_magnet: true,
             lock_controls: true,
+            screen_on: true,
             cue_on_load: false,
             protect_playing: false,
         }
@@ -563,6 +625,46 @@ mod tests {
         assert!(!p.dj.cue_on_load, "the headphones stay where they are at a load");
         assert!(!p.dj.protect_playing, "a load onto a deck that plays is asked about");
         assert!(p.keys.is_empty(), "every action keeps the keys Prisme gives it");
+    }
+
+    #[test]
+    fn a_card_set_up_is_found_again_by_its_model_the_last_setup_kept() {
+        use crate::dto::DeviceChoice;
+        use prisme_audio_io::Backend;
+        let usb = |input: &str| AudioSettings {
+            backend: Backend::Usb,
+            input: Some(DeviceChoice { id: "usb:1397:0509".into(), name: input.into() }),
+            simulate: true,
+            ..AudioSettings::default()
+        };
+        let mut p = Preferences::default();
+        p.remember_setup("UMC404HD 192k", &usb("first"));
+        p.remember_setup("Speakers (2- Realtek Audio)", &AudioSettings::default());
+        p.remember_setup("UMC404HD 192k", &usb("second"));
+        assert_eq!(p.audio_setups.len(), 2, "one setup a card");
+        assert_eq!(p.audio_setups[0].card, "umc404hd 192k", "the last set up first");
+        let found = p.setup_of("USB Audio (UMC404HD 192k)").expect("the card under another name");
+        assert_eq!(found.input.as_ref().map(|i| i.name.as_str()), Some("second"));
+        assert!(!found.simulate, "a simulated turntable is no part of a setup");
+        assert!(p.setup_of("Speakers (Realtek Audio)").is_some(), "plugged into another port");
+        assert!(p.setup_of("SL3").is_none());
+        assert!(p.setup_of("").is_none(), "no name is no card");
+        for n in 0..SETUPS_KEPT + 2 {
+            p.remember_setup(&format!("Card {n}"), &AudioSettings::default());
+        }
+        assert_eq!(p.audio_setups.len(), SETUPS_KEPT, "the oldest forgotten");
+    }
+
+    #[test]
+    fn a_driver_of_its_own_is_found_by_its_card() {
+        use prisme_audio_io::Backend;
+        let asio = AudioSettings { backend: Backend::Asio, ..AudioSettings::default() };
+        let mut p = Preferences::default();
+        p.remember_setup("UMC ASIO Driver", &asio);
+        p.remember_setup("Focusrite USB ASIO", &AudioSettings::default());
+        assert_eq!(p.setup_of("UMC404HD 192k"), Some(&asio), "the card of the driver");
+        assert_eq!(p.setup_of("Scarlett 2i2 USB"), None, "the words of every driver tell nothing");
+        assert_eq!(p.setup_of("Focusrite Scarlett"), None, "a shared word, but no driver of its own");
     }
 
     #[test]

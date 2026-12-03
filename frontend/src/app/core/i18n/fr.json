@@ -554,6 +554,8 @@
   "Auto gain": "Gain automatique",
   "Every track plays at the same loudness, measured as it loads: no trim to touch between a quiet one and a loud one.": "Chaque morceau joue au même volume, mesuré au chargement : plus de gain à retoucher entre un morceau calme et un fort.",
   "Magnetic knobs": "Potards aimantés",
+  "Screen always on": "Écran toujours allumé",
+  "The screen stays on while Prisme is in sight; off, only while a deck plays, and a minute after.": "L'écran reste allumé tant que Prisme est affiché ; désactivé, seulement pendant qu'un deck joue, et une minute après.",
   "Controls on the lock screen": "Contrôles sur l'écran verrouillé",
   "Play and pause each deck from the player of the lock screen. Off for a gig: nothing a pocket can press.": "Lancer et arrêter chaque deck depuis le lecteur de l'écran verrouillé. À couper en concert : rien qu'une poche puisse appuyer.",
   "The knobs with a mark at the top (EQ, filter, balance…) hold at their middle when turned through it, to find it again without looking.": "Les potards marqués d'un trait en haut (égaliseur, filtre, balance…) marquent un arrêt au milieu quand on passe dessus, pour le retrouver sans regarder.",

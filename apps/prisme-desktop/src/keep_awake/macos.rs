@@ -33,7 +33,7 @@ impl KeepAwake {
             let string = unsafe { CFStringCreateWithCString(std::ptr::null(), text.as_ptr(), UTF8) };
             (!string.is_null()).then_some(string)
         };
-        let (kind, name) = (text("PreventUserIdleDisplaySleep")?, text("Prisme is playing")?);
+        let (kind, name) = (text("PreventUserIdleDisplaySleep")?, text("Prisme is in use")?);
         let mut id = 0;
         // SAFETY: two valid strings, released below, and a place for the identifier.
         let created = unsafe {

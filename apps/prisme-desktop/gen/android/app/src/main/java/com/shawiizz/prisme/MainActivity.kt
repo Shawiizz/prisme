@@ -206,8 +206,9 @@ class MainActivity : TauriActivity() {
   }
 
   /**
-   * A set is played without touching the phone: its screen stays on while a deck plays, and a
-   * moment after the last one stopped, the time to pick the next track.
+   * A set is played without touching the phone: its screen stays on while Prisme is in sight
+   * (`screenOn`, the DJ's choice), else while a deck plays, and a moment after the last one
+   * stopped, the time to pick the next track.
    */
   private fun keepTheScreenOn(playing: Boolean) {
     val view = window.decorView
@@ -287,13 +288,13 @@ class MainActivity : TauriActivity() {
     }
 
     /** What the native side says the [Player] shows (`lock_player.rs`), from any thread: the
-     * screen stays on while a deck plays. */
+     * screen stays on while a deck plays, or all the while if the DJ chose so. */
     @JvmStatic
     fun showPlayer(context: Context, state: String) {
       val parsed = PlayerState.parse(state)
       Handler(Looper.getMainLooper()).post {
         Player.update(context, parsed)
-        shown?.keepTheScreenOn(parsed.playing)
+        shown?.keepTheScreenOn(parsed.playing || parsed.screenOn)
       }
     }
 

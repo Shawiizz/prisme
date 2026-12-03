@@ -34,6 +34,7 @@ pub enum Setting {
     /// The steps a cue played with quantize on starts on.
     QuantizeStep(QuantizeStep),
     LockControls(bool),
+    ScreenOn(bool),
     CueOnLoad(bool),
     ProtectPlaying(bool),
     /// A column of the track table shown, or hidden.
@@ -109,6 +110,7 @@ impl Setting {
                 return Ok(Then::QuantizeStep(step));
             }
             Setting::LockControls(on) => p.dj.lock_controls = on,
+            Setting::ScreenOn(on) => p.dj.screen_on = on,
             Setting::CueOnLoad(on) => p.dj.cue_on_load = on,
             Setting::ProtectPlaying(on) => p.dj.protect_playing = on,
             Setting::Column { column, shown } => {
