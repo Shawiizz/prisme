@@ -39,7 +39,7 @@ import { deckLetter } from '../../../shared/time';
       padding: 0 var(--pr-space-3);
       border: 1.5px dashed var(--pr-line-2);
       border-radius: var(--pr-radius);
-      background: rgb(10 11 13 / 0.72);
+      background: var(--pr-scrim);
       color: var(--pr-text-2);
       font-weight: 600;
       letter-spacing: 0.02em;
@@ -49,8 +49,8 @@ import { deckLetter } from '../../../shared/time';
       // the deck under the pointer: lit, where the others stay dim
       &.over {
         border: 2px solid var(--pr-light);
-        background-color: rgb(10 11 13 / 0.4);
-        background-image: linear-gradient(rgb(243 241 235 / 0.12) 0 0);
+        background-color: color-mix(in srgb, var(--pr-void) 40%, transparent);
+        background-image: linear-gradient(color-mix(in srgb, var(--pr-light) 12%, transparent) 0 0);
         color: var(--pr-text);
       }
     }

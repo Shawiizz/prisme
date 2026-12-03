@@ -25,8 +25,8 @@ const COLORS_KEPT = 4096;
  * edges.
  */
 export class WaveformPainter {
-  private readonly palette = palette();
-  private readonly overlay = new OverlayPainter(this.palette);
+  private palette = palette();
+  private overlay = new OverlayPainter(this.palette);
   /** The colours of the slices drawn, by their red, green and blue, each written once. */
   private readonly colors = new Map<number, string>();
   /** The overview's audio as it plays and as played, drawn once per waveform and size. */
@@ -64,6 +64,7 @@ export class WaveformPainter {
     durationS: number,
     size: { width: number; height: number; ratio: number },
   ) {
+    this.followTheTheme();
     ctx.clearRect(0, 0, size.width, size.height);
     ctx.drawImage(this.lanesImage(activity, size), 0, 0);
     const played = durationS > 0 ? Math.round((positionS / durationS) * size.width) : 0;
@@ -120,6 +121,7 @@ export class WaveformPainter {
     ownSpanS: number,
     size: { width: number; height: number; ratio: number },
   ) {
+    this.followTheTheme();
     const view: View = { fromS: positionS - spanS / 2, spanS, ...size };
     ctx.clearRect(0, 0, view.width, view.height);
     this.overlay.drawLoop(ctx, overlay.loop, view);
@@ -142,6 +144,7 @@ export class WaveformPainter {
     durationS: number,
     size: { width: number; height: number; ratio: number },
   ) {
+    this.followTheTheme();
     const view: View = { fromS: 0, spanS: durationS, ...size };
     ctx.clearRect(0, 0, view.width, view.height);
     this.overlay.drawLoop(ctx, overlay.loop, view);
@@ -293,15 +296,29 @@ export class WaveformPainter {
     return best;
   }
 
-  /** The colour of slice `k` of `w`. */
+  /** The colour of slice `k` of `w`, as bright as the theme draws the music. */
   private color(w: Waveform, k: number): string {
     const rgb = (w.red[k] << 16) | (w.green[k] << 8) | w.blue[k];
     let written = this.colors.get(rgb);
     if (written === undefined) {
       if (this.colors.size >= COLORS_KEPT) this.colors.clear();
-      written = `rgb(${w.red[k]},${w.green[k]},${w.blue[k]})`;
+      const shade = this.palette.waveShade;
+      const [r, g, b] = [w.red[k], w.green[k], w.blue[k]].map((c) => Math.round(c * shade));
+      written = `rgb(${r},${g},${b})`;
       this.colors.set(rgb, written);
     }
     return written;
+  }
+
+  /** Another theme shown: its palette taken, what was drawn in the one before drawn again. */
+  private followTheTheme() {
+    const shown = palette();
+    if (shown === this.palette) return;
+    this.palette = shown;
+    this.overlay = new OverlayPainter(shown);
+    this.colors.clear();
+    this.overview = null;
+    this.tiles = null;
+    this.lanes = null;
   }
 }

@@ -838,6 +838,19 @@
                   }
                 </div>
               </app-setting-row>
+              <app-setting-row id="interface.theme">
+                <div class="pr-seg pr-seg--lg" role="radiogroup" settingControl>
+                  @for (th of themes; track th.id) {
+                    <button
+                      role="radio"
+                      [attr.aria-checked]="preferences.ui().theme === th.id"
+                      (click)="set('theme', th.id)"
+                    >
+                      {{ th.label() }}
+                    </button>
+                  }
+                </div>
+              </app-setting-row>
               @if (!PHONE) {
                 <app-setting-row id="interface.startFullscreen">
                   <button

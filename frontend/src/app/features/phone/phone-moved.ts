@@ -132,7 +132,7 @@ function level(letter: string | null, group: string, name: string, at: number): 
       border: 1px solid var(--pr-line-2);
       border-radius: var(--pr-radius);
       background: var(--pr-base);
-      box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
+      box-shadow: 0 8px 24px var(--pr-shadow);
       white-space: nowrap;
     }
     .pr-tile {

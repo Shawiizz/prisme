@@ -220,7 +220,7 @@ export class OverlayPainter {
       if (end > x) ctx.fillRect(x, 0, end - x, BAND * r);
       if (flags) {
         ctx.fillRect(x, 0, FLAG.width * r, FLAG.height * r);
-        ctx.fillStyle = this.palette.onLight;
+        ctx.fillStyle = hot === null ? this.palette.onLight : this.palette.onTag;
         ctx.fillText(hot === null ? 'C' : `${hot + 1}`, x + 3.5 * r, 7 * r);
       }
     }

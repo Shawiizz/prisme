@@ -176,7 +176,7 @@ const TOUCH_MAGNET = 3;
       .cap {
         border-color: var(--pr-text-3);
         background: linear-gradient(var(--pr-raise-2), var(--pr-raise));
-        box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+        box-shadow: 0 2px 6px var(--pr-shadow);
         i {
           border-radius: 0;
         }

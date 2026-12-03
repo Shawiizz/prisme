@@ -40,7 +40,7 @@ import { MixerControls } from '../mixer-controls/mixer-controls';
       right: 0;
       width: 288px;
       padding: var(--pr-space-2) var(--pr-space-3);
-      box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+      box-shadow: 0 16px 40px var(--pr-shadow);
     }
   `,
   imports: [MixerControls, TPipe, Dismiss],

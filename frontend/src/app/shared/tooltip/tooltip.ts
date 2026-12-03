@@ -28,7 +28,7 @@ const GAP = 6;
       background: var(--pr-raise-2);
       border: 1px solid var(--pr-line-2);
       border-radius: var(--pr-radius-sm);
-      box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+      box-shadow: 0 8px 24px var(--pr-shadow);
       pointer-events: none;
       animation: tip-in 130ms cubic-bezier(0.34, 1.5, 0.64, 1);
     }

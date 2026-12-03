@@ -54,6 +54,7 @@ import type {
   ModelId,
   OutputNote,
   QuantizeStep,
+  Theme,
 } from '../../core/models/backend';
 
 /** `1, 2, … n` */
@@ -143,6 +144,12 @@ export class SettingsDialog implements OnInit {
   protected readonly PHONE = PHONE;
   protected readonly ANDROID = ANDROID;
   protected readonly languages = LANGUAGES;
+  protected readonly themes: { id: Theme; label: () => string }[] = [
+    { id: 'dark', label: () => t('Dark') },
+    { id: 'light', label: () => t('Light') },
+    { id: 'contrast', label: () => t('Contrast') },
+    { id: 'system', label: () => t('System') },
+  ];
   protected readonly decksLayouts: readonly { id: DecksLayout; label: () => string }[] = [
     { id: 'auto', label: () => t('Automatic') },
     { id: 'stage', label: () => t('Controller') },

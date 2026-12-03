@@ -10,7 +10,7 @@
   background: var(--pr-base);
   border: 1px solid var(--pr-line-2);
   border-radius: var(--pr-radius);
-  box-shadow: 0 24px 64px rgb(0 0 0 / 0.55);
+  box-shadow: 0 24px 64px var(--pr-shadow);
   overflow: hidden;
 }
 .field {

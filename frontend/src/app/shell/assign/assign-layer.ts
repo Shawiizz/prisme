@@ -188,7 +188,7 @@ const BUBBLE_WIDTH = 320;
       background: var(--pr-raise);
       border: 1px solid var(--pr-line-2);
       border-radius: var(--pr-radius);
-      box-shadow: 0 18px 48px rgb(0 0 0 / 0.6);
+      box-shadow: 0 18px 48px var(--pr-shadow);
       animation: pr-fade-in 120ms ease-out;
       // the arrow to the button
       &::before {

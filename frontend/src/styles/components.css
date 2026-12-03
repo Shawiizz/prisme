@@ -220,7 +220,7 @@
 /* style="--h: var(--pr-key-hue-5)"; .pr-key--maj for B keys; filled when compatible */
 
 .pr-key {
-  --c: oklch(0.76 0.13 var(--h));
+  --c: oklch(var(--pr-key-l) var(--pr-key-c) var(--h));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -230,12 +230,12 @@
   font: 600 var(--pr-size-small) / 1 var(--pr-font-mono);
   font-stretch: var(--pr-mono-width);
   color: var(--c);
-  border: 1px solid oklch(0.76 0.13 var(--h) / 0.55);
+  border: 1px solid oklch(var(--pr-key-l) var(--pr-key-c) var(--h) / 0.55);
   border-radius: var(--pr-radius-sm);
 }
 .pr-key--maj {
-  --c: oklch(0.87 0.085 var(--h));
-  border-color: oklch(0.87 0.085 var(--h) / 0.55);
+  --c: oklch(var(--pr-key-l-maj) var(--pr-key-c-maj) var(--h));
+  border-color: oklch(var(--pr-key-l-maj) var(--pr-key-c-maj) var(--h) / 0.55);
 }
 .pr-key--fill {
   background: var(--c);
@@ -340,7 +340,7 @@
   z-index: var(--pr-layer, var(--pr-z-menu));
 }
 .pr-veil--dim {
-  background: rgb(0 0 0 / 0.55);
+  background: var(--pr-dim);
 }
 /* the key that opened it, over its veil: still under the pointer, pressed again to close */
 .pr-over-veil {
@@ -393,7 +393,7 @@
   z-index: var(--pr-z-dialog);
   display: grid;
   place-items: center;
-  background: rgb(10 11 13 / 0.72);
+  background: var(--pr-scrim);
 }
 .pr-dialog {
   display: grid;
@@ -404,7 +404,7 @@
   background: var(--pr-base);
   border: 1px solid var(--pr-line-2);
   border-radius: var(--pr-radius);
-  box-shadow: 0 24px 64px rgb(0 0 0 / 0.5);
+  box-shadow: 0 24px 64px var(--pr-shadow);
 }
 .pr-dialog__head {
   display: flex;
@@ -989,7 +989,7 @@
 
 /* inside the button: a rail or a panel clips what goes past it */
 .pr-assignable {
-  outline: 1.5px solid rgb(243 241 235 / 0.8);
+  outline: 1.5px solid color-mix(in srgb, var(--pr-light) 80%, transparent);
   outline-offset: -1.5px;
   cursor: pointer;
 }
@@ -1000,7 +1000,7 @@
 .pr-assign-chosen:hover {
   outline: 2px solid var(--pr-light);
   outline-offset: -2px;
-  box-shadow: inset 0 0 0 5px rgb(243 241 235 / 0.16);
+  box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--pr-light) 16%, transparent);
 }
 /* the action whose key the one pressed would take */
 .pr-assign-pointed {

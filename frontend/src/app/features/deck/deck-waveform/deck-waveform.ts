@@ -16,6 +16,7 @@ import { t } from '../../../core/i18n/i18n';
 import { PreferencesService } from '../../../core/services/preferences.service';
 import { fitToDevicePixels, forgetCanvas } from '../../../shared/device-pixels';
 import { Showing, everyFrame } from '../../../shared/frames';
+import { palette } from '../../../shared/palette';
 import { EngineService } from '../../../core/services/engine.service';
 import { StemActivityService } from '../../../core/services/stem-activity.service';
 import { WaveformOverlay, WaveformPainter } from './waveform-painter';
@@ -442,6 +443,7 @@ export class DeckWaveform {
     const waveform = this.engine.waveforms()[this.deck()];
     this.showing
       .start()
+      .with(palette())
       .with(track)
       .with(waveform)
       .with(position)

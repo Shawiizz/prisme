@@ -18,7 +18,7 @@
   overflow: hidden auto;
   padding: 4px;
   background: var(--pr-raise);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  box-shadow: 0 12px 32px var(--pr-shadow);
 }
 button {
   display: flex;

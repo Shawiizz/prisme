@@ -102,7 +102,7 @@ import { PHONE } from '../../../core/platform';
       left: 0;
       width: 260px;
       padding: var(--pr-space-3);
-      box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+      box-shadow: 0 16px 40px var(--pr-shadow);
       &.upward {
         top: auto;
         bottom: calc(100% + 4px);

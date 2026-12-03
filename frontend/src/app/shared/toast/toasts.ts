@@ -49,7 +49,7 @@ import { PHONE } from '../../core/platform';
       color: var(--pr-text);
       text-align: center;
       overflow-wrap: anywhere;
-      box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+      box-shadow: 0 12px 32px var(--pr-shadow);
       pointer-events: auto;
       cursor: pointer;
     }
@@ -57,13 +57,13 @@ import { PHONE } from '../../core/platform';
     .refusal {
       box-shadow:
         inset 3px 0 0 var(--pr-warn),
-        0 12px 32px rgb(0 0 0 / 0.45);
+        0 12px 32px var(--pr-shadow);
     }
     .error {
       border-color: var(--pr-alert);
       box-shadow:
         inset 3px 0 0 var(--pr-alert),
-        0 12px 32px rgb(0 0 0 / 0.45);
+        0 12px 32px var(--pr-shadow);
     }
     // in from above, a touch past its place; out upwards
     .toast-in {

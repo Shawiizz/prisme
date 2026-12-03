@@ -51,14 +51,14 @@ import { t } from '../../core/i18n/i18n';
     }
     .ways {
       display: inline-flex;
-      border: 1px solid rgb(11 12 14 / 0.22);
+      border: 1px solid color-mix(in srgb, var(--pr-on-light) 22%, transparent);
       border-radius: var(--pr-radius);
       overflow: hidden;
       button {
         padding: 7px 12px;
         border: none;
         background: transparent;
-        color: rgb(11 12 14 / 0.7);
+        color: color-mix(in srgb, var(--pr-on-light) 70%, transparent);
         font: 600 11px / 1 var(--pr-font);
         letter-spacing: 0.06em;
         text-transform: uppercase;
@@ -78,7 +78,7 @@ import { t } from '../../core/i18n/i18n';
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      color: rgb(11 12 14 / 0.78);
+      color: color-mix(in srgb, var(--pr-on-light) 78%, transparent);
     }
     .end {
       margin-left: auto;
@@ -89,9 +89,9 @@ import { t } from '../../core/i18n/i18n';
     kbd {
       font: 600 11px / 1 var(--pr-font-mono);
       padding: 3px 6px;
-      border: 1px solid rgb(11 12 14 / 0.22);
+      border: 1px solid color-mix(in srgb, var(--pr-on-light) 22%, transparent);
       border-radius: var(--pr-radius-sm);
-      color: rgb(11 12 14 / 0.75);
+      color: color-mix(in srgb, var(--pr-on-light) 75%, transparent);
     }
     .done {
       height: 30px;

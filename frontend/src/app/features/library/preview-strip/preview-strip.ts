@@ -14,6 +14,7 @@ import { TPipe } from '../../../core/i18n/t.pipe';
 import { fitToDevicePixels, forgetCanvas } from '../../../shared/device-pixels';
 import { Knob } from '../../../shared/knob/knob';
 import { Showing, everyFrame } from '../../../shared/frames';
+import { palette } from '../../../shared/palette';
 import { formatClock } from '../../../shared/time';
 import { WaveformOverlay, WaveformPainter } from '../../deck/deck-waveform/waveform-painter';
 
@@ -89,6 +90,7 @@ export class PreviewStrip {
     }
     this.showing
       .start()
+      .with(palette())
       .with(status?.positionS)
       .with(status?.durationS)
       .with(waveform)

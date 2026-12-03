@@ -47,7 +47,7 @@ import { FxUnit } from './fx-unit';
       z-index: 20;
       width: 340px;
       padding: var(--pr-space-3);
-      box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+      box-shadow: 0 16px 40px var(--pr-shadow);
     }
   `,
   imports: [FxUnit, TPipe],

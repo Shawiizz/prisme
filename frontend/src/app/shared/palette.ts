@@ -15,11 +15,16 @@ export interface Palette {
   /** The first beat of a bar on the beat grid. */
   bar: string;
   mono: string;
+  /** The glyphs over a tag's colour. */
+  onTag: string;
+  /** How bright the colours of the music are drawn (1: as they are). */
+  waveShade: number;
 }
 
 let read: Palette | null = null;
 
-/** The palette, read from the page once, when first painted with. */
+/** The palette of the theme shown, read from the page when first painted with: another
+ * object once the theme changed, which a painter tells its drawings apart by. */
 export function palette(): Palette {
   if (read) return read;
   const style = getComputedStyle(document.documentElement);
@@ -39,6 +44,13 @@ export function palette(): Palette {
     text3: token('--pr-text-3'),
     bar: token('--pr-alert'),
     mono: token('--pr-font-mono'),
+    onTag: token('--pr-on-tag'),
+    waveShade: Number(token('--pr-wave-shade')) || 1,
   };
   return read;
+}
+
+/** The theme changed: the palette is read again at the next paint. */
+export function forgetPalette() {
+  read = null;
 }

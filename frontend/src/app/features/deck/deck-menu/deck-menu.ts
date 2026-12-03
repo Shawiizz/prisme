@@ -94,7 +94,7 @@ const MENU_GAP_PX = 6;
       position: fixed;
       width: 264px;
       padding: var(--pr-space-1) var(--pr-space-3);
-      box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+      box-shadow: 0 16px 40px var(--pr-shadow);
     }
   `,
   imports: [DeckOptions, Dismiss, TPipe, AssignTarget],

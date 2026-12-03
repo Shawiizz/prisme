@@ -10,7 +10,7 @@
   width: min(380px, calc(100vw - 32px));
   translate: -50% -50%;
   padding: var(--pr-space-5);
-  box-shadow: 0 24px 64px rgb(0 0 0 / 0.5);
+  box-shadow: 0 24px 64px var(--pr-shadow);
 }
 h4 {
   margin: 0;

@@ -12,7 +12,10 @@ const SMALLEST_SIGNAL = 0.02;
  * zoom follows the level so the circle fills the scope whatever the input gain.
  */
 export class ScopePainter {
-  private readonly palette = palette();
+  /** The palette of the theme shown. */
+  private get palette() {
+    return palette();
+  }
   private radius = 0.2;
 
   draw(ctx: CanvasRenderingContext2D, points: [number, number][], size: number) {

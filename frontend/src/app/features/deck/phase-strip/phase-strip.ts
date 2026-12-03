@@ -42,7 +42,6 @@ export class PhaseStrip {
   protected readonly mixer = inject(MixerService);
   private readonly preferences = inject(PreferencesService);
   private readonly lane = viewChild.required<ElementRef<HTMLCanvasElement>>('lane');
-  private readonly palette = palette();
   private readonly showing = new Showing();
   private readonly redraw = () => this.draw();
 
@@ -100,7 +99,7 @@ export class PhaseStrip {
     const ratio = window.devicePixelRatio || 1;
     const { width, height } = fitToDevicePixels(canvas, this.redraw);
     const [first, second] = this.pair();
-    this.showing.start().with(width).with(height).with(this.zoom());
+    this.showing.start().with(palette()).with(width).with(height).with(this.zoom());
     this.show(first);
     this.show(second);
     if (!this.showing.isNew()) return;
@@ -112,9 +111,9 @@ export class PhaseStrip {
     const gap = (this.across() ? 1 : 3) * ratio;
     this.drawBeats(ctx, first, width, gap, mid - ratio, ratio);
     this.drawBeats(ctx, second, width, mid + ratio, height - gap, ratio);
-    ctx.fillStyle = this.palette.line;
+    ctx.fillStyle = palette().line;
     ctx.fillRect(0, mid, width, ratio);
-    ctx.fillStyle = this.palette.light;
+    ctx.fillStyle = palette().light;
     ctx.fillRect(Math.round(width / 2) - ratio, 0, 2 * ratio, height);
   }
 
@@ -155,7 +154,7 @@ export class PhaseStrip {
       const x = Math.round(((timeOf(tempo, n) - from) / span) * width);
       // a bar's first beat red and wider, as on the waveforms: found at a glance
       const first = ((n % bar) + bar) % bar === 0;
-      ctx.fillStyle = first ? this.palette.bar : this.palette.text2;
+      ctx.fillStyle = first ? palette().bar : palette().text2;
       ctx.fillRect(first ? x - ratio : x, top, first ? 2 * ratio : ratio, bottom - top);
     }
   }

@@ -6,7 +6,7 @@
   border: 1px solid var(--pr-line-2);
   border-radius: var(--pr-radius);
   background: var(--pr-base);
-  box-shadow: 0 16px 40px rgb(0 0 0 / 0.6);
+  box-shadow: 0 16px 40px var(--pr-shadow);
 }
 
 .value {

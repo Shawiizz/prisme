@@ -409,6 +409,15 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     description: () => t('The whole interface changes at once.'),
   },
   {
+    id: 'interface.theme',
+    page: 'interface',
+    label: () => t('Theme'),
+    description: () =>
+      t(
+        'Dark for a booth, light for daylight, contrast when the greys are hard to read; or as the system is.',
+      ),
+  },
+  {
     id: 'interface.decksScreen',
     page: 'interface',
     label: () => t('Decks on a screen of their own'),

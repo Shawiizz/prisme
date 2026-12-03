@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { showLanguage } from '../i18n/i18n';
+import { showTheme } from '../theme';
 import { EngineService } from './engine.service';
 import type { Key, Preferences, Setting, TakenKey } from '../models/backend';
 
@@ -15,9 +16,10 @@ export function tellPreferences(preferences: Preferences) {
 }
 
 /** The preferences as the backend keeps them, read before the interface starts, the language
- * shown in theirs. */
+ * and the theme shown in theirs. */
 export async function loadPreferences(): Promise<void> {
   tellPreferences(await invoke<Preferences>('get_preferences'));
+  showTheme(told()!.ui.theme);
   await showLanguage(told()!.ui.language);
 }
 
@@ -47,8 +49,11 @@ export class PreferencesService {
 
   constructor() {
     effect(() => {
-      const language = (this.engine.controls()?.preferences ?? told())?.ui.language;
+      const ui = (this.engine.controls()?.preferences ?? told())?.ui;
+      const language = ui?.language;
       if (language !== undefined) untracked(() => void showLanguage(language));
+      const theme = ui?.theme;
+      if (theme !== undefined) untracked(() => showTheme(theme));
     });
   }
 
