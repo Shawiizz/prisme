@@ -18,7 +18,7 @@ export interface RecordOption {
 }
 
 /**
- * Recording the mix to a WAV file in Documents/Prisme Recordings, with its tracklist
+ * Recording the mix to a FLAC or WAV file in Documents/Prisme Recordings, with its tracklist
  * (text and CUE) from the history of the set. The Rec menu offers what can be recorded; what
  * is started without asking (`general.record`) takes the source recorded last.
  */

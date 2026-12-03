@@ -548,6 +548,8 @@
   "An external mixer takes one output pair per deck: A on 1-2, B on 3-4. The software mixer sends the master on 1-2.": "Une table externe prend une paire de sorties par deck : A sur 1-2, B sur 3-4. La table logicielle envoie le master sur 1-2.",
   "Crossfader curve": "Courbe du crossfader",
   "Smooth for blending, sharp for scratching.": "Douce pour les enchaînements, franche pour le scratch.",
+  "Recording format": "Format d'enregistrement",
+  "FLAC keeps every detail of the sound in about half the room; WAV opens in every program.": "Le FLAC garde tout le son en prenant environ deux fois moins de place ; le WAV s'ouvre dans tous les logiciels.",
   "Master limiter": "Limiteur du master",
   "No clipping on the master, for 1 ms of latency.": "Aucune saturation sur le master, pour 1 ms de latence.",
   "What SYNC does when a record drives the deck. One shot matches once, the pitch fader keeps working; locked follows the leader, the pitch fader ignored.": "Ce que fait SYNC quand un disque pilote le deck. Ponctuelle cale une fois, le fader de pitch reste actif ; verrouillée suit le leader, le fader de pitch ignoré.",

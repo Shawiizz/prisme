@@ -205,6 +205,13 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     description: () => t('No clipping on the master, for 1 ms of latency.'),
   },
   {
+    id: 'mixing.recordFormat',
+    page: 'mixing',
+    label: () => t('Recording format'),
+    description: () =>
+      t('FLAC keeps every detail of the sound in about half the room; WAV opens in every program.'),
+  },
+  {
     id: 'dj.sync',
     page: 'dj',
     label: () => t('Sync on a record in relative mode'),

@@ -480,6 +480,24 @@
                   <span></span>
                 </button>
               </app-setting-row>
+              <app-setting-row id="mixing.recordFormat">
+                <div class="pr-seg pr-seg--lg" role="radiogroup" settingControl>
+                  <button
+                    role="radio"
+                    [attr.aria-checked]="dj().recordFormat === 'flac'"
+                    (click)="set('recordFormat', 'flac')"
+                  >
+                    FLAC
+                  </button>
+                  <button
+                    role="radio"
+                    [attr.aria-checked]="dj().recordFormat === 'wav'"
+                    (click)="set('recordFormat', 'wav')"
+                  >
+                    WAV
+                  </button>
+                </div>
+              </app-setting-row>
             </div>
           </section>
         }
