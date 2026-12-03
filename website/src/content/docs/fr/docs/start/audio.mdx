@@ -21,11 +21,12 @@ Appliquer redémarre l’audio : le son se coupe un instant. Faites-le avant vo
 
 ## Type de pilote
 
-La ligne **Type de pilote** liste les pilotes que propose votre système. ASIO et JACK répondent le plus vite ; les autres marchent avec tous les périphériques.
+La ligne **Type de pilote** liste les pilotes que propose votre système. ASIO et JACK répondent le plus vite, puis WASAPI exclusif ; les autres marchent avec tous les périphériques.
 
 | Pilote | Système | Ce que c’est |
 | --- | --- | --- |
 | **WASAPI** | Windows | L’audio partagé de Windows. Fonctionne avec tous les périphériques et laisse les autres applications jouer en même temps, avec plus de latence. Le choix par défaut sous Windows. |
+| **WASAPI exclusif** | Windows | L’audio de Windows avec la carte son tenue par Prisme seul : quelques millisecondes de latence, et plus de son des autres applications sur cette carte tant que Prisme joue. |
 | **ASIO** | Windows | Le pilote basse latence propre à la carte son, installé avec son logiciel. Un seul pilote porte à la fois les sorties et les entrées. |
 | **Core Audio** | macOS | L’audio de macOS, basse latence tel quel. |
 | **ALSA** | Linux | La carte son elle-même, ou le serveur de son via son périphérique `default`. Le choix par défaut sous Linux. |
@@ -40,6 +41,14 @@ Choisir un autre pilote remet l’interface et le buffer aux valeurs par défaut
 Avec une interface DJ, utilisez **ASIO** si son fabricant fournit un pilote ASIO : la latence est plus basse et les entrées des platines passent par le même pilote. Avec ASIO, la ligne de l’interface s’appelle **Pilote ASIO**, et sur la page **Platines** un interrupteur, **Platines branchées sur les entrées de ce pilote**, utilise les entrées de la même carte.
 
 Avec **WASAPI**, les sorties et l’entrée des platines se choisissent séparément : la **Sortie** ici, l’**Entrée (interface DVS)** sur la page **Platines**. Quand la sortie est **Périphérique par défaut**, Prisme suit la sortie par défaut de Windows si vous la changez.
+
+Sans pilote ASIO, **WASAPI exclusif** s’en approche : Prisme tient la carte pour lui seul, et
+le **Buffer** descend jusqu’à la période la plus courte que prend la carte, souvent 3 ms. Les
+autres applications (un navigateur, un appel) n’ont plus de son sur cette carte pendant ce
+temps. Les sorties et l’entrée des platines se choisissent séparément, comme avec WASAPI. Si
+Windows refuse, autorisez-le dans les propriétés de la carte : dans le panneau **Son**, les
+**Propriétés** de la carte, onglet **Avancé**, **Autoriser les applications à prendre le
+contrôle exclusif de ce périphérique**.
 
 ### Linux : ALSA et JACK
 

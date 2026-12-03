@@ -67,13 +67,17 @@ pub struct RunningStream {
     pub output_device: DeviceRef,
 }
 
-/// What keeps the sound going.
+/// What keeps the sound going: one for the audio running, made once.
+#[allow(clippy::large_enum_variant)]
 pub(crate) enum Streams {
     /// The system's, playing as long as they are kept.
     Cpal { _output: cpal::Stream, _input: Option<cpal::Stream> },
     /// A USB card Prisme drives itself.
     #[cfg(any(target_os = "linux", target_os = "android"))]
     Usb { _card: crate::usb::Running },
+    /// Windows' devices held alone.
+    #[cfg(windows)]
+    Exclusive { _card: crate::wasapi_exclusive::Running },
 }
 
 impl RunningStream {
@@ -101,6 +105,10 @@ pub fn start<C: AudioCallback>(
         return Err(AudioError::BackendUnavailable(Backend::Usb));
     }
     let _drivers = drivers();
+    #[cfg(windows)]
+    if settings.backend == Backend::WasapiExclusive {
+        return crate::wasapi_exclusive::start(settings, make_callback);
+    }
     let out_device = find(settings.backend, DeviceKind::Output, settings.output_device.as_ref())?;
     let mut tried = configs(&out_device, DeviceKind::Output)?.into_iter().peekable();
     loop {
@@ -125,6 +133,10 @@ pub fn output_opens(settings: &StreamSettings) -> bool {
     let Ok(device) = find(settings.backend, DeviceKind::Output, settings.output_device.as_ref()) else {
         return false;
     };
+    #[cfg(windows)]
+    if settings.backend == Backend::WasapiExclusive {
+        return crate::wasapi_exclusive::opens(&device);
+    }
     let Ok(config) = device.default_output_config() else { return false };
     device
         .build_output_stream_raw(
@@ -251,20 +263,29 @@ fn open_input_with(
         return Err(AudioError::SampleRateMismatch { input: default.sample_rate(), output: sample_rate });
     }
     let channels = default.channels() as usize;
-    let (mut tx, ring) = rtrb::RingBuffer::<f32>::new(sample_rate as usize * channels / 2);
-    let st = stats.clone();
-    let push = move |data: &[f32]| {
+    let (tx, ring) = rtrb::RingBuffer::<f32>::new(sample_rate as usize * channels / 2);
+    let push = pusher(tx, channels, stats.clone());
+    let stream =
+        input_stream(device, default.config(), default.sample_format(), push, error_handler(stats.clone()))?;
+    Ok(Input { stream, ring, channels })
+}
+
+/// What an input stream runs: what it reads goes into `tx`, for the output; what does not fit is
+/// dropped, and counted.
+pub(crate) fn pusher(
+    mut tx: rtrb::Producer<f32>,
+    channels: usize,
+    stats: Arc<StreamStats>,
+) -> impl FnMut(&[f32]) + Send + 'static {
+    move |data: &[f32]| {
         let n = data.len().min(tx.slots());
         if let Ok(chunk) = tx.write_chunk_uninit(n) {
             chunk.fill_from_iter(data[..n].iter().copied());
         }
         if n < data.len() {
-            st.input_dropped.fetch_add(((data.len() - n) / channels) as u64, Ordering::Relaxed);
+            stats.input_dropped.fetch_add(((data.len() - n) / channels) as u64, Ordering::Relaxed);
         }
-    };
-    let stream =
-        input_stream(device, default.config(), default.sample_format(), push, error_handler(stats.clone()))?;
-    Ok(Input { stream, ring, channels })
+    }
 }
 
 /// What runs in the output callback: gathers the input that arrived, calls the
@@ -315,7 +336,7 @@ impl<C: AudioCallback> Renderer<C> {
     /// `slack` more wait before any is dropped: an input coming in bursts of its own, on the
     /// clock of the output but apart from it, would otherwise run short at times or overflow,
     /// and the turntables' signal skip.
-    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[cfg(any(target_os = "linux", target_os = "android", windows))]
     pub(crate) fn input_cushion(mut self, cushion: usize, slack: usize) -> Self {
         if let Some(ring) = self.ring.as_mut() {
             ring.cushion = cushion * self.input_channels;

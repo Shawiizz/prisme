@@ -85,6 +85,12 @@ const TEXTS: { [C in Code]: (e: Of<C>) => string } = {
     ),
   usbAsked: (e) => cardAskedText({ card: e.card, refused: false }),
   usbRefused: (e) => cardAskedText({ card: e.card, refused: true }),
+  deviceHeld: (e) => t('{device} is held by another application', e),
+  exclusiveRefused: (e) =>
+    t(
+      'Windows does not let applications hold {device} alone: allow it in the device’s properties, Advanced tab',
+      e,
+    ),
   noClick: (e) =>
     t('No click came back from output {output} to input {input}: is the cable there?', e),
   cannotOpen: (e) => t('Cannot open {path}', e),

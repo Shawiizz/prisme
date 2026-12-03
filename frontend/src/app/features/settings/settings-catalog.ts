@@ -88,7 +88,10 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     id: 'audio.driver',
     page: 'audio',
     label: () => t('Driver type'),
-    description: () => t('ASIO and JACK answer fastest; the others work with every device.'),
+    description: () =>
+      t(
+        'ASIO and JACK answer fastest, then WASAPI exclusive, which silences the other applications on the card; the others work with every device.',
+      ),
   },
   {
     id: 'audio.output',

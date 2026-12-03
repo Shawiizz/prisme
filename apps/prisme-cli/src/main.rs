@@ -136,6 +136,7 @@ struct AudioArgs {
 #[derive(Clone, Copy, ValueEnum)]
 enum BackendArg {
     Wasapi,
+    WasapiExclusive,
     Asio,
     CoreAudio,
     Alsa,
@@ -147,6 +148,7 @@ impl From<BackendArg> for Backend {
     fn from(b: BackendArg) -> Self {
         match b {
             BackendArg::Wasapi => Backend::Wasapi,
+            BackendArg::WasapiExclusive => Backend::WasapiExclusive,
             BackendArg::Asio => Backend::Asio,
             BackendArg::CoreAudio => Backend::CoreAudio,
             BackendArg::Alsa => Backend::Alsa,
@@ -257,7 +259,12 @@ fn devices() -> Result<()> {
                 DeviceKind::Output => "out",
             };
             let default = if d.is_default { " (default)" } else { "" };
-            println!("{backend:<6} {kind}  {:<60} {} ch, {} Hz{default}", d.name, d.channels, d.sample_rate);
+            let periods =
+                d.buffer_range.map(|(min, max)| format!(", {min}-{max} frames")).unwrap_or_default();
+            println!(
+                "{backend:<16} {kind}  {:<60} {} ch, {} Hz{periods}{default}",
+                d.name, d.channels, d.sample_rate
+            );
         }
     }
     Ok(())

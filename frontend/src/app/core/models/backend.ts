@@ -26,6 +26,7 @@ export type Apk = { url: string; size: number };
  */
 export type AudioBackend =
   | "wasapi"
+  | "wasapiExclusive"
   | "asio"
   | "coreAudio"
   | "alsa"
@@ -276,6 +277,8 @@ export type BackendError =
   | { "code": "sampleRateMismatch"; input: number; output: number }
   | { "code": "usbAsked"; card: string }
   | { "code": "usbRefused"; card: string }
+  | { "code": "deviceHeld"; device: string }
+  | { "code": "exclusiveRefused"; device: string }
   | { "code": "noClick"; output: number; input: number }
   | { "code": "cannotOpen"; path: string }
   | { "code": "unreadableFile" }

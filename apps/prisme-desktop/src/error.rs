@@ -126,6 +126,10 @@ pub enum AppError {
     UsbAsked { card: String },
     #[error("USB card: {card} was not allowed")]
     UsbRefused { card: String },
+    #[error("{device} is held by another application")]
+    DeviceHeld { device: String },
+    #[error("Windows does not let applications hold {device} alone")]
+    ExclusiveRefused { device: String },
     #[error("no click came back from output {output} to input {input}: is the cable there?")]
     NoClick { output: usize, input: usize },
     #[error("cannot open {path}")]
@@ -209,6 +213,17 @@ fn message<S: Serializer>(error: &impl Display, s: S) -> Result<S::Ok, S::Error>
     map.end()
 }
 
+impl AppError {
+    /// Whether another application holds the sound card.
+    pub fn device_busy(&self) -> bool {
+        match self {
+            AppError::Audio(e) => e.device_busy(),
+            AppError::DeviceHeld { .. } => true,
+            _ => false,
+        }
+    }
+}
+
 /// The audio's errors the interface words, as its own.
 impl From<AudioError> for AppError {
     fn from(e: AudioError) -> Self {
@@ -221,6 +236,8 @@ impl From<AudioError> for AppError {
             }
             AudioError::UsbAsked(card) => AppError::UsbAsked { card },
             AudioError::UsbRefused(card) => AppError::UsbRefused { card },
+            AudioError::DeviceHeld(device) => AppError::DeviceHeld { device },
+            AudioError::ExclusiveRefused(device) => AppError::ExclusiveRefused { device },
             e => AppError::Audio(e),
         }
     }

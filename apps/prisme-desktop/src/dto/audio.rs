@@ -61,12 +61,19 @@ impl BufferSizeDto {
     const OFFERED: [u32; 7] = [32, 64, 128, 256, 512, 1024, 2048];
 
     /// Those of [`Self::OFFERED`] within `range` (all if the driver does not say), at `rate`
-    /// (48 kHz if it does not say).
+    /// (48 kHz if it does not say), after the shortest of the range when it falls between two of
+    /// them: a card held alone takes 3 ms at the shortest, 144 frames at 48 kHz.
     pub fn offered(range: Option<(u32, u32)>, rate: u32) -> Vec<Self> {
         let rate = if rate == 0 { 48_000 } else { rate };
-        Self::OFFERED
+        let offered = Self::OFFERED[0]..=Self::OFFERED[Self::OFFERED.len() - 1];
+        let shortest = range
+            .filter(|(min, max)| min < max && offered.contains(min) && !Self::OFFERED.contains(min))
+            .map(|(min, _)| min);
+        shortest
             .into_iter()
-            .filter(|n| range.is_none_or(|(min, max)| (min..=max).contains(n)))
+            .chain(
+                Self::OFFERED.into_iter().filter(|n| range.is_none_or(|(min, max)| (min..=max).contains(n))),
+            )
             .map(|frames| Self { frames, ms: f64::from(frames) * 1000.0 / f64::from(rate) })
             .collect()
     }
