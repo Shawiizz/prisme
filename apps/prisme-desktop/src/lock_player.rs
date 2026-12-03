@@ -94,7 +94,7 @@ pub fn showing(
 
 #[cfg(target_os = "android")]
 mod android {
-    use super::{showing, Named, PlayerState, Showing};
+    use super::{showing, Named, PlayerState, Showing, Theme};
     use crate::actions::{Gesture, Host, Source};
     use crate::android_jni;
     use crate::folders;
