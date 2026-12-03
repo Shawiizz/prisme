@@ -1,13 +1,13 @@
 ---
 title: Recording a mix
-description: Record your set to a WAV file with its tracklist, from the software mixer's master or from a hardware mixer's record output.
+description: Record your set to a FLAC or WAV file with its tracklist, from the software mixer's master or from a hardware mixer's record output.
 sidebar:
   order: 4
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Prisme records your set to a WAV file and writes its tracklist next to it when you stop, with the
+Prisme records your set to a FLAC or WAV file and writes its tracklist next to it when you stop, with the
 time each track came in. It records the [software mixer](/docs/mixer/mixer/)'s master, or with a
 hardware mixer, what comes back into your sound card from the mixer's record output.
 
@@ -75,15 +75,19 @@ use inputs 1-2 for deck A and 3-4 for deck B.
 
 | | |
 | --- | --- |
-| Format | WAV, stereo, 24-bit, at the sample rate the audio runs at |
+| Format | FLAC or WAV, stereo, 24-bit, at the sample rate the audio runs at |
 | Folder | `Prisme Recordings` in your Documents folder, out of your music folder so it does not end up in the library |
-| Name | The date and time it started: `Prisme 2026-10-11 21h30m05.wav` |
+| Name | The date and time it started: `Prisme 2026-10-11 21h30m05.flac` |
 
-The file is kept up to date every second while it records, so a crash or a power cut loses a second
-at most.
+Choose the format in **Settings** > **Mixing** > **Recording format**. **FLAC**, the default, keeps
+every detail of the sound in about half the room: some 10 MB a minute where a WAV file takes 17. Choose
+**WAV** for a program that does not read FLAC.
+
+The file is kept safe every second while it records, so a crash or a power cut loses a second at most;
+a FLAC file cut short plays all the same, up to where it stopped.
 
 A WAV file holds about 4 GB, a little over four hours at 48 kHz. A longer set goes on in a second file,
-`… 2.wav`, then `… 3.wav`. If the audio restarts during a recording (you change the sound card or the
+`… 2.wav`, then `… 3.wav`; a FLAC file has no such limit. If the audio restarts during a recording (you change the sound card or the
 buffer, or the device is unplugged and comes back), the recording goes on in the next file too.
 
 If the disk cannot keep up, Prisme drops what does not fit rather than holding up the sound; the

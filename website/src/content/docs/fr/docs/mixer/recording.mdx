@@ -1,13 +1,13 @@
 ---
 title: Enregistrer un mix
-description: Enregistrer votre set dans un fichier WAV avec sa tracklist, depuis le master de la table logicielle ou depuis la sortie d’enregistrement d’une table externe.
+description: Enregistrer votre set dans un fichier FLAC ou WAV avec sa tracklist, depuis le master de la table logicielle ou depuis la sortie d’enregistrement d’une table externe.
 sidebar:
   order: 4
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Prisme enregistre votre set dans un fichier WAV et, à l’arrêt, écrit à côté sa tracklist, avec
+Prisme enregistre votre set dans un fichier FLAC ou WAV et, à l’arrêt, écrit à côté sa tracklist, avec
 l’heure d’entrée de chaque morceau. Il enregistre le master de la
 [table de mixage logicielle](/fr/docs/mixer/mixer/) ou, avec une table externe, ce qui revient dans
 votre carte son depuis la sortie d’enregistrement de la table.
@@ -83,15 +83,20 @@ timecode. Les platines utilisent les entrées 1-2 pour le deck A et 3-4 pour le 
 
 | | |
 | --- | --- |
-| Format | WAV, stéréo, 24 bits, à la fréquence d’échantillonnage de l’audio |
+| Format | FLAC ou WAV, stéréo, 24 bits, à la fréquence d’échantillonnage de l’audio |
 | Dossier | `Prisme Recordings` dans votre dossier Documents, hors de votre dossier de musique pour ne pas finir dans la bibliothèque |
-| Nom | La date et l’heure du début : `Prisme 2026-10-11 21h30m05.wav` |
+| Nom | La date et l’heure du début : `Prisme 2026-10-11 21h30m05.flac` |
 
-Le fichier est mis à jour chaque seconde pendant l’enregistrement : un plantage ou une coupure de
-courant fait perdre une seconde au plus.
+Choisissez le format dans **Réglages** > **Mixage** > **Format d’enregistrement**. Le **FLAC**, par
+défaut, garde tout le son en prenant environ deux fois moins de place : une dizaine de Mo par minute
+là où un fichier WAV en prend 17. Choisissez le **WAV** pour un logiciel qui ne lit pas le FLAC.
+
+Le fichier est mis en sûreté chaque seconde pendant l’enregistrement : un plantage ou une coupure de
+courant fait perdre une seconde au plus, et un fichier FLAC coupé net se lit quand même, jusqu’à
+l’endroit où il s’est arrêté.
 
 Un fichier WAV contient environ 4 Go, un peu plus de quatre heures à 48 kHz. Un set plus long continue
-dans un deuxième fichier, `… 2.wav`, puis `… 3.wav`. Si l’audio redémarre pendant un enregistrement
+dans un deuxième fichier, `… 2.wav`, puis `… 3.wav` ; un fichier FLAC n’a pas cette limite. Si l’audio redémarre pendant un enregistrement
 (vous changez de carte son ou de buffer, ou l’interface est débranchée puis revient), l’enregistrement
 continue aussi dans le fichier suivant.
 
