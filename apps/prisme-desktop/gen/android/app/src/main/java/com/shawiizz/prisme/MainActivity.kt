@@ -49,6 +49,8 @@ private fun decodeCover(bytes: ByteArray): Bitmap? {
 class MainActivity : TauriActivity() {
   /** Lets the screen sleep, a moment after the last deck stopped. */
   private var lettingTheScreenSleep: Runnable? = null
+  /** The icons of the system's bars are dark, over a light theme; unknown before the first. */
+  private var barsLight: Boolean? = null
 
   /** The page, drawn again when Prisme comes back on screen. */
   private var page: WebView? = null
@@ -97,9 +99,8 @@ class MainActivity : TauriActivity() {
   private val questions = ArrayDeque<Pair<ActivityResultLauncher<Array<String>>, Array<String>>>()
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    // light icons over the dark background of Prisme, whatever the theme of the phone
-    val bars = SystemBarStyle.dark(Color.TRANSPARENT)
-    enableEdgeToEdge(bars, bars)
+    // light icons over the dark background of Prisme until the page tells its theme
+    colourTheBars("dark")
     // the audio starts with the native side, which may open a USB card at once
     UsbAudio.init(this)
     // which asks for the inputs of a sound card through this activity
@@ -205,6 +206,20 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  /** The icons of the system's bars dark over a light theme, light over the others. */
+  private fun colourTheBars(theme: String) {
+    val night =
+      (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+    val light = theme == "light" || (theme == "system" && !night)
+    if (light == barsLight) return
+    barsLight = light
+    val bars =
+      if (light) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+      else SystemBarStyle.dark(Color.TRANSPARENT)
+    enableEdgeToEdge(bars, bars)
+  }
+
   /**
    * A set is played without touching the phone: its screen stays on while Prisme is in sight
    * (`screenOn`, the DJ's choice), else while a deck plays, and a moment after the last one
@@ -295,6 +310,7 @@ class MainActivity : TauriActivity() {
       Handler(Looper.getMainLooper()).post {
         Player.update(context, parsed)
         shown?.keepTheScreenOn(parsed.playing || parsed.screenOn)
+        shown?.colourTheBars(parsed.theme)
       }
     }
 

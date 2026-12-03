@@ -34,6 +34,8 @@ data class PlayerState(
   val speed: Double,
   val controls: Boolean,
   val screenOn: Boolean,
+  /** The colours of the interface: dark, light, contrast, or as the system is. */
+  val theme: String,
 ) {
   val playing: Boolean
     get() = decks.any { it.playing }
@@ -63,6 +65,7 @@ data class PlayerState(
         speed = o.getDouble("speed"),
         controls = o.getBoolean("controls"),
         screenOn = o.getBoolean("screenOn"),
+        theme = o.getString("theme"),
       )
     }
   }

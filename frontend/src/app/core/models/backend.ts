@@ -2309,6 +2309,7 @@ export type Setting =
   | { "setting": "stemsGpu"; "value": boolean }
   | { "setting": "stemsFast"; "value": boolean }
   | { "setting": "language"; "value": Language | null }
+  | { "setting": "theme"; "value": Theme }
   | { "setting": "phoneTouch"; "value": boolean | null }
   | { "setting": "startFullscreen"; "value": boolean }
   | { "setting": "decksLayout"; "value": DecksLayout }
@@ -2629,6 +2630,11 @@ export type TextField =
   | "comment"
   | "fileName";
 
+/**
+ * The colours of the interface.
+ */
+export type Theme = "dark" | "light" | "contrast" | "system";
+
 export type TimecodeFormat = {
   id: string;
   maker: string;
@@ -2712,6 +2718,7 @@ export type UiPreferences = {
    * Else the system's.
    */
   language: Language | null;
+  theme: Theme;
   /**
    * On a phone, the decks' touch controls shown or not, else as what is plugged in says.
    */

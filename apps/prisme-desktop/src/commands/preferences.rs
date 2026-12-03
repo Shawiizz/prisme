@@ -4,7 +4,8 @@ use crate::dto::{PreferencesDto, TakenKeyDto, TargetDto};
 use crate::error::{AppError, AppResult};
 use crate::library_service::LibraryService;
 use crate::preferences::{
-    DeckCount, DecksLayout, KeyPreference, Language, Preferences, QuantizeStep, RecordFormat, VinylSync,
+    DeckCount, DecksLayout, KeyPreference, Language, Preferences, QuantizeStep, RecordFormat, Theme,
+    VinylSync,
 };
 use crate::shortcuts;
 use crate::state::{lock, AppState};
@@ -52,6 +53,7 @@ pub enum Setting {
     StemsGpu(bool),
     StemsFast(bool),
     Language(Option<Language>),
+    Theme(Theme),
     PhoneTouch(Option<bool>),
     /// The main window full screen at the next start.
     StartFullscreen(bool),
@@ -143,6 +145,7 @@ impl Setting {
                 return Ok(if stems_service::choose_fast(p, on) { Then::Rechoose } else { Then::Nothing });
             }
             Setting::Language(language) => p.ui.language = language,
+            Setting::Theme(theme) => p.ui.theme = theme,
             Setting::PhoneTouch(touch) => p.ui.phone_touch = touch,
             Setting::StartFullscreen(on) => p.ui.start_fullscreen = on,
             Setting::DecksLayout(layout) => p.ui.decks_layout = layout,

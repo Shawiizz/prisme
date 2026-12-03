@@ -76,6 +76,7 @@ impl Default for UpdatePreferences {
 pub struct UiPreferences {
     /// Else the system's.
     pub language: Option<Language>,
+    pub theme: Theme,
     /// On a phone, the decks' touch controls shown or not, else as what is plugged in says.
     pub phone_touch: Option<bool>,
     /// The main window full screen at the start, not only filling its screen.
@@ -107,6 +108,22 @@ pub enum DecksLayout {
     Stage,
     /// A lane a deck, as in the main window.
     Lanes,
+}
+
+/// The colours of the interface.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum Theme {
+    /// Dark, for a booth.
+    #[default]
+    Dark,
+    /// Light, for daylight.
+    Light,
+    /// Black and white: the most contrast.
+    Contrast,
+    /// Dark or light as the system is.
+    System,
 }
 
 /// A language of the interface.
