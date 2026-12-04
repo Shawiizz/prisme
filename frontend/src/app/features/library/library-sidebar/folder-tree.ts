@@ -13,7 +13,8 @@ export interface FolderRow {
   /** The music folder, on the line at the top of its tree. */
   root: MusicFolder | null;
   open: boolean;
-  /** Known to hold no folder, not there, or left out of the library: nothing to open. */
+  /** Known to hold no folder (told by the listing of the one above, or listed itself), not
+   * there, or left out of the library: nothing to open. */
   leaf: boolean;
   /** Left out of the library, with what it holds. */
   excluded: boolean;
@@ -46,7 +47,15 @@ export class FolderTree {
   readonly rows = computed(() => {
     const rows: FolderRow[] = [];
     const excluded = new Set(this.library.excluded());
-    const add = (path: string, name: string, depth: number, root: MusicFolder | null) => {
+    // `holds`: whether the folder holds folders, as its parent's listing told; unknown for a
+    // music folder until listed
+    const add = (
+      path: string,
+      name: string,
+      depth: number,
+      root: MusicFolder | null,
+      holds: boolean | null,
+    ) => {
       const children = this.children().get(path);
       const out = excluded.has(path);
       const closed = root?.present === false || out;
@@ -57,12 +66,14 @@ export class FolderTree {
         depth,
         root,
         open,
-        leaf: closed || children?.length === 0,
+        leaf: closed || holds === false || children?.length === 0,
         excluded: out,
       });
-      if (open) for (const c of children ?? []) add(c.path, c.name, depth + 1, null);
+      if (open)
+        for (const c of children ?? []) add(c.path, c.name, depth + 1, null, c.holdsFolders);
     };
-    for (const folder of this.library.folders()) add(folder.path, folderName(folder), 0, folder);
+    for (const folder of this.library.folders())
+      add(folder.path, folderName(folder), 0, folder, null);
     return rows;
   });
 
