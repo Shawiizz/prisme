@@ -1,7 +1,7 @@
 use crate::commands::blocking;
 use crate::dto::{DirListingDto, FolderDto, StoragePlaceDto};
 use crate::error::AppResult;
-use crate::folders;
+use crate::folders::{self, Subfolder};
 use crate::library_service::LibraryService;
 use crate::state::AppState;
 use prisme_library::root_of;
@@ -99,12 +99,12 @@ pub fn list_dir(library: State<'_, Arc<LibraryService>>, path: String) -> AppRes
     // Android's data folder, at the top of a place, holds the applications' files, not music
     let top =
         cfg!(target_os = "android") && folders::storage_places().iter().any(|p| Path::new(&p.path) == path);
-    let shown = |folder: &&PathBuf| !(top && folder.file_name().is_some_and(|name| name == "Android"));
+    let shown = |folder: &&Subfolder| !(top && folder.path.file_name().is_some_and(|name| name == "Android"));
     Ok(DirListingDto {
         within: root_of(&path, &roots).map(|root| root.display().to_string()),
         path: path.display().to_string(),
         parent: path.parent().map(|p| p.display().to_string()),
-        folders: listing.folders.iter().filter(shown).map(|folder| FolderDto::of(folder)).collect(),
+        folders: listing.folders.iter().filter(shown).map(FolderDto::of).collect(),
         tracks: listing.files.len(),
     })
 }

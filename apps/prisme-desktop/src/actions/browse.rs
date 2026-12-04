@@ -37,7 +37,7 @@ const TONIGHT_MS: i64 = 12 * 3600 * 1000;
 #[derive(Default)]
 pub struct Library {
     pub browser: Browser,
-    pub folders: Vec<PathBuf>,
+    pub folders: Vec<folders::Subfolder>,
     separations: HashMap<TrackId, StoredStems>,
     /// As the clock last read it (see [`Around`]).
     pub around: Around,
@@ -86,7 +86,7 @@ impl Library {
                 path: path.display().to_string(),
                 root: browser.root_of(path).map(|root| root.display().to_string()),
                 up: browser.folder_above().map(|up| up.display().to_string()),
-                folders: self.folders.iter().map(|folder| FolderDto::of(folder)).collect(),
+                folders: self.folders.iter().map(FolderDto::of).collect(),
             }),
             _ => None,
         };
@@ -477,7 +477,7 @@ pub fn folders_changed(state: &AppState, db: &LibraryDb, roots: Vec<PathBuf>) {
 #[derive(Default)]
 struct Read {
     rows: Vec<(String, Option<i64>)>,
-    folders: Vec<PathBuf>,
+    folders: Vec<folders::Subfolder>,
 }
 
 /// What `source` holds.

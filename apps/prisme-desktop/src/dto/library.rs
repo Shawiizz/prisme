@@ -1,10 +1,10 @@
 //! The library as it is browsed: its lists, its rows, its folders.
 
 use super::{KeyDto, RowStemsDto};
+use crate::folders::Subfolder;
 use prisme_library::browse::{Column, Focus, List, Scope};
 use prisme_library::{CrateId, SessionId};
 use serde::{Deserialize, Serialize};
-use std::path::Path;
 
 /// The list browsed, as the interface names it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -121,13 +121,16 @@ pub struct FolderViewDto {
 pub struct FolderDto {
     pub name: String,
     pub path: String,
+    /// It holds folders: its tree has something to open.
+    pub holds_folders: bool,
 }
 
 impl FolderDto {
-    pub fn of(path: &Path) -> Self {
+    pub fn of(folder: &Subfolder) -> Self {
+        let path = &folder.path;
         let name =
             path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned());
-        Self { name, path: path.display().to_string() }
+        Self { name, path: path.display().to_string(), holds_folders: folder.holds_folders }
     }
 }
 

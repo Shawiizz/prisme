@@ -146,8 +146,15 @@ fn place(kind: StoragePlaceKind, path: PathBuf) -> StoragePlaceDto {
 /// The folders in a folder and its playable files, each by name, the hidden ones left out,
 /// each file with the version of it on the disk.
 pub struct Listing {
-    pub folders: Vec<PathBuf>,
+    pub folders: Vec<Subfolder>,
     pub files: Vec<(PathBuf, FileStamp)>,
+}
+
+/// A folder in another, and whether it holds folders of its own: something to open in a tree.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Subfolder {
+    pub path: PathBuf,
+    pub holds_folders: bool,
 }
 
 /// What `dir` holds. One of the music folders `roots` that is not there (a system that has none
@@ -175,7 +182,17 @@ pub fn listing(dir: &Path, roots: &[PathBuf]) -> std::io::Result<Listing> {
     let name = |path: &Path| path.file_name().map(|n| n.to_string_lossy().to_lowercase());
     folders.sort_by_cached_key(|path| name(path));
     files.sort_by_cached_key(|(path, _)| name(path));
+    let folders =
+        folders.into_iter().map(|path| Subfolder { holds_folders: holds_folders(&path), path }).collect();
     Ok(Listing { folders, files })
+}
+
+/// Whether `dir` holds a folder, the hidden ones left out: read up to the first.
+fn holds_folders(dir: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(dir) else { return false };
+    entries.flatten().any(|entry| {
+        !entry.file_name().to_string_lossy().starts_with('.') && entry.metadata().is_ok_and(|m| m.is_dir())
+    })
 }
 
 /// Shows `path` in the system's file manager: a folder opened, a file selected in its own.
@@ -239,6 +256,26 @@ pub fn title_from_path(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_listed_tells_whether_it_holds_folders() {
+        let dir = std::env::temp_dir().join(format!("prisme-subfolders-{}", std::process::id()));
+        for path in ["Techno", "House/Deep", "Test/.hidden"] {
+            std::fs::create_dir_all(dir.join(path)).unwrap();
+        }
+        std::fs::write(dir.join("Techno/track.mp3"), b"").unwrap();
+        let listed = listing(&dir, &[]).unwrap().folders;
+        let told: Vec<(String, bool)> = listed
+            .iter()
+            .map(|f| (f.path.file_name().unwrap().to_string_lossy().into_owned(), f.holds_folders))
+            .collect();
+        assert_eq!(
+            told,
+            [("House".into(), true), ("Techno".into(), false), ("Test".into(), false)],
+            "files and hidden folders are nothing to open"
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn a_folder_moves_where_nothing_is_yet() {

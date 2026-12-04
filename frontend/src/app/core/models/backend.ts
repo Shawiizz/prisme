@@ -1001,7 +1001,14 @@ export type FaderState = {
   home: number;
 };
 
-export type Folder = { name: string; path: string };
+export type Folder = {
+  name: string;
+  path: string;
+  /**
+   * It holds folders: its tree has something to open.
+   */
+  holdsFolders: boolean;
+};
 
 /**
  * The folder shown: the music folder it is in, the folder above inside it, and the folders in
