@@ -283,6 +283,8 @@ const GLOBAL: &[Global] = {
         One(Target::Library(L::SortBpm)),
         One(Target::Library(L::SortKey)),
         One(Target::General(GeneralAction::Library)),
+        One(Target::General(GeneralAction::Waveforms)),
+        One(Target::General(GeneralAction::View)),
         One(Target::Mixer(M::Headphones)),
         One(Target::Mixer(M::Main)),
         One(Target::Mixer(M::CrossfaderCurve)),

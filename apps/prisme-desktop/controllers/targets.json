@@ -10214,7 +10214,19 @@
  {
   "id": "general.library",
   "group": "General",
-  "label": "The library over the whole window",
+  "label": "The library large, the waveforms small above it",
+  "kind": "button"
+ },
+ {
+  "id": "general.waveforms",
+  "group": "General",
+  "label": "The waveforms over the whole window",
+  "kind": "button"
+ },
+ {
+  "id": "general.view",
+  "group": "General",
+  "label": "The next view: everything, the waveforms, the library",
   "kind": "button"
  },
  {

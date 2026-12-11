@@ -451,7 +451,8 @@ actions! {
 actions! {
     /// What the application does.
     GeneralAction {
-        Button: Library = "general.library", Record = "general.record",
+        Button: Library = "general.library", Waveforms = "general.waveforms", View = "general.view",
+            Record = "general.record",
             TempoRange = "general.tempoRange", TempoRangePrevious = "general.tempoRange.previous",
             Help = "general.help", Palette = "general.palette", Settings = "general.settings",
             FullScreen = "general.fullscreen", Decks = "general.decks", Assign = "general.assign",

@@ -56,7 +56,9 @@ pub fn beats_text(beats: f64) -> String {
 
 fn general_label(action: GeneralAction) -> Label {
     match action {
-        GeneralAction::Library => Label::new("The library over the whole window"),
+        GeneralAction::Library => Label::new("The library large, the waveforms small above it"),
+        GeneralAction::Waveforms => Label::new("The waveforms over the whole window"),
+        GeneralAction::View => Label::new("The next view: everything, the waveforms, the library"),
         GeneralAction::Record => Label::new("Record the mix"),
         GeneralAction::TempoRange => Label::new("Range of every tempo fader: next"),
         GeneralAction::TempoRangePrevious => Label::new("Range of every tempo fader: previous"),
