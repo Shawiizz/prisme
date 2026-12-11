@@ -204,7 +204,37 @@ pub fn list_devices(backend: Backend) -> Result<Vec<DeviceInfo>, AudioError> {
             });
         }
     }
+    #[cfg(windows)]
+    if backend == Backend::Asio {
+        let installed = asio_sys::Asio::new().driver_names();
+        list.extend(unread_drivers(&list, installed));
+    }
     Ok(list)
+}
+
+/// The ASIO drivers of `installed` missing from `listed`, by their names alone: only one
+/// driver loads at a time, so while one plays the others cannot be read, and are chosen all
+/// the same.
+#[cfg(windows)]
+fn unread_drivers(listed: &[DeviceInfo], installed: Vec<String>) -> Vec<DeviceInfo> {
+    let id_of = |name: &str| cpal::DeviceId::new(cpal::HostId::Asio, name).to_string();
+    installed
+        .into_iter()
+        .filter(|name| !listed.iter().any(|device| device.id == id_of(name)))
+        .flat_map(|name| {
+            [DeviceKind::Output, DeviceKind::Input].map(|kind| DeviceInfo {
+                id: id_of(&name),
+                card: Card { id: id_of(&name), name: name.clone() },
+                name: name.clone(),
+                kind,
+                backend: Backend::Asio,
+                channels: 0,
+                sample_rate: 0,
+                buffer_range: None,
+                is_default: false,
+            })
+        })
+        .collect()
 }
 
 /// A device of the system plugged in now, read without loading any driver.
@@ -513,5 +543,34 @@ mod base_name_tests {
         assert_eq!(base_device_name("UMC404HD 192k"), "umc404hd 192k");
         assert_eq!(base_device_name("Out 3-4 (UMC404HD)"), "out 3-4 (umc404hd)");
         assert_eq!(base_device_name("Line (SL3)"), "line (sl3)");
+    }
+}
+
+#[cfg(all(test, windows))]
+mod unread_drivers_tests {
+    use super::{unread_drivers, Backend, Card, DeviceInfo, DeviceKind};
+
+    #[test]
+    fn a_driver_that_could_not_load_is_listed_by_its_name_both_ways() {
+        let playing = DeviceInfo {
+            id: "asio:ASIO4ALL v2".into(),
+            name: "ASIO4ALL v2".into(),
+            card: Card { id: "asio:ASIO4ALL v2".into(), name: "ASIO4ALL v2".into() },
+            kind: DeviceKind::Output,
+            backend: Backend::Asio,
+            channels: 2,
+            sample_rate: 44_100,
+            buffer_range: None,
+            is_default: false,
+        };
+        let installed = vec!["ASIO4ALL v2".to_owned(), "UMC ASIO Driver".to_owned()];
+        let unread = unread_drivers(&[playing], installed);
+        let listed: Vec<(&str, DeviceKind, u16)> =
+            unread.iter().map(|d| (d.id.as_str(), d.kind, d.channels)).collect();
+        assert_eq!(
+            listed,
+            [("asio:UMC ASIO Driver", DeviceKind::Output, 0), ("asio:UMC ASIO Driver", DeviceKind::Input, 0)],
+            "the one read stays as it was read"
+        );
     }
 }

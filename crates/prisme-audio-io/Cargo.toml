@@ -27,6 +27,8 @@ ndk = { version = "0.9", features = ["audio"] }
 
 [target.'cfg(windows)'.dependencies]
 cpal = { workspace = true, features = ["realtime", "asio"] }
+# the version cpal uses: the names of the ASIO drivers installed, without loading them
+asio-sys = "0.4"
 # the version cpal uses: one copy of the bindings
 windows = { version = "0.62", features = [
     "Win32_Devices_Properties",

@@ -4615,6 +4615,7 @@ dependencies = [
 name = "prisme-audio-io"
 version = "0.13.0"
 dependencies = [
+ "asio-sys",
  "cpal",
  "libc",
  "ndk",
