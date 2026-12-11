@@ -1,13 +1,13 @@
 ---
 title: Dispositions et decks
-description: Deux decks ou quatre, une table de mixage externe ou logicielle, la bibliothèque sur toute la fenêtre, et les decks sur un second écran.
+description: Deux decks ou quatre, une table de mixage externe ou logicielle, les waveforms seules ou la bibliothèque en grand, et les decks sur un second écran.
 sidebar:
   order: 2
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-L’écran principal s’adapte à votre façon de jouer : le nombre de decks, qui mixe et ce qui pilote chaque deck changent ce que montre chaque couloir. Vous pouvez aussi donner toute la fenêtre à la bibliothèque, ou mettre les decks sur un écran à part.
+L’écran principal s’adapte à votre façon de jouer : le nombre de decks, qui mixe et ce qui pilote chaque deck changent ce que montre chaque couloir. Vous pouvez aussi donner toute la fenêtre aux waveforms ou à la bibliothèque, ou mettre les decks sur un écran à part.
 
 ## Deux decks ou quatre
 
@@ -62,23 +62,23 @@ Quand une platine pilote un deck (**REL** ou **ABS**), son couloir perd ce que l
 
 Quand le diamant arrive en fin de disque, avec **Continuer seul après la fin du disque** activé, le deck passe en **INT** et continue tout seul jusqu’à ce que vous rendiez la main au disque avec **REL** ou **ABS**. Voir [Modes du contrôle vinyle](/fr/docs/dvs/modes/).
 
-## La bibliothèque sur toute la fenêtre
+## Trois vues
 
-Pour préparer un set, ou pour fouiller pendant qu’un long morceau joue, donnez toute la fenêtre à la bibliothèque. Les decks disparaissent et une ligne au-dessus de la bibliothèque garde chacun en vue : sa lettre, pleine pendant la lecture, le titre et l’artiste, le BPM, la tonalité, le temps restant et un fin trait qui montre ce qui a déjà joué.
+Les trois touches à droite de la barre de titre changent ce que montre la fenêtre principale :
 
-![La bibliothèque sur toute la fenêtre : au-dessus, la ligne des deux decks qui jouent, chacun avec son titre, son BPM, sa tonalité et son temps restant](../../../../../assets/screens/docs/library-only.png)
+| Vue | Ce qu’elle montre | Touche |
+| --- | --- | --- |
+| **Decks, touches et bibliothèque** | Tout : les couloirs des decks, leurs touches et la bibliothèque | |
+| **Les waveforms seules** | Chaque deck réduit à une ligne (sa lettre, pleine pendant la lecture, le titre et l’artiste, le BPM, la tonalité et le temps restant) au-dessus de sa waveform, les decks l’un sous l’autre aussi hauts que la fenêtre le permet. Ni touches, ni faders, ni bibliothèque : pour un contrôleur qui les a | <kbd>F2</kbd> |
+| **La bibliothèque en grand** | Les mêmes decks en petit en haut, leurs waveforms toujours en mouvement, et le reste de la fenêtre pour la bibliothèque : pour préparer un set, ou choisir le morceau suivant pendant qu’un autre joue | <kbd>F3</kbd> |
 
-<Steps>
+![Les waveforms seules : chaque deck une ligne au-dessus de sa waveform, aussi haute que la fenêtre le permet](../../../../../assets/screens/docs/views-waveforms.png)
 
-1. Appuyez sur <kbd>Ctrl</kbd> <kbd>K</kbd> et tapez **bibliothèque**.
+![La bibliothèque en grand : les deux decks en petit en haut, chacun avec son titre, son BPM, sa tonalité et son temps restant à côté de sa waveform](../../../../../assets/screens/docs/views-library.png)
 
-2. Choisissez **La bibliothèque sur toute la fenêtre**.
+Appuyez de nouveau sur <kbd>F2</kbd> ou <kbd>F3</kbd> pour revenir à la fenêtre entière. Un morceau glissé de la bibliothèque sur la waveform d’un deck s’y charge, dans chaque vue.
 
-3. Faites de même pour faire revenir les decks.
-
-</Steps>
-
-Un contrôleur peut le faire avec une touche : assignez **La bibliothèque sur toute la fenêtre**, dans le groupe **Général**, avec le [MIDI learn](/fr/docs/controllers/learn/).
+Un contrôleur peut aussi changer de vue : assignez **Les waveforms sur toute la fenêtre**, **La bibliothèque en grand, les waveforms en petit au-dessus** ou **La vue suivante : tout, les waveforms, la bibliothèque** (chaque vue à tour de rôle), dans le groupe **Général**, avec le [MIDI learn](/fr/docs/controllers/learn/). La touche **VIEW** de la Pioneer DDJ-FLX10 fait la dernière.
 
 ## Decks sur un écran à part
 

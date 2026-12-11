@@ -1,13 +1,13 @@
 ---
 title: Layouts and decks
-description: Two decks or four, an external or software mixer, the library over the whole window, and the decks on a second screen.
+description: Two decks or four, an external or software mixer, the waveforms alone or the library large, and the decks on a second screen.
 sidebar:
   order: 2
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-The main screen follows how you play: the number of decks, who mixes, and what drives each deck change what each lane shows. You can also give the whole window to the library, or put the decks on a screen of their own.
+The main screen follows how you play: the number of decks, who mixes, and what drives each deck change what each lane shows. You can also give the whole window to the waveforms or to the library, or put the decks on a screen of their own.
 
 ## Two decks or four
 
@@ -62,23 +62,23 @@ When a turntable drives a deck (**REL** or **ABS**), its lane loses what the tur
 
 When the needle reaches the end of the record, with **Play on past the end of the record** on, the deck goes to **INT** and plays on by itself until you hand it back with **REL** or **ABS**. See [Vinyl control modes](/docs/dvs/modes/).
 
-## The library over the whole window
+## Three views
 
-To prepare a set, or to browse while a long track plays, give the whole window to the library. The decks go out of sight and a line over the library keeps each one in view: its letter, filled while it plays, the title and the artist, the BPM, the key, the time remaining and a thin line of how much has played.
+The three keys at the right of the title bar change what the main window shows:
 
-![The library over the whole window: above it, the line of the two decks playing, each with its title, BPM, key and remaining time](../../../../assets/screens/docs/library-only.png)
+| View | What it shows | Key |
+| --- | --- | --- |
+| **Decks, keys and library** | Everything: the lanes of the decks, their keys, and the library | |
+| **The waveforms alone** | Each deck reduced to a line (its letter, filled while it plays, the title and the artist, the BPM, the key and the time remaining) over its waveform, the decks one above the other as high as the window lets them be. No keys, no faders, no library: for a controller that has them | <kbd>F2</kbd> |
+| **The library large** | The same decks small at the top, their waveforms still running, and the rest of the window to the library: to prepare a set, or to choose the next track while one plays | <kbd>F3</kbd> |
 
-<Steps>
+![The waveforms alone: each deck a line over its waveform, as high as the window lets them be](../../../../assets/screens/docs/views-waveforms.png)
 
-1. Press <kbd>Ctrl</kbd> <kbd>K</kbd> and type **library**.
+![The library large: the two decks small at the top, each with its title, BPM, key and remaining time beside its waveform](../../../../assets/screens/docs/views-library.png)
 
-2. Choose **The library over the whole window**.
+Press <kbd>F2</kbd> or <kbd>F3</kbd> again to come back to the whole window. A track dragged from the library onto a deck's waveform is loaded there, in every view.
 
-3. Do the same to bring the decks back.
-
-</Steps>
-
-A controller can do it with a key: map **The library over the whole window**, in the **General** group, with [MIDI learn](/docs/controllers/learn/).
+A controller can change the view too: map **The waveforms over the whole window**, **The library large, the waveforms small above it**, or **The next view: everything, the waveforms, the library** (each view in turn), in the **General** group, with [MIDI learn](/docs/controllers/learn/). The **VIEW** key of the Pioneer DDJ-FLX10 does the last.
 
 ## Decks on a screen of their own
 
