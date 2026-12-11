@@ -1869,6 +1869,24 @@
     "verified": false
   },
   {
+    "controls": 929,
+    "credits": "From the list of MIDI messages of the DDJ-FLX10 by AlphaTheta.",
+    "file": "pioneer-ddj-flx10.json",
+    "hid": false,
+    "jog": true,
+    "lights": 292,
+    "meters": 4,
+    "name": "Pioneer DDJ-FLX10",
+    "rings": [],
+    "screens": [
+      "bpm",
+      "remaining",
+      "turn"
+    ],
+    "variant": false,
+    "verified": false
+  },
+  {
     "controls": 188,
     "credits": "From the Pioneer DDJ-SB mapping of Mixxx by Joan Ardiaca Jové (GPL-2.0-or-later).",
     "file": "pioneer-ddj-sb.json",

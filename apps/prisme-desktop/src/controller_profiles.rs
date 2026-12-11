@@ -201,6 +201,7 @@ const SHIPPED: &[(&str, &str)] = &[
     ("pioneer-ddj-400.json", include_str!("../controllers/pioneer-ddj-400.json")),
     ("pioneer-ddj-flx2.json", include_str!("../controllers/pioneer-ddj-flx2.json")),
     ("pioneer-ddj-flx4.json", include_str!("../controllers/pioneer-ddj-flx4.json")),
+    ("pioneer-ddj-flx10.json", include_str!("../controllers/pioneer-ddj-flx10.json")),
     ("pioneer-ddj-sb.json", include_str!("../controllers/pioneer-ddj-sb.json")),
     ("pioneer-ddj-sb2.json", include_str!("../controllers/pioneer-ddj-sb2.json")),
     ("pioneer-ddj-sb3.json", include_str!("../controllers/pioneer-ddj-sb3.json")),

@@ -610,6 +610,11 @@
       "revision": 5,
       "format": 5
     },
+    "pioneer-ddj-flx10.json": {
+      "sha256": "d2bdf6d1a67150bb95dcb6f5280ed9a8fb0179355dd3a02617342e312e41999c",
+      "revision": 2,
+      "format": 5
+    },
     "pioneer-ddj-flx2.json": {
       "sha256": "7e7f3f8b92681ff94e7a533223a86e0fd54318de3e92c97d5ee25a7c75857139",
       "revision": 3,
