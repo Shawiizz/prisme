@@ -113,7 +113,9 @@
                           @if (o.channels) {
                             · {{ '{n} out' | t: { n: o.channels } }}
                           }
-                          · {{ o.sampleRate }} Hz
+                          @if (o.sampleRate) {
+                            · {{ o.sampleRate }} Hz
+                          }
                         </option>
                       }
                     </select>
