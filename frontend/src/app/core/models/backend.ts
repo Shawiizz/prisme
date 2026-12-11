@@ -360,9 +360,9 @@ export type ControlChanges = {
   decks?: Array<DeckSettings>;
   quantize?: boolean;
   /**
-   * The library over the whole window.
+   * What the main window shows.
    */
-  libraryOnly?: boolean;
+  mainView?: MainView;
   /**
    * The range of the tempo faders without one of their own.
    */
@@ -1626,6 +1626,11 @@ export type LoopStatus = {
    */
   loopInS: number | null;
 };
+
+/**
+ * What the main window shows.
+ */
+export type MainView = "whole" | "waveforms" | "library";
 
 /**
  * An action the controllers in use drive, and what drives it on each.
@@ -3083,6 +3088,8 @@ export type GlobalActionId =
   | "general.settings"
   | "general.tempoRange"
   | "general.tempoRange.previous"
+  | "general.view"
+  | "general.waveforms"
   | "general.zoom.in"
   | "general.zoom.out"
   | "general.zoom.reset"

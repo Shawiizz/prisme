@@ -196,6 +196,32 @@
   .update {
     margin-right: var(--pr-space-2);
   }
+  // the views of the main window side by side, the one shown lit
+  .views {
+    display: flex;
+    gap: 1px;
+    margin-right: var(--pr-space-2);
+    padding: 2px;
+    border-radius: var(--pr-radius);
+    background: var(--pr-raise);
+    .pr-btn {
+      width: 30px;
+      height: 24px;
+      padding: 0;
+    }
+    svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.4;
+      stroke-linecap: round;
+    }
+    .is-on {
+      background: var(--pr-light);
+      color: var(--pr-on-light);
+    }
+  }
   // the assigning mode's key, lit while it is on
   .assign {
     display: inline-flex;

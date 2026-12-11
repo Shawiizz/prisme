@@ -26,9 +26,17 @@
       }
     }
 
-    <main class="layout" [class.library-only]="libraryOnly()">
-      @if (libraryOnly()) {
-        <app-now-playing />
+    <main class="layout" [class]="'view-' + view()">
+      @switch (view()) {
+        @case ('apart') {
+          <app-now-playing />
+        }
+        @case ('waveforms') {
+          <app-deck-strips />
+        }
+        @case ('library') {
+          <app-deck-strips small />
+        }
       }
       <ng-container [ngTemplateOutlet]="lanes" />
 

@@ -100,8 +100,11 @@ app-phase-strip {
   }
 }
 
-// the library over the whole window (from a controller's key, or the decks in a window of
-// their own): what plays recalled above it
-.layout.library-only .decks {
+// the waveforms alone, or the library with the waveforms small above it, or the decks in a
+// window of their own: the lanes out of sight, kept for when they come back
+.layout:not(.view-whole) .decks {
+  display: none;
+}
+.layout.view-waveforms .library {
   display: none;
 }

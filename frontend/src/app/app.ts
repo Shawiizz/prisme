@@ -15,6 +15,7 @@ import { SelectPicker } from './shared/select-picker/select-picker';
 import { Confirm } from './shared/confirm/confirm';
 import { Tooltip } from './shared/tooltip/tooltip';
 import { Phone } from './features/phone/phone';
+import { DeckStrips } from './features/deck/deck-strips/deck-strips';
 import { NowPlaying } from './shell/now-playing/now-playing';
 import { ScreensService } from './core/services/screens.service';
 import { clickWithEveryFinger } from './core/every-finger';
@@ -73,6 +74,7 @@ const WIDE_AND_SHORT = 2.6;
     QuickAdd,
     Phone,
     NowPlaying,
+    DeckStrips,
     Stage,
     NoticeView,
     ToastsView,
@@ -127,9 +129,10 @@ export class App implements OnInit {
   protected readonly tall = computed(
     () => DECKS_WINDOW && !this.compact() && this.height() >= TALL_LANES_PX,
   );
-  /** The library over the whole main window: what plays recalled above it. */
-  protected readonly libraryOnly = computed(
-    () => this.navigation.libraryOnly() || this.screens.decksApart(),
+  /** What the main window shows. The decks in a window of their own leave it the library,
+   * what plays recalled above it. */
+  protected readonly view = computed(() =>
+    this.screens.decksApart() ? 'apart' : this.navigation.view(),
   );
 
   constructor() {

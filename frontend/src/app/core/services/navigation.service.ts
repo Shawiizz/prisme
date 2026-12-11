@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { EngineService } from './engine.service';
+import { MainView } from '../models/backend';
 
 /** The pages of the settings. */
 export type SettingsCategory =
@@ -53,8 +54,9 @@ export function librarySight(id: string): LibrarySight | null {
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
   private readonly engine = inject(EngineService);
-  /** The library over the whole window, the decks out of sight (`general.library`). */
-  readonly libraryOnly = computed(() => this.engine.told().libraryOnly);
+  /** What the main window shows: everything, the waveforms alone (`general.waveforms`), or the
+   * library with the waveforms small above it (`general.library`). */
+  readonly view = computed(() => this.engine.told().mainView ?? 'whole');
   readonly settings = signal<SettingsPlace | null>(null);
   readonly palette = signal(false);
   /** The search that adds tracks to the list a set is built in. */
@@ -67,6 +69,14 @@ export class NavigationService {
   readonly moved = signal<{ id: string } | null>(null);
   /** The main screen is covered: its keyboard shortcuts wait. */
   readonly covered = computed(() => this.settings() !== null || this.palette() || this.quickAdd());
+
+  /** Shows `view` in the main window, by the key of the view shown or of `view`. */
+  showView(view: MainView) {
+    const shown = this.view();
+    if (view === shown) return;
+    const key = view === 'whole' ? shown : view;
+    void this.engine.perform(key === 'waveforms' ? 'general.waveforms' : 'general.library', 1);
+  }
 
   openSettings(category: SettingsCategory = 'audio', setting: string | null = null) {
     this.palette.set(false);

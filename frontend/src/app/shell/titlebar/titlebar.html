@@ -227,6 +227,35 @@
         }
       }
     </div>
+    <div class="views" role="group" [attr.aria-label]="'View' | t">
+      @for (v of views(); track v.view) {
+        <button
+          class="pr-btn pr-btn--ghost"
+          [class.is-on]="navigation.view() === v.view"
+          [attr.aria-pressed]="navigation.view() === v.view"
+          [appAssign]="v.action"
+          (click)="navigation.showView(v.view)"
+          [title]="v.title"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            @switch (v.view) {
+              @case ('whole') {
+                <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+                <path d="M1.5 7.5h13M5 5h6M4 10.5h8" />
+              }
+              @case ('waveforms') {
+                <path d="M1.5 5.5h1M4 3.5v4M6 2.5v6M8 4v3M10 3v5M12 4.5v2M14.5 5.5h-1" />
+                <path d="M1.5 11.5h1M4 10v3M6 9v5M8 10.5v2M10 9.5v4M12 10v3M14.5 11.5h-1" />
+              }
+              @case ('library') {
+                <path d="M2 3.5h12M2 5.5h12" />
+                <path d="M2 9h12M2 11.5h12M2 14h12" />
+              }
+            }
+          </svg>
+        </button>
+      }
+    </div>
     <button
       class="pr-btn pr-btn--ghost assign"
       [class.is-on]="assign.on()"
