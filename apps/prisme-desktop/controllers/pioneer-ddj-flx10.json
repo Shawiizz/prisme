@@ -236,6 +236,7 @@
     "browse": {"cc": 64, "channel": 6, "do": "library.browse", "encoding": "relative", "label": "BROWSE"},
     "browse-shifted": {"cc": 100, "channel": 6, "do": "library.lists", "encoding": "relative"},
     "back": {"note": 101, "do": "library.focus", "channel": 6, "label": "BACK"},
+    "view": {"note": 122, "do": "general.view", "channel": 6, "label": "VIEW"},
     "crossfader": {"cc": 31, "do": "mixer.crossfader", "channel": 6, "fine": 63},
     "master": {"cc": 8, "do": "mixer.main", "channel": 6, "fine": 40, "label": "MASTER LEVEL"},
     "booth": {"cc": 9, "do": "mixer.booth", "channel": 6, "fine": 41, "label": "BOOTH LEVEL"},
