@@ -30,8 +30,9 @@ export interface Column {
   fixed?: boolean;
   /** Shown on a wide table only: a narrow one gives its room to the titles. */
   wide?: boolean;
-  /** Shown in the tracks from elsewhere only, always: where each one is. */
-  elsewhere?: boolean;
+  /** Shown only while the tracks listed come from more than one folder, always: where each one
+   * is. */
+  scattered?: boolean;
 }
 
 export const COLUMNS: readonly Column[] = [
@@ -65,7 +66,7 @@ export const COLUMNS: readonly Column[] = [
     name: () => t('Folder'),
     header: () => t('Folder'),
     width: 'minmax(96px, 1.2fr)',
-    elsewhere: true,
+    scattered: true,
   },
   {
     id: 'album',

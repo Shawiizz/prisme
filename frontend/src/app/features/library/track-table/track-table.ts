@@ -110,8 +110,15 @@ export class TrackTable {
   protected readonly elsewhere = computed(
     () => this.library.source()?.kind === 'elsewhere' && this.library.scope() === 'list',
   );
+  /** The tracks listed come from more than one folder: those from elsewhere, or a folder's and
+   * those of the folders within it. */
+  private readonly scattered = computed(
+    () =>
+      this.elsewhere() ||
+      (this.library.scope() === 'list' && !!this.library.currentFolder()?.folders.length),
+  );
   protected readonly columns = computed(() =>
-    COLUMNS.filter((c) => (c.elsewhere ? this.elsewhere() : c.fixed || !this.hidden().has(c.id))),
+    COLUMNS.filter((c) => (c.scattered ? this.scattered() : c.fixed || !this.hidden().has(c.id))),
   );
   protected readonly template = computed(() =>
     gridTemplate(this.columns(), this.library.ordered(), this.deckIndexes().length),

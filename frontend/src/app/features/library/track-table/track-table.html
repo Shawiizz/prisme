@@ -353,7 +353,7 @@
     [style.bottom.px]="menu.bottom"
   >
     @for (c of allColumns; track c.id) {
-      @if (!c.fixed && !c.elsewhere) {
+      @if (!c.fixed && !c.scattered) {
         <label class="pr-check">
           <input type="checkbox" [checked]="isShown(c)" (change)="toggleColumn(c.id)" />
           {{ c.name() }}
