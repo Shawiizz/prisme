@@ -2,10 +2,12 @@
 
 use super::{meter_scale, Driver, Level, Out, Shown, Shows};
 use crate::message::Control;
+use crate::source::Measure;
 
 pub(super) fn driver(model: &str) -> Option<Box<dyn Driver>> {
     match model {
         "Pioneer DDJ-SB2" => Some(Box::new(DdjSb2)),
+        "Pioneer DDJ-FLX10" => Some(Box::new(DdjFlx10)),
         _ => None,
     }
 }
@@ -13,6 +15,7 @@ pub(super) fn driver(model: &str) -> Option<Box<dyn Driver>> {
 pub(super) fn shows(model: &str) -> Shows {
     match model {
         "Pioneer DDJ-SB2" => Shows { meters: usize::from(DdjSb2::DECKS), screens: Vec::new() },
+        "Pioneer DDJ-FLX10" => Shows { meters: 0, screens: DdjFlx10::SHOWN.to_vec() },
         _ => Shows::default(),
     }
 }
@@ -59,6 +62,74 @@ impl Driver for DdjSb2 {
     }
 }
 
+/// The DDJ-FLX10: the display in each jog shows its deck's tempo, the time left and a mark
+/// turning with the record, on the channel 16 of the messages it is sent.
+struct DdjFlx10;
+
+impl DdjFlx10 {
+    const DECKS: u8 = 4;
+    const SENT: u8 = 15;
+    const SHOWN: [Measure; 3] = [Measure::Bpm, Measure::Remaining, Measure::Turn];
+    /// The tempo, in tenths of a BPM, up to 999.9.
+    const BPM: u8 = 0x14;
+    /// The mark, in degrees.
+    const MARK: u8 = 0x10;
+    const CUE_POINT: u8 = 0x1c;
+    /// The minutes then the seconds of each deck in turn.
+    const TIME: u8 = 0x42;
+    /// Of a 14-bit number, the controller of its low half.
+    const LOW: u8 = 0x20;
+    const RING: u8 = 0x09;
+    const TIME_LEFT: u8 = 0x14;
+    const HIDDEN: u8 = 0x5d;
+
+    fn control(number: u8) -> Control {
+        Control::control_change(Self::SENT, number)
+    }
+
+    /// `value` on the 14-bit number of `number` and the one below it.
+    fn wide(out: &mut dyn Out, number: u8, value: u16) {
+        out.light(Self::control(number), (value >> 7) as u8 & 0x7f);
+        out.light(Self::control(number + Self::LOW), value as u8 & 0x7f);
+    }
+
+    fn note(out: &mut dyn Out, number: u8, value: u8) {
+        out.send(&[0x90 | Self::SENT, number, value]);
+    }
+}
+
+impl Driver for DdjFlx10 {
+    fn open(&mut self, out: &mut dyn Out) {
+        for deck in 0..Self::DECKS {
+            out.send(&[0xb0 | Self::SENT, Self::RING + deck, 0x01]);
+            Self::note(out, Self::HIDDEN + deck, 0x00);
+            Self::note(out, Self::TIME_LEFT + deck, 0x7f);
+            // no cue point on the display: Prisme shows its cues on the waveform
+            Self::wide(out, Self::CUE_POINT + deck, 0x3fff);
+        }
+    }
+
+    fn close(&mut self, out: &mut dyn Out) {
+        for deck in 0..Self::DECKS {
+            out.send(&[0xb0 | Self::SENT, Self::RING + deck, 0x00]);
+            Self::note(out, Self::HIDDEN + deck, 0x7f);
+        }
+    }
+
+    fn show(&mut self, shown: &dyn Shown, out: &mut dyn Out) {
+        for deck in 0..Self::DECKS {
+            let measure = |measure| shown.measure(usize::from(deck), measure).unwrap_or(0.0);
+            let bpm = (measure(Measure::Bpm) * 10.0).round().clamp(0.0, 9999.0) as u16;
+            Self::wide(out, Self::BPM + deck, bpm);
+            let mark = (measure(Measure::Turn).rem_euclid(1.0) * 360.0) as u16 % 360;
+            Self::wide(out, Self::MARK + deck, mark);
+            let left = measure(Measure::Remaining).max(0.0) as u32;
+            out.light(Self::control(Self::TIME + 2 * deck), (left / 60).min(99) as u8);
+            out.light(Self::control(Self::TIME + 2 * deck + 1), (left % 60) as u8);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -78,6 +149,29 @@ mod tests {
         sb2.show(&shown, &mut sent);
         let meter = |deck| Control::control_change(deck, 2);
         assert_eq!(sent.lights, [(meter(0), 117), (meter(1), 0), (meter(2), 119), (meter(3), 0)]);
+    }
+
+    #[test]
+    fn the_flx10_shows_each_decks_tempo_time_left_and_mark_on_its_jog() {
+        let mut flx10 = driver("Pioneer DDJ-FLX10").unwrap();
+        let mut sent = Sent::default();
+        flx10.open(&mut sent);
+        assert!(sent.messages.contains(&vec![0xbf, 0x09, 0x01]), "deck 1's ring lit");
+        assert!(sent.messages.contains(&vec![0x9f, 0x14, 0x7f]), "the time left");
+        let mut shown = Showing::default();
+        shown.measures.insert((1, Measure::Bpm), 128.06);
+        shown.measures.insert((1, Measure::Turn), 2.75);
+        shown.measures.insert((1, Measure::Remaining), 754.6);
+        flx10.show(&shown, &mut sent);
+        let at = |number| {
+            sent.lights.iter().rev().find(|(c, _)| *c == Control::control_change(15, number)).unwrap().1
+        };
+        // 1281 tenths: 10 × 128 + 1
+        assert_eq!((at(0x15), at(0x35)), (10, 1));
+        // 270°: 2 × 128 + 14
+        assert_eq!((at(0x11), at(0x31)), (2, 14));
+        assert_eq!((at(0x44), at(0x45)), (12, 34));
+        assert_eq!((at(0x14), at(0x34)), (0, 0), "deck 1 holds no track");
     }
 
     #[test]
