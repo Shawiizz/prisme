@@ -20,8 +20,43 @@ const CLIP_SHOWN_S: f64 = 1.0;
 #[derive(Debug, Default)]
 pub struct PerformState {
     pub decks: [DeckPerform; MAX_DECKS],
-    /// The library over the whole window (`general.library`).
-    pub library_only: bool,
+    /// What the main window shows (`general.library`, `general.waveforms`, `general.view`).
+    pub view: MainView,
+}
+
+/// What the main window shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub enum MainView {
+    /// The decks, their keys and the library.
+    #[default]
+    Whole,
+    /// The waveforms alone, as large as the window lets them be: for a controller that has the
+    /// keys.
+    Waveforms,
+    /// The library as large as can be, each deck's waveform small above it.
+    Library,
+}
+
+impl MainView {
+    /// `view` shown, or the whole window back if it was.
+    pub fn toggled(self, view: MainView) -> MainView {
+        if self == view {
+            MainView::Whole
+        } else {
+            view
+        }
+    }
+
+    /// The view after it, in turn.
+    pub fn next(self) -> MainView {
+        match self {
+            MainView::Whole => MainView::Waveforms,
+            MainView::Waveforms => MainView::Library,
+            MainView::Library => MainView::Whole,
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -105,8 +140,7 @@ impl Clips {
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct PerformView {
     pub decks: [DeckPerformView; MAX_DECKS],
-    /// The library over the whole window.
-    pub library_only: bool,
+    pub view: MainView,
     pub main_clipping: bool,
 }
 
@@ -141,7 +175,7 @@ impl PerformState {
                 fx_shown: deck.fx_shown,
             }
         });
-        PerformView { decks, library_only: self.library_only, main_clipping: clipping.main }
+        PerformView { decks, view: self.view, main_clipping: clipping.main }
     }
 }
 

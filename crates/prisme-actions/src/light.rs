@@ -6,6 +6,7 @@
 use crate::available::available;
 use crate::cue::at_cue;
 use crate::pads::{plays_loop, slice_at, ROLL_BEATS};
+use crate::perform::MainView;
 use crate::record::refuses;
 use crate::screen::{chosen_drive, drive, Drive};
 use crate::stems::part_in;
@@ -103,7 +104,15 @@ pub fn light(target: &Target, view: &View) -> Option<Light> {
             Some(Light::lit(view.status.preview.is_some() || view.preview_opening))
         }
         (None, Target::General(GeneralAction::Record)) => Some(Light::lit(view.status.recording.is_some())),
-        (None, Target::General(GeneralAction::Library)) => Some(Light::lit(view.perform.library_only)),
+        (None, Target::General(GeneralAction::Library)) => {
+            Some(Light::lit(view.perform.view == MainView::Library))
+        }
+        (None, Target::General(GeneralAction::Waveforms)) => {
+            Some(Light::lit(view.perform.view == MainView::Waveforms))
+        }
+        (None, Target::General(GeneralAction::View)) => {
+            Some(Light::lit(view.perform.view != MainView::Whole))
+        }
         (None, Target::AutoDj(AutoDjAction::Toggle)) => Some(Light::lit(view.auto_dj)),
         _ => None,
     }?;
@@ -656,8 +665,10 @@ mod tests {
     fn the_library_key_is_lit_while_the_library_takes_the_whole_window() {
         let mut v = view();
         assert_eq!(state("general.library", &v), OFF);
-        v.perform.library_only = true;
+        v.perform.view = MainView::Library;
         assert_eq!(state("general.library", &v), ON);
+        assert_eq!(state("general.waveforms", &v), OFF);
+        assert_eq!(state("general.view", &v), ON);
     }
 
     #[test]
