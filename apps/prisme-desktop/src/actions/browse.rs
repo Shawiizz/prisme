@@ -443,9 +443,11 @@ fn refresh(state: &AppState, db: &LibraryDb) -> AppResult<()> {
     Ok(())
 }
 
-/// Files came into the folders `changed` or left them: the folder shown among them read again.
+/// Files came into the folders `changed` or left them: the folder shown read again if they are
+/// within it.
 pub fn files_changed(state: &AppState, db: &LibraryDb, changed: &[PathBuf]) {
-    let shown = matches!(lock(&state.library).browser.source(), List::Folder(path) if changed.contains(path));
+    let shown = matches!(lock(&state.library).browser.source(),
+        List::Folder(path) if changed.iter().any(|folder| within(folder, path)));
     if shown {
         if let Err(e) = refresh(state, db) {
             error!("the folder shown not listed again: {e}");
@@ -473,7 +475,8 @@ pub fn folders_changed(state: &AppState, db: &LibraryDb, roots: Vec<PathBuf>) {
 }
 
 /// What a list holds, as read: its rows, each a track's path and when it was played (a set's),
-/// and the folders in it if it is a folder.
+/// and the folders in it if it is a folder. A folder holds the tracks of the folders within it
+/// too, after its own.
 #[derive(Default)]
 struct Read {
     rows: Vec<(String, Option<i64>)>,
@@ -494,9 +497,13 @@ fn read(state: &AppState, db: &LibraryDb, source: &List) -> AppResult<Read> {
         List::Folder(path) => {
             let roots = lock(&state.library).browser.roots().to_vec();
             let listing = folders::listing(path, &roots)?;
-            known(state, db, &listing.files);
-            let rows =
-                listing.files.into_iter().map(|(file, _)| (file.display().to_string(), None)).collect();
+            let left_out = |folder: &Path| excluded(state, folder);
+            let mut files = listing.files;
+            for folder in listing.folders.iter().filter(|folder| !left_out(&folder.path)) {
+                files.extend(folders::files_within(&folder.path, &left_out));
+            }
+            known(state, db, &files);
+            let rows = files.into_iter().map(|(file, _)| (file.display().to_string(), None)).collect();
             return Ok(Read { rows, folders: listing.folders });
         }
         List::Crate(id) => db.crate_tracks(*id)?.into_iter().map(|e| (e.path, None)).collect(),

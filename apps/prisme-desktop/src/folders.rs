@@ -160,13 +160,38 @@ pub struct Subfolder {
 /// What `dir` holds. One of the music folders `roots` that is not there (a system that has none
 /// yet, a drive unplugged) holds nothing.
 pub fn listing(dir: &Path, roots: &[PathBuf]) -> std::io::Result<Listing> {
+    let (folders, files) = match read(dir) {
+        Err(e) if e.kind() == ErrorKind::NotFound && roots.iter().any(|root| root == dir) => {
+            Default::default()
+        }
+        read => read?,
+    };
+    let folders =
+        folders.into_iter().map(|path| Subfolder { holds_folders: holds_folders(&path), path }).collect();
+    Ok(Listing { folders, files })
+}
+
+/// The playable files in `dir` and in the folders within it, those `left_out` skipped: a
+/// folder's own files by name, then those of each of its folders in turn.
+pub fn files_within(dir: &Path, left_out: &dyn Fn(&Path) -> bool) -> Vec<(PathBuf, FileStamp)> {
+    let mut files = Vec::new();
+    let mut within = vec![dir.to_path_buf()];
+    while let Some(dir) = within.pop() {
+        let Ok((folders, mut own)) = read(&dir) else { continue };
+        files.append(&mut own);
+        within.extend(folders.into_iter().filter(|path| !left_out(path)).rev());
+    }
+    files
+}
+
+/// The folders in `dir` and its playable files with their version on the disk: each by name, the
+/// hidden ones left out. A link is not followed: a folder linked could lead back up.
+type Read = (Vec<PathBuf>, Vec<(PathBuf, FileStamp)>);
+
+fn read(dir: &Path) -> std::io::Result<Read> {
     let mut folders = Vec::new();
     let mut files = Vec::new();
-    let entries = match std::fs::read_dir(dir) {
-        Err(e) if e.kind() == ErrorKind::NotFound && roots.iter().any(|root| root == dir) => None,
-        entries => Some(entries?),
-    };
-    for entry in entries.into_iter().flatten() {
+    for entry in std::fs::read_dir(dir)? {
         let Ok(entry) = entry else { continue };
         if entry.file_name().to_string_lossy().starts_with('.') {
             continue;
@@ -182,9 +207,7 @@ pub fn listing(dir: &Path, roots: &[PathBuf]) -> std::io::Result<Listing> {
     let name = |path: &Path| path.file_name().map(|n| n.to_string_lossy().to_lowercase());
     folders.sort_by_cached_key(|path| name(path));
     files.sort_by_cached_key(|(path, _)| name(path));
-    let folders =
-        folders.into_iter().map(|path| Subfolder { holds_folders: holds_folders(&path), path }).collect();
-    Ok(Listing { folders, files })
+    Ok((folders, files))
 }
 
 /// Whether `dir` holds a folder, the hidden ones left out: read up to the first.
@@ -274,6 +297,34 @@ mod tests {
             [("House".into(), true), ("Techno".into(), false), ("Test".into(), false)],
             "files and hidden folders are nothing to open"
         );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_files_within_a_folder_come_after_its_own_folder_by_folder() {
+        let dir = std::env::temp_dir().join(format!("prisme-within-{}", std::process::id()));
+        for path in ["House/Deep", "Techno", "Left", ".hidden"] {
+            std::fs::create_dir_all(dir.join(path)).unwrap();
+        }
+        for file in [
+            "b.mp3",
+            "a.flac",
+            "notes.txt",
+            "House/Deep/d.mp3",
+            "House/h.mp3",
+            "Techno/t.wav",
+            "Left/l.mp3",
+            ".hidden/x.mp3",
+        ] {
+            std::fs::write(dir.join(file), b"").unwrap();
+        }
+        let left = dir.join("Left");
+        let files = files_within(&dir, &|folder: &Path| folder == left);
+        let names: Vec<String> = files
+            .iter()
+            .map(|(path, _)| path.strip_prefix(&dir).unwrap().to_string_lossy().replace('\\', "/"))
+            .collect();
+        assert_eq!(names, ["a.flac", "b.mp3", "House/h.mp3", "House/Deep/d.mp3", "Techno/t.wav"]);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
