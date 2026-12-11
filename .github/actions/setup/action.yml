@@ -32,7 +32,9 @@ runs:
       shell: pwsh
       run: ./scripts/setup-dev.ps1
     # asio-sys unpacks the SDK it fetches by renaming the first folder of the temporary folder
-    # whose name starts with "asio", which on the runners is not the SDK: it is unpacked here
+    # whose name starts with "asio", which on the runners is not the SDK: it is unpacked here.
+    # The SDK's headers now include from its root (`host/pc/asiolist.h`), a folder
+    # asio-sys 0.4 does not give the compiler nor bindgen: it is given here.
     - name: ASIO SDK
       if: runner.os == 'Windows'
       shell: pwsh
@@ -40,7 +42,10 @@ runs:
         $zip = Join-Path $env:RUNNER_TEMP 'asiosdk.zip'
         Invoke-WebRequest https://www.steinberg.net/asiosdk -OutFile $zip
         Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP -Force
-        "CPAL_ASIO_DIR=$(Join-Path $env:RUNNER_TEMP 'ASIOSDK')" >> $env:GITHUB_ENV
+        $sdk = Join-Path $env:RUNNER_TEMP 'ASIOSDK'
+        "CPAL_ASIO_DIR=$sdk" >> $env:GITHUB_ENV
+        "CXXFLAGS=/I$sdk" >> $env:GITHUB_ENV
+        "BINDGEN_EXTRA_CLANG_ARGS=-I$($sdk -replace '\\', '/')" >> $env:GITHUB_ENV
     - name: Resource compiler
       if: runner.os == 'Windows'
       shell: pwsh
