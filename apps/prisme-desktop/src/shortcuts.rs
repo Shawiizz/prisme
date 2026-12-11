@@ -20,7 +20,14 @@ pub struct Shortcut {
 
 /// Actions whose keys work while typing and over the settings and the palette, if they hold
 /// Control or are function keys: a letter alone types.
-const EVERYWHERE: [&str; 4] = ["general.help", "general.palette", "general.settings", "general.fullscreen"];
+const EVERYWHERE: [&str; 6] = [
+    "general.help",
+    "general.palette",
+    "general.settings",
+    "general.fullscreen",
+    "general.waveforms",
+    "general.library",
+];
 
 /// The physical keys of each deck's actions: the left hand plays deck A, the right hand deck B;
 /// Shift held, the same keys play decks C and D, as the second layer of a four-deck controller.
@@ -59,7 +66,7 @@ struct DeckKeys {
 }
 
 /// The library's and the windows' keys: code, Control, Shift, action.
-const OTHER_KEYS: [(&str, bool, bool, &str); 24] = [
+const OTHER_KEYS: [(&str, bool, bool, &str); 26] = [
     ("ArrowUp", false, false, "library.previous"),
     ("ArrowDown", false, false, "library.next"),
     ("ArrowLeft", false, true, "library.load1"),
@@ -82,6 +89,8 @@ const OTHER_KEYS: [(&str, bool, bool, &str); 24] = [
     ("KeyP", true, true, "general.palette"),
     ("Comma", true, false, "general.settings"),
     ("F11", false, false, "general.fullscreen"),
+    ("F2", false, false, "general.waveforms"),
+    ("F3", false, false, "general.library"),
     ("Equal", false, false, "general.zoom.in"),
     ("Minus", false, false, "general.zoom.out"),
 ];

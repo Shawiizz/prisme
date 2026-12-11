@@ -203,7 +203,7 @@ mod tests {
         let controls = serde_json::to_value(ControlStateDto::of(&state, &view_of(&state), moved)).unwrap();
         assert_eq!(
             controls.as_object().unwrap().keys().collect::<Vec<_>>(),
-            ["libraryOnly", "perform"],
+            ["mainView", "perform"],
             "the rest left out"
         );
     }

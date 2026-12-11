@@ -11,6 +11,7 @@ use crate::state::{lock, Section};
 use prisme_actions::available::available;
 use prisme_actions::input::{Given, Input, KEY_STEPS};
 use prisme_actions::pads::ROLL_BEATS;
+use prisme_actions::perform::MainView;
 use prisme_actions::position::FX_PERIODS;
 use prisme_actions::scales::{
     balance_amount, eq_gain, eq_knob, filter_amount, headphone_gain, live_gain, live_knob, next_tempo_range,
@@ -511,9 +512,13 @@ impl Performing<'_> {
                 general::zoom_waveforms(self.state, steps);
                 Ok(())
             }
-            GeneralAction::Library => {
+            GeneralAction::Library | GeneralAction::Waveforms | GeneralAction::View => {
                 let mut perform = lock(&self.state.perform);
-                perform.library_only = !perform.library_only;
+                perform.view = match action {
+                    GeneralAction::Library => perform.view.toggled(MainView::Library),
+                    GeneralAction::Waveforms => perform.view.toggled(MainView::Waveforms),
+                    _ => perform.view.next(),
+                };
                 Ok(())
             }
             // switched by `perform`, or the interface's
@@ -536,6 +541,7 @@ mod tests {
     use crate::error::AppError;
     use crate::state::lock;
     use prisme_actions::input::Input;
+    use prisme_actions::perform::MainView;
     use prisme_control::{Owner, Target};
     use prisme_engine::CrossfaderCurve;
     use prisme_engine::{Chain, Command, LoopRegion};
@@ -548,14 +554,21 @@ mod tests {
     }
 
     #[test]
-    fn the_library_key_lays_the_library_over_the_window_and_back() {
+    fn the_view_keys_lay_the_library_or_the_waveforms_over_the_window_and_back() {
         let bench = Bench::new();
         let before = bench.state.revision();
+        let view = || lock(&bench.state.perform).view;
         pressed(&bench, "general.library");
-        assert!(lock(&bench.state.perform).library_only);
+        assert_eq!(view(), MainView::Library);
         assert_eq!(bench.state.moved_since(before), [crate::state::Section::Perform]);
-        pressed(&bench, "general.library");
-        assert!(!lock(&bench.state.perform).library_only);
+        pressed(&bench, "general.waveforms");
+        assert_eq!(view(), MainView::Waveforms, "one view in place of the other");
+        pressed(&bench, "general.waveforms");
+        assert_eq!(view(), MainView::Whole, "pressed again: the whole window back");
+        for shown in [MainView::Waveforms, MainView::Library, MainView::Whole] {
+            pressed(&bench, "general.view");
+            assert_eq!(view(), shown, "each view in turn");
+        }
     }
 
     #[test]

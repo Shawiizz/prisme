@@ -7,6 +7,7 @@ use super::{
 };
 use crate::state::{lock, AppState, Section};
 use prisme_actions::meter::Levels;
+use prisme_actions::perform::MainView;
 use prisme_actions::screen;
 use prisme_actions::view::{plays, View};
 use prisme_audio_io::StreamStats;
@@ -51,9 +52,9 @@ pub struct ControlStateDto {
     pub decks: Option<Vec<DeckSettingsDto>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quantize: Option<bool>,
-    /// The library over the whole window.
+    /// What the main window shows.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub library_only: Option<bool>,
+    pub main_view: Option<MainView>,
     /// The range of the tempo faders without one of their own.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pitch_range: Option<f64>,
@@ -114,7 +115,7 @@ impl ControlStateDto {
                 Section::Perform => {
                     let perform = lock(&state.perform);
                     controls.perform = Some(perform.decks.each_ref().map(DeckPadsDto::from));
-                    controls.library_only = Some(perform.library_only);
+                    controls.main_view = Some(perform.view);
                 }
                 Section::Preview => controls.preview = Some(lock(&state.preview).clone()),
                 Section::Library => controls.library = Some(lock(&state.library).view()),

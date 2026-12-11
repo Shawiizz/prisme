@@ -1210,7 +1210,7 @@ mod tests {
         let pad = |view: &View| c.lights_of("DDJ", view).into_iter().find(|(control, _)| *control == PAD);
         let mut shown = view();
         assert_eq!(pad(&shown), Some((PAD, LightValue::Steady(0))));
-        shown.perform.library_only = true;
+        shown.perform.view = prisme_actions::perform::MainView::Library;
         assert_eq!(pad(&shown), Some((PAD, LightValue::Steady(10))));
     }
 
