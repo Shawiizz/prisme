@@ -12,8 +12,9 @@ use rusqlite::{params, OptionalExtension, Row};
 use std::collections::HashMap;
 use std::path::Path;
 
-/// Version of what is read from the tags: bump it to read every file's tags again.
-pub const TAGS_VERSION: u32 = 1;
+/// Version of what is read from the tags: bump it to read every file's tags again, and to try
+/// again the files that could not be analysed.
+pub const TAGS_VERSION: u32 = 2;
 
 /// What the DJ made of a track, kept when its file goes: a path holding none of it is
 /// forgotten whole.
