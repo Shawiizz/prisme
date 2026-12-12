@@ -121,6 +121,10 @@ MP3, AAC and ALAC (`.m4a`, `.mp4`, `.aac`), FLAC, Ogg Vorbis (`.ogg`, `.oga`), W
 (`.aif`, `.aiff`). Prisme recognises them by their extension; other files are left out of the
 lists.
 
+An MP4 **video** works too, such as a clip: Prisme plays its sound and leaves the picture aside.
+There is nothing to convert, and nothing is lost to another compression. Its sound has to be in
+AAC, ALAC or MP3, as in nearly all of them; Opus, AC-3 and surround sound are not read.
+
 ## The first analysis
 
 The first time Prisme starts, it scans the music folder and analyses every track it finds:
@@ -186,7 +190,7 @@ it found into the tags of your files. These settings are under **Settings** › 
 
 Tags are written in MP3, WAV, FLAC, Ogg and M4A/MP4 files. Prisme writes them in the
 background, one file at a time, and only the fields it needs: the Serato cues and grids stored in your tags
-are left untouched. A file Prisme just tagged is not mistaken for a changed file and is not
+are left untouched. MP4 files in fragments, as some downloads are, are never written. A file Prisme just tagged is not mistaken for a changed file and is not
 analysed again.
 
 The genre is different: you set it by hand from the track menu, and it is always written into

@@ -130,6 +130,11 @@ MP3, AAC et ALAC (`.m4a`, `.mp4`, `.aac`), FLAC, Ogg Vorbis (`.ogg`, `.oga`), WA
 (`.aif`, `.aiff`). Prisme les reconnaît à leur extension ; les autres fichiers restent hors des
 listes.
 
+Une **vidéo** MP4 marche aussi, un clip par exemple : Prisme en joue le son et laisse l’image de
+côté. Il n’y a rien à convertir, et rien n’est perdu dans une nouvelle compression. Le son doit
+être en AAC, ALAC ou MP3, comme dans presque toutes ; l’Opus, l’AC-3 et le son surround ne sont
+pas lus.
+
 ## La première analyse
 
 Au premier démarrage, Prisme parcourt le dossier de musique et analyse chaque morceau qu’il
@@ -199,7 +204,8 @@ la tonalité qu’il a trouvés dans les tags de vos fichiers. Ces réglages son
 
 Les tags sont écrits dans les fichiers MP3, WAV, FLAC, Ogg et M4A/MP4. Prisme les écrit en tâche
 de fond, un fichier à la fois, et seulement les champs dont il a besoin : les cues et grilles
-Serato stockés dans vos tags restent intacts. Un fichier que Prisme vient de tagger n’est pas
+Serato stockés dans vos tags restent intacts. Les MP4 en fragments, comme certains téléchargements, ne
+sont jamais modifiés. Un fichier que Prisme vient de tagger n’est pas
 pris pour un fichier modifié et n’est pas réanalysé.
 
 Le genre, c’est autre chose : vous le choisissez à la main depuis le menu du morceau, et il est
