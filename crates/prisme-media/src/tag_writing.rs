@@ -19,6 +19,7 @@ use lofty::TextEncoding;
 use std::borrow::Cow;
 use std::cell::Cell;
 use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 /// What the copy of a file being tagged is called after it (see [`save_in_copy`]).
@@ -198,14 +199,54 @@ fn write(path: &Path, set: Setters<'_>) -> Result<bool, MediaError> {
         Some("ogg" | "oga") => {
             update(path, |f: &mut VorbisFile| ((set.vorbis)(f.vorbis_comments_mut()), None))
         }
-        Some("m4a" | "mp4") => update(path, |f: &mut Mp4File| {
-            if f.ilst().is_none() {
-                f.set_ilst(Ilst::new());
+        Some("m4a" | "mp4") => {
+            let name = || path.display().to_string();
+            if in_fragments(path).map_err(|source| MediaError::Open { path: name(), source })? {
+                let message = "an MP4 in fragments, whose audio would be lost".into();
+                return Err(MediaError::WriteTags { path: name(), message });
             }
-            ((set.ilst)(f.ilst_mut().expect("set above")), None)
-        }),
+            update(path, |f: &mut Mp4File| {
+                if f.ilst().is_none() {
+                    f.set_ilst(Ilst::new());
+                }
+                ((set.ilst)(f.ilst_mut().expect("set above")), None)
+            })
+        }
         _ => Ok(false),
     }
+}
+
+/// Whether the MP4 file `path` holds its audio in fragments (`moof` atoms), as some downloads
+/// do: lofty does not move their offsets right when the tags grow, and nothing plays after.
+fn in_fragments(path: &Path) -> std::io::Result<bool> {
+    let mut file = File::open(path)?;
+    let end = file.metadata()?.len();
+    let mut at = 0;
+    while at + 8 <= end {
+        let mut word = [0; 4];
+        let mut kind = [0; 4];
+        file.seek(SeekFrom::Start(at))?;
+        file.read_exact(&mut word)?;
+        file.read_exact(&mut kind)?;
+        if &kind == b"moof" {
+            return Ok(true);
+        }
+        let size = match u32::from_be_bytes(word) {
+            // the size follows, in 64 bits
+            1 if at + 16 <= end => {
+                let mut long = [0; 8];
+                file.read_exact(&mut long)?;
+                u64::from_be_bytes(long)
+            }
+            size => size.into(),
+        };
+        // 0: up to the end of the file; less than a header: damaged
+        if size < 8 {
+            break;
+        }
+        at = at.saturating_add(size);
+    }
+    Ok(false)
 }
 
 /// Reads `path` as `F`, lets `change` edit its tags, saves it if they changed. `change`

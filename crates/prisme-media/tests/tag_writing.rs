@@ -8,7 +8,9 @@ use lofty::mp4::{AtomData, AtomIdent, Mp4File};
 use lofty::mpeg::MpegFile;
 use lofty::tag::ItemKey;
 use lofty::TextEncoding;
-use prisme_media::{is_tag_copy, write_genre, write_tempo_and_key, Replacing, TagFields, TempoAndKey};
+use prisme_media::{
+    decode_file, is_tag_copy, write_genre, write_tempo_and_key, Replacing, TagFields, TempoAndKey,
+};
 use std::borrow::Cow;
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -90,6 +92,26 @@ fn m4a_gets_tmpo_and_initialkey() {
     let tmpo = m4a.ilst().unwrap().get(&AtomIdent::Fourcc(*b"tmpo")).unwrap();
     assert_eq!(tmpo.data().next(), Some(&AtomData::SignedInteger(124)));
     assert!(!write_tempo_and_key(&file.0, VALUES, Replacing::Any).unwrap().any(), "written again");
+}
+
+#[test]
+fn a_video_keeps_its_sound_once_tagged() {
+    let file = Scratch::of("video.mp4");
+    let frames = decode_file(&file.0).unwrap().frames();
+    assert!(write_tempo_and_key(&file.0, VALUES, Replacing::Any).unwrap().any());
+    assert!(write_genre(&file.0, Some("House")).unwrap());
+    assert_eq!(read(&file.0, ItemKey::InitialKey).as_deref(), Some("Am"));
+    assert_eq!(decode_file(&file.0).unwrap().frames(), frames);
+}
+
+#[test]
+fn an_mp4_in_fragments_is_read_and_never_written() {
+    let file = Scratch::of("fragmented.mp4");
+    let before = std::fs::read(&file.0).unwrap();
+    assert!(decode_file(&file.0).unwrap().frames() > 40_000);
+    assert!(write_tempo_and_key(&file.0, VALUES, Replacing::Any).is_err());
+    assert!(write_genre(&file.0, Some("House")).is_err());
+    assert_eq!(std::fs::read(&file.0).unwrap(), before);
 }
 
 #[test]
