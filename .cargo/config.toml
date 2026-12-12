@@ -1,6 +1,11 @@
 [env]
 # libclang for the bindings of the C++ libraries (bindgen); installed by scripts/setup-dev
 LIBCLANG_PATH = { value = ".tools/libclang/clang/native", relative = true }
+# The ASIO SDK, installed there too
+CPAL_ASIO_DIR = { value = ".tools/asio-sdk", relative = true }
+# That libclang, the newest there is for it, is older than the one the C++ library of Visual
+# Studio asks for, and reads the headers all the same
+BINDGEN_EXTRA_CLANG_ARGS_x86_64_pc_windows_msvc = "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
 # Android: the C++ runtime inside the library, as on Windows
 CXXSTDLIB_aarch64_linux_android = "c++_static"
 CXXSTDLIB_armv7_linux_androideabi = "c++_static"

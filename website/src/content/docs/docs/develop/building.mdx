@@ -23,7 +23,7 @@ Then, for each system:
 <Tabs syncKey="os">
 <TabItem label="Windows">
 
-Windows 10 or 11, with the Microsoft C++ build tools that Rust uses on Windows. The ASIO SDK is downloaded by the build itself.
+Windows 10 or 11, with the Microsoft C++ build tools that Rust uses on Windows. The ASIO SDK is downloaded by the script below.
 
 </TabItem>
 <TabItem label="macOS">
@@ -74,7 +74,7 @@ sudo apt install build-essential libwebkit2gtk-4.1-dev libgtk-3-dev libxdo-dev \
    </TabItem>
    </Tabs>
 
-   The script puts libclang in `.tools/libclang`, inside the repository, where `.cargo/config.toml` points the build to, then installs the interface's packages (`pnpm install` in `frontend`).
+   The script puts libclang in `.tools/libclang`, inside the repository, and on Windows the ASIO SDK in `.tools/asio-sdk`, where `.cargo/config.toml` points the build to, then installs the interface's packages (`pnpm install` in `frontend`).
 
 3. Run the tests:
 
