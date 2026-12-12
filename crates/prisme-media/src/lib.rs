@@ -20,9 +20,9 @@ pub use tags::{read_tags, CoverArt, TrackTags};
 use std::fs::File;
 use std::path::Path;
 use symphonia::core::audio::SampleBuffer;
-use symphonia::core::codecs::{CodecParameters, DecoderOptions};
+use symphonia::core::codecs::{CodecParameters, DecoderOptions, CODEC_TYPE_NULL};
 use symphonia::core::errors::Error as SymphoniaError;
-use symphonia::core::formats::{FormatOptions, FormatReader};
+use symphonia::core::formats::{FormatOptions, FormatReader, Track};
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
@@ -126,10 +126,21 @@ fn open_format(path: &Path) -> Result<(Box<dyn FormatReader>, u64), MediaError> 
     Ok((probed.format, file_bytes))
 }
 
+/// The audio of a file: its first track there is a decoder for, the picture of a video often
+/// coming before its sound. Failing that, one in a codec known but not decoded here.
+fn audio_track(format: &dyn FormatReader) -> Option<&Track> {
+    let codecs = symphonia::default::get_codecs();
+    let tracks = format.tracks();
+    tracks
+        .iter()
+        .find(|track| codecs.get_codec(track.codec_params.codec).is_some())
+        .or_else(|| tracks.iter().find(|track| track.codec_params.codec != CODEC_TYPE_NULL))
+}
+
 impl DecodeStream {
     pub fn open(path: &Path) -> Result<Self, MediaError> {
         let (format, file_bytes) = open_format(path)?;
-        let track = format.default_track().ok_or(MediaError::NoAudio)?;
+        let track = audio_track(&*format).ok_or(MediaError::NoAudio)?;
         let decoder =
             symphonia::default::get_codecs().make(&track.codec_params, &DecoderOptions::default())?;
         Ok(Self {
@@ -336,6 +347,15 @@ mod tests {
         assert_eq!((track.sample_rate(), track.frames()), (44_100, 1000));
         // frame 3 is samples 6 and 7
         assert!((track.frame(3).0 - 600.0 / 32768.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_video_is_decoded_by_its_sound_though_its_picture_comes_first() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/video.mp4");
+        assert_ne!(open_format(&path).unwrap().0.tracks()[0].codec_params.sample_rate, Some(44_100));
+        let track = decode_file(&path).unwrap();
+        assert_eq!(track.sample_rate(), 44_100);
+        assert!((44_100..48_000).contains(&track.frames()), "{} frames", track.frames());
     }
 
     #[test]

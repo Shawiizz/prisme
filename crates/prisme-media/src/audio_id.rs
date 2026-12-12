@@ -1,7 +1,7 @@
 //! What a file sounds like, whatever it is called and whatever its tags say: an identity of
 //! its audio, to know a file again once it was renamed, moved or tagged.
 
-use crate::{open_format, MediaError};
+use crate::{audio_track, open_format, MediaError};
 use std::io::ErrorKind;
 use std::path::Path;
 use symphonia::core::errors::Error as SymphoniaError;
@@ -24,7 +24,7 @@ const EXACT_LENGTH: [&str; 4] = ["wav", "aif", "aiff", "flac"];
 pub fn audio_id(path: &Path) -> Result<u64, MediaError> {
     let mut format = open_format(path)?.0;
     let (track, frames) = {
-        let track = format.default_track().ok_or(MediaError::NoAudio)?;
+        let track = audio_track(&*format).ok_or(MediaError::NoAudio)?;
         (track.id, track.codec_params.n_frames)
     };
     let exact = path

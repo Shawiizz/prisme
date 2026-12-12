@@ -40,7 +40,7 @@ fn tone(path: &Path, hz: f32) {
 
 #[test]
 fn a_file_renamed_and_tagged_again_is_known_by_its_audio() {
-    for name in ["silence.mp3", "silence.flac", "silence.ogg", "silence.m4a"] {
+    for name in ["silence.mp3", "silence.flac", "silence.ogg", "silence.m4a", "video.mp4"] {
         let before = audio_id(&fixture(name)).unwrap();
         let copy = scratch(&format!("renamed-{name}"));
         std::fs::copy(fixture(name), &copy).unwrap();
