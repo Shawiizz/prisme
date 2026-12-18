@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Prisme · v2 · A, Classique</title>
+    <link rel="stylesheet" href="../../../frontend/src/styles/fonts.css" />
+    <link rel="stylesheet" href="../../../frontend/src/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/src/styles/components.css" />
+    <link rel="stylesheet" href="mock.css" />
+    <style>
+      /* A: the rekordbox order, cut down. Each deck's zoom wave with its whole-track wave under it, two decks and a slim
+         mixer, the library below. The switch in the title bar swaps this screen for the big library (B). */
+      .screen {
+        display: grid;
+        grid-template-rows: var(--pr-titlebar) 276px 178px minmax(0, 1fr);
+      }
+      .waves {
+        display: grid;
+        grid-template-rows: 36px 94px 94px 36px;
+        gap: 0;
+        padding: 4px 0 6px;
+        background: var(--pr-void);
+      }
+      .lane {
+        position: relative;
+        min-height: 0;
+      }
+      .lane .tag {
+        position: absolute;
+        top: 6px;
+        left: 8px;
+        z-index: 1;
+      }
+      .lane.over {
+        border-top: 1px solid var(--pr-line-soft);
+        border-bottom: 1px solid var(--pr-line-soft);
+      }
+      .lane + .lane:not(.over) {
+        border-top: 1px solid var(--pr-line-2);
+      }
+      .lane.over .time {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 1;
+        padding: 1px 5px;
+        border-radius: 2px;
+        background: var(--pr-scrim);
+      }
+
+      .decks {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 232px minmax(0, 1fr);
+        border-top: 1px solid var(--pr-line);
+        background: var(--pr-base);
+      }
+      .deck {
+        display: grid;
+        grid-template-columns: 150px minmax(0, 1fr);
+        gap: 18px;
+        padding: 12px 18px 10px;
+        align-content: start;
+      }
+      .deck.right {
+        grid-template-columns: minmax(0, 1fr) 150px;
+      }
+      .jog {
+        position: relative;
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        background: conic-gradient(var(--pr-light) calc(var(--p) * 1%), var(--pr-line-2) 0);
+      }
+      .jog::before {
+        content: '';
+        position: absolute;
+        inset: 5px;
+        border-radius: 50%;
+        background: var(--pr-base);
+      }
+      .jog .cover {
+        position: absolute;
+        inset: 12px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--a), var(--b));
+        opacity: 0.9;
+      }
+      .jog .cover::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 4px;
+        width: 3px;
+        height: 26px;
+        margin-left: -1px;
+        border-radius: 2px;
+        background: var(--pr-light);
+        transform-origin: 50% 59px;
+        transform: rotate(var(--r));
+      }
+      .jog .hub {
+        position: absolute;
+        inset: 48px;
+        border-radius: 50%;
+        background: var(--pr-scrim);
+        display: grid;
+        place-items: center;
+      }
+      .info {
+        display: grid;
+        align-content: start;
+        gap: 9px;
+        min-width: 0;
+      }
+      .headline {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .headline .t {
+        min-width: 0;
+      }
+      .headline .title,
+      .headline .artist {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .figures {
+        display: flex;
+        align-items: flex-end;
+        gap: 22px;
+      }
+      .figures .col {
+        display: grid;
+        gap: 5px;
+      }
+      .transport {
+        display: flex;
+        gap: 8px;
+      }
+      .transport .pr-btn {
+        min-width: 70px;
+      }
+      .cues {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 4px;
+      }
+      .cues i {
+        height: 8px;
+        border-radius: 1px;
+        background: var(--c, var(--pr-line));
+      }
+
+      .mixer {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        padding: 12px 18px 10px;
+        border-left: 1px solid var(--pr-line);
+        border-right: 1px solid var(--pr-line);
+        background: var(--pr-void);
+      }
+      .channels {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+        justify-items: center;
+      }
+      .chan {
+        display: grid;
+        justify-items: center;
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 6px;
+        height: 100%;
+      }
+      .vu {
+        position: relative;
+        width: 14px;
+        height: 100%;
+        border-radius: 2px;
+        background: var(--pr-raise);
+        overflow: hidden;
+      }
+      .vu i {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: var(--v);
+        background: linear-gradient(to top, var(--pr-ok) 0 62%, var(--pr-warn) 62% 88%, var(--pr-alert) 88%);
+      }
+      .xfade {
+        position: relative;
+        height: 22px;
+        margin-top: 8px;
+      }
+      .xfade::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 10px;
+        height: 2px;
+        background: var(--pr-line-2);
+      }
+      .xfade i {
+        position: absolute;
+        left: calc(50% - 7px);
+        top: 3px;
+        width: 14px;
+        height: 16px;
+        border-radius: 2px;
+        background: var(--pr-light);
+      }
+      .library {
+        --side: 190px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-head">
+      <h1>A · Classique (decks)</h1>
+      <p>
+        L’agencement par défaut, celui qu’on garde pendant qu’on mixe. <b>Les deux ondes de zoom sont collées l’une à l’autre</b>
+        pour caler les temps à l’œil ; <b>la vue d’ensemble de A est au-dessus, celle de B en dessous</b>, plus grandes qu’avant. Les ondes se lisent comme sur rekordbox :
+        <b>bleu pour les basses, orange pour les médiums, blanc pour les aigus et la voix</b>. Deux decks, un mixeur réduit,
+        la bibliothèque dessous. La bascule <b>Decks / Bibliothèque</b> en haut passe à l’écran B.
+      </p>
+    </div>
+
+    <div class="screen">
+      <div class="titlebar">
+        <span class="wordmark">prisme</span>
+        <span class="status"><i></i>Carte son prête</span>
+        <div class="pr-seg mode" role="radiogroup">
+          <button role="radio" aria-checked="true">DECKS</button><button role="radio" aria-checked="false">BIBLIOTHÈQUE</button>
+        </div>
+        <span class="grow"></span>
+        <span class="search">Rechercher un morceau, une action…</span>
+        <span class="pr-btn pr-btn--ghost pr-btn--sm">Enregistrer</span>
+        <span class="pr-btn pr-btn--ghost pr-btn--sm">Réglages</span>
+        <span class="win"><span>–</span><span>▢</span><span>✕</span></span>
+      </div>
+
+      <div class="waves">
+        <div class="lane over"><span class="tag">A</span><span class="time sub">−2:07</span><canvas class="wave" data-seed="5" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.32" data-playhead="0.32" data-markers="ao"></canvas></div>
+        <div class="lane"><canvas class="wave" data-seed="3" data-bar="3" data-beats="86" data-markers="a"></canvas></div>
+        <div class="lane"><canvas class="wave" data-seed="9" data-bar="3" data-beats="86" data-beatphase="40" data-markers="b"></canvas></div>
+        <div class="lane over"><span class="tag">B</span><span class="time sub">3:22</span><canvas class="wave" data-seed="12" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.02" data-playhead="0.02" data-markers="bo"></canvas></div>
+      </div>
+
+      <div class="decks">
+        <div class="deck">
+          <div class="jog" style="--p: 32; --r: 115deg">
+            <div class="cover" style="--a: #8f5bd6; --b: #e86bd6; --r: 115deg"></div>
+            <div class="hub"><span class="sub">0:59.6</span></div>
+          </div>
+          <div class="info">
+            <div class="headline">
+              <span class="letter">A</span>
+              <div class="t"><div class="title">Glass Meridian</div><div class="artist">Lumen Varga</div></div>
+            </div>
+            <div class="figures">
+              <div class="col"><span class="lbl">Reste</span><span class="big">−2:07.2</span></div>
+              <div class="col"><span class="lbl">BPM</span><span class="val">124.00</span></div>
+              <div class="col"><span class="lbl">Tonalité</span><span class="pr-key pr-key--fill" style="--h: var(--pr-key-hue-7)">7A</span></div>
+            </div>
+            <div class="transport">
+              <button class="pr-btn pr-btn--lg">CUE</button>
+              <button class="pr-btn pr-btn--lg pr-btn--light">PAUSE</button>
+              <button class="pr-btn pr-btn--lg">SYNC</button>
+            </div>
+            <div class="cues">
+              <i style="--c: var(--pr-tag-red)"></i><i style="--c: var(--pr-tag-orange)"></i><i style="--c: var(--pr-tag-yellow)"></i><i style="--c: var(--pr-tag-green)"></i><i style="--c: var(--pr-tag-aqua)"></i><i></i><i></i><i></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="mixer">
+          <div class="channels">
+            <div class="chan"><span class="lbl">A</span><div class="vu"><i style="--v: 72%"></i></div></div>
+            <div class="chan"><span class="lbl">B</span><div class="vu"><i style="--v: 8%"></i></div></div>
+          </div>
+          <div class="xfade"><i></i></div>
+        </div>
+
+        <div class="deck right">
+          <div class="info">
+            <div class="headline">
+              <span class="letter">B</span>
+              <div class="t"><div class="title">Copper Sun</div><div class="artist">The Halden Unit</div></div>
+            </div>
+            <div class="figures">
+              <div class="col"><span class="lbl">Durée</span><span class="big">3:22.3</span></div>
+              <div class="col"><span class="lbl">BPM</span><span class="val">124.00</span></div>
+              <div class="col"><span class="lbl">Tonalité</span><span class="pr-key pr-key--maj pr-key--fill" style="--h: var(--pr-key-hue-8)">8A</span></div>
+            </div>
+            <div class="transport">
+              <button class="pr-btn pr-btn--lg">CUE</button>
+              <button class="pr-btn pr-btn--lg">PLAY</button>
+              <button class="pr-btn pr-btn--lg">SYNC</button>
+            </div>
+            <div class="cues">
+              <i style="--c: var(--pr-tag-red)"></i><i style="--c: var(--pr-tag-blue)"></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+          </div>
+          <div class="jog" style="--p: 0; --r: 0deg">
+            <div class="cover" style="--a: #d6945b; --b: #f5d547; --r: 0deg"></div>
+            <div class="hub"><span class="sub">0:00.0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="library">
+        <div class="side">
+          <div class="item on">Musique <em>24</em></div>
+          <div class="item">À préparer <em>3</em></div>
+          <div class="item">Historique</div>
+          <h4>Caisses</h4>
+          <div class="item">Peak time <em>4</em></div>
+          <div class="item">Sunset <em>3</em></div>
+          <div class="item">Warm-up <em>4</em></div>
+        </div>
+        <div class="main">
+          <div class="bar"><span class="find">Rechercher dans ce dossier</span><span class="hint">Double-clic : charger sur le deck libre</span><span class="count">24 morceaux</span></div>
+          <table id="lib"></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div><b>Ce qui change</b>Les deux ondes de zoom se touchent (les temps de A et de B se comparent d’un coup d’œil), la vue d’ensemble de A au-dessus, celle de B au-dessous. Les ondes passent aux couleurs de rekordbox.</div>
+      <div><b>Absent, volontairement</b>EQ, trim, filtre, pads, boucles, effets, stems : ils se jouent sur le contrôleur et s’affichent une seconde quand on les touche.</div>
+      <div><b>La bascule</b>Decks / Bibliothèque en haut, ou une touche du clavier : elle remplace les decks par leurs bandeaux compacts et agrandit la liste (voir B).</div>
+    </div>
+
+    <script src="wave.js"></script>
+    <script src="tracks.js"></script>
+    <script>
+      const marks = {
+        a: [{ at: 0.18, colour: '#ff5442' }, { at: 0.36, colour: '#ff9a3c' }, { at: 0.62, colour: '#f5d547', label: '3' }, { at: 0.8, colour: '#a6e25c' }],
+        b: [{ at: 0.22, colour: '#ff5442' }, { at: 0.58, colour: '#4aa8ff', label: '2' }],
+        ao: [{ at: 0.1, colour: '#ff5442' }, { at: 0.26, colour: '#ff9a3c' }, { at: 0.44, colour: '#f5d547' }, { at: 0.7, colour: '#a6e25c' }, { at: 0.86, colour: '#3fd3b5' }],
+        bo: [{ at: 0.14, colour: '#ff5442' }, { at: 0.5, colour: '#4aa8ff' }],
+      };
+      drawAll(marks);
+      renderLibrary(document.getElementById('lib'), ['title', 'artist', 'bpm', 'key', 'dur', 'rating'], 8);
+    </script>
+  </body>
+</html>

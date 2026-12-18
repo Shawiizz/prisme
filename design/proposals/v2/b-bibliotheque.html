@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Prisme · v2 · B, Bibliothèque</title>
+    <link rel="stylesheet" href="../../../frontend/src/styles/fonts.css" />
+    <link rel="stylesheet" href="../../../frontend/src/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/src/styles/components.css" />
+    <link rel="stylesheet" href="mock.css" />
+    <style>
+      /* B: the library enlarged. The decks shrink to one strip each (what is playing, where it is in the track, the
+         figures) and the list takes the rest, with more columns and a preview wave on every row. */
+      .screen {
+        display: grid;
+        grid-template-rows: var(--pr-titlebar) 152px minmax(0, 1fr);
+      }
+      .strips {
+        display: grid;
+        grid-template-rows: 1fr 1fr;
+        padding: 4px 0;
+        background: var(--pr-base);
+      }
+      .strip {
+        display: grid;
+        grid-template-columns: 34px 250px minmax(0, 1fr) 96px 78px 56px;
+        align-items: center;
+        gap: 16px;
+        padding: 0 18px;
+        min-height: 0;
+      }
+      .strip + .strip {
+        border-top: 1px solid var(--pr-line-soft);
+      }
+      .strip .state {
+        display: grid;
+        gap: 4px;
+        justify-items: center;
+      }
+      .strip .state i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--pr-line-2);
+      }
+      .strip .state i.on {
+        background: var(--pr-light);
+      }
+      .strip .t {
+        min-width: 0;
+      }
+      .strip .title,
+      .strip .artist {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .strip .over {
+        position: relative;
+        height: 44px;
+        border-top: 1px solid var(--pr-line-soft);
+        border-bottom: 1px solid var(--pr-line-soft);
+      }
+      .strip .col {
+        display: grid;
+        gap: 4px;
+        justify-items: end;
+      }
+      .strip .col .big {
+        font-size: 22px;
+      }
+      .library {
+        --side: 220px;
+      }
+      .library .side .item.sub1 {
+        padding-left: 30px;
+      }
+      .chipbar {
+        display: flex;
+        gap: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-head">
+      <h1>B · Bibliothèque agrandie</h1>
+      <p>
+        Ce qu’on obtient avec la bascule <b>Bibliothèque</b>, à la manière de rekordbox : <b>les decks se réduisent à un
+        bandeau chacun</b> (est-ce qu’il joue, où il en est dans le morceau, reste, BPM, tonalité), et la liste prend tout
+        le reste. De la place pour plus de colonnes (album, genre) et un <b>aperçu de l’onde sur chaque ligne</b>, pour
+        choisir le prochain morceau sans le charger. On n’a pas perdu de vue ce qui joue, ni la vue d’ensemble.
+      </p>
+    </div>
+
+    <div class="screen">
+      <div class="titlebar">
+        <span class="wordmark">prisme</span>
+        <span class="status"><i></i>Carte son prête</span>
+        <div class="pr-seg mode" role="radiogroup">
+          <button role="radio" aria-checked="false">DECKS</button><button role="radio" aria-checked="true">BIBLIOTHÈQUE</button>
+        </div>
+        <span class="grow"></span>
+        <span class="search">Rechercher un morceau, une action…</span>
+        <span class="pr-btn pr-btn--ghost pr-btn--sm">Enregistrer</span>
+        <span class="pr-btn pr-btn--ghost pr-btn--sm">Réglages</span>
+        <span class="win"><span>–</span><span>▢</span><span>✕</span></span>
+      </div>
+
+      <div class="strips">
+        <div class="strip">
+          <div class="state"><span class="letter">A</span></div>
+          <div class="t"><div class="title">Glass Meridian</div><div class="artist">Lumen Varga</div></div>
+          <div class="over"><canvas class="wave" data-seed="5" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.32" data-playhead="0.32" data-markers="ao"></canvas></div>
+          <div class="col"><span class="lbl">Reste</span><span class="big">−2:07</span></div>
+          <div class="col"><span class="lbl">BPM</span><span class="val">124.00</span></div>
+          <div class="col"><span class="lbl">Ton.</span><span class="pr-key pr-key--fill" style="--h: var(--pr-key-hue-7)">7A</span></div>
+        </div>
+        <div class="strip">
+          <div class="state"><span class="letter">B</span></div>
+          <div class="t"><div class="title">Copper Sun</div><div class="artist">The Halden Unit</div></div>
+          <div class="over"><canvas class="wave" data-seed="12" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.02" data-playhead="0.02" data-markers="bo"></canvas></div>
+          <div class="col"><span class="lbl">Durée</span><span class="big">3:22</span></div>
+          <div class="col"><span class="lbl">BPM</span><span class="val">124.00</span></div>
+          <div class="col"><span class="lbl">Ton.</span><span class="pr-key pr-key--maj pr-key--fill" style="--h: var(--pr-key-hue-8)">8A</span></div>
+        </div>
+      </div>
+
+      <div class="library">
+        <div class="side">
+          <div class="item on">Musique <em>24</em></div>
+          <div class="item sub1">House <em>9</em></div>
+          <div class="item sub1">Techno <em>5</em></div>
+          <div class="item sub1">Deep House <em>6</em></div>
+          <div class="item sub1">Minimal <em>4</em></div>
+          <div class="item">À préparer <em>3</em></div>
+          <div class="item">Historique</div>
+          <h4>Caisses</h4>
+          <div class="item">Peak time <em>4</em></div>
+          <div class="item">Sunset <em>3</em></div>
+          <div class="item">Warm-up <em>4</em></div>
+          <h4>Intelligentes</h4>
+          <div class="item">Jamais joués <em>11</em></div>
+          <div class="item">5 étoiles <em>6</em></div>
+        </div>
+        <div class="main">
+          <div class="bar">
+            <span class="find">Rechercher dans ce dossier</span>
+            <span class="chipbar"><span class="pr-chip">Compatibles avec A</span></span>
+            <span class="hint">Double-clic : charger sur le deck libre</span>
+            <span class="count">24 morceaux</span>
+          </div>
+          <table id="lib"></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div><b>Ce qui reste visible</b>Le titre, la position dans le morceau (vue d’ensemble), le reste, le BPM et la tonalité de chaque deck. On sait toujours ce qui joue.</div>
+      <div><b>Ce qui apparaît</b>Plus de colonnes, et l’aperçu de l’onde de chaque morceau : on voit où il décolle avant de le charger. La tonalité est remplie quand elle va avec le deck A.</div>
+      <div><b>Retour aux decks</b>La même bascule, ou la touche du clavier. L’écran A revient tel qu’il était, ondes de zoom comprises.</div>
+    </div>
+
+    <script src="wave.js"></script>
+    <script src="tracks.js"></script>
+    <script>
+      const marks = {
+        ao: [{ at: 0.1, colour: '#ff5442' }, { at: 0.26, colour: '#ff9a3c' }, { at: 0.44, colour: '#f5d547' }, { at: 0.7, colour: '#a6e25c' }, { at: 0.86, colour: '#3fd3b5' }],
+        bo: [{ at: 0.14, colour: '#ff5442' }, { at: 0.5, colour: '#4aa8ff' }],
+      };
+      drawAll(marks);
+      renderLibrary(document.getElementById('lib'), ['title', 'artist', 'album', 'genre', 'bpm', 'key', 'dur', 'rating', 'preview'], 18);
+    </script>
+  </body>
+</html>
