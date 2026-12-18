@@ -1,6 +1,6 @@
 ---
 title: Ajouter votre musique
-description: Où Prisme cherche vos morceaux, comment il les analyse, et ce qu’il réécrit dans vos fichiers.
+description: Où Prisme cherche vos morceaux, comment il les analyse, et comment il laisse vos fichiers tels quels.
 sidebar:
   order: 1
 ---
@@ -190,35 +190,19 @@ Un fichier que vous supprimez est oublié au parcours suivant, mais ses cues, se
 ses entrées dans les crates sont gardés : si le même audio revient plus tard, il les retrouve.
 Les morceaux d’un disque débranché restent tels quels, ils ne sont pas oubliés.
 
-## Écrire le tempo et la tonalité dans vos fichiers
+## Vos fichiers restent tels quels
 
-Pour que Serato, rekordbox et les autres logiciels les retrouvent, Prisme peut écrire le tempo et
-la tonalité qu’il a trouvés dans les tags de vos fichiers. Ces réglages sont dans
-**Réglages** › **Bibliothèque** :
+Prisme n’écrit jamais dans vos fichiers musicaux. Le tempo et la tonalité qu’il trouve, le genre
+que vous choisissez, les couleurs, les notes, les cues, les grilles et les crates sont tous gardés
+dans la bibliothèque de Prisme, à part des autres logiciels que vous utilisez : vos tags sont lus,
+jamais modifiés. Pour passer une bibliothèque à rekordbox, utilisez
+[un export](/fr/docs/library/export/).
+
+Un réglage de **Réglages** › **Bibliothèque** concerne l’analyse :
 
 | Réglage | Effet | Par défaut |
 | --- | --- | --- |
-| **Écrire le tempo et la tonalité dans les tags des fichiers** | Écrit le BPM et la tonalité (en notation musicale, `Am`, `F#`) de chaque morceau analysé, et de nouveau quand vous corrigez sa grille ou sa tonalité | Activé sur ordinateur, désactivé sur téléphone |
-| **Remplacer ceux écrits par un autre logiciel** | Affiché quand le premier est activé. Un tempo ou une tonalité que Mixed In Key ou un autre logiciel a mis dans un fichier est gardé, sauf si celui-ci est activé | Désactivé |
 | **Mettre l’analyse de la bibliothèque en pause quand un deck joue** | Garde le processeur et le disque pour le son pendant un set ; un morceau copié entre-temps est analysé à l’arrêt des decks, ou à son chargement | Activé |
-
-Les tags sont écrits dans les fichiers MP3, WAV, FLAC, Ogg et M4A/MP4. Prisme les écrit en tâche
-de fond, un fichier à la fois, et seulement les champs dont il a besoin : les cues et grilles
-Serato stockés dans vos tags restent intacts. Les MP4 en fragments, comme certains téléchargements, ne
-sont jamais modifiés. Un fichier que Prisme vient de tagger n’est pas
-pris pour un fichier modifié et n’est pas réanalysé.
-
-Le genre, c’est autre chose : vous le choisissez à la main depuis le menu du morceau, et il est
-toujours écrit dans le fichier (voir
-[Parcourir et chercher](/fr/docs/library/browsing/#le-menu-du-morceau)). Les couleurs et les
-notes restent dans la bibliothèque de Prisme.
-
-<Aside type="caution">
-  Une écriture de tags travaille sur une copie à côté du fichier, nommée comme
-  `.track.mp3.prisme-tags`, puis la met en place. Si Prisme est coupé au milieu, cette copie
-  cachée peut rester ; le parcours suivant la supprime. Votre fichier lui-même reste comme il
-  était.
-</Aside>
 
 ## Quand quelque chose cloche
 

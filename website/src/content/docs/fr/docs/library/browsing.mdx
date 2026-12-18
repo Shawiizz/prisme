@@ -13,13 +13,16 @@ au-dessus. Pour lui donner toute la fenêtre, ouvrez la palette de commandes
 (<kbd>Ctrl</kbd> <kbd>K</kbd>) et lancez **La bibliothèque sur toute la fenêtre** ; lancez-la de
 nouveau pour faire revenir les decks.
 
-![La bibliothèque sur un ordinateur : à gauche la préparation, les doublons, le dossier de musique, les crates et l’historique ; la barre d’outils avec Dossier et Bibliothèque, la recherche, la comparaison avec A ou B, l’import et le rescan ; la liste des morceaux avec leurs tonalités et la colonne Pitch → A](../../../../../assets/screens/docs/library.png)
+![La bibliothèque sur un ordinateur : à gauche la collection, la préparation, le dossier de musique, les crates et l’historique ; la barre d’outils avec Dossier et Bibliothèque, la recherche, la comparaison avec A ou B, l’import et le rescan ; la liste des morceaux avec leurs tonalités et la colonne Pitch → A](../../../../../assets/screens/docs/library.png)
 
 ## Le panneau latéral
 
+- **Collection** : toute votre bibliothèque dans une seule liste, chaque morceau une fois : des copies
+  d’un morceau, celle avec laquelle vous avez le plus travaillé (cues, note, lectures) est
+  affichée, sinon le meilleur fichier. C’est là que Prisme s’ouvre quand vous n’avez pas choisi
+  de dossier.
 - **Préparation** : les morceaux prévus pour les prochaines minutes de votre set. Voir
   [Crates, liste de préparation et historique](/fr/docs/library/crates/#la-liste-de-préparation).
-- **Doublons** : les morceaux qui semblent être le même titre.
 - **Dossiers** : vos dossiers de musique, chacun en haut d’un arbre. La flèche à côté d’un
   dossier affiche ses dossiers ; cliquez sur un dossier pour l’ouvrir, avec ses morceaux puis ceux
   de tous les dossiers qu’il contient, une colonne **Dossier** disant où est chacun. Au-dessus de la liste des
@@ -30,7 +33,7 @@ nouveau pour faire revenir les decks.
 - **Dossiers**, **Crates** et **Historique** : cliquez sur leur titre pour les replier.
 
 Cliquez sur n’importe quelle liste pour afficher ses morceaux à droite. Les listes ordonnées
-(liste de préparation, un set de l’historique, doublons) ont une colonne `#` avec leur propre
+(liste de préparation, un set de l’historique) ont une colonne `#` avec leur propre
 ordre.
 
 Faites glisser le bord droit du panneau latéral pour l’élargir, et le trait au-dessus de
@@ -47,7 +50,7 @@ Les deux boutons à gauche du champ choisissent où vous cherchez :
 
 | Bouton | Cherche dans | Comment |
 | --- | --- | --- |
-| La liste ouverte (**Dossier**, **Crate**, **Set**, **Préparation** ou **Doublons**) | Les morceaux de cette liste | Chaque mot tapé doit figurer dans le titre, l’artiste, l’album, le genre ou le nom du fichier, dans n’importe quel ordre, même au milieu d’un mot ; majuscules et accents ne comptent pas. `daft around` trouve *Around the World* de Daft Punk, `unk orld` aussi |
+| La liste ouverte (**Collection**, **Dossier**, **Crate**, **Set** ou **Préparation**) | Les morceaux de cette liste | Chaque mot tapé doit figurer dans le titre, l’artiste, l’album, le genre ou le nom du fichier, dans n’importe quel ordre, même au milieu d’un mot ; majuscules et accents ne comptent pas. `daft around` trouve *Around the World* de Daft Punk, `unk orld` aussi |
 | **Bibliothèque** | Tous les morceaux analysés | De la même façon, tous les résultats affichés |
 
 Sous les morceaux trouvés tels que vous les avez tapés, après un trait, viennent ceux à une
@@ -145,7 +148,8 @@ Avec plusieurs morceaux sélectionnés, une barre apparaît en bas de la liste 
 | Pour | Faites |
 | --- | --- |
 | Charger sur un deck précis | Cliquez sur sa lettre au bout de la ligne, ou glissez la ligne sur le deck |
-| Charger sur le premier deck vide (le deck A si aucun n’est vide) | Double-cliquez sur la ligne, ou appuyez sur <kbd>Enter</kbd> |
+| Charger sur le premier deck vide, sinon sur le seul deck à l’arrêt, sinon sur celui que vous choisissez | Double-cliquez sur la ligne ; dans la fenêtre qui s’ouvre, cliquez sur un deck, ou appuyez sur <kbd>A</kbd>, <kbd>B</kbd>, <kbd>C</kbd> ou <kbd>D</kbd> (<kbd>Enter</kbd> charge sur celui qui est allumé, <kbd>Esc</kbd> ferme) |
+| Charger sur le premier deck vide, sinon sur le premier deck à l’arrêt, sinon sur le deck A | <kbd>Enter</kbd> |
 | Charger le morceau sélectionné sur le deck A ou B | <kbd>Shift</kbd> <kbd>←</kbd> ou <kbd>Shift</kbd> <kbd>→</kbd> |
 | Copier le morceau de l’autre deck, là où il joue (double instantané) | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>←</kbd> vers le deck A, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>→</kbd> vers le deck B |
 
@@ -176,7 +180,7 @@ Faites un clic droit sur un morceau (ou sur la sélection) pour ouvrir son menu�
 | **Ajouter à la préparation** | Aussi <kbd>Ctrl</kbd> <kbd>P</kbd> |
 | **Ajouter à une crate** | Liste vos crates, hors crates intelligentes |
 | **Couleur** | Huit couleurs, ou **Sans couleur** |
-| **Genre** | Tapez un genre, ou choisissez-en un que votre bibliothèque a déjà. Le champ commence par le genre que partagent les morceaux, sinon par le nom de leur dossier. **Appliquer** l’écrit dans les tags des fichiers ; **Aucun genre** l’efface |
+| **Genre** | Tapez un genre, ou choisissez-en un que votre bibliothèque a déjà. Le champ commence par le genre que partagent les morceaux, sinon par le nom de leur dossier. **Appliquer** le garde dans la bibliothèque de Prisme, par-dessus celui des tags du fichier ; **Aucun genre** l’efface |
 | **Séparer les stems** | Ou **Séparer les stems…**, qui ouvre les réglages pour d’abord télécharger les modèles. Pas sur téléphone. Voir [Stems](/fr/docs/sound/stems/) |
 | **Retirer de la crate** / **Retirer de la préparation** | Seulement dans une crate ou dans la liste de préparation ; aussi <kbd>Suppr</kbd>. Le fichier n’est jamais touché |
 
@@ -207,7 +211,7 @@ contrôleur, ses boutons de chargement et ses boutons de liste marchent de la m�
 la [référence des actions](/fr/docs/controllers/actions/).
 
 Sur un contrôleur, **Ouvrir la liste suivante** et **Ouvrir la liste précédente** parcourent le
-panneau latéral dans son ordre : **Préparation**, **Doublons**, chaque dossier de musique suivi des
+panneau latéral dans son ordre : **Collection**, **Préparation**, chaque dossier de musique suivi des
 dossiers juste en dessous qui contiennent des morceaux, les crates, puis les sets de l’historique.
 Elles s’arrêtent à chaque bout.
 

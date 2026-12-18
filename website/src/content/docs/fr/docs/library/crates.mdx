@@ -1,6 +1,6 @@
 ---
 title: Crates, liste de préparation et historique
-description: Regrouper des morceaux dans des crates et des crates intelligentes, préparer vos prochains morceaux, retrouver ce que vous avez joué, et repérer les doublons.
+description: Regrouper des morceaux dans des crates et des crates intelligentes, préparer vos prochains morceaux, retrouver ce que vous avez joué, et ne garder un morceau qu’une fois.
 sidebar:
   order: 3
 ---
@@ -144,12 +144,14 @@ après un deck (voir
 
 ## Doublons
 
-**Doublons**, sous **Préparation**, liste les morceaux qui semblent être le même titre, groupés
-les uns après les autres. Deux morceaux sont le même titre quand ils ont les mêmes tags d’artiste
-et de titre, ou, pour les morceaux qui n’ont pas les deux, le même nom de fichier ; la casse, les
-espaces et la ponctuation sont ignorés. Ainsi *Strobe* de *deadmau5* dans `strobe.mp3` et
-*strobe!* de *Deadmau5* dans `Strobe (copy).flac` sont groupés ensemble.
+Deux morceaux sont le même titre quand ils ont les mêmes tags d’artiste et de titre, ou, pour les
+morceaux qui n’ont pas les deux, le même nom de fichier ; la casse, les espaces et la ponctuation
+sont ignorés. Ainsi *Strobe* de *deadmau5* dans `strobe.mp3` et *strobe!* de *Deadmau5* dans
+`Strobe (copy).flac` sont un seul titre.
 
-Comparez leurs colonnes (BPM, lectures, note ; survolez une ligne pour voir son fichier) et
-gardez celui que vous voulez. Prisme ne supprime pas de fichiers : retirez vous-même les copies
-dans votre gestionnaire de fichiers. Seuls les morceaux analysés sont comparés.
+**Collection**, et la recherche dans toute la **Bibliothèque**, n’affichent un titre qu’une fois.
+Parmi ses copies, Prisme garde en vue celle avec laquelle vous avez le plus travaillé (cues, note,
+lectures, grille ou tonalité corrigée, couleur), sinon le fichier sans perte, sinon celui qui a le
+plus de données par seconde. Les dossiers et les crates listent chaque fichier : vous y retrouvez
+les copies et pouvez les retirer vous-même dans votre gestionnaire de fichiers ; Prisme ne
+supprime pas de fichiers. Seuls les morceaux analysés sont comparés.

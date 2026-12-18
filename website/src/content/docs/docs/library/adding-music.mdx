@@ -1,6 +1,6 @@
 ---
 title: Adding your music
-description: Where Prisme looks for your tracks, how it analyses them, and what it writes back into your files.
+description: Where Prisme looks for your tracks, how it analyses them, and how it leaves your files as they are.
 sidebar:
   order: 1
 ---
@@ -177,31 +177,18 @@ A file you delete is forgotten at the next scan, but its cues, corrections and c
 are kept: if the same audio comes back later, it gets them again. Tracks on a drive that is
 unplugged are left as they are, not forgotten.
 
-## Writing tempo and key into your files
+## Your files stay as they are
 
-So that Serato, rekordbox and other software find them, Prisme can write the tempo and the key
-it found into the tags of your files. These settings are under **Settings** › **Library**:
+Prisme never writes into your music files. The tempo and key it finds, the genre you set, the
+colours, ratings, cues, grids and crates are all kept in Prisme's own library, apart from the
+software you also use: your tags are read, never changed. To bring a library to rekordbox, use
+[an export](/docs/library/export/).
+
+One setting of **Settings** › **Library** concerns the analysis:
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Write the tempo and key into the tags of the files** | Writes the BPM and the key (in musical notation, `Am`, `F#`) of each analysed track, and again when you correct its grid or key | On on a computer, off on a phone |
-| **Replace those another program wrote** | Shown when the first is on. A tempo or key that Mixed In Key or another program put in a file is kept unless this is on | Off |
 | **Pause the analysis of the library while a deck plays** | Keeps the processor and the disk for the sound during a set; a track copied meanwhile is analysed once the decks stop, or when it is loaded | On |
-
-Tags are written in MP3, WAV, FLAC, Ogg and M4A/MP4 files. Prisme writes them in the
-background, one file at a time, and only the fields it needs: the Serato cues and grids stored in your tags
-are left untouched. MP4 files in fragments, as some downloads are, are never written. A file Prisme just tagged is not mistaken for a changed file and is not
-analysed again.
-
-The genre is different: you set it by hand from the track menu, and it is always written into
-the file (see [Browsing and searching](/docs/library/browsing/#the-track-menu)). Colours and
-ratings stay in Prisme's library.
-
-<Aside type="caution">
-  A tag write works on a copy beside the file, named like `.track.mp3.prisme-tags`, then puts it
-  in place. If Prisme is cut off in the middle, that hidden copy may stay; the next scan removes
-  it. Your file itself is left as it was.
-</Aside>
 
 ## When something looks wrong
 

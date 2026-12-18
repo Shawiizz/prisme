@@ -59,7 +59,7 @@ Les decks C et D prennent les touches des decks A et B avec <kbd>Shift</kbd> enf
 | Vider la sélection | <kbd>Esc</kbd> |
 | Chercher | <kbd>Ctrl</kbd> <kbd>F</kbd> |
 
-- **Charger sur un deck libre** prend le premier deck sans morceau, ou le deck A si tous en ont un.
+- **Charger sur un deck libre** prend le premier deck sans morceau, sinon le premier deck à l’arrêt, ou le deck A si tous jouent.
 - **Double instantané** charge sur le deck le morceau de l’autre deck de sa paire, au même endroit, en lecture s’il joue.
 - **Retirer** sort les morceaux sélectionnés de la crate ou de la liste de préparation où vous êtes. Aucun fichier n’est jamais supprimé.
 - Sur un clavier Mac, <kbd>Suppr</kbd> s’obtient avec <kbd>fn</kbd> <kbd>Delete</kbd>.
@@ -85,7 +85,6 @@ Ces raccourcis marchent partout, même pendant que vous tapez dans un champ ou a
 | Réglages | <kbd>Ctrl</kbd> <kbd>,</kbd> |
 | Raccourcis clavier | <kbd>F1</kbd> |
 | Plein écran | <kbd>F11</kbd> |
-| Les waveforms seules, ou le retour | <kbd>F2</kbd> |
 | La bibliothèque en grand, ou le retour | <kbd>F3</kbd> |
 
 ## Le comportement des touches
@@ -109,7 +108,7 @@ Ouvrez-la avec <kbd>Ctrl</kbd> <kbd>K</kbd>, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <k
 | **Actions** | Toutes les actions qui se font d’une pression, pour les decks utilisés, la table de mixage, la bibliothèque et le reste, avec leur touche quand elles en ont une (la vôtre, si vous l’avez changée) | L’action est faite, une fois |
 | **Réglages** | Chaque page des réglages, et chaque réglage | Les réglages s’ouvrent dessus, le réglage mis en évidence |
 | **Crates** | Vos crates, avec leur nombre de morceaux | La crate s’ouvre dans la bibliothèque |
-| **Morceaux** | Les morceaux de toute la bibliothèque, dès deux lettres tapées, avec leur BPM et leur tonalité | Le morceau se charge sur un deck libre |
+| **Morceaux** | Les morceaux de toute la bibliothèque, dès deux lettres tapées, avec leur BPM et leur tonalité | Le morceau se charge comme par un double-clic |
 
 Avant que vous tapiez, la palette liste les pages des réglages.
 
@@ -125,18 +124,18 @@ Chaque mot tapé doit figurer dans la ligne, dans son nom ou dans le groupe indi
 Chaque ligne de morceau a aussi un bouton par deck, pour l’y charger à la souris.
 
 <Aside type="tip">
-La palette atteint ce qui n’a pas de touche : un frein, un spinback, un roll, un effet sur le deck C, **La vue suivante**, **Analyser les fichiers nouveaux et modifiés** ou **Comparer les morceaux au deck B**.
+La palette atteint ce qui n’a pas de touche : un frein, un spinback, un roll, un effet sur le deck C, **L’autre vue**, **Analyser les fichiers nouveaux et modifiés** ou **Comparer les morceaux au deck B**.
 </Aside>
 
 Sur un téléphone, le bouton de recherche de la barre du haut ouvre la palette en plein écran. Voir [Téléphone et tablette](/fr/docs/interface/phone/).
 
 ## Assigner depuis les boutons
 
-**Assigner**, dans la barre de titre, donne une touche à une action depuis le bouton qui la fait à l’écran, sans chercher son nom.
+**Assigner touches et commandes**, dans le menu **Fichier**, donne une touche à une action depuis le bouton qui la fait à l’écran, sans chercher son nom.
 
 <Steps>
 
-1. Cliquez sur **Assigner**. Une bande claire s’ouvre sous la barre de titre. Chaque bouton qui peut recevoir une touche est encadré, sa touche affichée dans son coin ; les formes d’onde et la bibliothèque sont estompées, et aucune pression ne joue rien tant que la bande est ouverte.
+1. Choisissez **Fichier** > **Assigner touches et commandes**. Une bande claire s’ouvre sous la barre de titre. Chaque bouton qui peut recevoir une touche est encadré, sa touche affichée dans son coin ; les formes d’onde et la bibliothèque sont estompées, et aucune pression ne joue rien tant que la bande est ouverte.
 
 2. Cliquez sur le bouton, par exemple **PLAY** du deck B ou un pad. Une bulle s’ouvre à côté et affiche **Appuyez sur une touche…**, avec les touches que l’action a maintenant.
 
@@ -146,11 +145,11 @@ Sur un téléphone, le bouton de recherche de la barre du haut ouvre la palette 
 
 Si la touche appartient à une autre action, la bulle dit laquelle et le bouton de cette action est encadré en ambre : **La prendre** déplace la touche, **Une autre** en attend une autre. Dans la bulle, **×** retire une touche et **↺ Touche de Prisme** redonne la touche que Prisme donne à l’action.
 
-<kbd>Esc</kbd> ferme la bulle, puis le mode ; **Terminer** le ferme aussi. Avec les decks sur un écran à part, les deux fenêtres sont dans le mode ensemble.
+<kbd>Esc</kbd> ferme la bulle, puis le mode ; **Terminer** le ferme aussi.
 
 Une touche ne fait que presser : la touche d’un potard bascule ce que le potard règle. Le kill de la bande pour **HI**, **MID** et **LOW**, le filtre actif ou non pour **FILTER**, le stem entendu ou non pour le potard d’un stem. Les autres potards et les faders ne sont encadrés qu’avec **Contrôleur** (ci-dessous), où la commande les tourne.
 
-Les onglets des pads (**CUES**, **LOOP**, **ROLL**…) et la touche de leur autre page prennent aussi des touches, et le menu **⋯** du deck s’ouvre pendant le mode : frein, spinback, début et fin, lecture inversée, coupure de la voie, répétition, fader start et éjection y prennent des touches. Cliquez à côté du menu pour le fermer.
+Le menu **⋯** du deck s’ouvre pendant le mode : frein, spinback, début et fin, lecture inversée, coupure de la voie, répétition, fader start et éjection y prennent des touches. Cliquez à côté du menu pour le fermer.
 
 Avec un contrôleur allumé, **Contrôleur** dans la bande fait de même avec ses commandes : cliquez sur un bouton, un potard ou un fader à l’écran, puis bougez la commande sur le contrôleur. La bulle affiche la commande apprise, par exemple `Note 11 · ch 1` : **Garder** la ferme, **Une autre** en apprend une autre. Voir [MIDI learn](/fr/docs/controllers/learn/) pour ce que remplace une commande apprise.
 

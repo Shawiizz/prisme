@@ -59,7 +59,7 @@ Decks C and D take the keys of decks A and B with <kbd>Shift</kbd> held, as the 
 | Clear the selection | <kbd>Esc</kbd> |
 | Search | <kbd>Ctrl</kbd> <kbd>F</kbd> |
 
-- **Load on a free deck** takes the first deck with no track, or deck A if every deck has one.
+- **Load on a free deck** takes the first deck with no track, else the first deck that is stopped, or deck A if every deck plays.
 - **Instant double** loads on the deck the track of the other deck of its pair, at the same place, playing if it plays.
 - **Remove** takes the selected tracks out of the crate or the prepare list you are in. It never deletes a file.
 - On a Mac keyboard, <kbd>Del</kbd> is <kbd>fn</kbd> <kbd>Delete</kbd>.
@@ -85,7 +85,6 @@ These work everywhere, even while you type in a field or with the settings open.
 | Settings | <kbd>Ctrl</kbd> <kbd>,</kbd> |
 | Keyboard shortcuts | <kbd>F1</kbd> |
 | Full screen | <kbd>F11</kbd> |
-| The waveforms alone, or back | <kbd>F2</kbd> |
 | The library large, or back | <kbd>F3</kbd> |
 
 ## How the keys behave
@@ -109,7 +108,7 @@ Open it with <kbd>Ctrl</kbd> <kbd>K</kbd>, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd
 | **Actions** | Every action done with a press, for the decks in use, the mixer, the library and the rest, with its key when it has one (yours, if you changed it) | Does it, once |
 | **Settings** | Each page of the settings, and each setting | Opens the settings on it, the setting pointed out |
 | **Crates** | Your crates, with their number of tracks | Opens the crate in the library |
-| **Tracks** | Tracks of the whole library, from two letters typed, with their BPM and key | Loads the track on a free deck |
+| **Tracks** | Tracks of the whole library, from two letters typed, with their BPM and key | Loads the track as a double-click does |
 
 Before you type, the palette lists the pages of the settings.
 
@@ -125,18 +124,18 @@ Every word you type must appear in the line, in its name or in the group under i
 Each track line also has a button per deck, to load it there with the mouse.
 
 <Aside type="tip">
-The palette reaches what has no key: a brake, a spinback, a roll, an effect on deck C, **The next view**, **Analyse new and changed files**, or **Compare the tracks with deck B**.
+The palette reaches what has no key: a brake, a spinback, a roll, an effect on deck C, **The other view**, **Analyse new and changed files**, or **Compare the tracks with deck B**.
 </Aside>
 
 On a phone, the search button of the top bar opens the palette over the whole screen. See [Phone and tablet](/docs/interface/phone/).
 
 ## Assign from the buttons
 
-**Assign**, in the title bar, gives a key to an action from the button that does it on the screen, without looking for its name.
+**Assign keys and controls**, in the **File** menu, gives a key to an action from the button that does it on the screen, without looking for its name.
 
 <Steps>
 
-1. Click **Assign**. A light bar opens under the title bar. Every button that can take a key is outlined, with its key shown on its corner; the waveforms and the library are dimmed, and no press plays anything while the bar is open.
+1. Choose **File** > **Assign keys and controls**. A light bar opens under the title bar. Every button that can take a key is outlined, with its key shown on its corner; the waveforms and the library are dimmed, and no press plays anything while the bar is open.
 
 2. Click the button, such as **PLAY** of deck B or a pad. A bubble opens beside it and reads **Press a key…**, with the keys the action has now.
 
@@ -146,11 +145,11 @@ On a phone, the search button of the top bar opens the palette over the whole sc
 
 If the key belongs to another action, the bubble says whose it is and that action's button is outlined in amber: **Take it** moves the key, **Another** waits for another one. In the bubble, **×** takes a key off and **↺ Prisme's key** gives back the key Prisme gives the action.
 
-<kbd>Esc</kbd> closes the bubble, then the mode; **Done** ends it too. With the decks on a screen of their own, both windows are in the mode together.
+<kbd>Esc</kbd> closes the bubble, then the mode; **Done** ends it too.
 
 A key can only press, so a knob's key switches what the knob sets: the band's kill for **HI**, **MID** and **LOW**, the filter on or off for **FILTER**, the stem heard or not for a stem's knob. The other knobs and the faders are outlined only with **Controller** (below), where the control turns them.
 
-The pads' tabs (**CUES**, **LOOP**, **ROLL**…) and the key of their other page take keys too, and the deck's **⋯** menu opens while assigning: brake, spinback, start and end, reverse, mute, repeat, fader start and eject take keys there. Click beside the menu to close it.
+The deck's **⋯** menu opens while assigning: brake, spinback, start and end, reverse, mute, repeat, fader start and eject take keys there. Click beside the menu to close it.
 
 With a controller on, **Controller** in the bar does the same with its controls: click a button, a knob or a fader on the screen, then move the control on the controller. The bubble shows the control learnt, such as `Note 11 · ch 1`: **Keep** closes it, **Another** learns another one. See [MIDI learn](/docs/controllers/learn/) for what a learnt control replaces.
 

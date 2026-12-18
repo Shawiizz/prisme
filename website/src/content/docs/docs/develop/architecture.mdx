@@ -77,7 +77,7 @@ A change to `prisme-engine`, `prisme-dsp` or `prisme-timecode` must keep these r
 - **The status stream**: the clock then tells the interface what changed, on a channel of its own. The state is cut into sections (decks, tracks, mixer, pads, library, settings, controllers, audio…), each with a revision: only the sections that moved are sent, and nothing at all while nothing moves. A turntable's signal goes on a channel of its own while its oscilloscope is shown; the rest goes as events.
 - **The library view**: the list browsed, its search, its sort and its selection live in Rust, every track in memory; the interface draws only the rows it shows.
 - **Controllers**: a mapped control's messages drive the actions from the MIDI or HID thread, with the time each message arrived, so a scratch follows your hand. The interface is only told of the few actions it does itself: its windows, the focus of its search.
-- **Background work**: loading a track in two steps (playable at once, the rest on a worker thread), the analysis of the library, the stem separation queue, writing tags, recording to a file.
+- **Background work**: loading a track in two steps (playable at once, the rest on a worker thread), the analysis of the library, the stem separation queue, recording to a file.
 - **Kept on disk**, in the data folder: `preferences.json`, `controllers.json`, `session.json` (what the decks held, to put them back after a crash), `library.sqlite`, the logs (one file a day, a week kept), your own controller profiles.
 
 ## The interface

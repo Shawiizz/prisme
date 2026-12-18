@@ -12,13 +12,15 @@ history), the tracks of the open list on the right, with a toolbar above them. T
 whole window, open the command palette (<kbd>Ctrl</kbd> <kbd>K</kbd>) and run **The library
 over the whole window**; run it again to bring the decks back.
 
-![The library on a computer: on the left Prepare, Duplicates, the music folder, Crates and History; the toolbar with Folder and Library, the search, Compare with A or B, Import and Rescan; the track list with its keys and the Pitch → A column](../../../../assets/screens/docs/library.png)
+![The library on a computer: on the left Collection, Prepare, the music folder, Crates and History; the toolbar with Folder and Library, the search, Compare with A or B, Import and Rescan; the track list with its keys and the Pitch → A column](../../../../assets/screens/docs/library.png)
 
 ## The side panel
 
+- **Collection**: your whole library in one list, each song once: of the copies of a song, the
+  one you did the most with (cues, rating, plays) is shown, else the better file. It is where
+  Prisme opens when you have not chosen a folder.
 - **Prepare**: the tracks lined up for the next minutes of your set. See
   [Crates, prepare list and history](/docs/library/crates/#the-prepare-list).
-- **Duplicates**: tracks that look like the same song.
 - **Folders**: your music folders, each the top of a tree. The arrow beside a folder shows the
   folders in it; click a folder to open it, with its tracks then those of every folder within it,
   a **Folder** column saying where each one is. Above the track list, the path from its music folder
@@ -28,7 +30,7 @@ over the whole window**; run it again to bring the decks back.
 - **Folders**, **Crates** and **History**: click their title to fold them away.
 
 Click any list to show its tracks on the right. Ordered lists (prepare list, a set of the
-history, duplicates) get a `#` column with their own order.
+history) get a `#` column with their own order.
 
 Drag the right edge of the side panel to widen it, and the line above **Crates** or
 **History** to give that section more height, the folders above giving way. Double-click a line
@@ -43,7 +45,7 @@ The two buttons left of the field choose where you search:
 
 | Button | Searches | How |
 | --- | --- | --- |
-| The open list (**Folder**, **Crate**, **Set**, **Prepare** or **Duplicates**) | The tracks of that list | Each word you type must appear in the title, artist, album, genre or file name, in any order, even inside a word; capitals and accents do not count. `daft around` finds *Around the World* by Daft Punk, and so does `unk orld` |
+| The open list (**Collection**, **Folder**, **Crate**, **Set** or **Prepare**) | The tracks of that list | Each word you type must appear in the title, artist, album, genre or file name, in any order, even inside a word; capitals and accents do not count. `daft around` finds *Around the World* by Daft Punk, and so does `unk orld` |
 | **Library** | Every analysed track | The same way, every match shown |
 
 Below the tracks found as you typed, after a line, come those a slip of the finger away: a
@@ -136,7 +138,8 @@ With several tracks selected, a bar appears at the bottom of the list: **Prepare
 | To | Do |
 | --- | --- |
 | Load on a given deck | Click its letter at the end of the row, or drag the row onto the deck |
-| Load on the first empty deck (deck A if none is empty) | Double-click the row, or press <kbd>Enter</kbd> |
+| Load on the first empty deck, else the only stopped deck, else the one you choose | Double-click the row; in the window that opens, click a deck, or press <kbd>A</kbd>, <kbd>B</kbd>, <kbd>C</kbd> or <kbd>D</kbd> (<kbd>Enter</kbd> loads on the one lit, <kbd>Esc</kbd> closes) |
+| Load on the first empty deck, else the first stopped deck, else deck A | <kbd>Enter</kbd> |
 | Load the selected track on deck A or B | <kbd>Shift</kbd> <kbd>←</kbd> or <kbd>Shift</kbd> <kbd>→</kbd> |
 | Copy the other deck's track, where it plays (instant double) | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>←</kbd> onto deck A, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>→</kbd> onto deck B |
 
@@ -166,7 +169,7 @@ Right-click a track (or the selection) for its menu:
 | **Add to the prepare list** | Also <kbd>Ctrl</kbd> <kbd>P</kbd> |
 | **Add to a crate** | Lists your crates, smart crates aside |
 | **Colour** | Eight colours, or **No colour** |
-| **Genre** | Type a genre, or pick one your library already has. The field starts with the genre the tracks share, else with the name of their folder. **Apply** writes it into the files' tags; **No genre** removes it |
+| **Genre** | Type a genre, or pick one your library already has. The field starts with the genre the tracks share, else with the name of their folder. **Apply** keeps it in Prisme's library, over the one the file's tags hold; **No genre** removes it |
 | **Separate the stems** | Or **Separate the stems…**, which opens the settings to download the models first. Not on a phone. See [Stems](/docs/sound/stems/) |
 | **Remove from the crate** / **Remove from the prepare list** | Only in a crate or the prepare list; also <kbd>Delete</kbd>. The file is never touched |
 
@@ -196,7 +199,7 @@ On a Mac, <kbd>⌘</kbd> takes the place of <kbd>Ctrl</kbd>. The full list is in
 buttons and list buttons work the same way: see the [Actions reference](/docs/controllers/actions/).
 
 On a controller, **Open the next list** and **Open the previous list** go through the side panel
-in its order: **Prepare**, **Duplicates**, each music folder followed by the folders right under it
+in its order: **Collection**, **Prepare**, each music folder followed by the folders right under it
 that hold tracks, the crates, then the sets of the history. They stop at either end.
 
 On a phone, the library has its own layout, made for a finger: see

@@ -1,13 +1,13 @@
 ---
 title: Layouts and decks
-description: Two decks or four, an external or software mixer, the waveforms alone or the library large, and the decks on a second screen.
+description: Two decks or four, an external or software mixer, and the library large.
 sidebar:
   order: 2
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-The main screen follows how you play: the number of decks, who mixes, and what drives each deck change what each lane shows. You can also give the whole window to the waveforms or to the library, or put the decks on a screen of their own.
+The main screen follows how you play: the number of decks, who mixes, and what drives each deck change what each lane shows. You can also give the whole window to the library.
 
 ## Two decks or four
 
@@ -62,49 +62,50 @@ When a turntable drives a deck (**REL** or **ABS**), its lane loses what the tur
 
 When the needle reaches the end of the record, with **Play on past the end of the record** on, the deck goes to **INT** and plays on by itself until you hand it back with **REL** or **ABS**. See [Vinyl control modes](/docs/dvs/modes/).
 
-## Three views
+## Two views
 
-The three keys at the right of the title bar change what the main window shows:
+The **DECKS** and **LIBRARY** toggle at the right of the title bar changes what the main window shows:
 
 | View | What it shows | Key |
 | --- | --- | --- |
 | **Decks, keys and library** | Everything: the lanes of the decks, their keys, and the library | |
-| **The waveforms alone** | Each deck reduced to a line (its letter, filled while it plays, the title and the artist, the BPM, the key and the time remaining) over its waveform, the decks one above the other as high as the window lets them be. No keys, no faders, no library: for a controller that has them | <kbd>F2</kbd> |
-| **The library large** | The same decks small at the top, their waveforms still running, and the rest of the window to the library: to prepare a set, or to choose the next track while one plays | <kbd>F3</kbd> |
-
-![The waveforms alone: each deck a line over its waveform, as high as the window lets them be](../../../../assets/screens/docs/views-waveforms.png)
+| **The library large** | Each deck reduced to one line, and the rest of the window to the library: to prepare a set, or to choose the next track while one plays | <kbd>F3</kbd> |
 
 ![The library large: the two decks small at the top, each with its title, BPM, key and remaining time beside its waveform](../../../../assets/screens/docs/views-library.png)
 
-Press <kbd>F2</kbd> or <kbd>F3</kbd> again to come back to the whole window. A track dragged from the library onto a deck's waveform is loaded there, in every view.
+Press <kbd>F3</kbd> again to come back to the whole window. A track dragged from the library onto a deck's waveform is loaded there, in every view.
 
-A controller can change the view too: map **The waveforms over the whole window**, **The library large, the waveforms small above it**, or **The next view: everything, the waveforms, the library** (each view in turn), in the **General** group, with [MIDI learn](/docs/controllers/learn/). The **VIEW** key of the Pioneer DDJ-FLX10 does the last.
+A controller can change the view too: map **The library large, each deck on one line** or **The other view: the decks or the library**, in the **General** group, with [MIDI learn](/docs/controllers/learn/). The **VIEW** key of the Pioneer DDJ-FLX10 does the last.
 
-## Decks on a screen of their own
+## Menu bar
 
-On a laptop with two screens, or with a touch screen beside the computer, the decks can have a screen of their own: a window without borders, full screen on that screen, with the decks alone. The main window keeps the library, with the line of what plays above it, and goes wherever you like: move it, resize it, put it full screen.
+The menus of the title bar, after the name, hold what has no button on the screen:
 
-<Steps>
+| Menu | What it holds |
+| --- | --- |
+| **File** | Add a music folder, **Import…**, **Export…**, **Rescan the library**, **Assign keys and controls** (see [Assign from the buttons](/docs/interface/keyboard/#assign-from-the-buttons)), **Settings…** and **Quit** |
+| **View** | The two views, full screen, the command palette, the parts of the screen to show, the theme |
+| **Help** | The documentation, the keyboard shortcuts, **Look for updates** and the version of Prisme |
 
-1. Open **Settings** > **Interface**. Under **Decks on a screen of their own**, your screens are drawn as your system lays them out, numbered from the top left.
+Click a menu to open it; while one is open, the pointer over another title switches to it. With the keyboard, <kbd>←</kbd> and <kbd>→</kbd> move between the menus, <kbd>↑</kbd> and <kbd>↓</kbd> along one, <kbd>Enter</kbd> chooses and <kbd>Esc</kbd> closes. The keys of the actions are shown on their lines.
 
-2. Click the screen for the decks. The one the main window is on cannot be chosen: move the main window to another screen first.
+### Showing and hiding parts
 
-</Steps>
+In **View**, tick what to show. Everything is shown at first, and what you choose is kept from one start to the next.
 
-**In the main window** brings the decks back. So does closing their window with <kbd>Alt</kbd> <kbd>F4</kbd>.
+| Part | What it is |
+| --- | --- |
+| **Overviews** | The whole track of each deck, above deck A's waveform and below deck B's |
+| **Stems bar** | The band of each deck with its stem lanes and its **MUTE** keys |
+| **Pads** | The pad rows of each deck with the rail of their modes |
+| **Loop controls** | The size of the loop, its halves, **AU** and **MA**, beside each platter |
+| **Mixer** | The column of the software mixer or the levels of an external one, between the decks |
+| **Channel EQ** | The trim and EQ knobs of each channel, and its **STEM** key |
+| **Library panel** | The crates, history and folders at the left of the library |
 
-Unplug their screen and the decks come back into the main window; plug it in again and they go back to it. Prisme remembers the screen for the next start. Keys pressed with the decks' window in front work as in the main window.
+The screen follows what is shown: the console under the waveforms is as high as the decks and the mixer need, so that what a hidden part frees goes to the waveforms and the library. **Reset the view** shows everything again.
 
-The decks' window has its own button in the taskbar, **Prisme Decks**, with Prisme's icon and a record in its corner: click it to bring the decks back in front of a program put over them. **Bring the decks to the front** does the same from a key or a controller: give it one in **Settings** › **Keyboard shortcuts**, or with **Assign**.
-
-### Their layout
-
-**Decks window layout**, in **Settings** > **Interface**, sets how the decks fill their screen:
-
-- **Controller**: the waveforms across the whole screen, one over the other, each deck's title and figures on a band along its own. Under them, laid out as on a controller: each deck's transport and pads on its side, its pitch fader at the outer edge, and the mixer's channels in the middle with the crossfader below.
-- **Lanes**: a lane per deck, as in the main window. With two decks on a tall enough screen, the remaining time, BPM and key are larger, and each channel has its knobs one over the other beside a full-height fader.
-- **Automatic**, the default: the lanes on a screen far wider than high (more than 2.6 times as wide, like a 3840 × 1100 strip), where what is under the waveforms of the controller layout would leave them too little height; else the controller layout.
+**View** also holds the **Theme**, the same choice as **Settings** > **Interface** > **Theme**.
 
 ## Theme
 

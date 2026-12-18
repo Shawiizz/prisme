@@ -142,13 +142,12 @@ All in **Settings** > **Library**:
 
 ## Where the stems are kept
 
-The stems are stored next to each track, in a `.prisme` folder, as FLAC files. Copy your music folder
-to another computer and its separations come along: Prisme finds them and does not separate those
-tracks again. On a phone, where nothing may be written beside the shared music, they go in Prisme's
-own folder instead.
+The stems are stored as FLAC files in Prisme's local data folder (on Windows,
+`%LOCALAPPDATA%\com.shawiizz.prisme\stems`), out of roaming profiles. Nothing is ever written
+beside your music, so a library on another drive or a read-only one has its stems all the same. A
+track whose file changed (its size or its date) is separated again, and its old stems are removed.
 
-The models themselves go in Prisme's local data folder (on Windows,
-`%LOCALAPPDATA%\com.shawiizz.prisme\models`), out of roaming profiles.
+The models go in the folder next to it (`%LOCALAPPDATA%\com.shawiizz.prisme\models`).
 
 ## Performance tips
 
