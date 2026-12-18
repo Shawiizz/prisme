@@ -1841,7 +1841,7 @@
     "verified": false
   },
   {
-    "controls": 152,
+    "controls": 173,
     "credits": "From the Pioneer DDJ-FLX2 mapping of Mixxx by CupoMeridio, RaduTek (GPL-2.0-or-later).",
     "file": "pioneer-ddj-flx2.json",
     "hid": false,
@@ -1855,7 +1855,7 @@
     "verified": false
   },
   {
-    "controls": 208,
+    "controls": 256,
     "credits": "From the Pioneer DDJ-FLX4 mapping of Mixxx by Robert904 (GPL-2.0-or-later).",
     "file": "pioneer-ddj-flx4.json",
     "hid": false,

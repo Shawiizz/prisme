@@ -616,13 +616,13 @@
       "format": 5
     },
     "pioneer-ddj-flx2.json": {
-      "sha256": "7e7f3f8b92681ff94e7a533223a86e0fd54318de3e92c97d5ee25a7c75857139",
-      "revision": 3,
+      "sha256": "65ec44d18c4d476a74aae3e0bd9c37a4fd364f9b8c63c40c92dd43d458a1dcf4",
+      "revision": 4,
       "format": 5
     },
     "pioneer-ddj-flx4.json": {
-      "sha256": "76deee5e9ef34bff708e6be13d6149a68d598fc01a124d44e55ff1d6180fec4c",
-      "revision": 5,
+      "sha256": "0104c8448398a9c72f4d4e80470e504656478e9e8aca3b5e058be03ecc8618d9",
+      "revision": 6,
       "format": 5
     },
     "pioneer-ddj-sb.json": {

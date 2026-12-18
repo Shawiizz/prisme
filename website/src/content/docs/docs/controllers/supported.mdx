@@ -39,6 +39,13 @@ No profile has been played on the controller itself yet: they are careful conver
 
 <ControllerTable />
 
+## Pioneer DDJ-FLX4 and DDJ-FLX2
+
+Both profiles follow the official list of MIDI messages of the model, control by control. Two controls do not work as in rekordbox:
+
+- **Pad FX pads.** In Pad FX mode (Pad FX 1 on the FLX4), the eight pads play, in order, Echo, Ping-pong, Reverb, Flanger, Phaser, Filter, Gate and Bitcrusher on the first effect of the deck's chain; with Shift held, the same eight on its second effect. On the FLX4, Pad FX 2 plays them on the third effect (nothing under Shift). A pad turns its effect on, and a second press turns it off: unlike rekordbox, it does not stop when you let go. A pad lights while its effect plays.
+- **Smart Fader.** The SMART FADER button does nothing in Prisme, nor does the FLX4's SMART CFX. The channel faders never start or stop a deck on their own: if one does, switch **Fader start** off in the deck menu **⋯** (the setting is kept per deck).
+
 ## Your model is not here
 
 Any MIDI controller can be mapped with [MIDI learn](/docs/controllers/learn/): turn it on, then move each control onto the action you want. When the mapping is done, **Export as a profile…** writes it to a file you can keep, correct and [share](/docs/controllers/learn/#share-a-profile).
