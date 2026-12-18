@@ -1,0 +1,65 @@
+<div class="menubar" role="menubar" data-assign-ui (keydown)="keydown($event)">
+  @for (menu of menus(); track menu.id) {
+    <div class="menu" [attr.data-menu]="menu.id">
+      <button
+        class="pr-btn pr-btn--ghost title"
+        role="menuitem"
+        aria-haspopup="menu"
+        [class.pr-over-veil]="open() !== null"
+        [class.is-open]="open() === menu.id"
+        [attr.aria-expanded]="open() === menu.id"
+        [tabindex]="reached() === menu.id ? 0 : -1"
+        (click)="toggle(menu.id, $event)"
+        (pointerenter)="hover(menu.id)"
+      >
+        {{ menu.title }}
+      </button>
+      @if (open() === menu.id) {
+        <div class="pr-veil" (dismiss)="open.set(null)"></div>
+        <div
+          class="drop pr-popover"
+          role="menu"
+          [attr.aria-label]="menu.title"
+          animate.enter="pr-pop-in"
+          animate.leave="pr-pop-out"
+        >
+          @for (entry of menu.entries; track $index) {
+            @if (entry.kind === 'separator') {
+              <div class="separator" role="separator"></div>
+            } @else if (entry.kind === 'heading') {
+              <div class="pr-label heading" role="presentation">{{ entry.label }}</div>
+            } @else {
+              <button
+                class="row"
+                [attr.role]="
+                  entry.mark === 'check'
+                    ? 'menuitemcheckbox'
+                    : entry.mark === 'radio'
+                      ? 'menuitemradio'
+                      : 'menuitem'
+                "
+                [attr.aria-checked]="entry.mark ? entry.checked : null"
+                [disabled]="entry.disabled"
+                (click)="choose(entry)"
+              >
+                <svg class="mark" viewBox="0 0 16 16" aria-hidden="true">
+                  @if (entry.checked) {
+                    @if (entry.mark === 'radio') {
+                      <circle cx="8" cy="8" r="2.5" />
+                    } @else {
+                      <path d="M3.5 8.5l3 3 6-7" />
+                    }
+                  }
+                </svg>
+                <span class="label">{{ entry.label }}</span>
+                @if (entry.keys) {
+                  <span class="keys">{{ entry.keys }}</span>
+                }
+              </button>
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

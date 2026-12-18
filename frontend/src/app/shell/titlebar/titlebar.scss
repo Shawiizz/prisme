@@ -7,7 +7,8 @@
   height: var(--pr-titlebar);
   display: flex;
   align-items: center;
-  gap: 18px;
+  --bar-gap: 18px;
+  gap: var(--bar-gap);
   padding-left: var(--pr-space-3);
   border-bottom: 1px solid var(--pr-line);
   // macOS keeps its own window buttons, at the left
@@ -20,13 +21,15 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: var(--pr-space-2);
-  font: 600 16px / 1 var(--pr-font);
-  font-stretch: var(--pr-narrow);
   .mark {
     width: 22px;
     height: auto;
   }
+}
+
+// the menus close to the mark
+app-menubar {
+  margin-left: calc(var(--pr-space-2) - var(--bar-gap));
 }
 
 .health {
@@ -75,100 +78,22 @@
   }
 }
 
-// opens the command palette
-.palette {
-  position: relative;
-  &::after {
-    content: '';
-    position: absolute;
-    inset: calc((26px - var(--pr-titlebar)) / 2) 0;
-  }
-  // gives up its width first
-  flex: 0 1000 300px;
-  min-width: 120px;
-  display: flex;
-  align-items: center;
-  gap: var(--pr-space-2);
-  height: 26px;
-  padding: 0 6px 0 10px;
-  border: 1px solid var(--pr-line-2);
-  border-radius: var(--pr-radius);
-  background: var(--pr-base);
-  color: var(--pr-text-3);
-  font: 400 var(--pr-size-small) / 1 var(--pr-font);
-  svg {
-    flex: none;
-    width: 12px;
-    height: 12px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-  }
-  span {
-    flex: 1;
-    min-width: 0;
-    text-align: left;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  &:hover {
-    background: var(--pr-raise);
-    color: var(--pr-text-2);
-  }
+.actions .pr-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
 }
 
-// a narrow window: the master's level (also on the mixer) goes first, then what the
-// settings tell anyway; the update's key takes some more room
+// a narrow window: the master's level goes first; the update's key takes some more room
 @container (max-width: 1500px) {
   .health .master {
     display: none;
   }
 }
-@container (max-width: 1360px) {
-  .health .minor {
-    display: none;
-  }
-}
-// narrower still: the palette's key a magnifier, the recording's its dot, then the buffer and
-// the dropouts while there are none go; the window's buttons, the assigning mode's and the
-// settings' always stay
-@container (max-width: 1280px) {
-  .palette {
-    flex: none;
-    min-width: 0;
-    width: 30px;
-    justify-content: center;
-    padding: 0;
-    span,
-    kbd {
-      display: none;
-    }
-  }
-}
-@container (max-width: 1220px) {
-  .rec .pr-btn--ghost .label {
-    display: none;
-  }
-}
-@container (max-width: 1160px) {
-  .health .buffer,
-  .health .quiet {
-    display: none;
-  }
-}
 @container (max-width: 1600px) {
   .updating .health .master {
-    display: none;
-  }
-}
-@container (max-width: 1480px) {
-  .updating .health .minor {
-    display: none;
-  }
-}
-@container (max-width: 1360px) {
-  .updating .health .buffer {
     display: none;
   }
 }
@@ -195,49 +120,6 @@
   }
   .update {
     margin-right: var(--pr-space-2);
-  }
-  // the views of the main window side by side, the one shown lit
-  .views {
-    display: flex;
-    gap: 1px;
-    margin-right: var(--pr-space-2);
-    padding: 2px;
-    border-radius: var(--pr-radius);
-    background: var(--pr-raise);
-    .pr-btn {
-      width: 30px;
-      height: 24px;
-      padding: 0;
-    }
-    svg {
-      width: 15px;
-      height: 15px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.4;
-      stroke-linecap: round;
-    }
-    .is-on {
-      background: var(--pr-light);
-      color: var(--pr-on-light);
-    }
-  }
-  // the assigning mode's key, lit while it is on
-  .assign {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    svg {
-      width: 15px;
-      height: 15px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.4;
-    }
-    &.is-on {
-      background: var(--pr-light);
-      color: var(--pr-on-light);
-    }
   }
 }
 

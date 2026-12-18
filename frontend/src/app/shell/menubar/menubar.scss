@@ -1,0 +1,93 @@
+:host {
+  flex: none;
+}
+
+.menubar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.menu {
+  position: relative;
+}
+
+.title {
+  height: 28px;
+  padding: 0 var(--pr-space-2);
+  font-size: 12.5px;
+  &.is-open {
+    background: var(--pr-raise-2);
+    color: var(--pr-text);
+  }
+}
+
+.drop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  display: grid;
+  min-width: 232px;
+  max-height: calc(100vh - var(--pr-titlebar) - var(--pr-space-3));
+  overflow-y: auto;
+  padding: var(--pr-space-1);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pr-space-2);
+  height: 28px;
+  padding: 0 var(--pr-space-2) 0 var(--pr-space-1);
+  border: 0;
+  border-radius: var(--pr-radius-sm);
+  background: transparent;
+  color: var(--pr-text-2);
+  font: 400 12.5px / 1 var(--pr-font);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  &:hover:enabled,
+  &:focus-visible {
+    background: var(--pr-raise-2);
+    color: var(--pr-text);
+    outline: none;
+  }
+  &:disabled {
+    color: var(--pr-text-3);
+    cursor: default;
+  }
+}
+
+.mark {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  // the tick is a line, the dot of a choice a disc
+  path {
+    fill: none;
+  }
+  circle {
+    stroke: none;
+  }
+}
+
+.keys {
+  font: 400 11px / 1 var(--pr-font-mono);
+  color: var(--pr-text-3);
+}
+
+.heading {
+  padding: var(--pr-space-2) var(--pr-space-2) var(--pr-space-1) 28px;
+}
+
+.separator {
+  height: 1px;
+  margin: var(--pr-space-1) var(--pr-space-2);
+  background: var(--pr-line);
+}

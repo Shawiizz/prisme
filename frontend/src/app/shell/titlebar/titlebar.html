@@ -5,9 +5,10 @@
   data-tauri-drag-region
 >
   <div class="brand" data-tauri-drag-region>
-    <img src="logo-mark.svg" class="mark" alt="" />
-    prisme
+    <img src="logo-mark.svg" class="mark" alt="Prisme" />
   </div>
+
+  <app-menubar />
 
   <div class="health" data-tauri-drag-region>
     @if (engine.audioRunning()) {
@@ -44,20 +45,12 @@
             <span class="pr-chip__text">{{ '{device} busy' | t: { device: busy } }}</span>
           </span>
         } @else {
-          <span class="pr-chip device" [title]="info.device">
-            <span class="pr-sig pr-sig--ok"></span>
-            <span class="pr-chip__text">{{ BACKEND_NAMES[info.backend] }} · {{ info.device }}</span>
-          </span>
-        }
-        @if (settings.period(); as period) {
-          <span class="pr-chip buffer" [title]="'Length of an audio period' | t">
-            {{ 'Buffer' | t }} <span class="pr-num">{{ period }}</span>
-          </span>
-        }
-        @if (info.simulated) {
-          <span class="pr-chip minor">{{ 'simulated turntable' | t }}</span>
-        } @else if (info.inputChannels > 0) {
-          <span class="pr-chip minor">{{ '{n} input ch' | t: { n: info.inputChannels } }}</span>
+          <span
+            class="pr-sig pr-sig--ok"
+            role="img"
+            [title]="BACKEND_NAMES[info.backend] + ' · ' + info.device"
+            [attr.aria-label]="info.device"
+          ></span>
         }
       }
     } @else if (settings.asked(); as asked) {
@@ -112,11 +105,9 @@
           {{ 'audio engine error' | t }}
         </span>
       }
-      @if (engine.audioRunning()) {
+      @if (engine.audioRunning() && h.overBudget > 0) {
         <span
-          class="pr-chip"
-          [class.pr-chip--warn]="h.overBudget > 0"
-          [class.quiet]="h.overBudget === 0"
+          class="pr-chip pr-chip--warn"
           [title]="
             'Slowest period: {us} µs. Raise the buffer in the settings.'
               | t: { us: h.worstCallbackUs.toFixed(0) }
@@ -128,7 +119,6 @@
     }
     @if (engine.status()) {
       <div class="master" [title]="'Master level' | t">
-        <span class="pr-label">{{ 'Master' | t }}</span>
         <div class="pr-meter">
           @for (segment of level(); track $index) {
             <i [class]="segment"></i>
@@ -137,22 +127,6 @@
       </div>
     }
   </div>
-
-  <button
-    class="palette"
-    appAssign="general.palette"
-    (click)="navigation.togglePalette()"
-    [title]="'Command palette' | t"
-  >
-    <svg viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="7" cy="7" r="5" />
-      <path d="M11 11l4 4" />
-    </svg>
-    <span>{{ 'Search actions, tracks, settings…' | t }}</span>
-    @if (keyboard.firstKey('general.palette'); as key) {
-      <kbd class="pr-kbd">{{ key }}</kbd>
-    }
-  </button>
 
   <nav class="actions">
     @if (updates.offer(); as offer) {
@@ -189,6 +163,19 @@
         }
       }
     }
+    <button
+      class="pr-btn pr-btn--ghost pr-btn--icon"
+      appAssign="general.palette"
+      (click)="navigation.togglePalette()"
+      [title]="viewTitle('general.palette', 'Search actions, tracks, settings…' | t)"
+      [attr.aria-label]="'Search actions, tracks, settings…' | t"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="7" cy="7" r="5" />
+        <path d="M11 11l4 4" />
+      </svg>
+    </button>
+
     <div class="rec">
       @if (recording.status(); as r) {
         <button
@@ -209,9 +196,10 @@
           [class.pr-over-veil]="recordMenu()"
           (click)="recordMenu.set(!recordMenu())"
           [title]="lastTitle()"
+          [attr.aria-label]="'Rec' | t"
           [disabled]="!engine.audioRunning()"
         >
-          <span class="pr-btn__dot"></span><span class="label">{{ 'Rec' | t }}</span>
+          <span class="pr-btn__dot"></span>
         </button>
         @if (recordMenu()) {
           <div class="pr-veil" (dismiss)="recordMenu.set(false)"></div>
@@ -227,56 +215,20 @@
         }
       }
     </div>
-    <div class="views" role="group" [attr.aria-label]="'View' | t">
-      @for (v of views(); track v.view) {
-        <button
-          class="pr-btn pr-btn--ghost"
-          [class.is-on]="navigation.view() === v.view"
-          [attr.aria-pressed]="navigation.view() === v.view"
-          [appAssign]="v.action"
-          (click)="navigation.showView(v.view)"
-          [title]="v.title"
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            @switch (v.view) {
-              @case ('whole') {
-                <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
-                <path d="M1.5 7.5h13M5 5h6M4 10.5h8" />
-              }
-              @case ('waveforms') {
-                <path d="M1.5 5.5h1M4 3.5v4M6 2.5v6M8 4v3M10 3v5M12 4.5v2M14.5 5.5h-1" />
-                <path d="M1.5 11.5h1M4 10v3M6 9v5M8 10.5v2M10 9.5v4M12 10v3M14.5 11.5h-1" />
-              }
-              @case ('library') {
-                <path d="M2 3.5h12M2 5.5h12" />
-                <path d="M2 9h12M2 11.5h12M2 14h12" />
-              }
-            }
-          </svg>
-        </button>
-      }
-    </div>
     <button
-      class="pr-btn pr-btn--ghost assign"
-      [class.is-on]="assign.on()"
-      [attr.aria-pressed]="assign.on()"
-      data-assign-ui
-      (click)="assign.toggle()"
-      [title]="assignTitle()"
-    >
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <rect x="1.5" y="4" width="13" height="8.5" rx="1.5" />
-        <path d="M4 7h1M7 7h1M10 7h1M5 10h6" />
-      </svg>
-      {{ 'Assign' | t }}
-    </button>
-    <button
-      class="pr-btn pr-btn--ghost"
+      class="pr-btn pr-btn--ghost pr-btn--icon"
       appAssign="general.settings"
       (click)="navigation.openSettings()"
       [title]="settingsTitle()"
+      [attr.aria-label]="'Settings' | t"
     >
-      {{ 'Settings' | t }}
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path
+          d="M13.16 6.81 L15.13 7.00 L15.13 9.00 L13.16 9.19 L12.90 10.03 L12.49 10.81 L13.75 12.33 L12.33 13.75 L10.81 12.49 L10.03 12.90 L9.19 13.16 L9.00 15.13 L7.00 15.13 L6.81 13.16 L5.97 12.90 L5.19 12.49 L3.67 13.75 L2.25 12.33 L3.51 10.81 L3.10 10.03 L2.84 9.19 L0.87 9.00 L0.87 7.00 L2.84 6.81 L3.10 5.97 L3.51 5.19 L2.25 3.67 L3.67 2.25 L5.19 3.51 L5.97 3.10 L6.81 2.84 L7.00 0.87 L9.00 0.87 L9.19 2.84 L10.03 3.10 L10.81 3.51 L12.33 2.25 L13.75 3.67 L12.49 5.19 L12.90 5.97Z"
+          stroke-linejoin="round"
+        />
+        <circle cx="8" cy="8" r="2.1" />
+      </svg>
     </button>
   </nav>
 
