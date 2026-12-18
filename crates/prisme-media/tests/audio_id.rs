@@ -1,15 +1,14 @@
 //! The identity of a file's audio stays when the file is renamed or tagged again, and tells
 //! two tracks apart.
 
-use prisme_media::{audio_id, write_genre, write_tempo_and_key, Replacing, TempoAndKey};
+mod common;
+
+use common::{fixture, set_genre};
+use prisme_media::audio_id;
 use std::path::{Path, PathBuf};
 
 fn scratch(name: &str) -> PathBuf {
     std::env::temp_dir().join(format!("prisme-audio-id-{}-{name}", std::process::id()))
-}
-
-fn fixture(name: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(name)
 }
 
 /// A second of a tone as a 16-bit stereo WAV.
@@ -44,9 +43,7 @@ fn a_file_renamed_and_tagged_again_is_known_by_its_audio() {
         let before = audio_id(&fixture(name)).unwrap();
         let copy = scratch(&format!("renamed-{name}"));
         std::fs::copy(fixture(name), &copy).unwrap();
-        let values = TempoAndKey { bpm: Some(124.0), key: Some("Am") };
-        assert!(write_tempo_and_key(&copy, values, Replacing::Any).unwrap().any(), "{name}");
-        assert!(write_genre(&copy, Some("A genre long enough to move the audio in the file")).unwrap());
+        set_genre(&copy, "A genre long enough to move the audio in the file");
         assert_ne!(std::fs::read(&copy).unwrap(), std::fs::read(fixture(name)).unwrap());
         assert_eq!(audio_id(&copy).unwrap(), before, "{name}");
         std::fs::remove_file(copy).unwrap();
@@ -59,7 +56,7 @@ fn two_tracks_are_told_apart() {
     tone(&low, 220.0);
     tone(&high, 440.0);
     std::fs::copy(&low, &tagged).unwrap();
-    write_genre(&tagged, Some("House")).unwrap();
+    set_genre(&tagged, "House");
     assert_ne!(audio_id(&low).unwrap(), audio_id(&high).unwrap());
     assert_eq!(audio_id(&low).unwrap(), audio_id(&tagged).unwrap());
     for file in [low, high, tagged] {

@@ -9,12 +9,10 @@
 
 mod audio_id;
 mod resident;
-mod tag_writing;
 mod tags;
 mod track;
 
 pub use audio_id::audio_id;
-pub use tag_writing::{is_tag_copy, write_genre, write_tempo_and_key, Replacing, TagFields, TempoAndKey};
 pub use tags::{read_tags, CoverArt, TrackTags};
 
 use std::fs::File;
@@ -39,8 +37,6 @@ pub enum MediaError {
     NoSampleRate,
     #[error("cannot read the tags of {path}: {message}")]
     Tags { path: String, message: String },
-    #[error("cannot write the tags of {path}: {message}")]
-    WriteTags { path: String, message: String },
 }
 
 impl MediaError {

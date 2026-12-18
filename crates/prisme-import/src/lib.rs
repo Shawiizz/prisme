@@ -184,6 +184,9 @@ pub(crate) fn join_relative(base: &Path, relative: &str) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use prisme_analysis::{Tempo, TrackAnalysis};
+    use prisme_library::{FileStamp, TrackRecord};
+    use prisme_media::TrackTags;
 
     fn temp_file(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("prisme-import-{}", std::process::id()));
@@ -254,6 +257,43 @@ mod tests {
         assert_eq!((again.cues, again.grids, again.tracks), (0, 0, 0), "nothing changes the second time");
         assert_eq!(db.crates().unwrap().len(), 1);
         assert_eq!(db.crate_tracks(db.crates().unwrap()[0].id).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn an_import_before_the_first_scan_attaches_to_the_tracks_once_scanned_and_wins_over_the_analysis() {
+        let db = LibraryDb::open_in_memory().unwrap();
+        let path = temp_file("scanned-later.mp3");
+        let import = Import {
+            tracks: vec![ImportedTrack {
+                path: path.clone(),
+                cues: vec![cue(Some(0), 1.0, None)],
+                grid: Some(BeatGrid::steady(100.0, 0.5, true)),
+                color: Some(0xff0000),
+                rating: Some(4),
+            }],
+            crates: vec![ImportedCrate { name: "Imported".into(), paths: vec![path.clone()] }],
+        };
+        assert!(db.get(&path).unwrap().is_none(), "not scanned");
+        let summary = apply(&db, &import).unwrap();
+        assert_eq!((summary.tracks, summary.cues, summary.grids, summary.missing), (1, 1, 1, 0));
+
+        let analysis = TrackAnalysis {
+            tempo: Some(Tempo { bpm: 124.0, first_beat_s: 0.1, confidence: 1.0, bars_sure: true }),
+            key: None,
+            anchors: None,
+        };
+        let stamp = FileStamp::of(&path).unwrap();
+        db.save(&TrackRecord::analyzed(&path, stamp, 200.0, analysis, TrackTags::default())).unwrap();
+
+        let track = db.get(&path).unwrap().unwrap();
+        assert_eq!((track.marks.color, track.marks.rating, track.cue_count), (Some(0xff0000), 4, 1));
+        assert!((track.analysis.tempo.unwrap().bpm - 124.0).abs() < 1e-9);
+        assert!((track.effective_analysis().tempo.unwrap().bpm - 100.0).abs() < 0.01, "the grid imported");
+        let crate_id = db.crates().unwrap()[0].id;
+        assert_eq!(
+            db.crate_tracks(crate_id).unwrap()[0].record.as_ref().map(|r| r.path.as_str()),
+            Some(track.path.as_str())
+        );
     }
 
     #[test]

@@ -6,6 +6,9 @@
 use prisme_media::TrackAudio;
 use std::f64::consts::TAU;
 
+/// Waveform resolution: enough for a zoomed, scrolling view.
+pub const WAVEFORM_SLICES_PER_S: u32 = 150;
+
 /// Crossover frequencies between the bands (Hz).
 const LOW_MID_HZ: f64 = 200.0;
 const MID_HIGH_HZ: f64 = 2_000.0;
@@ -105,6 +108,13 @@ impl WaveformBuilder {
         for i in self.frames..end {
             let (l, r) = view.frame(i as isize);
             self.push((l as f64 + r as f64) * 0.5);
+        }
+    }
+
+    /// Reads `samples`, the next frames of the track as interleaved stereo.
+    pub fn read_interleaved(&mut self, samples: &[f32]) {
+        for frame in samples.chunks_exact(2) {
+            self.push((frame[0] as f64 + frame[1] as f64) * 0.5);
         }
     }
 
@@ -213,6 +223,16 @@ mod tests {
     fn silence_has_no_level_and_no_colour() {
         let w = compute_waveform(&TrackAudio::from_interleaved(44_100, vec![0.0; 2 * 44_100]), 10);
         assert!(w.peak.iter().chain(&w.low).chain(&w.mid).chain(&w.high).all(|&v| v == 0));
+    }
+
+    #[test]
+    fn read_in_chunks_of_samples_it_is_the_waveform_of_the_whole() {
+        let samples = sine_samples(700.0, 1.5);
+        let mut builder = WaveformBuilder::new(44_100, 150);
+        for chunk in samples.chunks(2 * 1_000) {
+            builder.read_interleaved(chunk);
+        }
+        assert_eq!(builder.finish(), compute_waveform(&sine(700.0, 1.5), 150));
     }
 
     #[test]

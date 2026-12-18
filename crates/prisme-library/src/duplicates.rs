@@ -1,26 +1,15 @@
 //! Duplicates: tracks that are the same song, by their artist and title tags (or file
-//! name when they have none), ignoring case, accents aside, spaces and punctuation.
+//! name when they have none), ignoring case, accents aside, spaces and punctuation. The
+//! library lists one of them, the one the DJ did the most with, else the best file.
 
 use crate::db::TrackRecord;
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
 use std::path::Path;
 
 /// The files that keep all of the sound.
 const LOSSLESS: [&str; 6] = ["flac", "wav", "aif", "aiff", "wv", "ape"];
 
-/// Groups of two or more tracks that look like the same song, in a stable order.
-pub fn duplicate_groups<'r>(records: impl IntoIterator<Item = &'r TrackRecord>) -> Vec<Vec<&'r TrackRecord>> {
-    let mut groups: BTreeMap<String, Vec<&TrackRecord>> = BTreeMap::new();
-    for record in records {
-        if let Some(key) = song_key(record) {
-            groups.entry(key).or_default().push(record);
-        }
-    }
-    groups.into_values().filter(|g| g.len() > 1).collect()
-}
-
-/// Which of two tracks of a song is kept in view when its duplicates are hidden, the greater:
+/// Which of two tracks of a song is kept in view when its duplicates are merged, the greater:
 /// the one the DJ did the most with (cues, rating, plays, corrections, colour), else the better
 /// file (lossless, then the more bytes a second), else the first by path.
 pub fn keep_order(a: &TrackRecord, b: &TrackRecord) -> Ordering {
@@ -71,23 +60,14 @@ mod tests {
 
     #[test]
     fn same_song_by_tags_or_file_name() {
-        let records = [
-            record("C:/a/strobe.mp3", Some("deadmau5"), Some("Strobe")),
-            record("C:/b/Strobe (copy).flac", Some("Deadmau5"), Some("strobe!")),
-            record("C:/c/other.mp3", Some("deadmau5"), Some("Ghosts n Stuff")),
-            record("C:/d/Untagged Song.mp3", None, None),
-            record("C:/e/untagged_song.wav", None, None),
-        ];
-        let groups = duplicate_groups(&records);
-        let paths: Vec<Vec<&str>> =
-            groups.iter().map(|g| g.iter().map(|r| r.path.as_str()).collect()).collect();
-        assert_eq!(
-            paths,
-            [
-                vec!["C:/a/strobe.mp3", "C:/b/Strobe (copy).flac"],
-                vec!["C:/d/Untagged Song.mp3", "C:/e/untagged_song.wav"]
-            ]
-        );
+        let key = |artist, title, path| song_key(&record(path, artist, title));
+        let strobe = key(Some("deadmau5"), Some("Strobe"), "C:/a/strobe.mp3");
+        assert!(strobe.is_some());
+        assert_eq!(strobe, key(Some("Deadmau5"), Some("strobe!"), "C:/b/Strobe (copy).flac"));
+        assert_ne!(strobe, key(Some("deadmau5"), Some("Ghosts n Stuff"), "C:/c/other.mp3"));
+        let untagged = key(None, None, "C:/d/Untagged Song.mp3");
+        assert_eq!(untagged, key(None, None, "C:/e/untagged_song.wav"));
+        assert_ne!(untagged, strobe);
     }
 
     #[test]

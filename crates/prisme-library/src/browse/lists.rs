@@ -4,7 +4,7 @@
 use super::{Belongs, Browser, Entry, List};
 use crate::catalogue::{folded, Track, TrackId};
 use crate::db::{Crate, CrateId, HistorySession, TrackRecord};
-use crate::duplicates::{duplicate_groups, song_key};
+use crate::duplicates::song_key;
 use crate::scan::{root_of, within};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -132,17 +132,12 @@ impl Browser {
     }
 
     /// The rows of `source` if they are known here, without the disk: the prepare list, the
-    /// tracks from elsewhere, the duplicates, a smart crate.
+    /// tracks from elsewhere, a smart crate.
     pub fn rows_of(&self, source: &List) -> Option<Vec<Entry>> {
         let entry = |track| Entry { track, played_at_ms: None };
         let rows = match source {
             List::Prepare => self.prepare.iter().copied().map(entry).collect(),
             List::Elsewhere => self.elsewhere.by_path.iter().copied().map(entry).collect(),
-            List::Duplicates => {
-                let records = self.catalogue.ids().filter_map(|id| self.catalogue.get(id).record.as_ref());
-                let groups = duplicate_groups(records.filter(|r| r.error.is_none()));
-                groups.iter().flatten().filter_map(|r| self.catalogue.find(&r.path)).map(entry).collect()
-            }
             List::Crate(id) => {
                 let rules = self.crate_rules(*id)?;
                 let matching = self.catalogue.ids().filter(|&id| {
@@ -150,7 +145,7 @@ impl Browser {
                 });
                 matching.map(entry).collect()
             }
-            List::Folder(_) | List::History(_) => return None,
+            List::Folder(_) | List::History(_) | List::Collection => return None,
         };
         Some(rows)
     }
@@ -210,10 +205,10 @@ impl Browser {
         next
     }
 
-    /// The lists of the side panel in its order: the prepare list, the duplicates, each music
+    /// The lists of the side panel in its order: the collection, the prepare list, each music
     /// folder and the folders right under it that hold tracks, the crates, the sets played.
     fn lists(&self) -> Vec<List> {
-        let mut lists = vec![List::Prepare, List::Duplicates];
+        let mut lists = vec![List::Collection, List::Prepare];
         for root in &self.roots {
             let depth = root.components().count();
             let mut under: Vec<PathBuf> = self

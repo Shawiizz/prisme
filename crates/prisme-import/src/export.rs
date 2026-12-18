@@ -115,4 +115,17 @@ mod tests {
         assert_eq!(paths, ["b.mp3", "z.mp3", "x.mp3"]);
         assert!(library.tracks[0].record.is_some());
     }
+
+    #[test]
+    fn a_genre_given_by_hand_is_exported_over_the_files() {
+        let db = LibraryDb::open_in_memory().unwrap();
+        let tags = prisme_media::TrackTags { genre: Some("House".into()), ..Default::default() };
+        let stamp = FileStamp { size: 1, modified_ms: 2 };
+        let record = TrackRecord::analyzed(Path::new("a.mp3"), stamp, 100.0, Default::default(), tags);
+        db.save(&record).unwrap();
+        db.set_genre(&[Path::new("a.mp3")], Some("Deep House")).unwrap();
+        let export = Export::gather(&db, true, Vec::new()).unwrap();
+        let genre = export.tracks[0].record.as_ref().and_then(|r| r.tags.genre.as_deref());
+        assert_eq!(genre, Some("Deep House"));
+    }
 }

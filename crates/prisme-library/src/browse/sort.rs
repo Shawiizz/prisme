@@ -1,7 +1,7 @@
 //! The rows in their order: by a column, the tracks without a value last, or by how well they
 //! follow the deck they are compared with.
 
-use super::{Browser, Scope};
+use super::Browser;
 use crate::catalogue::{Track, TrackId};
 use crate::mix::{MixReference, Rank};
 use serde::{Deserialize, Serialize};
@@ -59,9 +59,7 @@ impl Browser {
     }
 
     pub(super) fn rank(&self, mix: &MixReference, id: TrackId) -> Rank {
-        let in_set = self.in_set.contains(&id)
-            || !self.set_songs.is_empty() && self.song(id).is_some_and(|song| self.set_songs.contains(&song));
-        Rank::of(self.catalogue.get(id), mix, self.tonight.contains(&id) || in_set)
+        Rank::of(self.catalogue.get(id), mix, self.tonight.contains(&id))
     }
 
     /// The rows sorted again, then searched.
@@ -125,10 +123,8 @@ impl Browser {
         let (x, y) = (self.catalogue.get(rows[a as usize].track), self.catalogue.get(rows[b as usize].track));
         let marks = |t: &Track| t.record.as_ref().map(|r| (r.marks.rating, r.play_count)).unwrap_or_default();
         match self.sort.column {
-            Column::Order => match self.scope {
-                Scope::List => a.cmp(&b),
-                Scope::Library => Ordering::Equal,
-            },
+            Column::Order if self.whole_library() => Ordering::Equal,
+            Column::Order => a.cmp(&b),
             column @ (Column::Title | Column::Artist | Column::Album | Column::Genre) => {
                 last_missing(&text(x, column), &text(y, column))
             }

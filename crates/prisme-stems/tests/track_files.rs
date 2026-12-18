@@ -1,6 +1,7 @@
 //! Separating audio files and reading their stored stems back.
 
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use prisme_stems::track::{has_stem, load_stem, separate_file, stem_path, TrackSeparation};
 use prisme_stems::{CpuNetwork, Separator, Weights};
@@ -15,7 +16,19 @@ fn separator() -> Separator<CpuNetwork> {
     load("tiny_roformer.safetensors")
 }
 
+/// Where the stems of the tests in this file are stored, apart from their tracks.
+fn store() -> &'static Path {
+    static STORE: OnceLock<PathBuf> = OnceLock::new();
+    STORE.get_or_init(|| {
+        let store = std::env::temp_dir().join(format!("prisme-stems-store-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&store);
+        prisme_stems::track::store_under(store.clone());
+        store
+    })
+}
+
 fn folder(name: &str) -> PathBuf {
+    store();
     let dir = std::env::temp_dir().join(format!("prisme-stems-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -84,6 +97,43 @@ fn vocals_of_another_version_of_the_file_are_ignored() {
     assert!(load_stem(&track, "vocals", "test", 2999, 44_100).unwrap().is_none());
     assert!(load_stem(&track, "vocals", "test", 3000, 48_000).unwrap().is_none());
     assert!(stem_path(&track, "vocals", "test").unwrap().is_file());
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn stems_are_stored_in_the_stems_folder_and_nothing_is_written_beside_the_track() {
+    let dir = folder("beside");
+    let track = dir.join("track.wav");
+    write_track(&track, 44_100, 3000);
+    separate_file(&mut [&mut separator()], &track, "test", |_, _| true).unwrap();
+    let stored = stem_path(&track, "vocals", "test").unwrap();
+    assert!(stored.starts_with(store()) && stored.is_file());
+    let beside: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name()).collect();
+    assert_eq!(beside, ["track.wav"]);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn stems_of_a_track_that_changed_are_not_found_and_go_with_the_next_ones() {
+    let dir = folder("changed-file");
+    let track = dir.join("track.wav");
+    write_track(&track, 44_100, 3000);
+    separate_file(&mut [&mut separator()], &track, "test", |_, _| true).unwrap();
+    let before = stem_path(&track, "vocals", "test").unwrap();
+    assert!(has_stem(&track, "vocals", "test"));
+
+    let written = std::fs::metadata(&track).unwrap().modified().unwrap();
+    let file = std::fs::OpenOptions::new().write(true).open(&track).unwrap();
+    file.set_modified(written + std::time::Duration::from_secs(5)).unwrap();
+    assert!(!has_stem(&track, "vocals", "test"), "its time of writing changed");
+    assert!(before.is_file(), "the stems before stay until the new ones come");
+
+    separate_file(&mut [&mut separator()], &track, "test", |_, _| true).unwrap();
+    assert!(has_stem(&track, "vocals", "test"));
+    assert!(!before.is_file(), "the stems of the version before go");
+
+    write_track(&track, 44_100, 3500);
+    assert!(!has_stem(&track, "vocals", "test"), "its size changed");
     std::fs::remove_dir_all(dir).unwrap();
 }
 

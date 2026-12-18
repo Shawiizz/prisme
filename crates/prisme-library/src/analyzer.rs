@@ -12,7 +12,7 @@ use crate::identity::{adopt_unless, drive_is_there, drive_of, Search};
 use crate::metadata::read_metadata;
 use crate::scan::{is_online_only, scan_folders, within, Scan, ScannedFile};
 pub use prisme_analysis::background_priority;
-use prisme_analysis::{AnalysisOptions, ANALYSIS_VERSION};
+use prisme_analysis::{AnalysisOptions, Waveform, ANALYSIS_VERSION};
 use prisme_media::MediaError;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -168,11 +168,6 @@ fn run(
 
     let mut stored = db.versions().unwrap_or_default();
     let found = scan_folders(folders.roots, folders.excluded, cancel);
-    for copy in &found.tag_copies {
-        if let Err(e) = std::fs::remove_file(copy) {
-            error!("{} left behind by a tag write, not removed: {e}", copy.display());
-        }
-    }
     if !cancel.load(Ordering::Relaxed) {
         follow_moves(db, folders, &mut stored, &found, listener);
         if !folders.left.is_empty() {
@@ -237,7 +232,7 @@ fn run(
                     if let Err(e) = adopt_unless(db, &file.path, file.stamp, search, may_be_back) {
                         error!("{} not looked for elsewhere: {e}", file.path.display());
                     }
-                    let Some((record, cover)) = process(db, file, options) else {
+                    let Some(Analysed { record, cover, waveform }) = process(db, file, options) else {
                         failed.fetch_add(1, Ordering::Relaxed);
                         done.fetch_add(1, Ordering::Relaxed);
                         report(true);
@@ -246,16 +241,20 @@ fn run(
                     if record.error.is_some() {
                         failed.fetch_add(1, Ordering::Relaxed);
                     }
-                    let saved = db.save(&record).and_then(|()| match &cover {
-                        Some(jpeg) => db.save_cover(&file.path, jpeg),
-                        None => Ok(()),
-                    });
+                    let saved = db
+                        .save(&record)
+                        .and_then(|()| cover.map_or(Ok(()), |jpeg| db.save_cover(&file.path, &jpeg)))
+                        .and_then(|()| {
+                            waveform.map_or(Ok(()), |w| db.save_waveform(&file.path, file.stamp, &w))
+                        });
                     if let Err(e) = saved {
                         error!("analysis of {} not saved: {e}", file.path.display());
                     }
                     if let Some(id) = audio_id.filter(|_| record.error.is_none()) {
                         keep_audio_id(db, &file.path, id);
                     }
+                    // with what was set before it was analysed: corrections, marks, cues
+                    let record = db.get(&file.path).ok().flatten().unwrap_or(record);
                     listener.track_analyzed(&record);
                     done.fetch_add(1, Ordering::Relaxed);
                     report(true);
@@ -391,18 +390,28 @@ fn follow_moves(
     }
 }
 
-/// The record of a file and its cover thumbnail, none when the file could not be read at that
+/// What the analysis of a file gives, besides what it keeps as it is: the waveform, none when the
+/// stored analysis is kept.
+struct Analysed {
+    record: TrackRecord,
+    cover: Option<Vec<u8>>,
+    waveform: Option<Waveform>,
+}
+
+impl Analysed {
+    fn failed(record: TrackRecord) -> Self {
+        Self { record, cover: None, waveform: None }
+    }
+}
+
+/// The record of a file, its cover thumbnail and its waveform, none when the file could not be read at that
 /// moment (its drive unplugged, the file locked or changed meanwhile): the next run reads it
 /// again. When only the tags are stale, or only the tags changed (another program wrote its
-/// own, the audio sounding the same), the stored analysis is kept: reading tags takes
-/// milliseconds, analysing seconds. A file that makes a decoder, the tags' reader or the
+/// own, the audio sounding the same), the stored analysis, waveform included, is kept: reading
+/// tags takes milliseconds, analysing seconds. A file that makes a decoder, the tags' reader or the
 /// analysis panic is recorded as failed, and left alone until it changes, instead of stopping
 /// the analysis there.
-fn process(
-    db: &LibraryDb,
-    file: &ScannedFile,
-    options: &AnalysisOptions,
-) -> Option<(TrackRecord, Option<Vec<u8>>)> {
+fn process(db: &LibraryDb, file: &ScannedFile, options: &AnalysisOptions) -> Option<Analysed> {
     let sounds_the_same = || {
         let known = db.audio_id(&file.path).ok().flatten();
         known.is_some() && audio_id(&file.path) == known
@@ -417,31 +426,29 @@ fn process(
             let metadata = read_metadata(&file.path);
             let record = record.with_tags(metadata.tags);
             let version = RecordVersion { stamp: file.stamp, ..record.version };
-            Ok((TrackRecord { version, ..record }, metadata.cover))
+            Ok(Analysed { record: TrackRecord { version, ..record }, cover: metadata.cover, waveform: None })
         }
         None => analyze(file, options),
     });
-    let (record, cover) = match read {
+    let analysed = match read {
         Ok(Ok(read)) => read,
         Ok(Err(e)) if e.is_transient() => return None,
-        Ok(Err(e)) => (TrackRecord::failed(&file.path, file.stamp, e.to_string()), None),
-        Err(_) => (TrackRecord::failed(&file.path, file.stamp, "the file could not be read".into()), None),
+        Ok(Err(e)) => Analysed::failed(TrackRecord::failed(&file.path, file.stamp, e.to_string())),
+        Err(_) => {
+            Analysed::failed(TrackRecord::failed(&file.path, file.stamp, "the file could not be read".into()))
+        }
     };
     // stamped as the scan does, a link as itself
     let stamp = std::fs::symlink_metadata(&file.path).map(|meta| FileStamp::from_metadata(&meta));
     if stamp.ok() != Some(file.stamp) {
         return None;
     }
-    let edits = db.edits(&file.path).unwrap_or_default();
-    Some((TrackRecord { edits, ..record }, cover))
+    Some(analysed)
 }
 
-fn analyze(
-    file: &ScannedFile,
-    options: &AnalysisOptions,
-) -> Result<(TrackRecord, Option<Vec<u8>>), MediaError> {
+fn analyze(file: &ScannedFile, options: &AnalysisOptions) -> Result<Analysed, MediaError> {
     let a = prisme_analysis::analyze_file(&file.path, options)?;
     let metadata = read_metadata(&file.path);
     let record = TrackRecord::analyzed(&file.path, file.stamp, a.duration_s, a.analysis, metadata.tags);
-    Ok((record, metadata.cover))
+    Ok(Analysed { record, cover: metadata.cover, waveform: Some(a.waveform) })
 }

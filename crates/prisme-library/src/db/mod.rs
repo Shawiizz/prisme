@@ -10,7 +10,6 @@ mod history;
 mod identity;
 mod marks;
 mod prepare;
-mod tag_sync;
 mod tracks;
 mod waveforms;
 
@@ -18,7 +17,6 @@ pub use crates::{Crate, CrateId};
 pub use edits::{GridEdit, TrackEdits};
 pub use history::{HistoryPlay, HistorySession, SessionId};
 pub use marks::{TrackMarks, MAX_RATING};
-pub use tag_sync::WrittenTags;
 pub use tracks::{RecordVersion, TrackEntry, TrackRecord, TAGS_VERSION};
 
 use rusqlite::Connection;
@@ -221,6 +219,26 @@ const MIGRATIONS: &[&str] = &[
          FROM tracks
          LEFT JOIN track_edits ON track_edits.path = tracks.path
          LEFT JOIN track_marks ON track_marks.path = tracks.path;",
+    // Prisme no longer writes into files' tags: what it kept for that goes. A genre given by
+    // hand is kept with the marks, over the file's own ("" for none).
+    "DROP TABLE written_tags;
+     ALTER TABLE tracks DROP COLUMN tags_written;
+     ALTER TABLE tracks DROP COLUMN tag_bpm;
+     ALTER TABLE tracks DROP COLUMN tag_key;
+     ALTER TABLE track_marks ADD COLUMN genre TEXT;
+     DROP VIEW track_view;
+     CREATE VIEW track_view AS
+         SELECT tracks.*, track_edits.bpm AS edit_bpm, track_edits.first_beat_s AS edit_first_beat_s,
+             track_edits.anchors AS edit_anchors,
+             track_edits.beats_from_analysis AS edit_beats_from_analysis,
+             track_edits.key_tonic AS edit_key_tonic, track_edits.key_minor AS edit_key_minor,
+             track_marks.color AS mark_color, COALESCE(track_marks.rating, 0) AS mark_rating,
+             track_marks.genre AS mark_genre,
+             (SELECT COUNT(*) FROM history_plays WHERE history_plays.path = tracks.path) AS play_count,
+             (SELECT COUNT(*) FROM cues WHERE cues.path = tracks.path) AS cue_count
+         FROM tracks
+         LEFT JOIN track_edits ON track_edits.path = tracks.path
+         LEFT JOIN track_marks ON track_marks.path = tracks.path;",
 ];
 
 pub fn now_ms() -> i64 {
@@ -310,6 +328,9 @@ impl LibraryDb {
 mod tests {
     use super::*;
 
+    /// The schema when Prisme wrote the tempo and key into the files' tags.
+    const TAG_WRITING_SCHEMA: usize = 22;
+
     #[test]
     fn reopening_keeps_the_data_and_the_schema() {
         let dir = std::env::temp_dir().join(format!("prisme-db-test-{}", std::process::id()));
@@ -361,5 +382,42 @@ mod tests {
         db.relocate(Path::new("C:/Music/a.mp3"), Path::new("C:/Music/b.mp3")).unwrap();
         db.forget(&["C:/Music/b.mp3".into()]).unwrap();
         assert_eq!(db.cues(Path::new("C:/Music/b.mp3")).unwrap().len(), 1, "written without an index");
+    }
+
+    #[test]
+    fn a_library_made_when_prisme_wrote_into_tags_opens_without_what_it_kept_for_that() {
+        let conn = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..TAG_WRITING_SCHEMA] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", TAG_WRITING_SCHEMA as i64).unwrap();
+        conn.execute_batch(
+            "INSERT INTO tracks (path, size, modified_ms, analysis_version, analyzed_at_ms, title, genre,
+                     tags_written, tag_bpm, tag_key)
+                 VALUES ('C:/Music/a.mp3', 1, 2, 1, 3, 'Strobe', 'Progressive', 1, 124.0, 'Am');
+             INSERT INTO written_tags (path, bpm, key) VALUES ('C:/Music/a.mp3', 124.0, 'Am');
+             INSERT INTO track_marks (path, color, rating) VALUES ('C:/Music/a.mp3', 255, 4);",
+        )
+        .unwrap();
+        let db = LibraryDb::init(conn).unwrap();
+        let columns: Vec<String> = {
+            let conn = db.conn();
+            let mut stmt = conn.prepare("SELECT name FROM pragma_table_info('tracks')").unwrap();
+            stmt.query_map([], |r| r.get(0)).unwrap().collect::<Result<_, _>>().unwrap()
+        };
+        assert!(!columns.iter().any(|c| c.starts_with("tag") && c != "tags_version"), "{columns:?}");
+        let tables: i64 = db
+            .conn()
+            .query_row("SELECT COUNT(*) FROM sqlite_master WHERE name = 'written_tags'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(tables, 0);
+        let path = Path::new("C:/Music/a.mp3");
+        let track = db.get(path).unwrap().unwrap();
+        assert_eq!(track.tags.title.as_deref(), Some("Strobe"));
+        assert_eq!(track.tags.genre.as_deref(), Some("Progressive"));
+        assert_eq!((track.marks.color, track.marks.rating), (Some(255), 4));
+        db.set_genre(&[path], Some("House")).unwrap();
+        assert_eq!(db.get(path).unwrap().unwrap().tags.genre.as_deref(), Some("House"));
+        db.save(&track).unwrap();
     }
 }

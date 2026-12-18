@@ -320,16 +320,16 @@ fn a_smart_crate_picks_its_tracks_from_the_library_and_counts_them() {
 }
 
 #[test]
-fn a_track_edited_into_a_duplicate_shows_among_them_at_once() {
+fn a_track_edited_into_a_duplicate_leaves_the_collection_at_once() {
     let mut browser = folder();
-    let rows = browser.rows_of(&List::Duplicates).unwrap();
-    browser.show(List::Duplicates, rows);
-    assert_eq!(browser.count(), 0);
-    let count = |b: &Browser| b.lists_revision();
-    let before = count(&browser);
+    browser.show(List::Collection, Vec::new());
+    assert_eq!(titles(&mut browser), ["Alone", "Café Noir", "Dropped", "Strobe"]);
+    let before = browser.lists_revision();
     browser.put(record("C:/Music/b.mp3", tags("Strobe", Some("deadmau5"), None), None, None));
-    assert_eq!(titles(&mut browser), ["Strobe", "Strobe"]);
-    assert!(count(&browser) > before, "the side panel told");
+    assert_eq!(titles(&mut browser), ["Café Noir", "Dropped", "Strobe"], "one row for the pair");
+    assert!(browser.lists_revision() > before, "the side panel told");
+    browser.put(record("C:/Music/b.mp3", tags("Alone", Some("Claptone"), None), None, None));
+    assert_eq!(titles(&mut browser), ["Alone", "Café Noir", "Dropped", "Strobe"], "and back");
 }
 
 #[test]
@@ -344,7 +344,7 @@ fn a_controller_points_at_the_lists_held_at_the_ends_and_opens_the_next() {
     assert_eq!(browser.open_pointed(), List::Crate(CrateId(7)));
     assert_eq!(browser.focus(), Focus::Tracks);
     browser.show(List::Prepare, Vec::new());
-    assert_eq!(browser.next_list(1), List::Duplicates, "after the list shown");
+    assert_eq!(browser.next_list(1), List::Folder("C:/Music".into()), "after the list shown");
     browser.point(-4);
     assert_eq!(browser.pointed(), Shelf::Prepare);
 }
@@ -361,7 +361,7 @@ fn a_controller_opens_the_lists_of_the_side_panel_in_turn() {
     browser.set_crates(vec![Crate { id: CrateId(3), name: "A".into(), rules: None, track_count: 0 }]);
     browser.set_sessions(vec![HistorySession { id: SessionId(9), started_at_ms: 0, play_count: 1 }]);
     browser.show(List::Prepare, Vec::new());
-    let opened: Vec<List> = (0..7)
+    let opened: Vec<List> = (0..6)
         .map(|_| {
             let next = browser.next_list(1);
             browser.show(next.clone(), Vec::new());
@@ -372,7 +372,6 @@ fn a_controller_opens_the_lists_of_the_side_panel_in_turn() {
     assert_eq!(
         opened,
         [
-            List::Duplicates,
             folder("C:/Music"),
             folder("C:/Music/house"),
             folder("C:/Music/Mixxx"),
@@ -429,10 +428,8 @@ fn titles_in_window(browser: &Browser) -> Vec<String> {
 }
 
 #[test]
-fn duplicates_and_the_prepare_list_are_made_from_the_library() {
+fn the_prepare_list_is_made_from_the_library() {
     let mut browser = folder();
-    browser.put(record("C:/Music/copy.mp3", tags("Strobe!", Some("Deadmau5"), None), None, None));
-    assert_eq!(browser.rows_of(&List::Duplicates).unwrap().len(), 2);
     browser.set_prepare(&["C:/Music/c.mp3".into(), "C:/Music/a.mp3".into()]);
     let rows = browser.rows_of(&List::Prepare).unwrap();
     browser.show(List::Prepare, rows);
@@ -441,56 +438,72 @@ fn duplicates_and_the_prepare_list_are_made_from_the_library() {
     assert_eq!(titles(&mut browser), ["Strobe"], "the list shown follows");
 }
 
-#[test]
-fn the_whole_library_shows_one_track_of_a_song_its_duplicates_hidden() {
+fn strobe() -> TrackTags {
+    tags("Strobe", Some("deadmau5"), None)
+}
+
+/// Strobe twice, and Alone once.
+fn with_a_duplicate() -> Browser {
     let mut browser = Browser::default();
     browser.set_roots(vec![PathBuf::from("C:/Music")]);
-    let strobe = || tags("Strobe", Some("deadmau5"), None);
     browser.load(Tracks::of(vec![
         record("C:/Music/House/strobe.mp3", strobe(), Some(128.0), None),
         record("C:/Music/Sets/strobe.mp3", strobe(), Some(128.0), None),
         record("C:/Music/alone.mp3", tags("Alone", Some("Claptone"), None), Some(122.0), None),
     ]));
-    browser.set_scope(Scope::Library);
-    assert_eq!(titles(&mut browser), ["Alone", "Strobe", "Strobe"]);
-    browser.set_hide_duplicates(true);
+    browser
+}
+
+fn paths(browser: &mut Browser) -> Vec<String> {
+    browser.set_window(0, 100);
+    browser.window().map(|row| row.track.path.clone()).collect()
+}
+
+#[test]
+fn the_collection_lists_every_track_once_a_songs_duplicates_merged() {
+    let mut browser = with_a_duplicate();
+    browser.show(List::Collection, Vec::new());
+    assert_eq!(browser.scope(), Scope::List);
     assert_eq!(titles(&mut browser), ["Alone", "Strobe"]);
-    let shown = |browser: &mut Browser| {
-        browser.set_window(0, 100);
-        browser.window().map(|row| row.track.path.clone()).collect::<Vec<_>>()
-    };
-    assert_eq!(shown(&mut browser)[1], "C:/Music/House/strobe.mp3", "the first by path");
+    assert_eq!(paths(&mut browser)[1], "C:/Music/House/strobe.mp3", "the first by path");
 
     let mut set = record("C:/Music/Sets/strobe.mp3", strobe(), Some(128.0), None);
     set.cue_count = 2;
     browser.put(set);
-    assert_eq!(shown(&mut browser), ["C:/Music/alone.mp3", "C:/Music/Sets/strobe.mp3"], "the one with cues");
+    assert_eq!(paths(&mut browser), ["C:/Music/alone.mp3", "C:/Music/Sets/strobe.mp3"], "the one with cues");
     browser.put(record("C:/Music/Old/strobe.mp3", strobe(), Some(128.0), None));
-    assert_eq!(titles(&mut browser), ["Alone", "Strobe"], "one more, hidden as it comes");
-    browser.set_hide_duplicates(false);
-    assert_eq!(titles(&mut browser).len(), 4);
+    assert_eq!(titles(&mut browser), ["Alone", "Strobe"], "one more, merged as it comes");
+    browser.forget(&["C:/Music/Sets/strobe.mp3".into()]);
+    assert_eq!(paths(&mut browser)[1], "C:/Music/House/strobe.mp3", "another is kept once it goes");
 }
 
 #[test]
-fn the_tracks_of_the_set_built_and_their_duplicates_follow_it_last() {
-    let mut browser = Browser::default();
-    browser.set_roots(vec![PathBuf::from("C:/Music")]);
-    let strobe = || tags("Strobe", Some("deadmau5"), None);
-    browser.load(Tracks::of(vec![
-        record("C:/Music/strobe.mp3", strobe(), Some(128.0), Some("8A")),
-        record("C:/Music/Old/strobe.mp3", strobe(), Some(128.0), Some("8A")),
-        record("C:/Music/alone.mp3", tags("Alone", Some("Claptone"), None), Some(126.0), Some("8A")),
-    ]));
+fn the_collection_holds_the_tracks_of_every_folder_and_those_from_elsewhere() {
+    let mut browser = folder();
+    browser.show(List::Collection, Vec::new());
+    assert_eq!(titles(&mut browser), ["Alone", "Café Noir", "Dropped", "Strobe"]);
+    browser.set_filter("o");
+    assert_eq!(titles(&mut browser), ["Alone", "Café Noir", "Dropped", "Strobe"], "found by the search");
+    browser.set_filter("drop");
+    assert_eq!(titles(&mut browser), ["Dropped"]);
     browser.set_scope(Scope::Library);
-    let end = MixReference {
-        bpm: Some(128.0),
-        key: Key::from_camelot("8A"),
-        path: None,
-        range: 0.08,
-        key_lock: false,
-    };
-    browser.sort_by(Column::Mix, Some(end));
-    assert_eq!(titles(&mut browser), ["Strobe", "Strobe", "Alone"], "the same tempo first");
-    browser.set_in_set(["C:/Music/strobe.mp3"]);
-    assert_eq!(titles(&mut browser), ["Alone", "Strobe", "Strobe"], "in the set, and its copy, last");
+    assert_eq!(titles(&mut browser), ["Dropped"], "the same rows searched as the whole library");
+    browser.set_scope(Scope::List);
+    assert_eq!(titles(&mut browser), ["Dropped"], "and back");
+    browser.show(List::Folder("C:/Music".into()), Vec::new());
+    browser.set_filter("drop");
+    assert_eq!(titles(&mut browser), Vec::<String>::new(), "a folder is searched within itself");
+}
+
+#[test]
+fn a_search_of_the_whole_library_from_a_list_merges_duplicates_and_leaves_the_list_as_it_is() {
+    let mut browser = with_a_duplicate();
+    let rows =
+        browser.entries(["C:/Music/House/strobe.mp3", "C:/Music/Sets/strobe.mp3"].map(|p| (p.into(), None)));
+    browser.show(List::Folder("C:/Music".into()), rows);
+    assert_eq!(titles(&mut browser), ["Strobe", "Strobe"], "a folder lists its files");
+    browser.set_scope(Scope::Library);
+    assert_eq!(titles(&mut browser), ["Alone", "Strobe"]);
+    browser.set_scope(Scope::List);
+    assert_eq!(titles(&mut browser), ["Strobe", "Strobe"]);
 }

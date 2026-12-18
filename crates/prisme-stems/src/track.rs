@@ -1,7 +1,8 @@
-//! Separated stems stored next to their track, in a `.prisme` folder: copying a music folder
-//! to another computer brings its separations along. Where nothing may be written beside the
-//! tracks (a phone's shared music), they go under a folder of the application instead
-//! ([`store_under`]).
+//! Separated stems stored under a folder of Prisme's own ([`store_under`]), never beside their
+//! tracks: Prisme does not write into the music, and a library on another drive or a read-only
+//! one has its stems all the same. A track has a folder named after a hash of its path, and in
+//! it one folder per version of its file (its size and the time it was written): the stems of a
+//! track that changed are not found, and go once those of its new version are stored.
 //!
 //! Each stem is a 16-bit FLAC at the track's own rate and length, at half its level (a track
 //! mastered over full scale leaves stems above it too). What no stem holds is never stored:
@@ -14,7 +15,7 @@
 use std::borrow::Cow;
 use std::io::{BufReader, BufWriter, Read, Write};
 use std::ops::Range;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -26,17 +27,14 @@ use crate::network::MaskNetwork;
 use crate::separate::{Separation, Separator};
 use crate::StemsError;
 
-/// The folder holding the separations of the tracks beside it.
-pub const FOLDER: &str = ".prisme";
 const STORED_GAIN: f32 = 0.5;
 
-/// The folder the separations go under, by their tracks' paths, instead of beside them.
-static ELSEWHERE: OnceLock<PathBuf> = OnceLock::new();
+/// The folder the separations are stored under.
+static STORE: OnceLock<PathBuf> = OnceLock::new();
 
-/// Stores the separations under `folder` from now on, rather than beside their tracks: for a
-/// system that lets an application read the shared music but not write next to it.
+/// Stores the separations under `folder` from now on.
 pub fn store_under(folder: PathBuf) {
-    let _ = ELSEWHERE.set(folder);
+    let _ = STORE.set(folder);
 }
 
 /// The folder the separations stopped short are kept in, and the room they may take there;
@@ -57,16 +55,19 @@ fn paused_id(track: &Path, stems: &[String], made: &str) -> String {
     format!("{}\n{}\n{made}", track.display(), stems.join("+"))
 }
 
-/// Where the separation `id` is kept stopped short, under a name hashed from it (FNV-1a).
+/// FNV-1a of `bytes`, to name what is kept by what it is of.
+fn hash(bytes: &[u8]) -> u64 {
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3))
+}
+
+/// Where the separation `id` is kept stopped short, under a name hashed from it.
 fn paused_path(id: &str) -> Option<PathBuf> {
-    let hash =
-        id.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3));
-    Some(PAUSED.get()?.0.join(format!("{hash:016x}.partial")))
+    Some(PAUSED.get()?.0.join(format!("{:016x}.partial", hash(id.as_bytes()))))
 }
 
 /// The file of `track` as it is now: its size, and when it was written (ns).
 fn file_stamp(track: &Path) -> Option<[u8; 24]> {
-    let meta = std::fs::metadata(track).ok()?;
+    let meta = std::fs::metadata(track).ok().filter(std::fs::Metadata::is_file)?;
     let written = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_nanos();
     let mut stamp = [0; 24];
     stamp[..8].copy_from_slice(&meta.len().to_le_bytes());
@@ -74,30 +75,20 @@ fn file_stamp(track: &Path) -> Option<[u8; 24]> {
     Some(stamp)
 }
 
-/// Where `stem` of `track`, separated by the models `made`, is stored.
+/// Where `stem` of `track` as it is now, separated by the models `made`, is stored: `None`
+/// for a file that is not there, or without a folder to store under.
 pub fn stem_path(track: &Path, stem: &str, made: &str) -> Option<PathBuf> {
-    let name = track.file_name()?.to_string_lossy();
-    let parent = track.parent()?;
-    let folder = match ELSEWHERE.get() {
-        Some(root) => root.join(mirrored(parent)),
-        None => parent.join(FOLDER),
-    };
-    Some(folder.join(format!("{name}.{stem}.{made}.flac")))
+    let track_folder = format!("{:016x}", hash(track.to_string_lossy().as_bytes()));
+    let version = format!("{:016x}", hash(&file_stamp(track)?));
+    Some(STORE.get()?.join(track_folder).join(version).join(format!("{stem}.{made}.flac")))
 }
 
-/// `folder` as a relative path: its drive and root left out.
-fn mirrored(folder: &Path) -> PathBuf {
-    folder.components().filter(|c| matches!(c, Component::Normal(_))).collect()
-}
-
-/// Whether `track` has `stem` stored by the models `made` (not checking that it still matches
-/// the track).
+/// Whether `track` as it is now has `stem` stored by the models `made`.
 pub fn has_stem(track: &Path, stem: &str, made: &str) -> bool {
     stem_path(track, stem, made).is_some_and(|p| p.is_file())
 }
 
-/// Separates `track` with each separator in turn and stores every stem next to it, as made by
-/// `made`.
+/// Separates `track` with each separator in turn and stores every stem, as made by `made`.
 ///
 /// `progress(done, total)` counts the chunks of all the separators: returning `false` cancels,
 /// keeping the stems of the separators already through.
@@ -203,7 +194,9 @@ impl TrackSeparation {
                 .iter()
                 .map(|stem| stem_path(track, stem, made))
                 .collect::<Option<Vec<_>>>()
-                .ok_or_else(|| StemsError::Track(format!("{} is not a file", track.display())))?;
+                .ok_or_else(|| {
+                StemsError::Track(format!("no place to store the stems of {}", track.display()))
+            })?;
             let back =
                 (rate != sample_rate).then(|| resampler(rate, sample_rate).map(Mutex::new)).transpose()?;
             runs.push(Run {
@@ -512,16 +505,25 @@ fn remove_unfinished(folder: &Path) {
 }
 
 fn store(target: &Path, bytes: &[u8]) -> Result<(), StemsError> {
-    std::fs::create_dir_all(target.parent().expect("a stem path has a folder"))?;
+    let version = target.parent().expect("a stem path has a folder");
+    std::fs::create_dir_all(version)?;
     let partial = target.with_extension("flac.part");
     std::fs::write(&partial, bytes)?;
     std::fs::rename(&partial, target)?;
+    remove_past_versions(version);
     Ok(())
 }
 
+/// The stems of the versions of a track before `version`, the folder of its latest, go.
+fn remove_past_versions(version: &Path) {
+    let Some(versions) = version.parent().and_then(|track| std::fs::read_dir(track).ok()) else { return };
+    for past in versions.flatten().filter(|e| e.path() != version) {
+        let _ = std::fs::remove_dir_all(past.path());
+    }
+}
+
 /// The `stem` of a track stored by the models `made`, its decoded audio `frames` frames at
-/// `sample_rate`: `None` when there is none, or when it was made from a different version of
-/// the file.
+/// `sample_rate`: `None` when there is none, or when it does not match that audio.
 pub fn load_stem(
     track: &Path,
     stem: &str,
@@ -624,21 +626,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_stems_live_in_a_folder_beside_the_track_under_their_models() {
-        let path = stem_path(Path::new("C:/Music/House/a b.mp3"), "vocals", "fast").unwrap();
-        assert_eq!(path, Path::new("C:/Music/House/.prisme/a b.mp3.vocals.fast.flac"));
-    }
-
-    #[test]
-    fn a_folder_seen_from_elsewhere_keeps_its_path() {
-        assert_eq!(mirrored(Path::new("/storage/emulated/0/Music")), Path::new("storage/emulated/0/Music"));
-    }
-
-    /// A drive is Windows' own: elsewhere, `C:` names a folder.
-    #[cfg(windows)]
-    #[test]
-    fn a_folder_seen_from_elsewhere_leaves_its_drive_out() {
-        assert_eq!(mirrored(Path::new("C:/Music/House")), Path::new("Music/House"));
+    fn the_stems_of_past_versions_of_a_track_go() {
+        let track = std::env::temp_dir().join(format!("prisme-versions-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&track);
+        for version in ["past", "latest", "older"] {
+            std::fs::create_dir_all(track.join(version)).unwrap();
+            std::fs::write(track.join(version).join("vocals.fast.flac"), b"stem").unwrap();
+        }
+        remove_past_versions(&track.join("latest"));
+        let left: Vec<_> = std::fs::read_dir(&track).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(left, ["latest"]);
+        assert!(track.join("latest/vocals.fast.flac").is_file());
+        std::fs::remove_dir_all(&track).unwrap();
     }
 
     #[test]

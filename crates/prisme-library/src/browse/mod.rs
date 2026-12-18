@@ -33,8 +33,9 @@ pub enum List {
     Folder(PathBuf),
     #[default]
     Prepare,
-    /// Tracks that look like the same song, grouped.
-    Duplicates,
+    /// The whole library as one flat list, a song's duplicates merged: the track of each song
+    /// the DJ did the most with, else the best file ([`keep_order`]).
+    Collection,
     /// The tracks of the library under none of the music folders.
     Elsewhere,
     Crate(CrateId),
@@ -45,11 +46,12 @@ impl List {
     /// Whether the list has an order of its own, shown in its rows; a crate's depends on it
     /// (`Browser::ordered`).
     pub fn ordered(&self) -> bool {
-        matches!(self, List::History(_) | List::Prepare | List::Duplicates)
+        matches!(self, List::History(_) | List::Prepare)
     }
 }
 
-/// Where a search looks: the list browsed, or every track of the library analysed.
+/// Where a search looks: the list browsed, or every track of the library analysed, a song's
+/// duplicates merged.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "SearchScope"))]
@@ -93,19 +95,13 @@ pub struct Browser {
     prepare: Vec<TrackId>,
     elsewhere: Elsewhere,
     tonight: HashSet<TrackId>,
-    /// The tracks of the list a set is built in, and their songs: no longer candidates to
-    /// follow, nor their duplicates.
-    in_set: HashSet<TrackId>,
-    set_songs: HashSet<String>,
     source: List,
     /// The rows of the list browsed, in its own order.
     list: Vec<Entry>,
     scope: Scope,
-    /// The rows of the whole library, while it is searched.
+    /// The rows of the whole library, while it is shown or searched.
     library: Vec<Entry>,
-    /// The whole library shows one track of each song, its duplicates hidden.
-    hide_duplicates: bool,
-    /// The tracks of the whole library by their song, while its duplicates are hidden.
+    /// The tracks of the whole library by their song, while it is shown or searched.
     songs: HashMap<String, Vec<TrackId>>,
     filter: String,
     words: Vec<String>,
@@ -159,7 +155,7 @@ impl Browser {
         self.find_elsewhere();
         self.count_smart_crates();
         self.lists_changed();
-        if self.scope == Scope::Library {
+        if self.whole_library() {
             self.library = self.analysed();
         }
         self.remake();
@@ -184,7 +180,6 @@ impl Browser {
         }
         let shown_moved = match self.source {
             List::Elsewhere => placed,
-            List::Duplicates => before.song != now.song,
             List::Crate(shown) => {
                 let at = self.crates.iter().filter(|c| c.rules.is_some()).position(|c| c.id == shown);
                 at.is_some_and(|at| before.smart[at] != now.smart[at])
@@ -194,11 +189,11 @@ impl Browser {
         if shown_moved {
             self.rederive();
         }
-        if self.hide_duplicates && before.song != now.song {
+        if self.whole_library() && before.song != now.song {
             self.move_song(id, before.song.as_deref(), now.song.as_deref());
         }
-        // a song's duplicates hidden: the one kept may be another now
-        if self.scope == Scope::Library && self.hide_duplicates {
+        // a song's duplicates merged: the one kept may be another now
+        if self.whole_library() {
             let others = |song: &Option<String>| {
                 let group = song.as_ref().and_then(|song| self.songs.get(song));
                 group.is_some_and(|group| group.iter().any(|&other| other != id))
@@ -209,7 +204,7 @@ impl Browser {
                 return self.changed();
             }
         }
-        if self.scope == Scope::Library
+        if self.whole_library()
             && self.catalogue.get(id).analysed()
             && !self.library.iter().any(|e| e.track == id)
         {
@@ -241,25 +236,10 @@ impl Browser {
         }
         self.count_smart_crates();
         self.lists_changed();
-        if self.scope == Scope::Library {
+        if self.whole_library() {
             self.library = self.analysed();
         }
         self.remake();
-    }
-
-    /// The tracks of the list a set is built in: ranked last with their duplicates, with those
-    /// played tonight.
-    pub fn set_in_set<'p>(&mut self, paths: impl IntoIterator<Item = &'p str>) {
-        let in_set: HashSet<TrackId> =
-            paths.into_iter().filter_map(|path| self.catalogue.find(path)).collect();
-        if in_set != self.in_set {
-            self.set_songs = in_set.iter().filter_map(|&id| self.song(id)).collect();
-            self.in_set = in_set;
-            if self.sort.column == Column::Mix {
-                self.resort();
-                self.changed();
-            }
-        }
     }
 
     /// The tracks played in the set going on.
@@ -305,14 +285,15 @@ impl Browser {
         paths.into_iter().map(entry).collect()
     }
 
-    /// Shows `source`, whose rows are `rows`: the whole list, nothing searched or picked, in
-    /// the list's own order if it has one.
+    /// Shows `source`, whose rows are `rows` (the collection's are the library's own): the
+    /// whole list, nothing searched or picked, in the list's own order if it has one.
     pub fn show(&mut self, source: List, rows: Vec<Entry>) {
         self.source = source;
         self.list = rows;
         self.picked.clear();
         self.anchor = None;
         self.scope = Scope::List;
+        self.library = if self.whole_library() { self.analysed() } else { Vec::new() };
         self.filter.clear();
         self.words.clear();
         if self.ordered() {
@@ -328,7 +309,7 @@ impl Browser {
     /// The list shown read again, `rows`: searched, sorted and picked as it was.
     pub fn refresh(&mut self, rows: Vec<Entry>) {
         self.list = rows;
-        if self.scope == Scope::List {
+        if !self.whole_library() {
             self.resort();
         }
         self.changed();
@@ -374,9 +355,14 @@ impl Browser {
     /// Whether the list shown has an order of its own, shown in its rows: a crate filled by hand
     /// has the one the DJ gives it.
     pub fn ordered(&self) -> bool {
-        match self.source {
-            List::Crate(id) => self.crate_rules(id).is_none(),
-            _ => self.source.ordered(),
+        self.keeps_order(&self.source)
+    }
+
+    /// Whether `source` has an order of its own.
+    pub fn keeps_order(&self, source: &List) -> bool {
+        match source {
+            List::Crate(id) => self.crate_rules(*id).is_none(),
+            _ => source.ordered(),
         }
     }
 
@@ -405,10 +391,7 @@ impl Browser {
             return;
         }
         self.scope = scope;
-        self.library = match scope {
-            Scope::Library => self.analysed(),
-            Scope::List => Vec::new(),
-        };
+        self.library = if self.whole_library() { self.analysed() } else { Vec::new() };
         self.resort();
         self.listed += 1;
         self.changed();
@@ -478,10 +461,17 @@ impl Browser {
         self.seq
     }
 
+    /// Whether the rows are those of the whole library: it is the collection that is shown, or
+    /// it is searched from another list.
+    fn whole_library(&self) -> bool {
+        self.scope == Scope::Library || self.source == List::Collection
+    }
+
     fn rows(&self) -> &[Entry] {
-        match self.scope {
-            Scope::List => &self.list,
-            Scope::Library => &self.library,
+        if self.whole_library() {
+            &self.library
+        } else {
+            &self.list
         }
     }
 
@@ -496,53 +486,42 @@ impl Browser {
     }
 
     /// The rows of the whole library: every track analysed, but the duplicates of a song other
-    /// than the one kept while they are hidden ([`keep_order`]).
+    /// than the one kept ([`keep_order`]).
     fn analysed(&mut self) -> Vec<Entry> {
+        let (kept, songs) = self.kept();
+        self.songs = songs;
+        kept.into_iter().map(|track| Entry { track, played_at_ms: None }).collect()
+    }
+
+    /// The tracks of the whole library, a song's duplicates merged: the one kept of each, in the
+    /// library's order.
+    pub fn collection(&self) -> Vec<TrackId> {
+        self.kept().0
+    }
+
+    /// The tracks analysed but the duplicates of a song other than the one kept, and every
+    /// song's tracks.
+    fn kept(&self) -> (Vec<TrackId>, HashMap<String, Vec<TrackId>>) {
         let analysed: Vec<TrackId> =
             self.catalogue.ids().filter(|&id| self.catalogue.get(id).analysed()).collect();
-        self.songs.clear();
-        if self.hide_duplicates {
-            for &id in &analysed {
-                if let Some(song) = self.song(id) {
-                    self.songs.entry(song).or_default().push(id);
-                }
+        let mut songs: HashMap<String, Vec<TrackId>> = HashMap::new();
+        for &id in &analysed {
+            if let Some(song) = self.song(id) {
+                songs.entry(song).or_default().push(id);
             }
         }
-        let kept: HashSet<TrackId> = self
-            .songs
+        let kept: HashSet<TrackId> = songs
             .values()
             .filter(|group| group.len() > 1)
             .filter_map(|group| group.iter().copied().max_by(|&a, &b| self.keep_order(a, b)))
             .collect();
         let hidden = |id: &TrackId| {
             self.song(*id)
-                .and_then(|song| self.songs.get(&song))
+                .and_then(|song| songs.get(&song))
                 .is_some_and(|g| g.len() > 1 && !kept.contains(id))
         };
-        analysed
-            .into_iter()
-            .filter(|id| !hidden(id))
-            .map(|track| Entry { track, played_at_ms: None })
-            .collect()
-    }
-
-    /// Shows one track of each song in the whole library, its duplicates hidden, or every one.
-    pub fn set_hide_duplicates(&mut self, hide: bool) {
-        if self.hide_duplicates == hide {
-            return;
-        }
-        self.hide_duplicates = hide;
-        if self.scope == Scope::Library {
-            self.library = self.analysed();
-            self.resort();
-            self.changed();
-        } else {
-            self.songs.clear();
-        }
-    }
-
-    pub fn hides_duplicates(&self) -> bool {
-        self.hide_duplicates
+        let shown = analysed.into_iter().filter(|id| !hidden(id)).collect();
+        (shown, songs)
     }
 
     /// The song of the track `id`, if it is analysed and read.
@@ -597,23 +576,48 @@ impl Browser {
     /// as typed, in their order, then those near it (see `fuzzy`), the fewest slips first; and
     /// where those begin.
     pub(super) fn found(&self, sorted: &[u32]) -> (Vec<u32>, usize) {
+        let rows = self.rows();
+        let candidates = sorted.iter().map(|&row| (row, rows[row as usize].track));
+        let whole = self.whole_library();
+        self.search_order(
+            candidates.filter(|&(_, id)| !whole || self.catalogue.get(id).analysed()),
+            &self.words,
+        )
+    }
+
+    /// Of the `candidates` (a value and its track), the values of those the search for `words`
+    /// finds: as typed first, then near it, and where those begin.
+    fn search_order<T>(
+        &self,
+        candidates: impl Iterator<Item = (T, TrackId)>,
+        words: &[String],
+    ) -> (Vec<T>, usize) {
         let mut typed = Vec::new();
         let mut near = Vec::new();
-        for &row in sorted {
-            let track = self.catalogue.get(self.rows()[row as usize].track);
-            if self.scope == Scope::Library && !track.analysed() {
-                continue;
-            }
-            if track.matches(&self.words) {
-                typed.push(row);
-            } else if let Some(slips) = track.slips(&self.words) {
-                near.push((slips, row));
+        for (value, id) in candidates {
+            let track = self.catalogue.get(id);
+            if track.matches(words) {
+                typed.push(value);
+            } else if let Some(slips) = track.slips(words) {
+                near.push((slips, value));
             }
         }
         // stable: the rows as many slips away stay in their order
         near.sort_by_key(|&(slips, _)| slips);
         let near_from = typed.len();
-        typed.extend(near.into_iter().map(|(_, row)| row));
+        typed.extend(near.into_iter().map(|(_, value)| value));
         (typed, near_from)
+    }
+
+    /// The `tracks` a search for `text` finds, in their order: those that hold every word as
+    /// typed, then those near it; all of them for no text.
+    pub fn narrow(&self, tracks: &[TrackId], text: &str) -> Vec<TrackId> {
+        let words = search_words(text);
+        self.search_order(tracks.iter().map(|&id| (id, id)), &words).0
+    }
+
+    /// `tracks` sorted by their titles.
+    pub fn sort_by_title(&self, tracks: &mut [TrackId]) {
+        tracks.sort_by(|&a, &b| self.catalogue.get(a).sorted.title.cmp(&self.catalogue.get(b).sorted.title));
     }
 }

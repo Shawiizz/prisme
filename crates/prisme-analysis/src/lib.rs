@@ -33,7 +33,7 @@ pub use priority::{
 };
 pub use stem_activity::{stem_activity, ACTIVITY_SLICES_PER_S};
 pub use tempo::{octave_ratio, Tempo, DEFAULT_MIN_BPM};
-pub use waveform::{compute_waveform, Waveform, WaveformBuilder};
+pub use waveform::{compute_waveform, Waveform, WaveformBuilder, WAVEFORM_SLICES_PER_S};
 
 use beat_model::{Excerpt, ExcerptTaker};
 
@@ -42,9 +42,9 @@ use prisme_media::{DecodeStream, MediaError, TrackAudio};
 use std::path::Path;
 use std::sync::Arc;
 
-/// Version of the tempo / key algorithms. Stored results from an older version are
-/// recomputed: bump it whenever a change can alter them.
-pub const ANALYSIS_VERSION: u32 = 8;
+/// Version of the tempo / key algorithms and of what is stored with them (the waveform).
+/// Stored results from an older version are recomputed: bump it whenever a change can alter them.
+pub const ANALYSIS_VERSION: u32 = 9;
 
 #[derive(Debug, Clone, Copy)]
 pub struct AnalysisOptions {
@@ -104,24 +104,27 @@ pub fn analyze(track: &TrackAudio, options: &AnalysisOptions) -> TrackAnalysis {
     analyze_signal(&dsp::analysis_signal(track, MAX_ANALYSED_S), &excerpts.finish(), options)
 }
 
-/// Tempo and key of a file, decoded on the fly: memory stays at the size of the
+/// Tempo, key and waveform of a file, decoded on the fly: memory stays at the size of the
 /// decimated signal (~13 MB for 5 minutes) instead of the whole track. The calling thread gives
-/// way to a deck that starts meanwhile (see [`analysis_priority`]).
+/// way to a deck that starts meanwhile (see [`analysis_priority`]). Tempo and key are taken from
+/// the first [`MAX_ANALYSED_S`]; the waveform is that of the whole file.
 pub fn analyze_file(path: &Path, options: &AnalysisOptions) -> Result<FileAnalysis, MediaError> {
     let mut stream = DecodeStream::open(path)?;
     let rate = f64::from(stream.sample_rate());
     let analysed = (MAX_ANALYSED_S * rate) as usize;
     let mut decimator = dsp::Decimator::new(stream.sample_rate());
-    // past the limit, frames are decoded only to be counted: not when the header gives them
+    let mut waveform = WaveformBuilder::new(stream.sample_rate(), WAVEFORM_SLICES_PER_S);
     let announced = stream.estimated_frames();
     let length = (announced > 0).then(|| (announced as f64 / rate).min(MAX_ANALYSED_S));
     let mut excerpts = ExcerptTaker::new(stream.sample_rate(), length);
     let (mut chunk, mut frames) = (Vec::new(), 0);
-    while (frames < analysed || announced == 0) && stream.next_chunk(&mut chunk)? {
+    while stream.next_chunk(&mut chunk)? {
         analysis_priority();
         let room = 2 * analysed.saturating_sub(frames);
-        decimator.push(&chunk[..chunk.len().min(room)]);
-        excerpts.push(&chunk[..chunk.len().min(room)]);
+        let analysed_part = &chunk[..chunk.len().min(room)];
+        decimator.push(analysed_part);
+        excerpts.push(analysed_part);
+        waveform.read_interleaved(&chunk);
         frames += chunk.len() / 2;
         chunk.clear();
     }
@@ -129,15 +132,15 @@ pub fn analyze_file(path: &Path, options: &AnalysisOptions) -> Result<FileAnalys
     if signal.samples.is_empty() {
         return Err(MediaError::NoAudio);
     }
-    let frames = if frames < analysed { frames } else { frames.max(announced) };
     let analysis = analyze_signal(&signal, &excerpts.finish(), options);
-    Ok(FileAnalysis { duration_s: frames as f64 / rate, analysis })
+    Ok(FileAnalysis { duration_s: frames as f64 / rate, analysis, waveform: waveform.finish() })
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct FileAnalysis {
     pub duration_s: f64,
     pub analysis: TrackAnalysis,
+    pub waveform: Waveform,
 }
 
 fn analyze_signal(

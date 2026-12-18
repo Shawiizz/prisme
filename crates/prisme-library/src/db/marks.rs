@@ -1,4 +1,5 @@
-//! What the DJ marks tracks with: a colour and a rating.
+//! What the DJ marks tracks with: a colour, a rating and a genre, kept apart from what the
+//! files hold so that reading them again does not undo it.
 
 use super::{path_key, DbError, LibraryDb};
 use rusqlite::{params, OptionalExtension, Row};
@@ -49,6 +50,16 @@ impl LibraryDb {
         )
     }
 
+    /// Gives the tracks `genre` over the one their files hold (`None`: no genre).
+    pub fn set_genre(&self, paths: &[&Path], genre: Option<&str>) -> Result<(), DbError> {
+        self.mark(
+            paths,
+            "INSERT INTO track_marks (path, genre) VALUES (?1, ?2)
+             ON CONFLICT (path) DO UPDATE SET genre = excluded.genre",
+            genre.unwrap_or_default(),
+        )
+    }
+
     fn mark(&self, paths: &[&Path], upsert: &str, value: impl rusqlite::ToSql) -> Result<(), DbError> {
         let conn = self.conn();
         let tx = conn.unchecked_transaction()?;
@@ -58,7 +69,7 @@ impl LibraryDb {
                 set.execute(params![path_key(path), value])?;
             }
         }
-        tx.execute("DELETE FROM track_marks WHERE color IS NULL AND rating = 0", [])?;
+        tx.execute("DELETE FROM track_marks WHERE color IS NULL AND rating = 0 AND genre IS NULL", [])?;
         tx.commit()?;
         Ok(())
     }
@@ -68,6 +79,7 @@ impl LibraryDb {
 mod tests {
     use super::*;
     use crate::db::{FileStamp, TrackRecord};
+    use prisme_media::TrackTags;
 
     #[test]
     fn marks_and_play_counts_come_with_the_record() {
@@ -88,5 +100,39 @@ mod tests {
         db.set_color(&[path], None).unwrap();
         db.set_rating(&[path], 0).unwrap();
         assert_eq!(db.get(path).unwrap().unwrap().marks, TrackMarks::default());
+    }
+
+    fn analysed(path: &str, genre: Option<&str>) -> TrackRecord {
+        let tags = TrackTags { genre: genre.map(Into::into), ..TrackTags::default() };
+        TrackRecord::analyzed(
+            Path::new(path),
+            FileStamp { size: 1, modified_ms: 1 },
+            1.0,
+            Default::default(),
+            tags,
+        )
+    }
+
+    #[test]
+    fn a_genre_given_by_hand_is_read_over_the_files_and_survives_a_new_reading() {
+        let db = LibraryDb::open_in_memory().unwrap();
+        let (a, b) = (Path::new("a.mp3"), Path::new("b.mp3"));
+        db.save(&analysed("a.mp3", Some("House"))).unwrap();
+        db.save(&analysed("b.mp3", Some("Techno"))).unwrap();
+        let genre = |path: &Path| db.get(path).unwrap().unwrap().tags.genre;
+
+        db.set_genre(&[a], Some("Deep House")).unwrap();
+        db.set_genre(&[b], None).unwrap();
+        assert_eq!((genre(a).as_deref(), genre(b)), (Some("Deep House"), None));
+        assert_eq!(db.genres().unwrap(), ["Deep House"]);
+
+        // the file was tagged again meanwhile and is read again
+        db.save(&analysed("a.mp3", Some("Progressive"))).unwrap();
+        db.save(&analysed("b.mp3", Some("Techno"))).unwrap();
+        assert_eq!((genre(a).as_deref(), genre(b)), (Some("Deep House"), None));
+
+        db.relocate(a, Path::new("c.mp3")).unwrap();
+        db.save(&analysed("c.mp3", Some("Progressive"))).unwrap();
+        assert_eq!(genre(Path::new("c.mp3")).as_deref(), Some("Deep House"));
     }
 }

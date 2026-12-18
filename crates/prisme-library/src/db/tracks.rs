@@ -21,9 +21,8 @@ pub const TAGS_VERSION: u32 = 2;
 const KEPT: [&str; 6] = ["cues", "track_edits", "track_marks", "crate_tracks", "history_plays", "prepare"];
 
 /// Tables keyed by a file's path.
-const RELOCATED: [&str; 11] = [
+const RELOCATED: [&str; 10] = [
     "audio_ids",
-    "written_tags",
     "tracks",
     "covers",
     "waveforms",
@@ -212,8 +211,8 @@ impl LibraryDb {
     pub fn genres(&self) -> Result<Vec<String>, DbError> {
         let conn = self.conn();
         let mut stmt = conn.prepare_cached(
-            "SELECT genre FROM tracks WHERE genre IS NOT NULL AND genre <> ''
-             GROUP BY genre ORDER BY COUNT(*) DESC, genre",
+            "SELECT genre FROM (SELECT COALESCE(mark_genre, genre) AS genre FROM track_view)
+             WHERE genre <> '' GROUP BY genre ORDER BY COUNT(*) DESC, genre",
         )?;
         let rows = stmt.query_map([], |r| r.get(0))?;
         Ok(rows.collect::<Result<_, _>>()?)
@@ -349,7 +348,10 @@ pub(super) fn record_from_row(r: &Row<'_>) -> rusqlite::Result<TrackRecord> {
             title: r.get("title")?,
             artist: r.get("artist")?,
             album: r.get("album")?,
-            genre: r.get("genre")?,
+            genre: match r.get::<_, Option<String>>("mark_genre")? {
+                Some(by_hand) => Some(by_hand).filter(|g| !g.is_empty()),
+                None => r.get("genre")?,
+            },
             year: r.get("year")?,
             comment: r.get("comment")?,
         },
@@ -383,24 +385,6 @@ mod tests {
                 comment: None,
             },
         )
-    }
-
-    #[test]
-    fn a_written_genre_follows_its_file_without_a_new_version() {
-        let db = LibraryDb::open_in_memory().unwrap();
-        let path = Path::new("C:/Music/a.mp3");
-        db.save(&sample("C:/Music/a.mp3", "deadmau5", "Alone with You")).unwrap();
-        let after = FileStamp { size: 1300, modified_ms: 120 };
-        db.genre_written(path, Some("Progressive"), STAMP, after).unwrap();
-        let record = db.get(path).unwrap().unwrap();
-        assert_eq!(record.tags.genre.as_deref(), Some("Progressive"));
-        assert_eq!(record.version.stamp, after);
-
-        // the file changed meanwhile: the record is left for the next analysis
-        db.genre_written(path, None, STAMP, FileStamp { size: 1, modified_ms: 1 }).unwrap();
-        assert_eq!(db.get(path).unwrap().unwrap().tags.genre.as_deref(), Some("Progressive"));
-        db.genre_written(path, None, after, after).unwrap();
-        assert_eq!(db.get(path).unwrap().unwrap().tags.genre, None);
     }
 
     #[test]
