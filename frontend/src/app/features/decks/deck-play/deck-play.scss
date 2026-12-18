@@ -55,8 +55,14 @@
   grid-template-columns: 1fr 1fr;
   gap: 3px;
 }
-.halves .pr-btn {
-  font-size: 14px;
+.halves .pr-btn svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 // the start marked, waiting for its end
 .waiting {

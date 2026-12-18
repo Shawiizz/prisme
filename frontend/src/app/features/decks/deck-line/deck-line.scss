@@ -1,11 +1,12 @@
 :host {
   position: relative;
+  // the columns are the lines' together (see `DeckLines`): the waves start and end alike
   display: grid;
-  grid-template-columns: auto 240px minmax(0, 1fr) 96px 78px 56px;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   align-items: center;
-  gap: 16px;
   min-height: 56px;
-  padding: 0 18px;
+  padding-block: 5px;
 }
 .names {
   min-width: 0;
@@ -26,12 +27,25 @@
 .empty {
   color: var(--pr-text-3);
 }
-// the waveform fills the lane, the same margin above and below
+// the waveform fills all the room between the names and the figures, fading out at both ends
 .overview {
   align-self: stretch;
   height: auto;
-  margin-block: 6px;
-  border-block: 1px solid var(--pr-line-soft);
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    rgb(0 0 0 / 0.08) 12px,
+    rgb(0 0 0 / 0.3) 24px,
+    rgb(0 0 0 / 0.62) 38px,
+    rgb(0 0 0 / 0.88) 52px,
+    #000 68px,
+    #000 calc(100% - 68px),
+    rgb(0 0 0 / 0.88) calc(100% - 52px),
+    rgb(0 0 0 / 0.62) calc(100% - 38px),
+    rgb(0 0 0 / 0.3) calc(100% - 24px),
+    rgb(0 0 0 / 0.08) calc(100% - 12px),
+    transparent
+  );
 }
 // the drop's veil lies over the whole line: not a cell of its own, which would add a row
 app-deck-drop {

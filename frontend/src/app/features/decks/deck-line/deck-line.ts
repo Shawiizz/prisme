@@ -45,13 +45,15 @@ export class DeckLine {
   styles: `
     :host {
       display: grid;
+      grid-template-columns:
+        auto fit-content(260px) minmax(0, 1fr)
+        max-content max-content max-content;
       grid-auto-rows: 1fr;
-      padding-block: 4px;
+      align-items: stretch;
+      column-gap: 16px;
+      padding: 5px 18px;
       background: var(--pr-base);
       border-bottom: 1px solid var(--pr-line);
-    }
-    app-deck-line + app-deck-line {
-      box-shadow: inset 0 1px 0 var(--pr-line-soft);
     }
   `,
   imports: [DeckLine],

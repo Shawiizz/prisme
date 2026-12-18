@@ -53,7 +53,9 @@ describe('DeckHead', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const button = (text: string) =>
-      [...element.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(text))!;
+      [...element.querySelectorAll('button')].find((b) =>
+        (b.textContent?.trim() || b.getAttribute('aria-label') || '').startsWith(text),
+      )!;
     return { engine, element, button };
   }
 
@@ -77,19 +79,17 @@ describe('DeckHead', () => {
   it('says there is no track, and takes no key', () => {
     const { element, button } = shown({ canSyncKey: false }, null);
     expect(element.querySelector('.title')?.textContent).toContain('No track loaded');
-    expect([button('KEY SYNC'), button('MASTER'), button('‹')].map((b) => b.disabled)).toEqual([
-      true,
-      true,
-      true,
-    ]);
+    expect(
+      [button('KEY SYNC'), button('MASTER'), button('Key down')].map((b) => b.disabled),
+    ).toEqual([true, true, true]);
   });
 
   it('moves the key a semitone, back, or onto the other deck', () => {
     const { engine, element, button } = shown({}, { keyShift: -2 });
     const press = vi.spyOn(engine, 'press').mockResolvedValue(true);
     expect(element.querySelector('.now')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('7A −2');
-    button('‹').click();
-    button('›').click();
+    button('Key down').click();
+    button('Key up').click();
     button('7A').click();
     button('KEY SYNC').click();
     expect(press.mock.calls).toEqual([

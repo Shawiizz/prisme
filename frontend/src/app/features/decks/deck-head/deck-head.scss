@@ -154,6 +154,15 @@ app-deck-drop {
     border-color: transparent;
     color: var(--pr-text-2);
   }
+  svg {
+    width: 9px;
+    height: 9px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   .now {
     gap: 5px;
     color: var(--pr-text);

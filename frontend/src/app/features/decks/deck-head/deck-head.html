@@ -91,7 +91,7 @@
       [attr.aria-label]="'Key down a semitone' | t"
       (click)="engine.press(deck(), 'key.down')"
     >
-      ‹
+      <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 1.5 3 5l3.5 3.5" /></svg>
     </button>
     <button
       class="pr-btn pr-btn--sm now"
@@ -110,7 +110,7 @@
       [attr.aria-label]="'Key up a semitone' | t"
       (click)="engine.press(deck(), 'key.up')"
     >
-      ›
+      <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 1.5 7 5 3.5 8.5" /></svg>
     </button>
   </div>
   <button
