@@ -3,12 +3,7 @@ import type { LibraryView } from '../../core/models/backend';
 
 describe('emptyText', () => {
   const view = (changes: Partial<LibraryView>) =>
-    ({ scope: 'list', source: { kind: 'crate', id: 1 }, unread: null, ...changes }) as LibraryView;
-
-  it('says why the music folder could not be read, before what the list is', () => {
-    const unread = { code: 'other' as const, message: 'denied' };
-    expect(emptyText(view({ unread }), '', null)).toContain('could not be read');
-  });
+    ({ scope: 'list', source: { kind: 'crate', id: 1 }, ...changes }) as LibraryView;
 
   it('says what an empty list of its kind is, and what a search of the library found', () => {
     expect(emptyText(view({}), '', null)).toBe('This crate is empty: drag tracks onto it');

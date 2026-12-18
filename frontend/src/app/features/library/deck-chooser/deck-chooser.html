@@ -1,0 +1,64 @@
+<div class="pr-backdrop" (dismiss)="close()">
+  <div
+    class="pr-dialog chooser"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'Load on which deck?' | t"
+  >
+    <header class="pr-dialog__head">
+      <h2>{{ 'Load on which deck?' | t }}</h2>
+      <button
+        class="pr-btn pr-btn--ghost pr-btn--icon"
+        [attr.aria-label]="'Close' | t"
+        (click)="close()"
+      >
+        ×
+      </button>
+    </header>
+    <div
+      #list
+      class="pr-dialog__body tiles"
+      role="listbox"
+      tabindex="0"
+      [attr.aria-label]="'Load on which deck?' | t"
+      [attr.aria-activedescendant]="'deck-choice-' + active()"
+      (keydown)="key($event)"
+    >
+      @for (hold of holds(); track hold.deck) {
+        <div
+          class="tile"
+          role="option"
+          [id]="'deck-choice-' + hold.deck"
+          [attr.aria-selected]="hold.deck === active()"
+          [class.is-active]="hold.deck === active()"
+          [class.plays]="hold.plays"
+          (click)="load(hold.deck)"
+        >
+          <span class="pr-tile" [class.pr-tile--outline]="hold.deck !== active()">{{
+            letter(hold.deck)
+          }}</span>
+          @if (hold.track; as track) {
+            <app-cover class="cover" [path]="track.path" />
+            <span class="text">
+              <span class="title">{{ track.title }}</span>
+              <span class="artist">{{ track.artist }}</span>
+            </span>
+            <span class="state">
+              @if (hold.plays) {
+                <span class="warn" aria-hidden="true">!</span>
+                {{ 'Playing' | t }}
+              } @else {
+                {{ 'Stopped' | t }}
+              }
+            </span>
+          } @else {
+            <span class="cover"></span>
+            <span class="text"
+              ><span class="title none">{{ 'Empty' | t }}</span></span
+            >
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

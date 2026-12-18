@@ -30,8 +30,8 @@ section {
     align-items: center;
     justify-content: space-between;
     gap: var(--pr-space-2);
-    min-height: 30px;
-    padding: var(--pr-space-2) var(--pr-space-2) 0 var(--pr-space-4);
+    height: 30px;
+    padding: 0 var(--pr-space-2) 0 var(--pr-space-3);
     font: 600 var(--pr-size-label) / 1.2 var(--pr-font);
     letter-spacing: 0.09em;
     text-transform: uppercase;
@@ -70,28 +70,24 @@ section {
     gap: 2px;
   }
   .pr-btn {
+    height: 22px;
     letter-spacing: 0;
     text-transform: none;
   }
 }
-// as tall as its rows where they all fit, the room left shared out, the folders and the crates
-// first; where they do not, each gives way as its rows are many, down to its header and a row
+// as tall as its rows, one after the other from the top; where they do not all fit, each gives
+// way as its rows are many, down to its header and a row
 .folders,
 .crates,
 .history {
-  flex: var(--share) 1 auto;
+  flex: 0 1 auto;
   min-height: 64px;
   .list {
     flex: 1;
     min-height: 0;
   }
 }
-.folders,
-.crates {
-  --share: 3;
-}
 .history {
-  --share: 1;
   // and the first to give way
   flex-shrink: 3;
 }
@@ -149,17 +145,11 @@ section > .pr-resize {
   }
   // a music folder, at the top of its tree: its name, where it is beneath
   .root {
-    height: 38px;
     font-weight: 600;
     color: var(--pr-text);
+    // where it is, in its tooltip
     small {
-      display: block;
-      margin-top: -2px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-size: 10.5px;
-      font-weight: 400;
-      color: var(--pr-text-3);
+      display: none;
     }
   }
   .main-tag,
@@ -281,10 +271,11 @@ section > .pr-resize {
   display: flex;
   align-items: center;
   gap: var(--pr-space-2);
-  height: 28px;
+  height: 24px;
   padding: 0 var(--pr-space-2);
   border-radius: var(--pr-radius-sm);
   color: var(--pr-text-2);
+  font-size: var(--pr-size-small);
   cursor: pointer;
   svg {
     flex: none;
@@ -359,7 +350,7 @@ section > .pr-resize {
 }
 .name-input {
   width: 100%;
-  height: 28px;
+  height: 24px;
 }
 .none {
   padding: var(--pr-space-2);
@@ -375,9 +366,7 @@ section > .pr-resize {
     height: 44px;
     font-size: 14px;
   }
-  .folders .root {
-    height: 52px;
-  }
+
   // no pointer to show it: always there, as large as a finger
   .more {
     display: grid;

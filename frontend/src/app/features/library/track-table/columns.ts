@@ -2,6 +2,7 @@ import { Text, t } from '../../../core/i18n/i18n';
 import type { SortColumn } from '../../../core/models/backend';
 
 export type ColumnId =
+  | 'play'
   | 'color'
   | 'cover'
   | 'title'
@@ -13,9 +14,11 @@ export type ColumnId =
   | 'bpm'
   | 'pitch'
   | 'key'
+  | 'duration'
   | 'rating'
   | 'plays'
-  | 'stems';
+  | 'stems'
+  | 'wave';
 
 export interface Column {
   id: ColumnId;
@@ -30,12 +33,20 @@ export interface Column {
   fixed?: boolean;
   /** Shown on a wide table only: a narrow one gives its room to the titles. */
   wide?: boolean;
+  /** Shown while the library is enlarged only. */
+  large?: boolean;
   /** Shown only while the tracks listed come from more than one folder, always: where each one
    * is. */
   scattered?: boolean;
 }
 
 export const COLUMNS: readonly Column[] = [
+  {
+    id: 'play',
+    name: () => t('Preview'),
+    width: '28px',
+    fixed: true,
+  },
   {
     id: 'color',
     name: () => t('Colour'),
@@ -74,6 +85,7 @@ export const COLUMNS: readonly Column[] = [
     header: () => t('Album'),
     width: 'minmax(72px, 1fr)',
     sort: 'album',
+    large: true,
   },
   {
     id: 'genre',
@@ -81,6 +93,7 @@ export const COLUMNS: readonly Column[] = [
     header: () => t('Genre'),
     width: 'minmax(56px, 0.6fr)',
     sort: 'genre',
+    large: true,
   },
   {
     id: 'year',
@@ -89,6 +102,7 @@ export const COLUMNS: readonly Column[] = [
     width: '40px',
     sort: 'year',
     wide: true,
+    large: true,
   },
   { id: 'bpm', name: () => 'BPM', header: () => 'BPM', width: '60px', sort: 'bpm' },
   // its header names the reference deck
@@ -106,6 +120,12 @@ export const COLUMNS: readonly Column[] = [
     sort: 'key',
   },
   {
+    id: 'duration',
+    name: () => t('Duration'),
+    header: () => t('Duration'),
+    width: '68px',
+  },
+  {
     id: 'rating',
     name: () => t('Rating'),
     header: () => t('Rating'),
@@ -119,6 +139,7 @@ export const COLUMNS: readonly Column[] = [
     width: '52px',
     sort: 'plays',
     wide: true,
+    large: true,
   },
   {
     id: 'stems',
@@ -126,12 +147,18 @@ export const COLUMNS: readonly Column[] = [
     header: () => 'STEMS',
     width: '48px',
     wide: true,
+    large: true,
+  },
+  {
+    id: 'wave',
+    name: () => t('Waveform'),
+    header: () => t('Overview'),
+    width: 'minmax(120px, 1fr)',
+    wide: true,
   },
 ];
 
-/** Grid tracks of a row: the play order of ordered lists, the columns, the preview key and a
- * load key for each of the `decks`. */
-export function gridTemplate(columns: readonly Column[], ordered: boolean, decks: number): string {
-  const load = `${(decks + 1) * 28 + 2}px`;
-  return [...(ordered ? ['30px'] : []), ...columns.map((c) => c.width), load].join(' ');
+/** Grid tracks of a row: the play order of ordered lists, then the columns. */
+export function gridTemplate(columns: readonly Column[], ordered: boolean): string {
+  return [...(ordered ? ['30px'] : []), ...columns.map((c) => c.width)].join(' ');
 }

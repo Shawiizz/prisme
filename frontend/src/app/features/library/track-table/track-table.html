@@ -30,7 +30,6 @@
         <span [class]="c.id">{{ c.id === 'pitch' ? pitchHeader() : c.header?.() }}</span>
       }
     }
-    <span class="load">{{ 'Load' | t }}</span>
   </div>
   <div [style.height.px]="shown().before"></div>
   @for (t of shown().rows; track rowKey(t); let i = $index) {
@@ -56,6 +55,25 @@
       }
       @for (c of columns(); track c.id) {
         @switch (c.id) {
+          @case ('play') {
+            <app-preview-key [path]="t.path" [previewed]="t.previewing" />
+          }
+          @case ('duration') {
+            <span class="number">{{
+              t.durationS > 0 ? formatTime(t.durationS).slice(0, -2) : ''
+            }}</span>
+          }
+          @case ('wave') {
+            @let drawn = t.analysed && !t.failed;
+            <div class="wave">
+              @if (drawn) {
+                <app-mini-wave [path]="t.path" />
+              }
+              @if (t.previewing) {
+                <app-preview-marker [bare]="!drawn" />
+              }
+            </div>
+          }
           @case ('color') {
             @if (t.analysed) {
               <button
@@ -97,26 +115,6 @@
                 </span>
               }
               <span class="text">{{ t.title }}</span>
-              @if (t.link; as link) {
-                <span class="link" [attr.data-ease]="link.ease" [title]="linkEaseWords(link)"
-                  ><i></i>{{ linkWords(link) }}</span
-                >
-              }
-              @if (t.inSet !== null) {
-                <span class="in-set" [title]="'In the list pinned, no. {n}' | t: { n: t.inSet }"
-                  >✓ {{ t.inSet }}</span
-                >
-              } @else if (library.set()) {
-                <button
-                  class="to-set"
-                  [title]="'Add to the end of the list pinned' | t"
-                  [attr.aria-label]="'Add to the end of the list pinned' | t"
-                  (click)="library.placeInSet([t.path], null); $event.stopPropagation()"
-                  (dblclick)="$event.stopPropagation()"
-                >
-                  +
-                </button>
-              }
             </span>
           }
           @case ('artist') {
@@ -232,45 +230,6 @@
           }
         }
       }
-      <span class="load">
-        @let previewed = t.previewing;
-        <button
-          class="pr-btn pr-btn--sm pr-btn--ghost preview"
-          [class.is-on]="previewed"
-          [class.unheard]="!preview.heard()"
-          (click)="preview.toggle(t.path); $event.stopPropagation()"
-          (dblclick)="$event.stopPropagation()"
-          [title]="previewTitle(previewed)"
-          [attr.aria-label]="previewTitle(previewed)"
-          [attr.aria-pressed]="previewed"
-        >
-          <svg
-            viewBox="0 0 16 16"
-            width="13"
-            height="13"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.4"
-            aria-hidden="true"
-          >
-            <path d="M3 11V8a5 5 0 0 1 10 0v3" />
-            <g [attr.fill]="previewed ? 'currentColor' : 'none'">
-              <rect x="2" y="10" width="3" height="4" rx="1" />
-              <rect x="11" y="10" width="3" height="4" rx="1" />
-            </g>
-          </svg>
-        </button>
-        @for (d of deckIndexes(); track d) {
-          <button
-            class="pr-btn pr-btn--sm"
-            (click)="library.load(t.path, d, t.playedAtMs); $event.stopPropagation()"
-            [disabled]="engine.loading()[d]"
-            [title]="'Load on deck {deck}' | t: { deck: letter(d) }"
-          >
-            {{ letter(d) }}
-          </button>
-        }
-      </span>
     </div>
   }
   <div [style.height.px]="shown().after"></div>

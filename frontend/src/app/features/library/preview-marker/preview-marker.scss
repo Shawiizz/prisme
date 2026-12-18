@@ -1,0 +1,33 @@
+:host {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  &.bare::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: var(--pr-line-2);
+  }
+}
+.line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  translate: -50% 0;
+  background: var(--pr-light);
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: var(--pr-light);
+  }
+}

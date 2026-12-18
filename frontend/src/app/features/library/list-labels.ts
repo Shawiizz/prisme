@@ -1,5 +1,5 @@
-import { Text, t } from '../../core/i18n/i18n';
-import { errorText } from '../../core/errors';
+import { computed } from '@angular/core';
+import { Text, locale, t } from '../../core/i18n/i18n';
 import type { LibraryView, TrackSource } from '../../core/models/backend';
 
 /** What an empty list says; the prepare list's names the key that adds to it, if it has one. */
@@ -11,7 +11,7 @@ const EMPTY_LIST: Record<TrackSource['kind'], (key: string | null) => string> = 
     key
       ? t('Drag tracks here or press {key} to line them up for the set', { key })
       : t('Drag tracks here to line them up for the set'),
-  duplicates: () => t('No two tracks share an artist and a title'),
+  collection: () => t('Your library is empty: add a music folder in the settings'),
   elsewhere: () => t('Every track is in your folders'),
 };
 
@@ -19,8 +19,6 @@ const EMPTY_LIST: Record<TrackSource['kind'], (key: string | null) => string> = 
  * folder could not be read, else what its kind of list says (`prepareKey`, the key adding to
  * the prepare list). */
 export function emptyText(view: LibraryView | null, filter: string, prepareKey: string | null) {
-  if (view?.unread)
-    return t('The music folder could not be read: {why}', { why: errorText(view.unread) });
   if ((view?.scope ?? 'list') === 'list')
     return EMPTY_LIST[view?.source.kind ?? 'folder'](prepareKey);
   return filter.trim() ? t('No analysed track matches') : t('Type to search every analysed track');
@@ -32,7 +30,7 @@ export const LIST_LABEL: Record<TrackSource['kind'], Text> = {
   crate: () => t('Crate'),
   history: () => t('Set'),
   prepare: () => t('Prepare'),
-  duplicates: () => t('Duplicates'),
+  collection: () => t('Collection'),
   elsewhere: () => t('Elsewhere'),
 };
 /** Whole sentences: the words around the list's name change with it in other languages. */
@@ -41,6 +39,22 @@ export const SEARCH_PLACEHOLDER: Record<TrackSource['kind'], Text> = {
   crate: () => t('Search in this crate'),
   history: () => t('Search in this set'),
   prepare: () => t('Search in the prepare list'),
-  duplicates: () => t('Search in the duplicates'),
+  collection: () => t('Search in the collection'),
   elsewhere: () => t('Search in the tracks from elsewhere'),
 };
+
+const SESSION_DATE = computed(
+  () =>
+    new Intl.DateTimeFormat(locale(), {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+);
+
+/** A set of the history by when it started: `Sat 10 Oct, 21:30`. */
+export function sessionLabel(startedAtMs: number): string {
+  return SESSION_DATE().format(startedAtMs);
+}

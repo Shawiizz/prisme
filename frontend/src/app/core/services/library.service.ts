@@ -7,6 +7,7 @@ import { ExportService, ListRef } from './export.service';
 import { HistoryService } from './history.service';
 import { NavigationService } from './navigation.service';
 import { attempt, errorText } from '../errors';
+import { deckToLoad } from '../deck-choice';
 import { folderName } from '../folders';
 import { t } from '../i18n/i18n';
 import { ConfirmService } from '../../shared/confirm/confirm';
@@ -27,8 +28,6 @@ import type {
   SortColumn,
   StoragePlace,
   TrackSource,
-  PinnedList,
-  QuickAdd,
 } from '../models/backend';
 
 const NO_WINDOW: LibraryWindow = { seq: -1, first: 0, rows: [] };
@@ -203,13 +202,24 @@ export class LibraryService {
     if (window.seq > this.window().seq) this.window.set(window);
   }
 
-  /** Loads `path` (played at `playedAtMs`, in a set) on `deck`, or on the first deck without a
-   * track (`null`), the cursor put on its row if it is shown. Whether it was. */
-  async load(path: string, deck: number | null, playedAtMs: number | null = null) {
+  /** Loads `path` (played at `playedAtMs`, in a set) on `deck`, the cursor put on its row if it
+   * is shown; `confirmed`, the DJ chose a deck that plays knowingly. Without a deck (`null`), on
+   * the one `deckToLoad` finds, or the DJ is asked which. Whether it was loaded. */
+  async load(
+    path: string,
+    deck: number | null,
+    playedAtMs: number | null = null,
+    confirmed = false,
+  ) {
     void this.attempt(() =>
       this.engine.ordered('library_select', { path, playedAtMs, pick: 'only' }),
     );
-    const loaded = await this.engine.loadTrack(path, deck);
+    const choice = deck === null ? deckToLoad(this.engine.holds()) : { deck };
+    if ('choose' in choice) {
+      this.navigation.deckChoice.set({ path, playedAtMs });
+      return false;
+    }
+    const loaded = await this.engine.loadTrack(path, choice.deck, confirmed);
     if (loaded) this.navigation.loaded();
     return loaded;
   }
@@ -358,46 +368,6 @@ export class LibraryService {
   /** Takes a folder left out back into the library, its tracks analysed again. */
   includeFolder(path: string) {
     return this.attempt(() => invoke('include_folder', { path }));
-  }
-
-  /** The list pinned over the list shown, to build a set in. */
-  readonly set = computed(() => this.lists().set);
-  /** The track the whole library is ranked against, the last of the set built. */
-  readonly suggesting = computed(() => this.view()?.suggesting ?? null);
-
-  /** The whole library ranked by how well each track would follow the end of the set built. */
-  suggest() {
-    return this.attempt(() => this.engine.ordered('library_suggest'));
-  }
-
-  /** Pins `list` over the list shown, or none. */
-  pinSet(list: PinnedList | null) {
-    return this.attempt(() => this.engine.ordered('pin_set_list', { list }));
-  }
-
-  /** Puts `paths` (else the selection) in the list pinned before the track at `before` (`null`:
-   * at its end), moving those in it already. */
-  placeInSet(paths: string[] | null, before: string | null) {
-    return this.attempt(() => this.engine.ordered('place_in_set', { paths, before }));
-  }
-
-  removeFromSet(paths: string[]) {
-    return this.attempt(() => this.engine.ordered('remove_from_set', { paths }));
-  }
-
-  /** The tracks of the library a search for `query` finds, for the list the tracks found go
-   * to: where those in it are, and how each would follow its last track. `null` if it failed. */
-  async quickAddSearch(query: string): Promise<QuickAdd | null> {
-    let found: QuickAdd | null = null;
-    await this.attempt(async () => {
-      found = await this.engine.ordered<QuickAdd>('quick_add_search', { query });
-    });
-    return found;
-  }
-
-  /** Puts a track found in that list: at its end, or after the track selected in it. */
-  quickAdd(path: string, afterCursor: boolean) {
-    return this.attempt(() => this.engine.ordered('quick_add', { path, afterCursor }));
   }
 
   /** Shows a folder in the computer's file manager, or a file selected in its folder. */

@@ -14,6 +14,11 @@
   margin: 0 -10px;
   border-top: 1px solid var(--pr-line);
 }
+// the side panel put away: the tracks have the width of the window
+.alone {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
 // over the line between the side panel and the tracks
 .side-resize {
   left: calc(var(--side-width) - 4px);
@@ -25,39 +30,6 @@
   min-height: 0;
   // its toolbar fitted to its width, not the window's
   container-type: inline-size;
-}
-app-set-pane {
-  flex: none;
-}
-// the whole library ranked against the end of the set built
-.suggesting {
-  min-width: 0;
-  max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--pr-size-small);
-  color: var(--pr-text-2);
-}
-// between the list pinned and the list shown: held, it shares the height between them
-.set-split {
-  flex: none;
-  display: grid;
-  place-items: center;
-  height: 9px;
-  border-bottom: 1px solid var(--pr-line);
-  background: var(--pr-base);
-  cursor: row-resize;
-  &::before {
-    content: '';
-    width: 44px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--pr-line-2);
-  }
-  &:hover::before {
-    background: var(--pr-text-3);
-  }
 }
 
 .toolbar {
@@ -88,6 +60,27 @@ app-set-pane {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+}
+// what is done to the library as a whole, behind one key
+.analysis {
+  position: relative;
+}
+.more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: var(--pr-z-menu);
+  display: grid;
+  min-width: 190px;
+  padding: var(--pr-space-1);
+  .pr-btn {
+    justify-content: flex-start;
+  }
+}
+.source {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
 }
 // its buttons as tall as the choices and the search beside them, never squeezed
 .toolbar .pr-btn,

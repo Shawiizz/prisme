@@ -1,74 +1,31 @@
-<section class="library" [style.--side-width.px]="sideWidth()">
-  <app-library-sidebar />
-  <div
-    class="pr-resize pr-resize--x side-resize"
-    [title]="'Drag to widen the side panel; double-click for its width as it was' | t"
-    (pointerdown)="resizeSide($event)"
-    (dblclick)="sideWidth.set(SIDE_WIDTH)"
-  ></div>
+<section
+  class="library"
+  [class.large]="large()"
+  [class.alone]="!view.side()"
+  [style.--side-width.px]="sideWidth()"
+>
+  @if (view.side()) {
+    <app-library-sidebar />
+    <div
+      class="pr-resize pr-resize--x side-resize"
+      [title]="'Drag to widen the side panel; double-click for its width as it was' | t"
+      (pointerdown)="resizeSide($event)"
+      (dblclick)="sideWidth.set(SIDE_WIDTH)"
+    ></div>
+  }
 
   <div class="tracks">
-    @if (library.set(); as set) {
-      <app-set-pane [set]="set" [style.height.px]="setHeight()" />
-      <div
-        class="set-split"
-        [title]="'Drag to share the height between the two lists' | t"
-        (pointerdown)="resizeSet($event)"
-      ></div>
-    }
     <div class="toolbar">
-      <div class="pr-seg" role="radiogroup" [attr.aria-label]="'Search in' | t">
-        <button
-          role="radio"
-          [attr.aria-checked]="library.scope() === 'list'"
-          (click)="library.setScope('list')"
-        >
-          {{ listLabel() }}
-        </button>
-        <button
-          role="radio"
-          [attr.aria-checked]="library.scope() === 'library'"
-          (click)="library.setScope('library')"
-        >
-          {{ 'Library' | t }}
-        </button>
-      </div>
-      @if (takesTracks() && !shownPinned()) {
-        <button
-          class="pr-btn pr-btn--sm"
-          [title]="'Keep this list over the lists you open, to drag tracks into it' | t"
-          (click)="pinShown()"
-        >
-          {{ 'Pin' | t }}
-        </button>
-      }
-      @if (takesTracks() && !library.set()) {
-        <button
-          class="pr-btn pr-btn--sm"
-          [title]="'Search the library for tracks to add to this list' | t"
-          (click)="navigation.openQuickAdd()"
-        >
+      <span class="source">{{
+        library.scope() === 'list' ? listLabel() : ('Everywhere' | t)
+      }}</span>
+      @if (takesTracks()) {
+        <button class="pr-btn pr-btn--sm" (click)="navigation.openQuickAdd()">
           + <span class="long">{{ 'Add tracks' | t }}</span
           ><span class="short">{{ 'Add' | t }}</span>
           @if (keyboard.firstKey('library.add'); as key) {
             <span class="pr-kbd">{{ key }}</span>
           }
-        </button>
-      }
-      @if (library.suggesting(); as after) {
-        <span class="suggesting" [title]="after.title">{{
-          'What follows “{title}” best' | t: { title: after.title }
-        }}</span>
-      }
-      @if (library.scope() === 'library') {
-        <button
-          class="pr-btn pr-btn--sm"
-          [class.is-on]="hideDuplicates()"
-          [attr.aria-pressed]="hideDuplicates()"
-          [title]="'One track of each song: the one with your cues, else the best file' | t"
-          (click)="preferences.set('hideDuplicates', !hideDuplicates())"
-        >
-          {{ 'Hide duplicates' | t }}
         </button>
       }
       <label class="search">
@@ -92,19 +49,23 @@
           <span class="pr-kbd">{{ key }}</span>
         }
       </label>
-      <span class="pr-label">{{ 'Compare with' | t }}</span>
-      <div class="pr-seg" role="radiogroup" [attr.aria-label]="'Compare with' | t">
-        @for (d of deckIndexes(); track d) {
-          <button
-            role="radio"
-            [attr.aria-checked]="library.reference() === d"
-            (click)="library.compareWith(d)"
-            [title]="'Keys and pitch compared with deck {deck}' | t: { deck: letter(d) }"
-          >
-            {{ letter(d) }}
-          </button>
-        }
-      </div>
+      @if (library.scope() === 'list' && library.filter().trim()) {
+        <button
+          class="pr-btn pr-btn--sm"
+          [title]="'Search every track of the library' | t"
+          (click)="library.setScope('library')"
+        >
+          {{ 'Search everywhere' | t }}
+        </button>
+      } @else if (library.scope() === 'library') {
+        <button
+          class="pr-btn pr-btn--sm is-on"
+          [title]="'Back to the list' | t"
+          (click)="library.setScope('list')"
+        >
+          {{ 'Everywhere' | t }} ✕
+        </button>
+      }
       <span class="count">{{
         library.count() === 1 ? ('1 track' | t) : ('{n} tracks' | t: { n: library.count() })
       }}</span>
@@ -149,27 +110,41 @@
           }}</span>
         }
         <button
-          class="pr-btn pr-btn--sm"
-          (click)="importOpen.set(true)"
-          [title]="'Crates, cues and grids from Serato or rekordbox' | t"
+          class="pr-btn pr-btn--sm pr-btn--ghost pr-btn--icon more"
+          [class.is-on]="moreOpen()"
+          [title]="'More: import, export, rescan' | t"
+          [attr.aria-label]="'More: import, export, rescan' | t"
+          (click)="moreOpen.set(!moreOpen())"
         >
-          {{ 'Import' | t }}
+          ⋯
         </button>
-        <button
-          class="pr-btn pr-btn--sm"
-          (click)="exportOpen.set(true)"
-          [title]="'The library or chosen lists for rekordbox' | t"
-        >
-          {{ 'Export' | t }}
-        </button>
-        <button
-          class="pr-btn pr-btn--sm pr-btn--ghost"
-          (click)="startRescan()"
-          [disabled]="progress().running || rescanning()"
-          [title]="'Analyse new and changed files' | t"
-        >
-          {{ 'Rescan' | t }}
-        </button>
+        @if (moreOpen()) {
+          <div class="pr-veil" (dismiss)="moreOpen.set(false)"></div>
+          <div class="more-menu pr-popover" animate.enter="pr-pop-in" animate.leave="pr-pop-out">
+            <button
+              class="pr-btn pr-btn--ghost"
+              [title]="'Crates, cues and grids from Serato or rekordbox' | t"
+              (click)="navigation.importing.set(true); moreOpen.set(false)"
+            >
+              {{ 'Import' | t }}
+            </button>
+            <button
+              class="pr-btn pr-btn--ghost"
+              [title]="'The library or chosen lists for rekordbox' | t"
+              (click)="navigation.exporting.set(true); moreOpen.set(false)"
+            >
+              {{ 'Export' | t }}
+            </button>
+            <button
+              class="pr-btn pr-btn--ghost"
+              [disabled]="progress().running || rescanning()"
+              [title]="'Analyse new and changed files' | t"
+              (click)="startRescan()"
+            >
+              {{ 'Rescan' | t }}
+            </button>
+          </div>
+        }
       </div>
     </div>
     @if (library.scope() === 'list' && steps().length) {
@@ -196,16 +171,9 @@
     @if (library.source()?.kind === 'prepare') {
       <app-auto-dj-bar />
     }
-    <app-track-table />
+    <app-track-table [large]="large()" />
     @if (preview.track()) {
       <app-preview-strip />
     }
   </div>
 </section>
-
-@if (importOpen()) {
-  <app-import-dialog animate.leave="pr-fade-out" (closed)="importOpen.set(false)" />
-}
-@if (exportOpen()) {
-  <app-export-dialog animate.leave="pr-fade-out" (closed)="exportOpen.set(false)" />
-}

@@ -2,7 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks } from '@tauri-apps/api/mocks';
 import { mockBackend } from '../backend-mock';
 import { LibraryService, cursorMoved } from './library.service';
-import type { LibraryView, LibraryWindow } from '../models/backend';
+import { EngineService } from './engine.service';
+import { NavigationService } from './navigation.service';
+import type { EngineStatus, LibraryView, LibraryWindow, TrackInfo } from '../models/backend';
 
 const window = (seq: number, first: number): LibraryWindow => ({ seq, first, rows: [] });
 
@@ -23,8 +25,6 @@ const view = (seq: number, filter: string): LibraryView => ({
   focus: 'tracks',
   pointed: { kind: 'prepare' },
   reference: 0,
-  unread: null,
-  suggesting: null,
   window: window(seq, 0),
 });
 
@@ -74,6 +74,43 @@ describe('LibraryService', () => {
     const select = calls.find(([command]) => command === 'library_select');
     expect(select?.[1]).toMatchObject({ path: '/a.flac', playedAtMs: 7, pick: 'only' });
     expect(calls.map(([command]) => command)).toContain('load_track');
+  });
+
+  describe('loading without a deck', () => {
+    /** The decks told by a word each: `-` empty, `s` stopped, `p` playing; the commands sent. */
+    function decks(word: string) {
+      const sent: [string, Record<string, unknown>][] = [];
+      mockBackend((command, args) => {
+        sent.push([command, args]);
+        return null;
+      });
+      const engine = TestBed.inject(EngineService);
+      engine.status.set({
+        decks: [...word].map((state) => ({ plays: state === 'p' })),
+      } as unknown as EngineStatus);
+      engine.tracks.set([...word].map((state) => (state === '-' ? null : ({} as TrackInfo))));
+      return () => sent.filter(([command]) => command === 'load_track');
+    }
+
+    it('loads on the deck found, without asking', async () => {
+      const sent = decks('ps');
+      const library = TestBed.inject(LibraryService);
+      expect(await library.load('/a.flac', null)).toBe(true);
+      expect(sent()).toHaveLength(1);
+      expect(sent()[0][1]).toMatchObject({ path: '/a.flac', deck: 1, confirmed: false });
+      expect(TestBed.inject(NavigationService).deckChoice()).toBeNull();
+    });
+
+    it('asks the DJ which deck when several could take it', async () => {
+      const sent = decks('ss');
+      const library = TestBed.inject(LibraryService);
+      expect(await library.load('/a.flac', null, 9)).toBe(false);
+      expect(sent()).toEqual([]);
+      expect(TestBed.inject(NavigationService).deckChoice()).toEqual({
+        path: '/a.flac',
+        playedAtMs: 9,
+      });
+    });
   });
 
   it('forgets what was typed once another list is shown', async () => {

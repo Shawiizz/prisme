@@ -8,6 +8,7 @@ import {
   inject,
   signal,
   untracked,
+  input,
   viewChild,
 } from '@angular/core';
 import { EngineService } from '../../../core/services/engine.service';
@@ -16,15 +17,16 @@ import { PreferencesService } from '../../../core/services/preferences.service';
 import { musicalKeyName } from '../../../shared/musical-key';
 import { KeyChip } from '../../../shared/key-chip/key-chip';
 import { Cover } from '../../../shared/cover/cover';
+import { MiniWave } from '../../../shared/mini-wave/mini-wave';
 import { TRACKS_DRAG_TYPE } from '../../../shared/drag';
 import { rowHeight } from '../../../shared/row-height';
-import { linkEaseWords, linkWords } from '../../../core/set-link';
-import { decimal, deckLetter, formatPitch } from '../../../shared/time';
+import { decimal, deckLetter, formatPitch, formatTime } from '../../../shared/time';
 import { percent } from '../../../shared/readout';
 import { StemsService } from '../../../core/services/stems.service';
-import { PreviewService } from '../../../core/services/preview.service';
 import { TRACK_COLORS, hexColor } from '../../../shared/track-colors';
 import { COLUMNS, Column, ColumnId, gridTemplate } from './columns';
+import { PreviewKey } from '../preview-key/preview-key';
+import { PreviewMarker } from '../preview-marker/preview-marker';
 import { TrackMenu, TrackMenuPanel } from '../track-menu/track-menu';
 import { t } from '../../../core/i18n/i18n';
 import { emptyText } from '../list-labels';
@@ -62,13 +64,15 @@ interface Marquee {
   selector: 'app-track-table',
   templateUrl: './track-table.html',
   styleUrl: './track-table.scss',
-  imports: [Cover, KeyChip, TrackMenu, TPipe, Dismiss],
+  imports: [Cover, KeyChip, MiniWave, PreviewKey, PreviewMarker, TrackMenu, TPipe, Dismiss],
 })
 export class TrackTable {
+  /** The library enlarged: more columns, and the waveform of each track. */
+  readonly large = input(false);
+
   protected readonly library = inject(LibraryService);
   protected readonly engine = inject(EngineService);
   protected readonly stems = inject(StemsService);
-  protected readonly preview = inject(PreviewService);
   private readonly preferences = inject(PreferencesService);
   private readonly keyboard = inject(KeyboardService);
   private readonly table = viewChild.required<ElementRef<HTMLElement>>('table');
@@ -96,9 +100,8 @@ export class TrackTable {
   protected readonly trackColors = TRACK_COLORS;
   protected readonly allColumns = COLUMNS;
   protected readonly letter = deckLetter;
+  protected readonly formatTime = formatTime;
   protected readonly decimal = decimal;
-  protected readonly linkWords = linkWords;
-  protected readonly linkEaseWords = linkEaseWords;
   protected readonly keyName = musicalKeyName;
   protected readonly hexColor = hexColor;
   protected readonly parentOf = parentOf;
@@ -118,17 +121,19 @@ export class TrackTable {
       (this.library.scope() === 'list' && !!this.library.currentFolder()?.folders.length),
   );
   protected readonly columns = computed(() =>
-    COLUMNS.filter((c) => (c.scattered ? this.scattered() : c.fixed || !this.hidden().has(c.id))),
+    COLUMNS.filter((c) => {
+      if (c.large && !this.large()) return false;
+      return c.scattered ? this.scattered() : c.fixed || c.large || !this.hidden().has(c.id);
+    }),
   );
   protected readonly template = computed(() =>
-    gridTemplate(this.columns(), this.library.ordered(), this.deckIndexes().length),
+    gridTemplate(this.columns(), this.library.ordered()),
   );
   /** The tracks of a narrow table, without the columns shown on a wide one only. */
   protected readonly narrowTemplate = computed(() =>
     gridTemplate(
       this.columns().filter((c) => !c.wide),
       this.library.ordered(),
-      this.deckIndexes().length,
     ),
   );
 
@@ -240,14 +245,6 @@ export class TrackTable {
   /** `+2.4 %`, `−0.5 %` */
   pitchText(percent: number): string {
     return formatPitch(1 + percent / 100, 1);
-  }
-
-  /** What the preview key of a row does, or why it cannot. */
-  previewTitle(previewed: boolean): string {
-    if (previewed) return t('Stop the preview');
-    return this.preview.heard()
-      ? t('Preview in the headphones')
-      : t('No headphones of their own to preview in: choose their outputs in the settings');
   }
 
   protected readonly percent = percent;

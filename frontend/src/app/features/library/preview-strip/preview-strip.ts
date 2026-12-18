@@ -48,8 +48,10 @@ export class PreviewStrip {
 
   protected readonly time = computed(() => {
     const status = this.preview.status();
-    if (!status) return '';
-    return `${formatClock(status.positionS)} / ${formatClock(status.durationS)}`;
+    const track = this.preview.track();
+    if (!status || !track) return '';
+    const clock = `${formatClock(status.positionS)} / ${formatClock(status.durationS)}`;
+    return track.keys > 1 ? `${clock} · ${track.key + 1}/${track.keys}` : clock;
   });
 
   constructor() {

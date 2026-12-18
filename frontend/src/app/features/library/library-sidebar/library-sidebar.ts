@@ -19,7 +19,8 @@ import { Dismiss, overlay } from '../../../shared/overlay';
 import { Popover, popoverAtPointer, popoverBeside } from '../../../shared/popover';
 import { FolderRow, FolderTree } from './folder-tree';
 import { SmartCrateDialog } from '../smart-crate-dialog/smart-crate-dialog';
-import { locale, t } from '../../../core/i18n/i18n';
+import { t } from '../../../core/i18n/i18n';
+import { sessionLabel } from '../list-labels';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { dragSize, saveSize, savedSize } from '../../../shared/resize';
 import type { Crate, MusicFolder } from '../../../core/models/backend';
@@ -30,18 +31,25 @@ type Foldable = 'folders' | 'crates' | 'history';
 type FolderAction = 'show' | 'rescan' | 'remove' | 'exclude' | 'include';
 
 const FOLDED_KEY = 'prisme.sidebar.folded';
+const EXPANDED_KEY = 'prisme.sidebar.expanded';
 
 /** The sections with a line above them to drag: it parts them from the section over it. */
-type Sized = 'crates' | 'history';
-const SECTIONS: Foldable[] = ['folders', 'crates', 'history'];
+type Sized = 'folders' | 'history';
+const SECTIONS: Foldable[] = ['crates', 'folders', 'history'];
 const HEIGHTS_KEY = 'prisme.sidebar.heights';
 /** A section keeps its header and a row. */
 const LEAST_HEIGHT = 64;
 
+/** The sections folded at first: the folders and the history are looked for now and then, the
+ * crates and the lists are what a set is made with. */
+const FOLDED_AT_FIRST: Foldable[] = ['folders', 'history'];
+
 /** The sections the user folded, as left last time. */
 function savedFolded(): Foldable[] {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(FOLDED_KEY) ?? '[]');
+    const saved: unknown = JSON.parse(
+      localStorage.getItem(FOLDED_KEY) ?? JSON.stringify(FOLDED_AT_FIRST),
+    );
     return Array.isArray(saved)
       ? saved.filter((s): s is Foldable => s === 'folders' || s === 'crates' || s === 'history')
       : [];
@@ -50,21 +58,10 @@ function savedFolded(): Foldable[] {
   }
 }
 
-const SESSION_DATE = computed(
-  () =>
-    new Intl.DateTimeFormat(locale(), {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    }),
-);
-
 /**
- * Left panel of the library: the prepare list, the music folders as trees and the tracks from
- * elsewhere after them, the crates (tracks are dropped on them) and the history of the sets,
- * the last three foldable. Files from the
+ * Left panel of the library: the prepare list, the crates (tracks are dropped on them), the
+ * music folders as trees and the tracks from elsewhere after them, and the history of the sets,
+ * the last three foldable (the folders and the history folded at first). Files from the
  * file manager are dropped on the prepare list and the crates too, folders on the music
  * folders. A phone picks a folder to add in its own sheet (`pickFolder`).
  */
@@ -85,7 +82,7 @@ export class LibrarySidebar {
   protected readonly PHONE = PHONE;
   protected readonly library = inject(LibraryService);
   protected readonly drops = inject(FileDropService);
-  protected readonly tree = new FolderTree();
+  protected readonly tree = new FolderTree(EXPANDED_KEY, this.library.currentFolder);
   protected readonly fileDrop = fileDropAttribute;
   protected readonly crates = this.library.crates;
   protected readonly sessions = this.library.sessions;
@@ -241,10 +238,7 @@ export class LibrarySidebar {
     this.library.open({ kind: 'crate', id });
   }
 
-  /** `Sat 10 Oct, 21:30` */
-  sessionLabel(ms: number): string {
-    return SESSION_DATE().format(ms);
-  }
+  protected readonly sessionLabel = sessionLabel;
 
   async commitEdit(text: string) {
     const editing = this.editing();

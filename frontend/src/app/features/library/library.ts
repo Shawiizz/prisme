@@ -5,7 +5,9 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { EngineService } from '../../core/services/engine.service';
@@ -14,19 +16,17 @@ import { PreferencesService } from '../../core/services/preferences.service';
 import { StemsService } from '../../core/services/stems.service';
 import { PreviewService } from '../../core/services/preview.service';
 import { AutoDjBar } from './auto-dj-bar/auto-dj-bar';
-import { ExportDialog } from './export-dialog/export-dialog';
-import { ImportDialog } from './import-dialog/import-dialog';
 import { LibrarySidebar } from './library-sidebar/library-sidebar';
 import { PreviewStrip } from './preview-strip/preview-strip';
 import { dragSize, saveSize, savedSize } from '../../shared/resize';
 import { TrackTable } from './track-table/track-table';
-import { SetPane } from './set-pane/set-pane';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { deckLetter } from '../../shared/time';
 import { KeyboardService } from '../../core/keyboard/keyboard.service';
 import { NavigationService } from '../../core/services/navigation.service';
+import { ViewService } from '../../core/services/view.service';
 import { LIST_LABEL, SEARCH_PLACEHOLDER } from './list-labels';
 import { PathStep, folderName, lastName, stepsFrom } from '../../core/folders';
+import { Dismiss, overlay } from '../../shared/overlay';
 
 /** How long "up to date" stays once a rescan asked for has ended (ms). */
 const RESCANNED_MS = 3000;
@@ -35,9 +35,6 @@ const RESCANNED_MS = 3000;
 const SIDE_WIDTH = 230;
 const SIDE_WIDTHS = { min: 180, max: 520 };
 const SIDE_WIDTH_KEY = 'prisme.library.sideWidth';
-const SET_HEIGHT = 300;
-const SET_HEIGHTS = { min: 140, max: 900 };
-const SET_HEIGHT_KEY = 'prisme.library.setHeight';
 
 /** Crates, history and folders (left); search, analysis progress, the way to the folder
  * browsed and tracks (right). */
@@ -45,28 +42,19 @@ const SET_HEIGHT_KEY = 'prisme.library.setHeight';
   selector: 'app-library',
   templateUrl: './library.html',
   styleUrl: './library.scss',
-  imports: [
-    AutoDjBar,
-    ExportDialog,
-    ImportDialog,
-    LibrarySidebar,
-    PreviewStrip,
-    TrackTable,
-    SetPane,
-    TPipe,
-  ],
+  imports: [AutoDjBar, LibrarySidebar, PreviewStrip, TrackTable, TPipe, Dismiss],
 })
 export class Library {
+  /** Enlarged: the decks are one line each above it, and the list shows more of each track. */
+  readonly large = input(false);
   protected readonly SIDE_WIDTH = SIDE_WIDTH;
   /** The width of the side panel, kept from one start to the next. */
   protected readonly sideWidth = signal(savedSize<number>(SIDE_WIDTH_KEY) ?? SIDE_WIDTH);
-  /** The height of the list pinned over the list shown. */
-  protected readonly setHeight = signal(savedSize<number>(SET_HEIGHT_KEY) ?? SET_HEIGHT);
   protected readonly keyboard = inject(KeyboardService);
   protected readonly library = inject(LibraryService);
   protected readonly preferences = inject(PreferencesService);
-  protected readonly hideDuplicates = computed(() => this.preferences.library().hideDuplicates);
   protected readonly navigation = inject(NavigationService);
+  protected readonly view = inject(ViewService);
   /** The list shown takes tracks by hand, in an order of its own: the prepare list, a crate not
    * a smart one. */
   protected readonly takesTracks = computed(() => {
@@ -80,12 +68,10 @@ export class Library {
   protected readonly engine = inject(EngineService);
   protected readonly stems = inject(StemsService);
   protected readonly preview = inject(PreviewService);
-  protected readonly deckIndexes = this.engine.deckIndexes;
-  protected readonly letter = deckLetter;
   private readonly search = viewChild.required<ElementRef<HTMLInputElement>>('search');
 
-  protected readonly importOpen = signal(false);
-  protected readonly exportOpen = signal(false);
+  /** The menu of what is done to the library as a whole, open. */
+  protected readonly moreOpen = signal(false);
   protected readonly progress = this.library.progress;
   protected readonly rescanning = this.library.rescanning;
   /** A rescan asked for ended a moment ago. */
@@ -113,29 +99,6 @@ export class Library {
   /** There is a folder above the one browsed, inside its music folder. */
   protected readonly canGoUp = computed(() => !!this.library.currentFolder()?.up);
 
-  protected resizeSet(event: PointerEvent) {
-    dragSize(event, this.setHeight(), 'y', (height) =>
-      this.setHeight.set(Math.min(Math.max(height, SET_HEIGHTS.min), SET_HEIGHTS.max)),
-    );
-  }
-
-  /** The list shown is the one pinned. */
-  protected readonly shownPinned = computed(() => {
-    const set = this.library.set()?.list;
-    const source = this.library.source();
-    if (!set || !source) return false;
-    return set.kind === 'prepare'
-      ? source.kind === 'prepare'
-      : source.kind === 'crate' && source.id === set.id;
-  });
-
-  /** Pins the list shown, the prepare list or a crate filled by hand, over the lists opened. */
-  protected pinShown() {
-    const source = this.library.source();
-    if (source?.kind === 'prepare') void this.library.pinSet({ kind: 'prepare' });
-    else if (source?.kind === 'crate') void this.library.pinSet({ kind: 'crate', id: source.id });
-  }
-
   protected resizeSide(event: PointerEvent) {
     dragSize(event, this.sideWidth(), 'x', (width) =>
       this.sideWidth.set(Math.min(Math.max(width, SIDE_WIDTHS.min), SIDE_WIDTHS.max)),
@@ -143,12 +106,18 @@ export class Library {
   }
 
   constructor() {
+    overlay(this.moreOpen, () => this.moreOpen.set(false));
     effect(() => saveSize(SIDE_WIDTH_KEY, this.sideWidth()));
-    effect(() => saveSize(SET_HEIGHT_KEY, this.setHeight()));
     effect(() => {
       if (!this.library.searchWanted()) return;
       this.search().nativeElement.focus();
       this.library.searchWanted.set(false);
+    });
+    // the tracks are compared with the deck that plays, the first one when several do
+    effect(() => {
+      const playing = this.engine.deckIndexes().find((d) => this.engine.deckStatus(d)?.playing);
+      if (playing !== undefined && playing !== untracked(this.library.reference))
+        void this.library.compareWith(playing);
     });
     let rescans = this.library.rescans();
     effect(() => {
@@ -162,6 +131,7 @@ export class Library {
   }
 
   protected startRescan() {
+    this.moreOpen.set(false);
     this.rescanned.set(false);
     void this.library.rescan();
   }

@@ -1,157 +1,408 @@
-.pr-backdrop {
-  align-items: start;
-  padding-top: 10vh;
-}
 .quick {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  width: min(860px, calc(100vw - 48px));
-  max-height: min(600px, 78vh);
-  background: var(--pr-base);
-  border: 1px solid var(--pr-line-2);
-  border-radius: var(--pr-radius);
-  box-shadow: 0 24px 64px var(--pr-shadow);
+  container: quick / inline-size;
+  width: min(1120px, calc(100vw - 48px));
+  height: min(720px, calc(100vh - 48px));
+  max-height: none;
   overflow: hidden;
 }
+.pr-dialog__head {
+  padding: var(--pr-space-3) var(--pr-space-4);
+}
+.pr-dialog__head .pr-btn--icon {
+  font-size: 22px;
+  line-height: 1;
+}
 .field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    translate: 0 -50%;
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: var(--pr-text-3);
+    stroke-width: 1.6;
+  }
+  .pr-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 var(--pr-space-3) 0 36px;
+    font-size: 14px;
+  }
+}
+
+.body {
+  position: relative;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  min-height: 0;
+}
+
+// the lists to browse
+.sources {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--pr-space-2);
+  border-right: 1px solid var(--pr-line);
+  .pr-label {
+    margin: var(--pr-space-3) var(--pr-space-2) var(--pr-space-1);
+  }
+}
+.item {
   display: flex;
   align-items: center;
-  gap: var(--pr-space-3);
-  height: 54px;
-  padding: 0 var(--pr-space-4);
-  border-bottom: 1px solid var(--pr-line);
+  gap: var(--pr-space-2);
+  flex: none;
+  width: 100%;
+  height: 30px;
+  padding: 0 var(--pr-space-2);
+  border: none;
+  border-radius: var(--pr-radius-sm);
+  background: transparent;
+  color: var(--pr-text-2);
+  font-size: var(--pr-size-small);
+  text-align: left;
+  &:hover:not(:disabled) {
+    background: var(--pr-base);
+    color: var(--pr-text);
+  }
+  &:disabled {
+    color: var(--pr-text-3);
+    cursor: default;
+  }
   svg {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     fill: none;
-    stroke: var(--pr-text-2);
-    stroke-width: 1.5;
+    stroke: var(--pr-text-3);
+    stroke-width: 1.6;
   }
-  input {
+  .name {
     flex: 1;
     min-width: 0;
-    height: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .count {
+    color: var(--pr-text-3);
+    font-variant-numeric: tabular-nums;
+  }
+}
+.current > .item,
+.item.current {
+  background: var(--pr-raise-2);
+  color: var(--pr-text);
+  box-shadow: inset 2px 0 0 var(--pr-light);
+}
+// a header that folds its lists
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 24px;
+  margin: var(--pr-space-3) 0 var(--pr-space-1);
+  padding: 0 var(--pr-space-2);
+  border: none;
+  background: transparent;
+  color: var(--pr-text-3);
+  text-align: left;
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    transition: transform var(--pr-fast);
+  }
+  &[aria-expanded='true'] svg {
+    transform: rotate(90deg);
+  }
+  &:hover {
+    background: transparent;
+    color: var(--pr-text);
+  }
+}
+// a folder: the arrow that opens it, its name
+.node {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding-left: calc(var(--depth) * 14px);
+  &.root .name {
+    font-weight: 600;
+    color: var(--pr-text);
+  }
+  .item {
+    flex: 1;
+    min-width: 0;
+  }
+  .twisty {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 30px;
     padding: 0;
     border: none;
     background: transparent;
-    font-size: 16px;
-    &:focus {
-      border: none;
+    svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: var(--pr-text-3);
+      stroke-width: 2;
+      transition: transform var(--pr-fast);
+    }
+    &[aria-expanded='true'] svg {
+      transform: rotate(90deg);
     }
   }
 }
-// the list the tracks go to, and the track they follow
-.to {
-  flex: none;
-  max-width: 45%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--pr-size-small);
-  color: var(--pr-text-3);
-  b {
-    color: var(--pr-text);
-    font-weight: 600;
-  }
-}
-.list {
-  overflow-y: auto;
-  padding: var(--pr-space-1) var(--pr-space-2) var(--pr-space-2);
-}
-.item {
+
+// the tracks of the list
+.main {
+  container: rows / inline-size;
   display: grid;
-  grid-template-columns: 18px minmax(0, 1.4fr) minmax(0, 1fr) 56px 44px 150px;
-  align-items: center;
-  gap: var(--pr-space-3);
-  min-height: 36px;
-  padding: 0 var(--pr-space-2);
-  border-radius: var(--pr-radius-sm);
-  cursor: pointer;
-  &.is-active {
-    background: var(--pr-raise-2);
-  }
-  // in the list already: told where, left as it is
-  &.is-in {
-    color: var(--pr-text-3);
-    .artist,
-    .bpm {
-      color: var(--pr-text-3);
-    }
-  }
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
 }
-.mark svg {
-  display: block;
-  width: 12px;
-  height: 12px;
-  fill: none;
-  stroke: var(--pr-ok);
-  stroke-width: 2;
-}
-.title,
-.artist {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.artist {
-  font-size: var(--pr-size-small);
-  color: var(--pr-text-2);
-}
-.bpm {
-  text-align: right;
-  font-size: var(--pr-size-small);
-  color: var(--pr-text-2);
-}
-// how it would follow the list's last track: a dot of its ease, then its key and tempo
-.link {
+.strip {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--pr-space-2);
+  height: 40px;
+  padding: 0 var(--pr-space-3);
+  border-bottom: 1px solid var(--pr-line);
+  .list-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 600;
+  }
+  .count {
+    flex: none;
+    color: var(--pr-text-3);
+    font-size: var(--pr-size-small);
+    white-space: nowrap;
+  }
+  .select-all {
+    margin-left: auto;
+  }
+  .pr-btn {
+    flex: none;
+  }
+  .lists-key {
+    display: none;
+    min-width: 0;
+    svg {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+    }
+  }
+}
+.head,
+.row {
+  display: grid;
+  grid-template-columns: 32px 28px 26px minmax(120px, 1.6fr) minmax(72px, 1fr) 56px 68px 52px 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--pr-space-3);
+}
+.head {
+  height: 28px;
+  // the room of the scrollbar under it
+  padding-right: calc(var(--pr-space-3) + 10px);
+  background: var(--pr-void);
+  border-bottom: 1px solid var(--pr-line);
+  font: 600 var(--pr-size-label) / 1 var(--pr-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pr-text-3);
+  white-space: nowrap;
+  .bpm,
+  .pitch,
+  .duration {
+    text-align: right;
+  }
+}
+.table {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  &:focus {
+    outline: none;
+  }
+}
+.row {
+  height: var(--row);
+  border-bottom: 1px solid var(--pr-line-soft);
+  cursor: pointer;
+  &:hover {
+    background: var(--pr-base);
+  }
+  &.selected {
+    background: var(--pr-raise-2);
+  }
+  // where the keys are
+  .table:focus-visible &.is-active {
+    box-shadow: inset 2px 0 0 var(--pr-light);
+  }
+  // in the list already: told, left as it is
+  &.added {
+    cursor: default;
+    &:hover {
+      background: transparent;
+    }
+    .text,
+    .number {
+      color: var(--pr-text-3);
+    }
+    .pr-key,
+    .cover {
+      opacity: 0.5;
+    }
+  }
+}
+.box {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--pr-line-2);
+  border-radius: var(--pr-radius);
+  svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: var(--pr-text-3);
+    stroke-width: 2;
+  }
+  &.on {
+    border-color: var(--pr-light);
+    background: var(--pr-light);
+    svg {
+      stroke: var(--pr-on-light);
+    }
+  }
+}
+.added .box {
+  border-color: transparent;
+}
+.cover {
+  width: 24px;
+  height: 24px;
+}
+.text {
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  font-size: 11.5px;
-  color: var(--pr-text-3);
-  i {
-    flex: none;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--pr-line-2);
-  }
-  &[data-ease='smooth'] i {
-    background: var(--pr-ok);
-  }
-  &[data-ease='possible'] i {
-    background: var(--pr-warn);
-  }
-  &[data-ease='rough'] i {
-    background: var(--pr-alert);
+  text-overflow: ellipsis;
+  color: var(--pr-text-2);
+}
+.title {
+  color: var(--pr-text);
+}
+.number {
+  font-family: var(--pr-font-mono);
+  font-stretch: var(--pr-mono-width);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--pr-size-small);
+  text-align: right;
+  color: var(--pr-text);
+  white-space: nowrap;
+  &.dim {
+    color: var(--pr-text-3);
   }
 }
 .none {
-  margin: 0;
-  padding: var(--pr-space-5) var(--pr-space-2);
+  padding: var(--pr-space-4);
   color: var(--pr-text-3);
-  text-align: center;
 }
-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pr-space-2) var(--pr-space-4);
-  padding: var(--pr-space-2) var(--pr-space-4);
-  border-top: 1px solid var(--pr-line);
-  font-size: 11.5px;
-  color: var(--pr-text-3);
-  span {
-    display: flex;
-    align-items: center;
-    gap: 4px;
+
+.pr-dialog__foot {
+  align-items: center;
+  padding: var(--pr-space-3) var(--pr-space-4);
+  .to {
+    margin-right: auto;
+    min-width: 0;
+    overflow: hidden;
     white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--pr-text-3);
+    b {
+      color: var(--pr-text);
+      font-weight: 600;
+    }
   }
-  .added {
-    margin-left: auto;
+  .status {
+    margin-right: var(--pr-space-2);
     color: var(--pr-ok);
     font-weight: 600;
+    white-space: nowrap;
+    &.failed {
+      color: var(--pr-alert);
+    }
+  }
+}
+
+// a pointer that is a finger: the lists as tall as a row
+@media (pointer: coarse) {
+  .item {
+    height: 40px;
+  }
+  .node .twisty {
+    height: 40px;
+  }
+}
+
+// a window too narrow for the lists and the rows: the lists fold under the key naming the one
+// shown
+@container quick (width < 720px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sources {
+    position: absolute;
+    inset: 40px 0 0;
+    z-index: var(--pr-z-sticky);
+    display: none;
+    border-right: none;
+    background: var(--pr-base);
+    &.is-open {
+      display: flex;
+    }
+  }
+  .strip {
+    .lists-key {
+      display: inline-flex;
+    }
+    .list-name {
+      display: none;
+    }
+  }
+}
+// rows too narrow for the artist and the pitch
+@container rows (width < 600px) {
+  .head,
+  .row {
+    grid-template-columns: 32px 28px 26px minmax(120px, 1fr) 56px 52px 52px;
+  }
+  .artist,
+  .pitch {
+    display: none;
   }
 }

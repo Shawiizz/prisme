@@ -1,9 +1,7 @@
-import { computed, effect, inject, signal, untracked } from '@angular/core';
+import { Signal, WritableSignal, computed, effect, inject, signal, untracked } from '@angular/core';
 import { folderName, stepsFrom } from '../../../core/folders';
 import { LibraryService } from '../../../core/services/library.service';
-import type { Folder, MusicFolder } from '../../../core/models/backend';
-
-const EXPANDED_KEY = 'prisme.sidebar.expanded';
+import type { Folder, FolderView, MusicFolder } from '../../../core/models/backend';
 
 /** A line of the tree: a music folder at the top of its own, or a folder in it. */
 export interface FolderRow {
@@ -20,10 +18,10 @@ export interface FolderRow {
   excluded: boolean;
 }
 
-/** The folders opened, as left last time. */
-function savedExpanded(): string[] {
+/** The folders opened, as left last time under `key`. */
+function savedExpanded(key: string): string[] {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(EXPANDED_KEY) ?? '[]');
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
     return Array.isArray(saved) ? saved.filter((p): p is string => typeof p === 'string') : [];
   } catch {
     return [];
@@ -33,12 +31,12 @@ function savedExpanded(): string[] {
 /**
  * The music folders as trees: a folder opens on the folders in it, listed each time it opens
  * and again when they change on the disk.
- * The folders on the way to the one browsed open with it; those opened stay open from one
- * start to the next. To be made where `inject` works.
+ * The folders on the way to the one `browsed` open with it; those opened stay open from one
+ * start to the next, kept under `storageKey`. To be made where `inject` works.
  */
 export class FolderTree {
   private readonly library = inject(LibraryService);
-  private readonly expanded = signal<ReadonlySet<string>>(new Set(savedExpanded()));
+  private readonly expanded: WritableSignal<ReadonlySet<string>>;
   /** The folders in each folder listed so far. */
   private readonly children = signal<ReadonlyMap<string, Folder[]>>(new Map());
   /** Folders being listed. */
@@ -77,13 +75,17 @@ export class FolderTree {
     return rows;
   });
 
-  constructor() {
+  constructor(
+    private readonly storageKey: string,
+    browsed: Signal<FolderView | null>,
+  ) {
+    this.expanded = signal(new Set(savedExpanded(storageKey)));
     effect(() => {
-      const folder = this.library.currentFolder();
+      const folder = browsed();
       if (folder) untracked(() => this.known(folder.path, folder.folders));
     });
     effect(() => {
-      const folder = this.library.currentFolder();
+      const folder = browsed();
       if (!folder?.root) return;
       const way = stepsFrom(folder.root, folder.path).slice(0, -1);
       untracked(() => this.expand(way.map((step) => step.path)));
@@ -120,7 +122,7 @@ export class FolderTree {
   private save(expanded: ReadonlySet<string>) {
     this.expanded.set(expanded);
     try {
-      localStorage.setItem(EXPANDED_KEY, JSON.stringify([...expanded]));
+      localStorage.setItem(this.storageKey, JSON.stringify([...expanded]));
     } catch {
       // storage unavailable: open until the next start only
     }
