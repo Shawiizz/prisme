@@ -253,7 +253,7 @@ impl Performing<'_> {
     }
 }
 
-/// The slot of the chain of `deck` the screen's pads and knobs act on.
+/// The slot of the chain of `deck` the screen's knobs act on.
 pub fn show_fx_slot(state: &AppState, deck: usize, slot: usize) -> AppResult<()> {
     AppState::deck_exists(deck)?;
     check_fx_slot(slot)?;

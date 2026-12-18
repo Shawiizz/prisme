@@ -3,11 +3,27 @@
 //! list as it was before it and after it.
 
 use super::browse;
-use super::set_list::{self, SetList};
 use crate::error::AppResult;
 use crate::state::{lock, AppState};
-use prisme_library::LibraryDb;
+use prisme_library::{CrateId, LibraryDb};
 use std::path::Path;
+
+/// A list tracks are put in by hand, in an order of its own.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum HandList {
+    #[default]
+    Prepare,
+    Crate(CrateId),
+}
+
+/// The tracks of `list`, in its order.
+pub fn paths(db: &LibraryDb, list: HandList) -> AppResult<Vec<String>> {
+    let entries = match list {
+        HandList::Prepare => db.prepare_list()?,
+        HandList::Crate(id) => db.crate_tracks(id)?,
+    };
+    Ok(entries.into_iter().map(|e| e.path).collect())
+}
 
 /// The most changes kept to undo.
 const KEPT: usize = 100;
@@ -15,7 +31,7 @@ const KEPT: usize = 100;
 /// A change to a list: its tracks in their order before it and after it.
 #[derive(Debug, Clone)]
 struct ListEdit {
-    list: SetList,
+    list: HandList,
     before: Vec<String>,
     after: Vec<String>,
 }
@@ -31,12 +47,12 @@ pub struct ListEdits {
 pub fn changing<T>(
     state: &AppState,
     db: &LibraryDb,
-    list: SetList,
+    list: HandList,
     change: impl FnOnce() -> AppResult<T>,
 ) -> AppResult<T> {
-    let before = set_list::paths(db, list)?;
+    let before = paths(db, list)?;
     let done = change()?;
-    let after = set_list::paths(db, list)?;
+    let after = paths(db, list)?;
     if before != after {
         let mut library = lock(&state.library);
         let edits = &mut library.edits;
@@ -66,18 +82,18 @@ pub fn redo(state: &AppState, db: &LibraryDb) -> AppResult<()> {
 }
 
 /// `list` made to hold `paths`, in their order: the others taken out of it.
-fn put(state: &AppState, db: &LibraryDb, list: SetList, paths: &[String]) -> AppResult<()> {
-    let now = set_list::paths(db, list)?;
-    let gone: Vec<&Path> = now.iter().filter(|p| !paths.contains(p)).map(Path::new).collect();
-    let kept: Vec<&Path> = paths.iter().map(Path::new).collect();
+fn put(state: &AppState, db: &LibraryDb, list: HandList, wanted: &[String]) -> AppResult<()> {
+    let now = paths(db, list)?;
+    let gone: Vec<&Path> = now.iter().filter(|p| !wanted.contains(p)).map(Path::new).collect();
+    let kept: Vec<&Path> = wanted.iter().map(Path::new).collect();
     match list {
-        SetList::Prepare => {
+        HandList::Prepare => {
             db.remove_from_prepare(&gone)?;
             // in their order, at the end one after the other
             db.place_in_prepare(&kept, None)?;
             browse::prepare_changed(state, db);
         }
-        SetList::Crate(id) => {
+        HandList::Crate(id) => {
             db.remove_from_crate(id, &gone)?;
             db.place_in_crate(id, &kept, None)?;
             browse::crates_changed(state, db, Some(id))?;
@@ -92,7 +108,7 @@ mod tests {
     use crate::actions::bench::Bench;
 
     fn prepared(bench: &Bench) -> Vec<String> {
-        set_list::paths(&bench.library, SetList::Prepare).unwrap()
+        paths(&bench.library, HandList::Prepare).unwrap()
     }
 
     #[test]

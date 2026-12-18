@@ -279,12 +279,8 @@ impl Clock {
             self.around.previewed = [preview.track.as_ref().map(|t| t.path.clone()), preview.opening.clone()];
         }
         if moved(Section::Library) {
-            let mut library = lock(&state.library);
+            let library = lock(&state.library);
             self.compared = (library.browser.reference(), library.browser.sort().column == Column::Mix);
-            // scoped or sorted otherwise: the suggestions end
-            if library.browser.scope() != prisme_library::browse::Scope::Library || !self.compared.1 {
-                library.suggesting = None;
-            }
         }
         if moved(Section::Stems) || moved(Section::Settings) {
             self.stems = lock(&state.stems).clone();
@@ -304,11 +300,6 @@ impl Clock {
     /// tempo and key move with the platter. Off the clock, and off the lane of the library's
     /// actions: a library of tens of thousands takes a while to sort.
     fn rank(&mut self, app: &AppHandle, view: &View) {
-        // ranked against the end of the set built, not a deck: again against it once that ends
-        if lock(&app.state::<AppState>().library).suggesting.is_some() {
-            self.ranked = None;
-            return;
-        }
         let deck = browse::effective(self.compared.0, view.decks_in_use);
         let track = view.decks[deck].track;
         let next = &view.decks[deck ^ 1];

@@ -14,9 +14,9 @@
 //! A separation stopped short (given way, chosen otherwise, cancelled, Prisme quitting) is kept
 //! where it is, to be taken up there when its track is separated again.
 //!
-//! The separations are stored next to the tracks (`prisme_stems::track`), each under the
-//! models that made it: a deck plays only the stems of the models chosen, as soon as they
-//! exist, and takes them at once when the DJ chooses other models (those stored, else
+//! The separations are stored under Prisme's own stems folder (`prisme_stems::track`), each
+//! under the models that made it: a deck plays only the stems of the models chosen, as soon as
+//! they exist, and takes them at once when the DJ chooses other models (those stored, else
 //! separated from where it plays): the others' are kept for when they are chosen again.
 //!
 //! Tracks asked for while no model is installed are offered the models; once the DJ downloads
@@ -307,8 +307,8 @@ fn separates_unchosen(on_gpu: bool) -> bool {
     cfg!(desktop) && on_gpu
 }
 
-/// How far the separations of each choice of models stored next to a track go (a file looked
-/// for per stem).
+/// How far the separations of each choice of models stored for a track go (a file looked for
+/// per stem).
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct StoredStems {
     quality: SeparationDto,

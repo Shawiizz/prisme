@@ -29,16 +29,17 @@ pub mod perform;
 pub mod preferences;
 pub mod prepare;
 pub mod preview;
+pub mod quick_add;
 pub mod recording;
 #[cfg(debug_assertions)]
 pub mod round_trip;
 pub mod sampler;
-pub mod screens;
 #[cfg(debug_assertions)]
 pub mod simulated;
 pub mod stems;
 pub mod targets;
 pub mod tracks;
+pub mod website;
 
 /// Runs `work` off the commands' threads: a command that waits for the audio to restart or
 /// for the disk would hold the window up meanwhile.

@@ -24,8 +24,8 @@ mod loops;
 pub mod mixer;
 pub mod pads;
 mod perform;
+pub mod quick_add;
 pub mod sampler;
-pub mod set_list;
 pub mod transport;
 mod turns;
 
@@ -43,7 +43,7 @@ use prisme_actions::lane::{follows, lane, performed_aside, takes_selection, Lane
 use prisme_actions::moves::sets;
 use prisme_actions::perform::{Memory, PerformState};
 use prisme_actions::position::{fx_knob, position};
-use prisme_actions::view::View;
+use prisme_actions::view::{plays, View};
 use prisme_control::{DeckAction, GeneralAction, Kind, LibraryAction, Owner, SampleAction, Target, Unknown};
 use prisme_engine::EngineStatus;
 use prisme_library::LibraryDb;
@@ -239,11 +239,13 @@ fn perform_here<H: Host>(host: &H, target: &Target, input: Input, asked: Asked) 
     outcome
 }
 
-/// The first deck in use without a track nor a load waiting (`lanes`), else deck A.
+/// The deck a load without one goes to: the first in use without a track nor a load waiting
+/// (`lanes`), else the first whose track is not heard, else deck A.
 fn free_deck(state: &AppState, lanes: &Lanes) -> usize {
-    let decks = state.decks_in_use();
-    let tracks = lock(&state.tracks);
-    (0..decks).find(|&deck| tracks[deck].is_none() && !lanes.busy(Lane::Track(deck))).unwrap_or(0)
+    let free = (0..state.decks_in_use()).filter(|&deck| !lanes.busy(Lane::Track(deck)));
+    let (empty, held): (Vec<_>, Vec<_>) = free.partition(|&deck| !state.has_track(deck));
+    let stopped = |&deck: &usize| !state.deck_status(deck).is_ok_and(|s| plays(&s));
+    empty.first().copied().or_else(|| held.into_iter().find(stopped)).unwrap_or(0)
 }
 
 /// Whether the interface brings into sight what `target` did, driven by `input`: an action of
@@ -339,18 +341,17 @@ impl Actions {
         self.send_asked(host, target, input, self.asked(source, None), answer, gesture);
     }
 
-    /// Loads the track at `path` (not the selection) on `deck`, or on the first deck without a
-    /// track (deck A if none), as the interface asks: `confirmed`, the DJ said yes to what it
-    /// replaces.
+    /// Loads the track at `path` (not the selection) on `deck`, as the interface asks:
+    /// `confirmed`, the DJ said yes to what it replaces.
     pub(crate) fn load_track<H: Host>(
         &self,
         host: &H,
         path: PathBuf,
-        deck: Option<usize>,
+        deck: usize,
         confirmed: bool,
         answer: Answer,
     ) {
-        let target = Target::Library(deck.map_or(LibraryAction::LoadFree, LibraryAction::Load));
+        let target = Target::Library(LibraryAction::Load(deck));
         let asked = self.asked(Source::Interface { confirmed }, Some(path));
         self.send_asked(host, &target, Input::Value(1.0), asked, answer, Gesture::new());
     }
@@ -1525,6 +1526,20 @@ mod selection {
     fn a_load_on_the_first_free_deck_skips_one_a_load_waits_for() {
         let bench = Arc::new(Bench::new());
         let file = track("free");
+        bench.select(&file.0);
+        let loading = held(&bench, Lane::Track(0));
+        pressed(&bench, "library.load");
+        loading.send(()).unwrap();
+        bench.actions.settle();
+        assert_eq!(loaded(&bench, 1), Some(file.0.clone()), "deck A had a load waiting");
+    }
+
+    #[test]
+    fn a_load_on_the_first_stopped_deck_skips_one_a_load_waits_for() {
+        let bench = Arc::new(Bench::new());
+        let file = track("stopped");
+        bench.load(0, 60.0, None);
+        bench.load(1, 60.0, None);
         bench.select(&file.0);
         let loading = held(&bench, Lane::Track(0));
         pressed(&bench, "library.load");

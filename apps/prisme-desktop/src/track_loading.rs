@@ -9,7 +9,7 @@ use crate::library_service::LibraryService;
 use crate::preview::Previews;
 use crate::state::{lock, AppState, LoadedTrack};
 use crate::track_waveform::{TrackWaveform, WaveformFeed};
-use prisme_analysis::{AnalysisOptions, TrackAnalysis};
+use prisme_analysis::{AnalysisOptions, TrackAnalysis, WAVEFORM_SLICES_PER_S};
 use prisme_engine::{Command, StemTracks};
 use prisme_library::{FileStamp, LibraryDb, Search, TrackRecord};
 use prisme_media::LoadingTrack;
@@ -17,9 +17,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager};
 use tracing::{error, info, warn};
-
-/// Waveform resolution: enough for a zoomed, scrolling view.
-pub const WAVEFORM_SLICES_PER_S: u32 = 150;
 
 /// What is left to do once the track is on the deck.
 pub struct Completion {

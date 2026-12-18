@@ -512,11 +512,10 @@ impl Performing<'_> {
                 general::zoom_waveforms(self.state, steps);
                 Ok(())
             }
-            GeneralAction::Library | GeneralAction::Waveforms | GeneralAction::View => {
+            GeneralAction::Library | GeneralAction::View => {
                 let mut perform = lock(&self.state.perform);
                 perform.view = match action {
                     GeneralAction::Library => perform.view.toggled(MainView::Library),
-                    GeneralAction::Waveforms => perform.view.toggled(MainView::Waveforms),
                     _ => perform.view.next(),
                 };
                 Ok(())
@@ -527,7 +526,6 @@ impl Performing<'_> {
             | GeneralAction::Palette
             | GeneralAction::Settings
             | GeneralAction::FullScreen
-            | GeneralAction::Decks
             | GeneralAction::Assign
             | GeneralAction::Close => Err(AppError::NotPerformed(Target::General(action).to_string())),
         }
@@ -554,20 +552,18 @@ mod tests {
     }
 
     #[test]
-    fn the_view_keys_lay_the_library_or_the_waveforms_over_the_window_and_back() {
+    fn the_view_keys_lay_the_library_over_the_window_and_back() {
         let bench = Bench::new();
         let before = bench.state.revision();
         let view = || lock(&bench.state.perform).view;
         pressed(&bench, "general.library");
         assert_eq!(view(), MainView::Library);
         assert_eq!(bench.state.moved_since(before), [crate::state::Section::Perform]);
-        pressed(&bench, "general.waveforms");
-        assert_eq!(view(), MainView::Waveforms, "one view in place of the other");
-        pressed(&bench, "general.waveforms");
+        pressed(&bench, "general.library");
         assert_eq!(view(), MainView::Whole, "pressed again: the whole window back");
-        for shown in [MainView::Waveforms, MainView::Library, MainView::Whole] {
+        for shown in [MainView::Library, MainView::Whole] {
             pressed(&bench, "general.view");
-            assert_eq!(view(), shown, "each view in turn");
+            assert_eq!(view(), shown, "the other view each time");
         }
     }
 

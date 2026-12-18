@@ -149,9 +149,7 @@ pub fn refuses(action: DeckAction, set: impl FnOnce() -> bool) -> bool {
         | DeckAction::Phase
         | DeckAction::PhaseAhead
         | DeckAction::PhaseBehind
-        | DeckAction::LoopAny
-        | DeckAction::Pads(_)
-        | DeckAction::PadsPage => false,
+        | DeckAction::LoopAny => false,
     }
 }
 

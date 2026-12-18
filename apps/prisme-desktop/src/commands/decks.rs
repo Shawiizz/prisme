@@ -166,14 +166,14 @@ pub fn set_tempo_range(state: State<'_, AppState>, deck: Option<usize>, range: f
     deck::set_tempo_range(&state, deck, range)
 }
 
-/// Loads the track at `path` on `deck`, or on the first deck without a track (deck A if none):
-/// a row of the library, a track dropped, one the command palette found; `confirmed`, the DJ said
-/// yes to what it replaces. Sent in its turn among the actions, `reply` hearing how it went.
+/// Loads the track at `path` on `deck`: a row of the library, a track dropped, one the command
+/// palette found; `confirmed`, the DJ said yes to what it replaces. Sent in its turn among the
+/// actions, `reply` hearing how it went.
 #[tauri::command]
 pub async fn load_track(
     app: AppHandle,
     path: String,
-    deck: Option<usize>,
+    deck: usize,
     confirmed: bool,
     reply: Channel<Outcome<()>>,
 ) {

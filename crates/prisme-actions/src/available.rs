@@ -197,11 +197,8 @@ fn needs(action: DeckAction) -> Needs {
         | DeckAction::PhaseAhead
         | DeckAction::PhaseBehind
         | DeckAction::LoopAny
-        // the screen's pads, which any deck shows
-        | DeckAction::Pads(_)
         | DeckAction::FxSavedNext
-        | DeckAction::FxSavedPrevious
-        | DeckAction::PadsPage => Needs::Nothing,
+        | DeckAction::FxSavedPrevious => Needs::Nothing,
     }
 }
 

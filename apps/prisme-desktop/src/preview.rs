@@ -1,7 +1,8 @@
 //! The preview: a track of the library heard in the headphones before it goes on a deck (the
 //! engine's preview), as the actions ask for it (`library.preview`) or the screen for one of
 //! its tracks. Its file is read on a worker thread while it plays, a start a third in waiting
-//! for the audio to get there. The interface shows what is previewed from `AppState::preview`;
+//! for the audio to get there; the key point it starts at, and the next each time it is asked
+//! again, come from `PreviewKeys`. The interface shows what is previewed from `AppState::preview`;
 //! the waveform, from the library or computed once the file is read (and kept there for the
 //! decks), is drawn under the library (`preview-update` says when it comes).
 
@@ -10,10 +11,9 @@ use crate::error::AppResult;
 use crate::folders;
 use crate::library_service::LibraryService;
 use crate::state::{lock, AppState};
-use crate::track_loading::WAVEFORM_SLICES_PER_S;
-use prisme_analysis::Waveform;
+use prisme_analysis::{Waveform, WAVEFORM_SLICES_PER_S};
 use prisme_engine::Command;
-use prisme_library::FileStamp;
+use prisme_library::{FileStamp, PreviewKeys, TrackRecord};
 use prisme_media::LoadingTrack;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -22,14 +22,19 @@ use tauri::{AppHandle, Emitter, Manager};
 use tracing::{error, warn};
 
 pub const PREVIEW_UPDATE_EVENT: &str = "preview-update";
-/// Where a preview starts, as a part of the track: about where the music is.
-const START: f64 = 1.0 / 3.0;
-
 #[derive(Default)]
 pub struct Previews {
     /// The last preview asked for (or stop): one still opening gives way to it.
     asked: AtomicU64,
     current: Mutex<Option<Current>>,
+    /// The key points of the track previewed last, kept once it ended: the next preview of it
+    /// goes on from where it was.
+    keys: Mutex<Option<Keyed>>,
+}
+
+struct Keyed {
+    path: PathBuf,
+    keys: PreviewKeys,
 }
 
 struct Current {
@@ -60,6 +65,29 @@ impl Previews {
         }
     }
 
+    /// Previews `path` from its first key point, or from the next if it is the one previewed.
+    /// Reads from the disk: off the threads of the controllers and the commands.
+    pub fn play(&self, app: &AppHandle, path: PathBuf) -> AppResult<()> {
+        let state = app.state::<AppState>();
+        if self.previewing(&state, &path) {
+            self.jump(&state, &path)
+        } else {
+            self.start(app, path)
+        }
+    }
+
+    /// Moves the preview of `path` to its next key point; nothing while its file still opens.
+    fn jump(&self, state: &AppState, path: &Path) -> AppResult<()> {
+        let mut kept = lock(&self.keys);
+        let Some(keyed) = kept.as_mut().filter(|k| k.path == path) else { return Ok(()) };
+        let at_s = keyed.keys.advance();
+        let at = keyed.keys.at();
+        if let Some(track) = lock(&state.preview).track.as_mut() {
+            track.key = at;
+        }
+        state.send(Command::SeekPreview { seconds: at_s })
+    }
+
     /// Whether `path` is previewed: its file opens for it, or the engine plays it (not once it
     /// stopped it at the end of the track).
     fn previewing(&self, state: &AppState, path: &Path) -> bool {
@@ -76,7 +104,8 @@ impl Previews {
         let state = app.state::<AppState>();
         state.preview_output()?;
         lock(&state.preview).opening = Some(path.display().to_string());
-        let opened = self.open(app, &state, id, path);
+        let resume = self.resumed(&path);
+        let opened = self.open(app, &state, id, path, resume);
         if self.asked.load(Ordering::SeqCst) != id {
             return opened;
         }
@@ -89,19 +118,42 @@ impl Previews {
         }
     }
 
+    /// The key points of `path` if it was the track previewed last and its preview ended.
+    fn resumed(&self, path: &Path) -> Option<PreviewKeys> {
+        lock(&self.keys).take_if(|k| k.path == path).map(|k| k.keys)
+    }
+
     /// Opens `path` and has the engine preview it as preview `id`, if it is still the one asked
-    /// for.
-    fn open(&self, app: &AppHandle, state: &AppState, id: u64, path: PathBuf) -> AppResult<()> {
+    /// for, at its first key point or the one after where `resume` was.
+    fn open(
+        &self,
+        app: &AppHandle,
+        state: &AppState,
+        id: u64,
+        path: PathBuf,
+        resume: Option<PreviewKeys>,
+    ) -> AppResult<()> {
         let library = app.state::<Arc<LibraryService>>();
         let loading = LoadingTrack::open(&path)?;
         let stamp = FileStamp::of(&path).ok();
         let stored = stamp.and_then(|s| library.db.get(&path).ok().flatten().filter(|r| r.is_current(s)));
+        let first_beat_s = stored.as_ref().and_then(TrackRecord::beat_grid).map(|grid| grid.first_beat_s());
         let tags = match stored {
             Some(record) => record.tags,
             None => prisme_media::read_tags(&path).map(|(tags, _)| tags).unwrap_or_default(),
         };
         let waveform = stamp.and_then(|s| library.db.waveform(&path, s).ok().flatten());
         let audio = loading.audio().clone();
+        let keys = match resume {
+            Some(mut keys) => {
+                keys.advance();
+                keys
+            }
+            None => {
+                let cues = library.db.cues(&path).unwrap_or_default();
+                PreviewKeys::of(audio.duration_s(), first_beat_s, &cues)
+            }
+        };
         let dto = PreviewDto {
             id,
             path: path.display().to_string(),
@@ -109,14 +161,16 @@ impl Previews {
             artist: tags.artist,
             duration_s: audio.duration_s(),
             waveform_ready: waveform.is_some(),
+            key: keys.at(),
+            keys: keys.count(),
         };
         let wanted = Arc::new(AtomicBool::new(true));
         let mut current = lock(&self.current);
         if self.asked.load(Ordering::SeqCst) != id {
             return Ok(());
         }
-        let start_s = audio.duration_s() * START;
-        state.send(Command::Preview { id, track: audio, start_s })?;
+        state.send(Command::Preview { id, track: audio, start_s: keys.point_s() })?;
+        *lock(&self.keys) = Some(Keyed { path: path.clone(), keys });
         let waveform_missing = waveform.is_none();
         let next = Current { id, path: path.clone(), wanted: wanted.clone(), waveform, reported: false };
         if let Some(old) = current.replace(next) {
@@ -136,6 +190,7 @@ impl Previews {
         if let Some(old) = lock(&self.current).take() {
             old.give_up();
         }
+        *lock(&self.keys) = None;
         *lock(&state.preview) = PreviewStateDto::default();
         state.send_if_running(Command::StopPreview)
     }
@@ -218,6 +273,16 @@ mod tests {
     use prisme_session::JsonFile;
 
     #[test]
+    fn the_key_points_of_a_track_whose_preview_ended_are_kept_for_its_next_preview_only() {
+        let previews = Previews::default();
+        let keys = PreviewKeys::of(200.0, None, &[]);
+        *lock(&previews.keys) = Some(Keyed { path: "a.mp3".into(), keys: keys.clone() });
+        assert_eq!(previews.resumed(Path::new("b.mp3")), None);
+        assert_eq!(previews.resumed(Path::new("a.mp3")), Some(keys));
+        assert_eq!(previews.resumed(Path::new("a.mp3")), None, "taken");
+    }
+
+    #[test]
     fn a_preview_the_engine_reported_then_stopped_is_over() {
         let state = AppState::new(JsonFile::in_memory(Default::default()));
         let previews = Previews::default();
@@ -232,6 +297,8 @@ mod tests {
             artist: None,
             duration_s: 200.0,
             waveform_ready: false,
+            key: 0,
+            keys: 1,
         };
         lock(&state.preview).track = Some(dto);
         previews.follow(&state, None);

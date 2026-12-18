@@ -8,6 +8,7 @@ use crate::commands::{blocking, replying, Outcome};
 use crate::dto::{LibraryMenuDto, LibraryViewDto, LibraryWindowDto, NamedTrackDto, SeparateDto, SourceDto};
 use crate::error::AppResult;
 use crate::library_service::LibraryService;
+use crate::overviews::Overviews;
 use crate::state::{lock, AppState};
 use crate::stems_service::StemsService;
 use prisme_actions::lane::Lane;
@@ -16,7 +17,7 @@ use prisme_library::{within, LibraryDb};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tauri::ipc::Channel;
+use tauri::ipc::{Channel, Response};
 use tauri::{AppHandle, Manager, State};
 
 /// Most tracks the command palette is given for a search.
@@ -85,16 +86,12 @@ pub async fn library_scope(app: AppHandle, scope: Scope, reply: Channel<Outcome<
 pub async fn library_sort(app: AppHandle, column: Column, reply: Channel<Outcome<()>>) {
     let view = app.state::<Actions>().view(&app);
     in_turn(&app, reply, move |state, _| {
-        let column = column;
         let mix = (column == Column::Mix).then(|| {
             let deck = effective(lock(&state.library).browser.reference(), view.decks_in_use);
             let path = lock(&state.tracks)[deck].as_ref().map(|t| t.path.clone());
             browse::mix_reference(&view, deck, path.as_deref())
         });
-        state.browse(|l| {
-            l.suggesting = None;
-            l.browser.sort_by(column, mix);
-        });
+        state.browse(|l| l.browser.sort_by(column, mix));
         Ok(())
     })
 }
@@ -127,10 +124,7 @@ pub async fn library_select_span(app: AppHandle, from: usize, to: usize, reply: 
 #[tauri::command]
 pub async fn library_compare_with(app: AppHandle, deck: usize, reply: Channel<Outcome<()>>) {
     in_turn(&app, reply, move |state, _| {
-        state.browse(|l| {
-            l.suggesting = None;
-            l.browser.compare_with(deck);
-        });
+        state.browse(|l| l.browser.compare_with(deck));
         Ok(())
     })
 }
@@ -246,4 +240,15 @@ pub fn search_library(state: State<'_, AppState>, query: String) -> Vec<NamedTra
 #[tauri::command(async)]
 pub fn library_genres(library: State<'_, Arc<LibraryService>>) -> AppResult<Vec<String>> {
     Ok(library.db.genres()?)
+}
+
+/// The overviews of the tracks `paths`, each of `points` points, in binary (`Overviews::read`):
+/// for each track in order, a byte (1 if its waveform is known, else 0) then four bytes for
+/// each point, the height of the envelope, then the red, green and blue.
+#[tauri::command]
+pub async fn track_overviews(app: AppHandle, paths: Vec<String>, points: usize) -> AppResult<Response> {
+    let bytes = blocking(move || {
+        Ok(app.state::<Overviews>().read(&app.state::<Arc<LibraryService>>().db, &paths, points))
+    });
+    bytes.await.map(Response::new)
 }

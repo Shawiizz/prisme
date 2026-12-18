@@ -17,10 +17,9 @@ use crate::dto::{FoldersStateDto, MusicFolderDto};
 use crate::error::{AppError, AppResult};
 use crate::folder_watch::FolderWatch;
 use crate::state::{lock, AppState};
-use crate::tag_writer::TagWriter;
 use prisme_analysis::AnalysisOptions;
 use prisme_library::{
-    within, AnalysisListener, AnalysisProgress, BackgroundAnalyzer, FileStamp, LibraryDb, TrackRecord,
+    within, AnalysisListener, AnalysisProgress, BackgroundAnalyzer, LibraryDb, TrackRecord,
 };
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -378,20 +377,8 @@ impl LibraryService {
         if let Err(e) = saved {
             error!("analysis of {} not saved: {e}", record.path);
         }
-        browse::analysed(&self.app.state::<AppState>(), record.clone());
-        self.write_tags_soon();
-    }
-
-    /// A track's tempo or key may have to be written into its file (see `tag_writer`).
-    pub fn write_tags_soon(&self) {
-        self.app.state::<TagWriter>().wake();
-    }
-
-    /// Whether the library describes the current version of `path` (a change made by
-    /// Prisme itself, such as tags it wrote).
-    pub fn knows_current(&self, path: &Path) -> bool {
-        let Ok(stamp) = FileStamp::of(path) else { return false };
-        self.db.get(path).ok().flatten().is_some_and(|r| r.is_current(stamp))
+        let stored = self.db.get(Path::new(&record.path)).ok().flatten();
+        browse::analysed(&self.app.state::<AppState>(), stored.unwrap_or_else(|| record.clone()));
     }
 }
 
@@ -429,7 +416,6 @@ impl AnalysisListener for EventListener {
             }
         }
         if !progress.running {
-            self.app.state::<TagWriter>().wake();
             if let Some(state) = self.app.try_state::<AppState>() {
                 browse::reload(&state, &self.db);
             }

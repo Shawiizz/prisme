@@ -31,12 +31,6 @@ pub enum AppError {
     NoSavedFxChain { id: u32 },
     #[error("a smart crate picks its own tracks")]
     SmartCrate,
-    /// No list is pinned over the list shown for tracks to go to.
-    #[error("no list is pinned")]
-    NoListPinned,
-    /// The list pinned holds no track for others to follow.
-    #[error("the list pinned is empty")]
-    EmptySet,
     #[error("a smart crate needs a rule")]
     NoRule,
     /// A rule of a smart crate bounding the years by other than whole years.
@@ -98,9 +92,6 @@ pub enum AppError {
     FoldersFixed,
     #[error("the main music folder stays: choose another one instead")]
     MainFolderStays,
-    /// The files whose genre could not be written.
-    #[error("{}", genre_not_written(.files))]
-    GenreNotWritten { files: Vec<String> },
     #[error("controller {controller} is not plugged in")]
     ControllerUnplugged { controller: String },
     #[error("unknown timecode format {format}")]
@@ -199,13 +190,6 @@ pub enum AppError {
     ),
 }
 
-fn genre_not_written(files: &[String]) -> String {
-    match files {
-        [one] => format!("genre not written into {one}"),
-        many => format!("genre not written into {} files", many.len()),
-    }
-}
-
 /// An error the interface does not word, as its message.
 fn message<S: Serializer>(error: &impl Display, s: S) -> Result<S::Ok, S::Error> {
     let mut map = s.serialize_map(Some(1))?;
@@ -264,16 +248,6 @@ impl From<MediaError> for AppError {
     }
 }
 
-/// An error as it was sent, kept to be sent again.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct ErrorDto(serde_json::Value);
-
-impl From<&AppError> for ErrorDto {
-    fn from(e: &AppError) -> Self {
-        Self(serde_json::to_value(e).unwrap_or_default())
-    }
-}
-
 pub type AppResult<T> = Result<T, AppError>;
 
 #[cfg(test)]
@@ -305,13 +279,5 @@ mod tests {
         assert_eq!(sent(AppError::Midi("busy".into())), json!({ "code": "midi", "message": "busy" }));
         let unreadable = AppError::from(MediaError::NoAudio);
         assert_eq!(sent(unreadable), json!({ "code": "unreadableFile" }));
-    }
-
-    #[test]
-    fn a_genre_not_written_says_into_what() {
-        let one = AppError::GenreNotWritten { files: vec!["a.mp3".into()] };
-        assert_eq!(one.to_string(), "genre not written into a.mp3");
-        let two = AppError::GenreNotWritten { files: vec!["a.mp3".into(), "b.flac".into()] };
-        assert_eq!(sent(two), json!({ "code": "genreNotWritten", "files": ["a.mp3", "b.flac"] }));
     }
 }

@@ -107,9 +107,6 @@ pub fn light(target: &Target, view: &View) -> Option<Light> {
         (None, Target::General(GeneralAction::Library)) => {
             Some(Light::lit(view.perform.view == MainView::Library))
         }
-        (None, Target::General(GeneralAction::Waveforms)) => {
-            Some(Light::lit(view.perform.view == MainView::Waveforms))
-        }
         (None, Target::General(GeneralAction::View)) => {
             Some(Light::lit(view.perform.view != MainView::Whole))
         }
@@ -667,7 +664,6 @@ mod tests {
         assert_eq!(state("general.library", &v), OFF);
         v.perform.view = MainView::Library;
         assert_eq!(state("general.library", &v), ON);
-        assert_eq!(state("general.waveforms", &v), OFF);
         assert_eq!(state("general.view", &v), ON);
     }
 

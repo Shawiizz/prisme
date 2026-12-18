@@ -177,14 +177,6 @@ actions! {
 }
 
 actions! {
-    /// A page of a deck's pads on the screen.
-    PadView {
-        Button: Cues = "cues", Loops = "loops", Roll = "roll", Jump = "jump", Slice = "slice",
-            Cut = "cut", Fx = "fx", Sampler = "sampler";
-    }
-}
-
-actions! {
     /// Where a track's intro or outro starts or ends.
     CueMark {
         Button: IntroStart = "intro.start", IntroEnd = "intro.end", OutroStart = "outro.start",
@@ -353,8 +345,8 @@ actions! {
             GridSlower = "grid.slower", Tap = "tap", SlipHeld = "slip.held",
             FilterToggle = "filter.toggle", FxPart = "fx.part", FxSavedNext = "fx.saved.next",
             FxSavedPrevious = "fx.saved.previous", JogTouch = "jog.touch",
-            PadsPage = "pads.page", VinylAbsolute = "vinyl.absolute",
-            VinylRelative = "vinyl.relative", VinylNext = "vinyl.next";
+            VinylAbsolute = "vinyl.absolute", VinylRelative = "vinyl.relative",
+            VinylNext = "vinyl.next";
         Fader: Pitch = "pitch", Volume = "volume", Trim = "trim", Filter = "filter",
             Position = "position", Key = "key", SamplerGain = "sampler.gain", FxSuper = "fx.super";
         Encoder: Jog = "jog", JogSearch = "jog.search", Size = "size", Tempo = "tempo",
@@ -380,8 +372,6 @@ actions! {
         FxKnob(usize),
         Stem(StemPart),
         StemLevel(StemPart),
-        /// The page of the deck's pads shown on the screen.
-        Pads(PadView),
         Eq(Band),
         EqKill(Band),
         /// The band killed, or back.
@@ -451,11 +441,11 @@ actions! {
 actions! {
     /// What the application does.
     GeneralAction {
-        Button: Library = "general.library", Waveforms = "general.waveforms", View = "general.view",
+        Button: Library = "general.library", View = "general.view",
             Record = "general.record",
             TempoRange = "general.tempoRange", TempoRangePrevious = "general.tempoRange.previous",
             Help = "general.help", Palette = "general.palette", Settings = "general.settings",
-            FullScreen = "general.fullscreen", Decks = "general.decks", Assign = "general.assign",
+            FullScreen = "general.fullscreen", Assign = "general.assign",
             Close = "general.close", ZoomIn = "general.zoom.in", ZoomOut = "general.zoom.out",
             ZoomReset = "general.zoom.reset";
     }
@@ -526,12 +516,9 @@ impl Target {
                 | GeneralAction::Palette
                 | GeneralAction::Settings
                 | GeneralAction::FullScreen
-                | GeneralAction::Decks
                 | GeneralAction::Assign
                 | GeneralAction::Close,
-            )
-            // the pads shown are the screen's
-            | Target::Deck(_, DeckAction::Pads(_) | DeckAction::PadsPage) => Owner::Interface,
+            ) => Owner::Interface,
             Target::Shift(_) | Target::Mode { .. } => Owner::Reader,
             _ => Owner::Rust,
         }
@@ -722,17 +709,12 @@ mod tests {
             "general.palette",
             "general.settings",
             "general.fullscreen",
-            "general.decks",
             "general.assign",
             "general.close",
         ];
         assert_eq!("shift".parse::<Target>().map(|t| t.owner()), Ok(Owner::Reader));
         assert_eq!("mode.pads.roll".parse::<Target>().map(|t| t.owner()), Ok(Owner::Reader));
-        let pads = (1..=MAX_DECKS).flat_map(|deck| {
-            ["cues", "loops", "roll", "jump", "slice", "cut", "fx", "sampler", "page"]
-                .map(|page| format!("deck{deck}.pads.{page}"))
-        });
-        let expected: BTreeSet<String> = windows.iter().map(|id| id.to_string()).chain(pads).collect();
+        let expected: BTreeSet<String> = windows.iter().map(|id| id.to_string()).collect();
         assert_eq!(ui, expected);
     }
 }

@@ -1,6 +1,6 @@
 //! What a deck's performance pads play: the lengths of its loops, rolls and fader cuts, and its
 //! slicer, the eight beats from the start of a bar, each a slice a pad plays round and round
-//! while held, the track going on underneath; the pages of pads the screen shows, and what
+//! while held, the track going on underneath; the modes of pads the screen shows, and what
 //! they light.
 
 use crate::light::{light, State};
@@ -26,7 +26,7 @@ pub fn plays_loop(looping: &LoopStatus, beats: f64) -> bool {
     looping.active && looping.beats.is_some_and(|playing| (playing - beats).abs() < LOOP_LENGTH_WITHIN)
 }
 
-/// A page of a deck's pads on the screen whose pads each perform an action of the deck.
+/// A mode of a deck's pads on the screen whose pads each perform an action of the deck.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PadPage"))]
@@ -73,7 +73,7 @@ impl Page {
     }
 }
 
-/// What the pads of a page show, a bit per pad: lit by their action's light, and marked (a
+/// What the pads of a mode show, a bit per pad: lit by their action's light, and marked (a
 /// loop or a jump of the deck's size, an effect sounding in another slot of the chain).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -82,7 +82,7 @@ pub struct PageLights {
     pub marked: u8,
 }
 
-/// What the pads of each page of a deck show.
+/// What the pads of each mode of a deck show.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PadsLights"))]
 pub struct Pads {

@@ -56,9 +56,8 @@ pub fn beats_text(beats: f64) -> String {
 
 fn general_label(action: GeneralAction) -> Label {
     match action {
-        GeneralAction::Library => Label::new("The library large, the waveforms small above it"),
-        GeneralAction::Waveforms => Label::new("The waveforms over the whole window"),
-        GeneralAction::View => Label::new("The next view: everything, the waveforms, the library"),
+        GeneralAction::Library => Label::new("The library large, each deck on one line"),
+        GeneralAction::View => Label::new("The other view: the decks or the library"),
         GeneralAction::Record => Label::new("Record the mix"),
         GeneralAction::TempoRange => Label::new("Range of every tempo fader: next"),
         GeneralAction::TempoRangePrevious => Label::new("Range of every tempo fader: previous"),
@@ -66,7 +65,6 @@ fn general_label(action: GeneralAction) -> Label {
         GeneralAction::Palette => Label::new("Command palette"),
         GeneralAction::Settings => Label::new("Settings"),
         GeneralAction::FullScreen => Label::new("Full screen"),
-        GeneralAction::Decks => Label::new("Bring the decks to the front"),
         GeneralAction::Assign => Label::new("Assign keys and controls"),
         GeneralAction::Close => Label::new("Close what is open (Escape)"),
         GeneralAction::ZoomIn => Label::new("Waveforms: zoom in"),
@@ -213,16 +211,6 @@ fn deck_label(action: DeckAction) -> Label {
             StemPart::Bass => "Bass level",
             StemPart::Melody => "Melody level",
         },
-        Pads(view) => match view {
-            PadView::Cues => "Pads: hot cues",
-            PadView::Loops => "Pads: loops",
-            PadView::Roll => "Pads: rolls",
-            PadView::Jump => "Pads: beat jumps",
-            PadView::Slice => "Pads: slicer",
-            PadView::Cut => "Pads: fader cuts",
-            PadView::Fx => "Pads: effects",
-            PadView::Sampler => "Pads: sampler",
-        },
         Eq(band) => match band {
             Band::Low => "EQ low",
             Band::Mid => "EQ mid",
@@ -331,7 +319,6 @@ fn deck_label(action: DeckAction) -> Label {
         Tap => "Tap the tempo",
         SlipHeld => "Slip while held",
         FilterToggle => "Filter heard or not",
-        PadsPage => "Pads: the other page (1–8, 9–16)",
         VinylAbsolute => "Vinyl control, absolute (the record gives the place)",
         VinylRelative => "Vinyl control, relative (the record gives the speed)",
         VinylNext => "Vinyl control: absolute, relative, internal in turn",

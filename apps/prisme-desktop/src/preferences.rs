@@ -77,15 +77,8 @@ pub struct UiPreferences {
     /// Else the system's.
     pub language: Option<Language>,
     pub theme: Theme,
-    /// On a phone, the decks' touch controls shown or not, else as what is plugged in says.
-    pub phone_touch: Option<bool>,
     /// The main window full screen at the start, not only filling its screen.
     pub start_fullscreen: bool,
-    /// The screen the decks are on in a window of their own (its id, see `list_screens`), else in the main
-    /// window.
-    pub decks_screen: Option<String>,
-    /// How the decks are laid out in their own window.
-    pub decks_layout: DecksLayout,
     /// How close the scrolling waveforms show the tracks: each step in shows √2 times less of
     /// them, 0 their own 10 seconds (see [`UiPreferences::WAVEFORM_ZOOMS`]).
     pub waveform_zoom: i8,
@@ -94,20 +87,6 @@ pub struct UiPreferences {
 impl UiPreferences {
     /// The steps the waveforms zoom by, out and in.
     pub const WAVEFORM_ZOOMS: RangeInclusive<i8> = -3..=3;
-}
-
-/// How the decks are laid out in their own window.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub enum DecksLayout {
-    /// As the screen's shape asks: lanes on a screen far wider than high, else as a controller.
-    #[default]
-    Auto,
-    /// As a controller: the waveforms across the screen, the pads and the mixer under them.
-    Stage,
-    /// A lane a deck, as in the main window.
-    Lanes,
 }
 
 /// The colours of the interface.
@@ -271,15 +250,6 @@ pub struct DjPreferences {
     pub cue_on_load: bool,
     /// A load onto a deck that plays is refused, rather than asked about.
     pub protect_playing: bool,
-}
-
-/// A list tracks are put in by hand, pinned over the list shown to build a set in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub enum PinnedList {
-    Prepare,
-    Crate { id: i64 },
 }
 
 /// How finely quantize divides the beat for the cues played: the steps they start on, set on
@@ -554,14 +524,8 @@ pub struct LibraryPreferences {
     pub last_folder: Option<String>,
     /// Columns of the track list the DJ hid (frontend ids).
     pub hidden_columns: Vec<String>,
-    /// The whole library shows one track of each song, its duplicates hidden.
-    pub hide_duplicates: bool,
-    /// The list a set is built in, pinned over the list shown.
-    pub pinned: Option<PinnedList>,
-    /// Tempo and key written into the files' tags (see `tag_writer`).
-    pub write_tags: bool,
-    /// Those another program wrote (Mixed In Key, say) replaced as well.
-    pub replace_tags: bool,
+    /// The import of another program's collection was offered at the first start, and answered.
+    pub import_offered: bool,
     /// The background analysis of the music folder waits while a deck plays.
     pub pause_while_playing: bool,
     /// A track loaded on a deck is separated right away, before the library's; one put in
@@ -603,11 +567,7 @@ impl Default for LibraryPreferences {
             excluded: Vec::new(),
             last_folder: None,
             hidden_columns: Vec::new(),
-            hide_duplicates: false,
-            pinned: None,
-            // a phone lets an application read the music of the others, not rewrite it
-            write_tags: cfg!(desktop),
-            replace_tags: false,
+            import_offered: false,
             pause_while_playing: true,
             separate_on_load: None,
             separate_on_load_before: None,
@@ -639,6 +599,19 @@ mod tests {
     }
 
     #[test]
+    fn the_options_an_older_file_kept_that_no_longer_exist_are_ignored() {
+        let p: Preferences = serde_json::from_str(
+            r#"{ "library": { "writeTags": true, "replaceTags": true, "hideDuplicates": true, "pauseWhilePlaying": false } }"#,
+        )
+        .unwrap();
+        assert!(!p.library.pause_while_playing);
+        assert!(
+            !serde_json::to_string(&p).unwrap().contains("riteTags")
+                && !serde_json::to_string(&p).unwrap().contains("ideDuplicates")
+        );
+    }
+
+    #[test]
     fn a_partial_file_keeps_the_other_defaults() {
         let p: Preferences = serde_json::from_str(r#"{ "dj": { "vinylSync": "locked" } }"#).unwrap();
         assert_eq!(p.dj.vinyl_sync, VinylSync::Locked);
@@ -646,10 +619,9 @@ mod tests {
         assert!(p.dj.auto_gain);
         assert_eq!(p.dj.pitch_range, 0.08);
         assert_eq!(p.audio, AudioSettings::default());
-        assert!(p.library.write_tags);
-        assert!(!p.library.replace_tags);
         assert_eq!(p.ui, UiPreferences::default(), "a file from before the interface kept its own");
         assert!(p.library.pause_while_playing);
+        assert!(!p.library.import_offered);
         assert_eq!(p.library.music_folder, None, "the system's music folder");
         assert!(p.library.folders.is_empty());
         assert_eq!(p.library.separate_on_load, None);
@@ -762,6 +734,15 @@ mod tests {
         assert!(!p.settle());
         assert_eq!(p.decks[0].timecode, None);
         assert_eq!([0, 1].map(|d| p.decks[d].timecode_format().id), ["serato_cv02_a"; 2]);
+    }
+
+    #[test]
+    fn the_settings_of_a_removed_feature_are_ignored() {
+        let p: Preferences = serde_json::from_str(
+            r#"{ "ui": { "phoneTouch": true, "decksScreen": "DISPLAY2", "decksLayout": "lanes", "startFullscreen": true } }"#,
+        )
+        .unwrap();
+        assert!(p.ui.start_fullscreen);
     }
 
     #[test]

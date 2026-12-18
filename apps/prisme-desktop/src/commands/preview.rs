@@ -7,12 +7,12 @@ use std::path::PathBuf;
 use tauri::ipc::Response;
 use tauri::{AppHandle, Manager, State};
 
-/// Previews a track of the screen's in the headphones, about a third in, in place of the one
-/// previewed, or stops it if it is the one previewed (the selected one's is an action:
-/// `library.preview`).
+/// Previews a track of the screen's in the headphones from its first key point, in place of
+/// the one previewed; from its next one if it is the one previewed (the selected one's is an
+/// action: `library.preview`).
 #[tauri::command]
-pub async fn toggle_preview(app: AppHandle, path: String) -> AppResult<()> {
-    blocking(move || app.state::<Previews>().toggle(&app, PathBuf::from(path))).await
+pub async fn play_preview(app: AppHandle, path: String) -> AppResult<()> {
+    blocking(move || app.state::<Previews>().play(&app, PathBuf::from(path))).await
 }
 
 /// The preview put at `share` (0 to 1) of its track: where the screen's strip is clicked.

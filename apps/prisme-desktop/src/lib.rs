@@ -13,7 +13,6 @@
 //! * `recording`: records the mix to a file, with its tracklist;
 //! * `sampler`: the decks' sampler sounds;
 //! * `state`: preferences, loaded tracks and deck settings;
-//! * `tag_writer`: writes the tempo and key into the files' tags;
 //! * `preferences`: what is kept from one start to the next;
 //! * `commands`: what the frontend can ask, by domain;
 //! * `clock`: the view built and followed about 60 times a second; `status_stream`: what
@@ -57,9 +56,11 @@ mod library_service;
 #[cfg(any(target_os = "android", test))]
 mod lock_player;
 mod logging;
+mod main_window;
 mod midi_clock;
 #[cfg(target_os = "android")]
 mod music_access;
+mod overviews;
 mod picked;
 mod preferences;
 mod preview;
@@ -70,7 +71,6 @@ mod shortcuts;
 mod state;
 mod status_stream;
 mod stems_service;
-mod tag_writer;
 mod track_loading;
 mod track_waveform;
 #[cfg(test)]
@@ -94,7 +94,6 @@ use state::{lock, AppState, Section};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
-use tag_writer::TagWriter;
 use tauri::Manager;
 use tracing::{error, info, warn};
 
@@ -214,12 +213,11 @@ pub fn run() {
             start_audio(app.handle(), &restored);
             start_services(app, &library);
             #[cfg(desktop)]
-            commands::screens::start(app.handle());
+            main_window::start(app.handle());
             #[cfg(target_os = "android")]
             start_audio_apart(app.handle().clone(), restored);
             Ok(())
         })
-        .on_window_event(window_event)
         .invoke_handler(invoke_handler())
         .build(tauri::generate_context!())
         .expect("error while building Prisme")
@@ -230,25 +228,6 @@ pub fn run() {
                 app.state::<updates::Updates>().on_quit();
             }
         });
-}
-
-/// The main window closed: the decks' with it, and Prisme quits. The decks' closed by the DJ:
-/// the decks back in the main window.
-fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
-    #[cfg(desktop)]
-    match (window.label(), event) {
-        ("main", tauri::WindowEvent::CloseRequested { .. }) => {
-            if let Some(decks) = window.app_handle().get_webview_window(commands::screens::DECKS) {
-                let _ = decks.destroy();
-            }
-        }
-        (commands::screens::DECKS, tauri::WindowEvent::CloseRequested { .. }) => {
-            commands::screens::closed_by_the_dj(window.app_handle());
-        }
-        _ => {}
-    }
-    #[cfg(mobile)]
-    let _ = (window, event);
 }
 
 /// Prisme's data folder: the one the environment asks for, else the system's.
@@ -297,11 +276,9 @@ fn manage_states(app: &tauri::App, data_dir: Option<&Path>) -> Arc<LibraryServic
     let excluded = excluded.into_iter().map(Into::into).collect();
     let library = Arc::new(LibraryService::open(app.handle(), data_dir, root, added, excluded));
     app.manage(library.clone());
-    app.manage(TagWriter::start(app.handle().clone()));
     app.manage(preview::Previews::default());
+    app.manage(overviews::Overviews::default());
     let models = models_dir(app, data_dir);
-    // a phone lets Prisme read the shared music, not write beside it
-    #[cfg(mobile)]
     prisme_stems::track::store_under(models.with_file_name("stems"));
     prisme_stems::track::pause_under(models.with_file_name("stems-paused"), PAUSED_ROOM);
     app.manage(stems_service::StemsService::new(app.handle().clone(), models));
@@ -362,7 +339,6 @@ fn start_services(app: &tauri::App, library: &Arc<LibraryService>) {
     MidiClock::start(app.handle().clone());
     Controllers::watch(app.handle().clone());
     clock::start(app.handle().clone());
-    app.state::<TagWriter>().wake();
     #[cfg(target_os = "android")]
     android_jni::install(app.handle());
     library.show_folders();
@@ -431,12 +407,6 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::folders::list_dir,
         commands::folders::remove_music_folder,
         commands::folders::exclude_folder,
-        commands::prepare::quick_add_search,
-        commands::prepare::quick_add,
-        commands::prepare::pin_set_list,
-        commands::prepare::place_in_set,
-        commands::prepare::remove_from_set,
-        commands::prepare::library_suggest,
         commands::folders::include_folder,
         commands::folders::set_music_folder,
         commands::folders::show_in_file_manager,
@@ -466,6 +436,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::library::rescan_library,
         commands::library::search_library,
         commands::library::separate_tracks,
+        commands::library::track_overviews,
         commands::live::set_live_input,
         commands::live::set_talkover_depth,
         commands::marks::rate_track,
@@ -476,9 +447,8 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::mixer::set_limiter,
         #[cfg(mobile)]
         commands::new_version::check_update,
-        commands::pads::anchor_slicer,
+        commands::fx_chains::show_fx_slot,
         commands::pads::pad_pages,
-        commands::pads::show_fx_slot,
         commands::perform::let_go_key,
         commands::perform::perform_action,
         commands::preferences::get_preferences,
@@ -487,18 +457,22 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::preferences::set_preference,
         commands::prepare::add_to_prepare,
         commands::prepare::place_in_list,
+        commands::quick_add::quick_add_add,
+        commands::quick_add::quick_add_clear,
+        commands::quick_add::quick_add_open,
+        commands::quick_add::quick_add_pick,
+        commands::quick_add::quick_add_pick_all,
+        commands::quick_add::quick_add_search,
+        commands::quick_add::quick_add_show,
+        commands::quick_add::quick_add_window,
         commands::preview::preview_waveform,
         commands::preview::seek_preview,
-        commands::preview::toggle_preview,
+        commands::preview::play_preview,
         commands::recording::show_recording,
         commands::recording::start_recording,
         commands::recording::stop_recording,
         commands::sampler::load_sample,
         commands::sampler::take_sample_off,
-        commands::screens::list_screens,
-        commands::screens::decks_apart,
-        commands::screens::set_decks_screen,
-        commands::screens::show_decks,
         commands::stems::cancel_separation,
         commands::stems::download_stems_model,
         commands::stems::download_stems_models,
@@ -506,6 +480,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::targets::list_targets,
         commands::tracks::stem_activity,
         commands::tracks::watch_waveform,
+        commands::website::open_website,
         scope_stream::subscribe_scope,
         scope_stream::unsubscribe_scope,
         status_stream::subscribe_status,

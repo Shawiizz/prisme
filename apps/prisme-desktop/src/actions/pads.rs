@@ -3,7 +3,7 @@
 
 use super::{transport, Performing};
 use crate::error::AppResult;
-use crate::state::{lock, AppState};
+use crate::state::AppState;
 use prisme_actions::pads::{slice_at, CUT_BEATS};
 use prisme_engine::{BeatGrid, Command, LoopRegion};
 
@@ -27,15 +27,6 @@ impl Place {
     fn bar_start(&self) -> f64 {
         self.grid.bar_start_s(self.at_s)
     }
-}
-
-/// The slicer of `deck` put on the bar the track is in (as the screen's slicer is chosen).
-pub fn anchor_slicer(state: &AppState, deck: usize) -> AppResult<()> {
-    state.deck_in_use(deck)?;
-    if let Some(place) = place(state, deck) {
-        lock(&state.perform).decks[deck].slicer = Some(place.bar_start());
-    }
-    Ok(())
 }
 
 impl Performing<'_> {
@@ -146,7 +137,7 @@ mod tests {
     fn the_slicer_stays_while_the_track_is_in_it_and_follows_it_once_it_left() {
         let bench = Bench::new();
         bench.load(0, 60.0, Some(120.0));
-        super::anchor_slicer(&bench.state, 0).unwrap();
+        lock(&bench.state.perform).decks[0].slicer = Some(0.0);
         assert_eq!(lock(&bench.state.perform).decks[0].slicer, Some(0.0));
         bench.at(0, 3.0);
         let before = bench.state.revision();

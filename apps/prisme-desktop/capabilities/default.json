@@ -1,10 +1,9 @@
 {
   "$schema": "../../../target/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window and the decks' window",
+  "description": "Main window",
   "windows": [
-    "main",
-    "decks"
+    "main"
   ],
   "permissions": [
     "core:default",

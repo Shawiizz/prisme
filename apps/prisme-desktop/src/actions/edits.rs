@@ -222,10 +222,7 @@ fn edit(
     }
     let library = library.clone();
     app.state::<Actions>().keep(move || match library.db.save_edits(&path, &edits) {
-        Ok(()) => {
-            library.announce(&path);
-            library.write_tags_soon();
-        }
+        Ok(()) => library.announce(&path),
         Err(e) => error!("the corrections of {} not kept: {e}", path.display()),
     });
     Ok(())

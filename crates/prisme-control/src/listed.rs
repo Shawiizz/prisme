@@ -88,8 +88,6 @@ fn deck_actions() -> Vec<DeckAction> {
     }
     all.extend(StemPart::NAMED.iter().map(|part| Stem(*part)));
     all.extend(StemPart::NAMED.iter().map(|part| StemLevel(*part)));
-    all.extend(PadView::NAMED.iter().map(|view| Pads(*view)));
-    all.push(PadsPage);
     all.extend((0..SAMPLE_SLOTS).map(|slot| Sample(slot, SampleAction::Trigger)));
     all.extend(fx_actions(true).into_iter().map(|(slot, action)| Fx(slot, action)));
     all.extend(switched(DeckSwitch::FxChain));
@@ -283,7 +281,6 @@ const GLOBAL: &[Global] = {
         One(Target::Library(L::SortBpm)),
         One(Target::Library(L::SortKey)),
         One(Target::General(GeneralAction::Library)),
-        One(Target::General(GeneralAction::Waveforms)),
         One(Target::General(GeneralAction::View)),
         One(Target::Mixer(M::Headphones)),
         One(Target::Mixer(M::Main)),
@@ -305,7 +302,6 @@ const GLOBAL: &[Global] = {
         One(Target::General(GeneralAction::Palette)),
         One(Target::General(GeneralAction::Settings)),
         One(Target::General(GeneralAction::FullScreen)),
-        One(Target::General(GeneralAction::Decks)),
         One(Target::General(GeneralAction::Assign)),
         One(Target::General(GeneralAction::Close)),
         One(Target::General(GeneralAction::ZoomIn)),

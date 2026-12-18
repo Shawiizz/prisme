@@ -20,7 +20,8 @@ const PREVIEW_STEP_S: f64 = 4.0;
 
 impl Performing<'_> {
     /// A load of the library pressed: the selected track on a deck, played there or not, or on
-    /// the first deck without a track (deck A if none), or the track of the deck beside it.
+    /// the first deck without a track, else the first not heard (deck A if none), or the track
+    /// of the deck beside it.
     pub(super) fn load(&self, action: LibraryAction) -> AppResult<()> {
         let target = Target::Library(action);
         match action {
@@ -232,7 +233,19 @@ mod tests {
         bench.load(0, 60.0, None);
         assert_eq!(free(&bench), 1);
         bench.load(1, 60.0, None);
-        assert_eq!(free(&bench), 0, "deck A when they all have one");
+        assert_eq!(free(&bench), 0, "deck A when they all have one and none plays");
+    }
+
+    #[test]
+    fn a_load_without_a_deck_goes_to_the_first_stopped_when_none_is_empty() {
+        let bench = Bench::new();
+        let free = |bench: &Bench| super::free_deck(&bench.state, &Lanes::default());
+        playing(&bench);
+        bench.load(1, 60.0, None);
+        assert_eq!(free(&bench), 1, "deck A plays");
+        bench.press("deck2.play", 1.0).unwrap();
+        bench.run(0.05);
+        assert_eq!(free(&bench), 0, "deck A when every deck plays");
     }
 
     #[test]

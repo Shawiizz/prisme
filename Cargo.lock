@@ -4749,6 +4749,7 @@ dependencies = [
  "criterion",
  "image",
  "libc",
+ "lofty",
  "prisme-analysis",
  "prisme-grid",
  "prisme-media",

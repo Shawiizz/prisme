@@ -4,15 +4,14 @@
 //! edits of the library, on the tracks they name or on those selected; and the browsing the
 //! controllers and the keys do ([`Performing::browse`]).
 
-use super::list_edits::changing;
-use super::set_list::SetList;
+use super::list_edits::{changing, HandList};
 use super::Performing;
 use crate::dto::{
     CrateDto, DeckMarkDto, FolderDto, FolderViewDto, HistorySessionDto, LibraryListsDto, LibraryRowDto,
-    LibraryViewDto, LibraryWindowDto, LinkDto, NamedTrackDto, RowStemsDto, SeparationDto, ShelfDto, SortDto,
+    LibraryViewDto, LibraryWindowDto, NamedTrackDto, RowStemsDto, SeparationDto, ShelfDto, SortDto,
     SourceDto,
 };
-use crate::error::{AppError, AppResult, ErrorDto};
+use crate::error::{AppError, AppResult};
 use crate::folders;
 use crate::state::{lock, AppState};
 use crate::stems_service::StoredStems;
@@ -22,7 +21,7 @@ use prisme_actions::view::View;
 use prisme_control::LibraryAction;
 use prisme_library::browse::{Browser, Column, Entry, Focus, List, Pick, Shelf, PAGE};
 use prisme_library::catalogue::{Track, TrackId, Tracks};
-use prisme_library::mix::{Compare, Link, MixReference, Pitch};
+use prisme_library::mix::{Compare, MixReference, Pitch};
 use prisme_library::{adopt, within, CrateId, LibraryDb, Search, SessionId, SmartRules, TrackRecord};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -41,24 +40,18 @@ pub struct Library {
     separations: HashMap<TrackId, StoredStems>,
     /// As the clock last read it (see [`Around`]).
     pub around: Around,
-    /// Why the music folder shown at start could not be read, until a list is read.
-    unread: Option<ErrorDto>,
     /// When the interface asked for the window shown, on its clock.
     window_asked: f64,
-    /// The list pinned over the list shown, to build a set in.
-    pub set: Option<super::set_list::PinnedSet>,
     /// The changes to the lists, to undo and do again.
     pub edits: super::list_edits::ListEdits,
-    /// The track the whole library is ranked against, the last of the list pinned: what
-    /// follows it best first, while the rows are sorted by `Mix`.
-    pub suggesting: Option<String>,
+    /// What the pop-up that adds tracks to the list shown browses.
+    pub quick_add: super::quick_add::QuickAdd,
 }
 
 impl Library {
     /// The rows of a list `read`, among the library's, its folders shown: read at last.
     fn took(&mut self, read: Read) -> Vec<Entry> {
         self.folders = read.folders;
-        self.unread = None;
         self.browser.entries(read.rows)
     }
 
@@ -111,23 +104,14 @@ impl Library {
                 Shelf::Crate(id) => ShelfDto::Crate { id: id.0 },
             },
             reference: effective(browser.reference(), self.around.decks_in_use),
-            unread: self.unread.clone(),
-            suggesting: self.suggested(),
             window: self.window(),
         }
-    }
-
-    /// The track the rows are ranked against, the last of the set built.
-    fn suggested(&self) -> Option<NamedTrackDto> {
-        let catalogue = self.browser.catalogue();
-        let path = self.suggesting.as_ref()?;
-        catalogue.find(path).map(|id| NamedTrackDto::of(catalogue.get(id)))
     }
 
     /// The rows of the window the interface asked for (see [`Browser::set_window`]), their
     /// separations as known (see [`shown`]).
     pub fn window(&self) -> LibraryWindowDto {
-        let Library { browser, separations, around, set, suggesting, .. } = self;
+        let Library { browser, separations, around, .. } = self;
         let rows = browser.window().map(|row| {
             let track = row.track;
             let record = track.record.as_ref();
@@ -163,6 +147,7 @@ impl Library {
                 color: record.and_then(|r| r.marks.color),
                 rating: record.map_or(0, |r| r.marks.rating),
                 plays: record.map_or(0, |r| r.play_count),
+                duration_s: record.and_then(|r| r.duration_s).unwrap_or(0.0),
                 analysed: record.is_some(),
                 bars_to_check: record.is_some_and(|r| {
                     r.edits.grid.is_none() && r.analysis.tempo.is_some_and(|t| !t.bars_sure)
@@ -176,11 +161,6 @@ impl Library {
                 previewing: seen.previewing,
                 decks,
                 fits: seen.fits,
-                in_set: set.as_ref().and_then(|set| set.place(&track.path)),
-                link: suggesting
-                    .as_ref()
-                    .and_then(|path| browser.catalogue().find(path))
-                    .map(|id| LinkDto::of(&Link::between(browser.catalogue().get(id), track))),
                 pitch: seen.pitch.map(|p| p.percent),
                 reachable: seen.pitch.is_some_and(|p| p.reachable),
             }
@@ -212,7 +192,6 @@ impl Library {
             prepare: browser.prepare().count(),
             next: browser.prepare().next().map(NamedTrackDto::of),
             elsewhere: browser.elsewhere().count(),
-            set: self.set.as_ref().map(|set| set.pane(browser)),
         }
     }
 }
@@ -276,17 +255,24 @@ struct Seen {
 }
 
 impl Around {
+    /// Whether the key of `track` mixes with the one heard on the deck the tracks are compared
+    /// with, and the pitch that brings it to that deck's tempo.
+    pub(super) fn compared(&self, track: &Track) -> (bool, Option<Pitch>) {
+        (self.compare.fits(track.key), self.compare.pitch(track.bpm))
+    }
+
     fn sees(&self, track: &Track) -> Seen {
         let path = Path::new(&track.path);
         let held = (0..self.decks_in_use).filter(|&d| self.decks[d].as_deref() == Some(path));
         let decks = held.fold(0, |bits, d| bits | 1 << d);
         let playing = (0..self.decks_in_use).filter(|&d| self.playing[d]).fold(0, |bits, d| bits | 1 << d);
+        let (fits, pitch) = self.compared(track);
         Seen {
             decks,
             playing: decks & playing,
             previewing: self.previewed.iter().flatten().any(|p| *p == track.path),
-            fits: self.compare.fits(track.key),
-            pitch: self.compare.pitch(track.bpm),
+            fits,
+            pitch,
             separating: self.stems.current.as_ref().filter(|(current, _)| current == path).map(|(_, p)| *p),
             queued: self.stems.queued.0.contains(path),
             reach: self.stems.reach,
@@ -332,26 +318,15 @@ pub fn look_for_separations(state: &AppState, unknown: Vec<(TrackId, String)>) {
 /// The library read whole, its lists, then the folder shown last (else the main music folder)
 /// opened: at start, off the main thread.
 pub fn start(state: &AppState, db: &LibraryDb, roots: Vec<PathBuf>) {
-    let main = roots[0].clone();
-    let hide_duplicates = state.preferences.read(|p| p.library.hide_duplicates);
-    state.browse(|l| {
-        l.browser.set_roots(roots);
-        l.browser.set_hide_duplicates(hide_duplicates);
-    });
+    state.browse(|l| l.browser.set_roots(roots));
     reload(state, db);
     if let Err(e) = lists(state, db) {
         error!("the lists of the library not read: {e}");
     }
-    super::set_list::refresh(state, db);
     let last = state.preferences.read(|p| p.library.last_folder.clone()).map(PathBuf::from);
     if last.is_none_or(|last| open(state, db, List::Folder(last)).is_err()) {
-        if let Err(e) = open(state, db, List::Folder(main.clone())) {
-            error!("the music folder not listed: {e}");
-            let why = ErrorDto::from(&e);
-            state.browse(|l| {
-                l.unread = Some(why);
-                l.browser.show(List::Folder(main), Vec::new());
-            });
+        if let Err(e) = open(state, db, List::Collection) {
+            error!("the collection not listed: {e}");
         }
     }
 }
@@ -408,11 +383,13 @@ pub fn analysed(state: &AppState, record: TrackRecord) {
 /// next time Prisme starts.
 pub fn open(state: &AppState, db: &LibraryDb, source: List) -> AppResult<()> {
     let read = read(state, db, &source)?;
-    if let List::Folder(path) = &source {
-        let last = Some(path.display().to_string());
-        if state.preferences.read(|p| p.library.last_folder != last) {
-            state.update_preferences(|p| p.library.last_folder = last);
-        }
+    let last = match &source {
+        List::Folder(path) => Some(Some(path.display().to_string())),
+        List::Collection => Some(None),
+        _ => None,
+    };
+    if let Some(last) = last.filter(|last| state.preferences.read(|p| p.library.last_folder != *last)) {
+        state.update_preferences(|p| p.library.last_folder = last);
     }
     state.browse(|l| {
         let rows = l.took(read);
@@ -478,13 +455,13 @@ pub fn folders_changed(state: &AppState, db: &LibraryDb, roots: Vec<PathBuf>) {
 /// and the folders in it if it is a folder. A folder holds the tracks of the folders within it
 /// too, after its own.
 #[derive(Default)]
-struct Read {
-    rows: Vec<(String, Option<i64>)>,
+pub(super) struct Read {
+    pub(super) rows: Vec<(String, Option<i64>)>,
     folders: Vec<folders::Subfolder>,
 }
 
 /// What `source` holds.
-fn read(state: &AppState, db: &LibraryDb, source: &List) -> AppResult<Read> {
+pub(super) fn read(state: &AppState, db: &LibraryDb, source: &List) -> AppResult<Read> {
     let derived = lock(&state.library).browser.rows_of(source);
     if let Some(entries) = derived {
         let library = lock(&state.library);
@@ -510,7 +487,7 @@ fn read(state: &AppState, db: &LibraryDb, source: &List) -> AppResult<Read> {
         List::History(id) => {
             db.history_plays(*id)?.into_iter().map(|p| (p.path, Some(p.played_at_ms))).collect()
         }
-        List::Prepare | List::Elsewhere | List::Duplicates => Vec::new(),
+        List::Prepare | List::Elsewhere | List::Collection => Vec::new(),
     };
     Ok(Read { rows, ..Read::default() })
 }
@@ -562,7 +539,7 @@ pub fn add_to_prepare(
     stems: Option<&StemsService>,
     paths: &[String],
 ) -> AppResult<usize> {
-    let added = changing(state, db, SetList::Prepare, || Ok(db.add_to_prepare(&as_paths(paths))?))?;
+    let added = changing(state, db, HandList::Prepare, || Ok(db.add_to_prepare(&as_paths(paths))?))?;
     if let Some(stems) = stems.filter(|_| stems_service::separates_on_load(state)) {
         match stems.enqueue(paths.iter().map(PathBuf::from)) {
             // without a model there is nothing to do, and nothing to tell
@@ -581,7 +558,7 @@ pub fn place_in_prepare(
     paths: &[String],
     before: Option<&str>,
 ) -> AppResult<()> {
-    changing(state, db, SetList::Prepare, || {
+    changing(state, db, HandList::Prepare, || {
         Ok(db.place_in_prepare(&as_paths(paths), before.map(Path::new))?)
     })?;
     prepare_changed(state, db);
@@ -600,7 +577,7 @@ pub fn place_in_list(
     match source {
         List::Crate(id) => {
             filled_by_hand(db, id)?;
-            changing(state, db, SetList::Crate(id), || {
+            changing(state, db, HandList::Crate(id), || {
                 Ok(db.place_in_crate(id, &as_paths(paths), before.map(Path::new))?)
             })?;
             crates_changed(state, db, Some(id))
@@ -620,13 +597,12 @@ pub fn prepare_changed(state: &AppState, db: &LibraryDb) {
         }
         Err(e) => error!("the prepare list not read: {e}"),
     }
-    super::set_list::refresh(state, db);
 }
 
 /// Puts `paths` in the crate `id`, one filled by hand; how many were not in it.
 pub fn add_to_crate(state: &AppState, db: &LibraryDb, id: CrateId, paths: &[String]) -> AppResult<usize> {
     filled_by_hand(db, id)?;
-    let added = changing(state, db, SetList::Crate(id), || Ok(db.add_to_crate(id, &as_paths(paths))?))?;
+    let added = changing(state, db, HandList::Crate(id), || Ok(db.add_to_crate(id, &as_paths(paths))?))?;
     crates_changed(state, db, Some(id))?;
     Ok(added)
 }
@@ -641,7 +617,6 @@ pub fn crates_changed(state: &AppState, db: &LibraryDb, changed: Option<CrateId>
     if shown {
         refresh(state, db)?;
     }
-    super::set_list::refresh(state, db);
     Ok(())
 }
 
@@ -668,11 +643,11 @@ pub fn remove_from_list(state: &AppState, db: &LibraryDb, paths: Option<Vec<Stri
     let paths = paths.unwrap_or_else(|| lock(&state.library).browser.paths_of(&entries));
     match source {
         List::Prepare => {
-            changing(state, db, SetList::Prepare, || Ok(db.remove_from_prepare(&as_paths(&paths))?))?;
+            changing(state, db, HandList::Prepare, || Ok(db.remove_from_prepare(&as_paths(&paths))?))?;
             prepare_changed(state, db);
         }
         List::Crate(id) => {
-            changing(state, db, SetList::Crate(id), || Ok(db.remove_from_crate(id, &as_paths(&paths))?))?;
+            changing(state, db, HandList::Crate(id), || Ok(db.remove_from_crate(id, &as_paths(&paths))?))?;
             crates_changed(state, db, Some(id))?;
         }
         _ => return Ok(()),
@@ -715,6 +690,13 @@ pub fn remove_from_library(state: &AppState, db: &LibraryDb, paths: Option<Vec<S
 /// Colours `paths` (`None` takes the colour off).
 pub fn set_color(state: &AppState, db: &LibraryDb, paths: &[String], color: Option<u32>) -> AppResult<()> {
     db.set_color(&as_paths(paths), color)?;
+    reread(state, db, paths);
+    Ok(())
+}
+
+/// Gives the tracks at `paths` `genre` (`None`: no genre), over the one their files hold.
+pub fn set_genre(state: &AppState, db: &LibraryDb, paths: &[String], genre: Option<&str>) -> AppResult<()> {
+    db.set_genre(&as_paths(paths), genre)?;
     reread(state, db, paths);
     Ok(())
 }
@@ -774,14 +756,13 @@ pub fn delete_session(state: &AppState, db: &LibraryDb, id: SessionId) -> AppRes
     leave(state, db, &List::History(id))
 }
 
-/// `source`, if it is shown, gives way to the folder shown last.
+/// `source`, if it is shown, gives way to the folder shown last, else to the collection.
 fn leave(state: &AppState, db: &LibraryDb, source: &List) -> AppResult<()> {
     if lock(&state.library).browser.source() != source {
         return Ok(());
     }
     let last = state.preferences.read(|p| p.library.last_folder.clone()).map(PathBuf::from);
-    let folder = last.or_else(|| lock(&state.library).browser.main_root().cloned());
-    folder.map_or(Ok(()), |folder| open(state, db, List::Folder(folder)))
+    open(state, db, last.map_or(List::Collection, List::Folder))
 }
 
 /// A track was played: the history, its play count, the prepare list it left, and the set shown.
@@ -944,7 +925,7 @@ mod tests {
     use crate::actions::bench::Bench;
     use crate::stems_service::StemsMade;
     use prisme_actions::input::Input;
-    use prisme_library::{FileStamp, TrackRecord};
+    use prisme_library::{Cue, CueSlot, FileStamp, TrackRecord};
     use prisme_media::TrackTags;
     use std::collections::HashSet;
     use std::sync::Arc;
@@ -1012,19 +993,48 @@ mod tests {
     }
 
     #[test]
-    fn a_music_folder_that_cannot_be_read_at_start_is_shown_empty_with_why() {
+    fn the_collection_lists_every_track_once_and_a_duplicate_pair_as_one_row() {
+        let bench = library();
+        open(&bench.state, &bench.library, List::Collection).unwrap();
+        assert_eq!(titles(&bench), ["Alpha", "Bravo", "Charlie", "Delta"], "those from elsewhere too");
+        let copy = TrackRecord::analyzed(
+            Path::new("C:/Music/Old/a.mp3"),
+            FileStamp { size: 1, modified_ms: 1 },
+            60.0,
+            Default::default(),
+            TrackTags { title: Some("Alpha".into()), ..TrackTags::default() },
+        );
+        bench.library.save(&copy).unwrap();
+        reread(&bench.state, &bench.library, ["C:/Music/Old/a.mp3"]);
+        assert_eq!(titles(&bench), ["Alpha", "Bravo", "Charlie", "Delta"], "one row for the pair");
+        bench.library.save_cue(Path::new("C:/Music/Old/a.mp3"), &Cue::point(CueSlot::Main, 1.0)).unwrap();
+        reread(&bench.state, &bench.library, ["C:/Music/Old/a.mp3"]);
+        let shown = lock(&bench.state.library).browser.window().map(|r| r.track.path.clone()).next();
+        assert_eq!(shown.as_deref(), Some("C:/Music/Old/a.mp3"), "the one with the cues");
+    }
+
+    #[test]
+    fn nothing_chosen_the_library_starts_on_the_collection_else_where_it_was() {
         let bench = Bench::new();
-        let root = std::env::temp_dir().join(format!("prisme-unread-{}", std::process::id()));
-        std::fs::write(&root, b"not a folder").unwrap();
+        let root = std::env::temp_dir().join(format!("prisme-start-{}", std::process::id()));
+        std::fs::create_dir_all(root.join("House")).unwrap();
         start(&bench.state, &bench.library, vec![root.clone()]);
-        let view = lock(&bench.state.library).view();
-        assert!(matches!(view.source, SourceDto::Folder { .. }), "{:?}", view.source);
-        assert!(view.unread.is_some());
-        std::fs::remove_file(&root).unwrap();
-        std::fs::create_dir(&root).unwrap();
-        refresh(&bench.state, &bench.library).unwrap();
-        assert_eq!(lock(&bench.state.library).view().unread, None, "read at last");
-        std::fs::remove_dir(&root).unwrap();
+        assert_eq!(lock(&bench.state.library).view().source, SourceDto::Collection);
+
+        open(&bench.state, &bench.library, List::Folder(root.join("House"))).unwrap();
+        start(&bench.state, &bench.library, vec![root.clone()]);
+        assert!(matches!(lock(&bench.state.library).view().source, SourceDto::Folder { .. }));
+
+        open(&bench.state, &bench.library, List::Collection).unwrap();
+        start(&bench.state, &bench.library, vec![root.clone()]);
+        assert_eq!(lock(&bench.state.library).view().source, SourceDto::Collection, "chosen, it stays");
+
+        std::fs::remove_dir_all(&root).unwrap();
+        bench
+            .state
+            .update_preferences(|p| p.library.last_folder = Some(root.join("Gone").display().to_string()));
+        start(&bench.state, &bench.library, vec![root]);
+        assert_eq!(lock(&bench.state.library).view().source, SourceDto::Collection, "a folder gone");
     }
 
     #[test]
@@ -1125,6 +1135,19 @@ mod tests {
         assert!(bench.library.get(Path::new("C:/Music/a.mp3")).unwrap().is_some(), "in a music folder: kept");
         assert!(bench.library.get(Path::new("D:/Downloads/d.mp3")).unwrap().is_none());
         assert_eq!(*lock(&bench.state.library).browser.source(), List::Folder("C:/Music".into()));
+    }
+
+    #[test]
+    fn a_row_tells_how_long_its_track_lasts_once_it_is_analysed() {
+        let bench = library();
+        bench.state.browse(|l| {
+            let rows = l.browser.entries(["a", "new"].map(|n| (format!("C:/Music/{n}.mp3"), None)));
+            l.browser.show(List::Folder("C:/Music".into()), rows);
+        });
+        let mut library = lock(&bench.state.library);
+        library.browser.set_window(0, 10);
+        let rows = library.window().rows;
+        assert_eq!(rows.iter().map(|r| r.duration_s).collect::<Vec<_>>(), [60.0, 0.0]);
     }
 
     #[test]

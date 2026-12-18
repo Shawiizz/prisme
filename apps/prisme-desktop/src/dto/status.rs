@@ -177,6 +177,9 @@ pub struct PreviewDto {
     /// The waveform can be fetched (`preview_waveform`); otherwise a `preview-update` says
     /// when it can.
     pub waveform_ready: bool,
+    /// The key point it is at, from 0, among `keys`.
+    pub key: usize,
+    pub keys: usize,
 }
 
 impl StatusDto {

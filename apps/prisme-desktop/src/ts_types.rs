@@ -7,7 +7,6 @@ use crate::commands::folders::DroppedDto;
 use crate::commands::new_version::NewVersionDto;
 use crate::commands::pads::PadPageDto;
 use crate::commands::preferences::Setting;
-use crate::commands::screens::ScreenDto;
 use crate::controllers::PluggedIn;
 use crate::dto::*;
 use crate::error::AppError;
@@ -143,6 +142,8 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<Pick>()
         .of::<LibraryMenuDto>()
         .of::<QuickAddDto>()
+        .of::<QuickAddedDto>()
+        .of::<QuickPickDto>()
         .of::<SeparateDto>()
         .of::<LiveSource>()
         .of::<NewVersionDto>()
@@ -150,7 +151,6 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<Setting>()
         .of::<KeyPreference>()
         .of::<TakenKeyDto>()
-        .of::<ScreenDto>()
         .of::<TargetDto>()
         .of::<PadPageDto>()
         // what the events tell

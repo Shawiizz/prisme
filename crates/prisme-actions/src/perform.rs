@@ -20,7 +20,7 @@ const CLIP_SHOWN_S: f64 = 1.0;
 #[derive(Debug, Default)]
 pub struct PerformState {
     pub decks: [DeckPerform; MAX_DECKS],
-    /// What the main window shows (`general.library`, `general.waveforms`, `general.view`).
+    /// What the main window shows (`general.library`, `general.view`).
     pub view: MainView,
 }
 
@@ -32,10 +32,7 @@ pub enum MainView {
     /// The decks, their keys and the library.
     #[default]
     Whole,
-    /// The waveforms alone, as large as the window lets them be: for a controller that has the
-    /// keys.
-    Waveforms,
-    /// The library as large as can be, each deck's waveform small above it.
+    /// The library as large as can be, each deck reduced to one line.
     Library,
 }
 
@@ -49,11 +46,10 @@ impl MainView {
         }
     }
 
-    /// The view after it, in turn.
+    /// The other view.
     pub fn next(self) -> MainView {
         match self {
-            MainView::Whole => MainView::Waveforms,
-            MainView::Waveforms => MainView::Library,
+            MainView::Whole => MainView::Library,
             MainView::Library => MainView::Whole,
         }
     }

@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 pub enum SourceDto {
     Folder { path: String },
     Prepare,
-    Duplicates,
+    Collection,
     Elsewhere,
     Crate { id: i64 },
     History { id: i64 },
@@ -24,7 +24,7 @@ impl From<&List> for SourceDto {
         match source {
             List::Folder(path) => Self::Folder { path: path.display().to_string() },
             List::Prepare => Self::Prepare,
-            List::Duplicates => Self::Duplicates,
+            List::Collection => Self::Collection,
             List::Elsewhere => Self::Elsewhere,
             List::Crate(id) => Self::Crate { id: id.0 },
             List::History(id) => Self::History { id: id.0 },
@@ -37,7 +37,7 @@ impl From<SourceDto> for List {
         match source {
             SourceDto::Folder { path } => Self::Folder(path.into()),
             SourceDto::Prepare => Self::Prepare,
-            SourceDto::Duplicates => Self::Duplicates,
+            SourceDto::Collection => Self::Collection,
             SourceDto::Elsewhere => Self::Elsewhere,
             SourceDto::Crate { id } => Self::Crate(CrateId(id)),
             SourceDto::History { id } => Self::History(SessionId(id)),
@@ -95,11 +95,6 @@ pub struct LibraryViewDto {
     pub pointed: ShelfDto,
     /// The deck the tracks are compared with.
     pub reference: usize,
-    /// Why the music folder shown at start could not be read.
-    #[cfg_attr(test, ts(as = "Option<crate::error::AppError>"))]
-    pub unread: Option<crate::error::ErrorDto>,
-    /// The track the whole library is ranked against, the last of the set built.
-    pub suggesting: Option<NamedTrackDto>,
     pub window: LibraryWindowDto,
 }
 
@@ -132,94 +127,6 @@ impl FolderDto {
             path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned());
         Self { name, path: path.display().to_string(), holds_folders: folder.holds_folders }
     }
-}
-
-/// How a track follows the one before it in a set (see `prisme_library::mix::Link`).
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SetLink"))]
-pub struct LinkDto {
-    pub ease: EaseDto,
-    pub harmony: HarmonyDto,
-    /// The change of tempo, in percent to a tenth.
-    pub percent: Option<f64>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "LinkEase"))]
-pub enum EaseDto {
-    Smooth,
-    Possible,
-    Rough,
-    Unknown,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "LinkHarmony"))]
-pub enum HarmonyDto {
-    Same,
-    Up,
-    Down,
-    Relative,
-    Lift,
-    Far,
-    Unknown,
-}
-
-impl LinkDto {
-    pub fn of(link: &prisme_library::mix::Link) -> Self {
-        use prisme_library::mix::{Ease, Harmony};
-        let ease = match link.ease() {
-            Ease::Smooth => EaseDto::Smooth,
-            Ease::Possible => EaseDto::Possible,
-            Ease::Rough => EaseDto::Rough,
-            Ease::Unknown => EaseDto::Unknown,
-        };
-        let harmony = match link.harmony {
-            Harmony::Same => HarmonyDto::Same,
-            Harmony::Up => HarmonyDto::Up,
-            Harmony::Down => HarmonyDto::Down,
-            Harmony::Relative => HarmonyDto::Relative,
-            Harmony::Lift => HarmonyDto::Lift,
-            Harmony::Far => HarmonyDto::Far,
-            Harmony::Unknown => HarmonyDto::Unknown,
-        };
-        Self { ease, harmony, percent: link.percent }
-    }
-}
-
-/// The list a set is built in, which the tracks found go to.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SetList"))]
-pub enum SetListDto {
-    Prepare,
-    Crate { id: i64, name: String },
-}
-
-/// A track a search for the list found.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "FoundTrack"))]
-pub struct FoundTrackDto {
-    pub track: NamedTrackDto,
-    /// Its place in the list, from 1, if it is in it already.
-    pub place: Option<usize>,
-    /// How it would follow the last track of the list.
-    pub link: Option<LinkDto>,
-}
-
-/// What a search for the list found, and the list.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "QuickAdd"))]
-pub struct QuickAddDto {
-    pub list: SetListDto,
-    /// Its last track, which the tracks found would follow.
-    pub after: Option<NamedTrackDto>,
-    pub found: Vec<FoundTrackDto>,
 }
 
 /// The rows of the window, from its `first`.
@@ -256,6 +163,8 @@ pub struct LibraryRowDto {
     /// 0 (not rated) to 5.
     pub rating: u8,
     pub plays: usize,
+    /// How long it lasts; 0 until it is analysed, and when its file could not be read.
+    pub duration_s: f64,
     /// Its analysis is known (until then its values are waited for).
     pub analysed: bool,
     /// Its bars are to be checked by ear (`prisme_analysis::Tempo::bars_sure`), its grid not
@@ -278,10 +187,6 @@ pub struct LibraryRowDto {
     pub decks: Vec<DeckMarkDto>,
     /// Its key mixes with the one heard on the deck the tracks are compared with.
     pub fits: bool,
-    /// Its place in the list pinned, from 1, if it is in it.
-    pub in_set: Option<usize>,
-    /// While the library is ranked against the end of the set: how it would follow it.
-    pub link: Option<LinkDto>,
     /// The pitch that brings it to that deck's tempo, in percent, to a tenth.
     pub pitch: Option<f64>,
     /// Whether the tempo fader reaches it.
@@ -308,33 +213,6 @@ pub struct LibraryListsDto {
     pub next: Option<NamedTrackDto>,
     /// How many tracks of the library are under none of the music folders.
     pub elsewhere: usize,
-    /// The list pinned over the list shown, to build a set in.
-    pub set: Option<SetPaneDto>,
-}
-
-/// The list pinned over the list shown, as its pane shows it.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SetPane"))]
-pub struct SetPaneDto {
-    pub list: SetListDto,
-    pub rows: Vec<SetRowDto>,
-    /// How long its tracks last together.
-    pub duration_s: f64,
-    /// The tempo of its first and last tracks.
-    pub first_bpm: Option<f64>,
-    pub last_bpm: Option<f64>,
-}
-
-/// A track of the list pinned.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SetRow"))]
-pub struct SetRowDto {
-    pub track: NamedTrackDto,
-    pub duration_s: Option<f64>,
-    /// How it follows the track before it.
-    pub link: Option<LinkDto>,
 }
 
 /// A track by its path, its title, and what tells it apart in a list: its tempo, its key.

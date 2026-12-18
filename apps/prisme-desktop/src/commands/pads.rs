@@ -1,15 +1,10 @@
-//! A deck's pads on the screen: their pages, the effect slot they show, the slicer put on the
-//! bar the track is in.
+//! A deck's pads on the screen: what each mode's pads perform, caption and effect.
 
-use crate::actions::pads;
-use crate::error::AppResult;
-use crate::state::AppState;
 use prisme_actions::pads::Page;
 use prisme_control::{beats_text, Beats, DeckAction, Effect, FxAction, Label, Target, CUT_BEATS, ROLL_BEATS};
 use serde::Serialize;
-use tauri::State;
 
-/// A page of a deck's pads on the screen.
+/// A mode of a deck's pads on the screen.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "PadPageNames"))]
 pub struct PadPageDto {
@@ -29,7 +24,7 @@ pub struct PadDto {
     pub effect: Option<Effect>,
 }
 
-/// The pages of pads the screen shows by their action, in the order of `Page::ALL`.
+/// The modes of pads the screen shows by their action, in the order of `Page::ALL`.
 #[tauri::command]
 pub fn pad_pages() -> Vec<PadPageDto> {
     let caption = |action| match action {
@@ -56,24 +51,12 @@ pub fn pad_pages() -> Vec<PadPageDto> {
     Page::ALL.into_iter().map(|page| PadPageDto { page, pads: pads(page) }).collect()
 }
 
-/// The slot of the chain of `deck` the screen's pads and knobs act on.
-#[tauri::command]
-pub fn show_fx_slot(state: State<'_, AppState>, deck: usize, slot: usize) -> AppResult<()> {
-    crate::actions::fx::show_fx_slot(&state, deck, slot)
-}
-
-/// The slicer of `deck` put on the bar the track is in, as its pads are shown.
-#[tauri::command]
-pub fn anchor_slicer(state: State<'_, AppState>, deck: usize) -> AppResult<()> {
-    pads::anchor_slicer(&state, deck)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn the_pages_of_pads_name_each_pad_by_its_action_and_its_beats_or_number() {
+    fn the_modes_of_pads_name_each_pad_by_its_action_and_its_beats_or_number() {
         let pages = pad_pages();
         let first = |page: Page| {
             pages.iter().find(|p| p.page == page).map(|p| (&p.pads[0].action, &p.pads[0].caption))

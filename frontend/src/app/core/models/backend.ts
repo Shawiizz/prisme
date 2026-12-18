@@ -228,8 +228,6 @@ export type BackendError =
   | { "code": "emptyFxChainName" }
   | { "code": "noSavedFxChain"; id: number }
   | { "code": "smartCrate" }
-  | { "code": "noListPinned" }
-  | { "code": "emptySet" }
   | { "code": "noRule" }
   | { "code": "ruleYear"; rule: number }
   | { "code": "ruleKey"; rule: number; key: string }
@@ -264,7 +262,6 @@ export type BackendError =
   | { "code": "folderHoldsAnother"; folder: string }
   | { "code": "foldersFixed" }
   | { "code": "mainFolderStays" }
-  | { "code": "genreNotWritten"; files: Array<string> }
   | { "code": "controllerUnplugged"; controller: string }
   | { "code": "unknownFormat"; format: string }
   | { "code": "engineBusy" }
@@ -829,11 +826,6 @@ export type DeckStatus = {
 };
 
 /**
- * How the decks are laid out in their own window.
- */
-export type DecksLayout = "auto" | "stage" | "lanes";
-
-/**
  * A device chosen in the settings: the id its system gives it, by which it is found again, and
  * its name, shown, and by which the same model is found when its id is not there (see
  * [`DeviceRef`]).
@@ -1049,21 +1041,6 @@ export type FoldersState = {
 };
 
 /**
- * A track a search for the list found.
- */
-export type FoundTrack = {
-  track: NamedTrack;
-  /**
-   * Its place in the list, from 1, if it is in it already.
-   */
-  place: number | null;
-  /**
-   * How it would follow the last track of the list.
-   */
-  link: SetLink | null;
-};
-
-/**
  * A deck's beat effects, in series.
  */
 export type FxChain = {
@@ -1276,10 +1253,6 @@ export type LibraryLists = {
    * How many tracks of the library are under none of the music folders.
    */
   elsewhere: number;
-  /**
-   * The list pinned over the list shown, to build a set in.
-   */
-  set: SetPane | null;
 };
 
 /**
@@ -1335,21 +1308,9 @@ export type LibraryPreferences = {
    */
   hiddenColumns: Array<string>;
   /**
-   * The whole library shows one track of each song, its duplicates hidden.
+   * The import of another program's collection was offered at the first start, and answered.
    */
-  hideDuplicates: boolean;
-  /**
-   * The list a set is built in, pinned over the list shown.
-   */
-  pinned: PinnedList | null;
-  /**
-   * Tempo and key written into the files' tags (see `tag_writer`).
-   */
-  writeTags: boolean;
-  /**
-   * Those another program wrote (Mixed In Key, say) replaced as well.
-   */
-  replaceTags: boolean;
+  importOffered: boolean;
   /**
    * The background analysis of the music folder waits while a deck plays.
    */
@@ -1405,6 +1366,10 @@ export type LibraryRow = {
   rating: number;
   plays: number;
   /**
+   * How long it lasts; 0 until it is analysed, and when its file could not be read.
+   */
+  durationS: number;
+  /**
    * Its analysis is known (until then its values are waited for).
    */
   analysed: boolean;
@@ -1444,14 +1409,6 @@ export type LibraryRow = {
    * Its key mixes with the one heard on the deck the tracks are compared with.
    */
   fits: boolean;
-  /**
-   * Its place in the list pinned, from 1, if it is in it.
-   */
-  inSet: number | null;
-  /**
-   * While the library is ranked against the end of the set: how it would follow it.
-   */
-  link: SetLink | null;
   /**
    * The pitch that brings it to that deck's tempo, in percent, to a tenth.
    */
@@ -1518,14 +1475,6 @@ export type LibraryView = {
    * The deck the tracks are compared with.
    */
   reference: number;
-  /**
-   * Why the music folder shown at start could not be read.
-   */
-  unread: BackendError | null;
-  /**
-   * The track the whole library is ranked against, the last of the set built.
-   */
-  suggesting: NamedTrack | null;
   window: LibraryWindow;
 };
 
@@ -1566,17 +1515,6 @@ export type LightValue =
  * which blinks between `on` and `off`: 127 and 0 when it names neither.
  */
 export type LightValues = { [key in string]: LightValue };
-
-export type LinkEase = "smooth" | "possible" | "rough" | "unknown";
-
-export type LinkHarmony =
-  | "same"
-  | "up"
-  | "down"
-  | "relative"
-  | "lift"
-  | "far"
-  | "unknown";
 
 /**
  * Why a live source is not heard on the running device.
@@ -1630,7 +1568,7 @@ export type LoopStatus = {
 /**
  * What the main window shows.
  */
-export type MainView = "whole" | "waveforms" | "library";
+export type MainView = "whole" | "library";
 
 /**
  * An action the controllers in use drive, and what drives it on each.
@@ -1855,17 +1793,17 @@ export type PadName = {
 };
 
 /**
- * A page of a deck's pads on the screen whose pads each perform an action of the deck.
+ * A mode of a deck's pads on the screen whose pads each perform an action of the deck.
  */
 export type PadPage = "loops" | "roll" | "jump" | "slice" | "cut" | "fx";
 
 /**
- * A page of a deck's pads on the screen.
+ * A mode of a deck's pads on the screen.
  */
 export type PadPageNames = { page: PadPage; pads: Array<PadName> };
 
 /**
- * What the pads of each page of a deck show.
+ * What the pads of each mode of a deck show.
  */
 export type PadsLights = {
   loops: PageLights;
@@ -1877,7 +1815,7 @@ export type PadsLights = {
 };
 
 /**
- * What the pads of a page show, a bit per pad: lit by their action's light, and marked (a
+ * What the pads of a mode show, a bit per pad: lit by their action's light, and marked (a
  * loop or a jump of the deck's size, an effect sounding in another slot of the chain).
  */
 export type PageLights = { lit: number; marked: number };
@@ -1919,14 +1857,6 @@ export type PhysicalControl =
   | { "kind": "controlChange" } & Midi
   | { "kind": "pitchBend" } & Midi
   | { "kind": "hid" } & HidField;
-
-/**
- * A list tracks are put in by hand, pinned over the list shown to build a set in.
- */
-export type PinnedList = { "kind": "prepare" } | {
-  "kind": "crate";
-  id: number;
-};
 
 /**
  * What the DJ is told of a controller plugged in while Prisme runs.
@@ -1998,6 +1928,11 @@ export type PreviewTrack = {
    * when it can.
    */
   waveformReady: boolean;
+  /**
+   * The key point it is at, from 0, among `keys`.
+   */
+  key: number;
+  keys: number;
 };
 
 /**
@@ -2017,16 +1952,78 @@ export type ProfileSource = "shipped" | "updated" | "own";
 export type QuantizeStep = "beat" | "half" | "quarter" | "eighth";
 
 /**
- * What a search for the list found, and the list.
+ * The pop-up as it is: the list browsed and the rows of the window it asked for.
  */
 export type QuickAdd = {
-  list: SetList;
+  target: QuickAddTarget;
+  source: TrackSource;
   /**
-   * Its last track, which the tracks found would follow.
+   * What is searched in the whole library; the list browsed when empty.
    */
-  after: NamedTrack | null;
-  found: Array<FoundTrack>;
+  search: string;
+  /**
+   * How many rows are shown.
+   */
+  count: number;
+  /**
+   * How many tracks are picked, wherever they are listed.
+   */
+  picked: number;
+  /**
+   * Moved each time another list is shown or the search changes.
+   */
+  listed: number;
+  first: number;
+  rows: Array<QuickAddRow>;
 };
+
+/**
+ * A track of the list browsed, as the pop-up draws it.
+ */
+export type QuickAddRow = {
+  path: string;
+  title: string;
+  artist: string | null;
+  bpm: number | null;
+  key: MusicalKey | null;
+  durationS: number;
+  selected: boolean;
+  /**
+   * In the list the tracks go to already.
+   */
+  added: boolean;
+  /**
+   * Its key mixes with the one heard on the deck the tracks are compared with.
+   */
+  fits: boolean;
+  /**
+   * The pitch that brings it to that deck's tempo, in percent, to a tenth.
+   */
+  pitch: number | null;
+  /**
+   * Whether the tempo fader reaches it.
+   */
+  reachable: boolean;
+};
+
+/**
+ * The list the tracks go to.
+ */
+export type QuickAddTarget = { "kind": "prepare" } | {
+  "kind": "crate";
+  id: number;
+  name: string;
+};
+
+/**
+ * What adding tracks did: how many went into the list, and the pop-up after it.
+ */
+export type QuickAdded = { added: number; quickAdd: QuickAdd };
+
+/**
+ * How a row picked adds to the tracks picked.
+ */
+export type QuickPick = "toggle" | "range";
 
 /**
  * What a knob reads under it: its setting as the DJ reads it, which the screen only words.
@@ -2205,32 +2202,8 @@ export type SavedFxChain = {
 };
 
 /**
- * A screen plugged in.
- */
-export type Screen = {
-  /**
-   * What the system knows the screen itself by (see `screen_id`), by which it is chosen.
-   */
-  id: string;
-  /**
-   * The system's name of where it is plugged (`\\.\DISPLAY2`).
-   */
-  name: string;
-  /**
-   * Its place and size on the desktop (physical px).
-   */
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  /**
-   * The main window is on it.
-   */
-  main: boolean;
-};
-
-/**
- * Where a search looks: the list browsed, or every track of the library analysed.
+ * Where a search looks: the list browsed, or every track of the library analysed, a song's
+ * duplicates merged.
  */
 export type SearchScope = "list" | "library";
 
@@ -2245,56 +2218,6 @@ export type Separated = { "outcome": "queued"; ahead: number } | {
  * How far a track is separated, the further the greater.
  */
 export type Separation = "none" | "vocals" | "full";
-
-/**
- * How a track follows the one before it in a set (see `prisme_library::mix::Link`).
- */
-export type SetLink = {
-  ease: LinkEase;
-  harmony: LinkHarmony;
-  /**
-   * The change of tempo, in percent to a tenth.
-   */
-  percent: number | null;
-};
-
-/**
- * The list a set is built in, which the tracks found go to.
- */
-export type SetList = { "kind": "prepare" } | {
-  "kind": "crate";
-  id: number;
-  name: string;
-};
-
-/**
- * The list pinned over the list shown, as its pane shows it.
- */
-export type SetPane = {
-  list: SetList;
-  rows: Array<SetRow>;
-  /**
-   * How long its tracks last together.
-   */
-  durationS: number;
-  /**
-   * The tempo of its first and last tracks.
-   */
-  firstBpm: number | null;
-  lastBpm: number | null;
-};
-
-/**
- * A track of the list pinned.
- */
-export type SetRow = {
-  track: NamedTrack;
-  durationS: number | null;
-  /**
-   * How it follows the track before it.
-   */
-  link: SetLink | null;
-};
 
 /**
  * One setting changed in the settings (the quantize and the tempo range are the actions';
@@ -2313,18 +2236,14 @@ export type Setting =
   | { "setting": "cueOnLoad"; "value": boolean }
   | { "setting": "protectPlaying"; "value": boolean }
   | { "setting": "column"; "value": { column: string; shown: boolean } }
-  | { "setting": "writeTags"; "value": boolean }
-  | { "setting": "replaceTags"; "value": boolean }
-  | { "setting": "hideDuplicates"; "value": boolean }
   | { "setting": "pauseWhilePlaying"; "value": boolean }
+  | { "setting": "importOffered"; "value": boolean }
   | { "setting": "stemsOnLoad"; "value": boolean }
   | { "setting": "stemsGpu"; "value": boolean }
   | { "setting": "stemsFast"; "value": boolean }
   | { "setting": "language"; "value": Language | null }
   | { "setting": "theme"; "value": Theme }
-  | { "setting": "phoneTouch"; "value": boolean | null }
   | { "setting": "startFullscreen"; "value": boolean }
-  | { "setting": "decksLayout"; "value": DecksLayout }
   | { "setting": "allInOneMixes"; "value": boolean }
   | { "setting": "automaticUpdates"; "value": boolean };
 
@@ -2711,7 +2630,7 @@ export type TrackInfo = {
 export type TrackSource =
   | { "kind": "folder"; path: string }
   | { "kind": "prepare" }
-  | { "kind": "duplicates" }
+  | { "kind": "collection" }
   | { "kind": "elsewhere" }
   | { "kind": "crate"; id: number }
   | { "kind": "history"; id: number };
@@ -2732,22 +2651,9 @@ export type UiPreferences = {
   language: Language | null;
   theme: Theme;
   /**
-   * On a phone, the decks' touch controls shown or not, else as what is plugged in says.
-   */
-  phoneTouch: boolean | null;
-  /**
    * The main window full screen at the start, not only filling its screen.
    */
   startFullscreen: boolean;
-  /**
-   * The screen the decks are on in a window of their own (its id, see `list_screens`), else in the main
-   * window.
-   */
-  decksScreen: string | null;
-  /**
-   * How the decks are laid out in their own window.
-   */
-  decksLayout: DecksLayout;
   /**
    * How close the scrolling waveforms show the tracks: each step in shows √2 times less of
    * them, 0 their own 10 seconds (see [`UiPreferences::WAVEFORM_ZOOMS`]).
@@ -2988,15 +2894,6 @@ export type DeckActionId =
   | "outro.end.delete"
   | "outro.start"
   | "outro.start.delete"
-  | "pads.cues"
-  | "pads.cut"
-  | "pads.fx"
-  | "pads.jump"
-  | "pads.loops"
-  | "pads.page"
-  | "pads.roll"
-  | "pads.sampler"
-  | "pads.slice"
   | "passthrough"
   | "passthrough.off"
   | "passthrough.on"
@@ -3076,7 +2973,6 @@ export type GlobalActionId =
   | "autodj.toggle"
   | "general.assign"
   | "general.close"
-  | "general.decks"
   | "general.fullscreen"
   | "general.help"
   | "general.library"
@@ -3089,7 +2985,6 @@ export type GlobalActionId =
   | "general.tempoRange"
   | "general.tempoRange.previous"
   | "general.view"
-  | "general.waveforms"
   | "general.zoom.in"
   | "general.zoom.out"
   | "general.zoom.reset"

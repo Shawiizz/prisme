@@ -2,18 +2,14 @@ use crate::commands::audio::start_audio;
 use crate::commands::blocking;
 use crate::dto::{PreferencesDto, TakenKeyDto, TargetDto};
 use crate::error::{AppError, AppResult};
-use crate::library_service::LibraryService;
 use crate::preferences::{
-    DeckCount, DecksLayout, KeyPreference, Language, Preferences, QuantizeStep, RecordFormat, Theme,
-    VinylSync,
+    DeckCount, KeyPreference, Language, Preferences, QuantizeStep, RecordFormat, Theme, VinylSync,
 };
 use crate::shortcuts;
 use crate::state::{lock, AppState};
 use crate::stems_service::{self, StemsService};
-use crate::tag_writer::TagWriter;
 use prisme_control::Target;
 use serde::Deserialize;
-use std::sync::Arc;
 use tauri::{AppHandle, Manager, State};
 
 #[tauri::command]
@@ -44,20 +40,16 @@ pub enum Setting {
         column: String,
         shown: bool,
     },
-    WriteTags(bool),
-    ReplaceTags(bool),
-    /// The whole library with one track of each song, its duplicates hidden.
-    HideDuplicates(bool),
     PauseWhilePlaying(bool),
+    /// The import of another program's collection was offered, and answered.
+    ImportOffered(bool),
     StemsOnLoad(bool),
     StemsGpu(bool),
     StemsFast(bool),
     Language(Option<Language>),
     Theme(Theme),
-    PhoneTouch(Option<bool>),
     /// The main window full screen at the next start.
     StartFullscreen(bool),
-    DecksLayout(DecksLayout),
     /// Prisme mixes on the sound card of a controller with no mixer of its own.
     AllInOneMixes(bool),
     /// New versions downloaded and put in place by themselves (a computer's).
@@ -74,9 +66,6 @@ enum Then {
     Decks,
     /// The decks heard elsewhere: the routing follows.
     Route,
-    /// The tempos and keys of other programs are to be written over.
-    Retag,
-    WriteTags,
     /// Other separation models take over.
     Rechoose,
     /// A new version found is downloaded now.
@@ -85,8 +74,6 @@ enum Then {
     QuantizeStep(QuantizeStep),
     /// The decks play on past the end of their records, or follow them still.
     PlayOnPastEnd(bool),
-    /// The whole library shown with its duplicates, or one track of each song.
-    HideDuplicates(bool),
 }
 
 impl Setting {
@@ -125,20 +112,8 @@ impl Setting {
                     hidden.push(column);
                 }
             }
-            Setting::WriteTags(on) => {
-                p.library.write_tags = on;
-                return Ok(if on { Then::WriteTags } else { Then::Nothing });
-            }
-            Setting::ReplaceTags(on) => {
-                let then = if on && !p.library.replace_tags { Then::Retag } else { Then::Nothing };
-                p.library.replace_tags = on;
-                return Ok(then);
-            }
             Setting::PauseWhilePlaying(on) => p.library.pause_while_playing = on,
-            Setting::HideDuplicates(on) => {
-                p.library.hide_duplicates = on;
-                return Ok(Then::HideDuplicates(on));
-            }
+            Setting::ImportOffered(on) => p.library.import_offered = on,
             Setting::StemsOnLoad(on) => p.library.separate_on_load = Some(on),
             Setting::StemsGpu(on) => p.library.stems_gpu = on,
             Setting::StemsFast(on) => {
@@ -146,9 +121,7 @@ impl Setting {
             }
             Setting::Language(language) => p.ui.language = language,
             Setting::Theme(theme) => p.ui.theme = theme,
-            Setting::PhoneTouch(touch) => p.ui.phone_touch = touch,
             Setting::StartFullscreen(on) => p.ui.start_fullscreen = on,
-            Setting::DecksLayout(layout) => p.ui.decks_layout = layout,
             Setting::AllInOneMixes(on) => {
                 p.mixer.all_in_one_mixes = on;
                 return Ok(Then::Route);
@@ -162,8 +135,7 @@ impl Setting {
     }
 }
 
-/// Off the main thread: another number of decks restarts the audio, other tags chosen may mark
-/// every track of the library to be tagged again.
+/// Off the main thread: another number of decks restarts the audio.
 #[tauri::command]
 pub async fn set_preference(app: AppHandle, setting: Setting) -> AppResult<()> {
     blocking(move || {
@@ -182,14 +154,8 @@ pub async fn set_preference(app: AppHandle, setting: Setting) -> AppResult<()> {
                 }
                 state.apply_levels()?;
             }
-            Then::Retag => {
-                app.state::<Arc<LibraryService>>().db.retag_all()?;
-                app.state::<TagWriter>().wake();
-            }
-            Then::WriteTags => app.state::<TagWriter>().wake(),
             Then::Route => crate::actions::mixer::route(&state)?,
             Then::Rechoose => app.state::<StemsService>().rechosen(),
-            Then::HideDuplicates(on) => state.browse(|l| l.browser.set_hide_duplicates(on)),
             Then::QuantizeStep(step) => {
                 state.send_if_running(prisme_engine::Command::SetQuantizeStep { beats: step.beats() })?
             }
@@ -361,22 +327,28 @@ mod tests {
         let fast = state.preferences.read(|p| p.library.stems_fast);
         assert_eq!(change(&state, Setting::StemsFast(fast)).unwrap(), Then::Nothing);
         assert_eq!(change(&state, Setting::StemsFast(!fast)).unwrap(), Then::Rechoose);
-        assert_eq!(change(&state, Setting::ReplaceTags(true)).unwrap(), Then::Retag);
-        assert_eq!(change(&state, Setting::ReplaceTags(true)).unwrap(), Then::Nothing);
+    }
+
+    #[test]
+    fn the_import_offered_at_the_first_start_is_remembered_and_shown_to_the_interface() {
+        let state = state();
+        assert!(!PreferencesDto::of(&state).library.import_offered);
+        let setting: Setting =
+            serde_json::from_value(serde_json::json!({ "setting": "importOffered", "value": true })).unwrap();
+        change(&state, setting).unwrap();
+        assert!(PreferencesDto::of(&state).library.import_offered);
+        assert!(state.preferences.read(|p| p.library.import_offered));
     }
 
     #[test]
     fn the_interface_hears_of_a_setting_changed_with_the_rest_of_the_settings() {
         let state = state();
         let before = state.revision();
-        change(&state, Setting::PhoneTouch(Some(false))).unwrap();
         change(&state, Setting::StartFullscreen(true)).unwrap();
-        change(&state, Setting::DecksLayout(DecksLayout::Lanes)).unwrap();
         let moved = state.moved_since(before);
         assert!(moved.contains(&crate::state::Section::Settings), "{moved:?}");
         let shown = PreferencesDto::of(&state);
-        assert_eq!((shown.ui.phone_touch, shown.ui.start_fullscreen), (Some(false), true));
-        assert_eq!(shown.ui.decks_layout, DecksLayout::Lanes);
+        assert!(shown.ui.start_fullscreen);
         assert_eq!(shown.choices.deck_counts, [2, 4]);
     }
 }
