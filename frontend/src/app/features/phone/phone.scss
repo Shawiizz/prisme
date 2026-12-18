@@ -1,7 +1,7 @@
 :host {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
   height: 100dvh;
   // clear of the notch, the status bar and the gesture bar
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
@@ -23,14 +23,13 @@ svg {
   stroke-linejoin: round;
 }
 
-.bar {
-  grid-row: 1;
-  position: relative;
+// the one thin strip over the decks
+.strip {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 16px;
+  gap: var(--pr-space-2);
+  height: 28px;
+  padding: 0 var(--pr-space-4);
 }
 .audio.missing {
   color: var(--pr-warn);
@@ -41,21 +40,32 @@ svg {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 11.5px;
+  font-size: var(--pr-size-small);
   color: var(--pr-text-3);
 }
-.bar .pr-btn {
+.strip .pr-btn {
   flex: none;
-  height: 28px;
+  height: var(--pr-h-sm);
+}
+.menu {
+  margin-right: calc(var(--pr-space-2) * -1);
   svg {
-    width: 13px;
-    height: 13px;
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+    stroke: none;
+  }
+}
+.layers {
+  flex: none;
+  > button {
+    height: 20px;
+    padding: 0 var(--pr-space-2);
   }
 }
 .error {
-  grid-row: 2;
   margin: 0;
-  padding: 6px 16px;
+  padding: var(--pr-space-2) var(--pr-space-4);
   font-size: var(--pr-size-small);
   color: var(--pr-alert);
 }
@@ -71,73 +81,32 @@ svg {
   }
 }
 
-.tabs {
-  grid-row: 4;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
-  padding: 6px 12px 8px;
-  border-top: 1px solid var(--pr-line);
-  button {
-    display: grid;
-    justify-items: center;
-    gap: 3px;
-    padding: 2px 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 11px;
-    color: var(--pr-text-3);
-    svg {
-      width: 22px;
-      height: 22px;
-    }
-    &.on {
-      color: var(--pr-text);
-    }
-  }
-}
-
-// the library risen over the screen: its search and its tracks under what it shows
-.library {
+// what rises over the decks, before the set: the library, the settings
+.page {
   display: flex;
   flex-direction: column;
-  height: 88%;
+  height: 92%;
   overflow: hidden;
-  app-phone-library {
+  app-phone-library,
+  app-phone-settings {
     flex: 1;
     min-height: 0;
   }
 }
-
-// wider than tall: the height goes to the screen, the tabs join the bar
-@media (orientation: landscape) {
-  :host {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-  .bar {
-    grid-column: 1;
-    height: 32px;
-  }
-  .tabs {
-    grid-area: 1 / 2;
-    grid-auto-columns: auto;
-    gap: 14px;
-    padding: 0 16px 0 0;
-    border-top: 0;
-    button {
-      grid-auto-flow: column;
-      align-items: center;
-      gap: 5px;
-      svg {
-        width: 15px;
-        height: 15px;
-      }
-    }
-  }
-  .error,
-  .screen {
-    grid-column: 1 / -1;
+.grip {
+  flex: none;
+  display: block;
+  width: 100%;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  &::after {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 3px;
+    margin: 0 auto;
+    background: var(--pr-line-2);
   }
 }

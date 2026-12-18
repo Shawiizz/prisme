@@ -1,49 +1,44 @@
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import { ControllerService } from '../../core/control/controller.service';
 import { closedByBack } from '../../core/back';
 import { BACKEND_NAMES } from '../../core/models/audio';
 import { ANDROID } from '../../core/platform';
 import { EngineService } from '../../core/services/engine.service';
-import { PreferencesService } from '../../core/services/preferences.service';
+import { LayerService } from '../../core/services/layer.service';
 import { LibraryService } from '../../core/services/library.service';
 import { LibrarySight, NavigationService } from '../../core/services/navigation.service';
 import { RecordingService } from '../../core/services/recording.service';
 import { SettingsService } from '../../core/services/settings.service';
-import { Text, t } from '../../core/i18n/i18n';
+import { t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { errorText } from '../../core/errors';
 import { Dismiss, overlay } from '../../shared/overlay';
 import { Sheet } from '../../shared/sheet';
-import { formatClock } from '../../shared/time';
+import { deckLetter, formatClock } from '../../shared/time';
 import { CommandPalette } from '../command-palette/command-palette';
+import { PhoneBrowse } from './phone-browse';
 import { PhoneDecks } from './phone-decks';
 import { PhoneLibrary } from './phone-library';
-import { PhoneMoved } from './phone-moved';
+import { PhoneMenu, PhoneMenuEntry } from './phone-menu';
 import { PhoneRecord } from './phone-record';
 import { PhoneSettings } from './phone-settings';
-import { PhoneSight } from './phone-sight';
-
-type Tab = 'decks' | 'library' | 'settings';
-type Screen = Exclude<Tab, 'library'>;
 
 /**
- * Prisme on a phone: the decks and the settings, a screen each, and the library risen over
- * them and gone again. The decks follow what is plugged in: a controller, or records through
- * a sound card, and they only show what is read from afar; nothing, and their controls come
- * under the thumbs (the key at the top says otherwise, kept from one start to the next).
+ * Prisme on a phone, propped beside a controller: the decks read from a step away, a thin strip
+ * above them (the sound card, the record key, the menu) and nothing else on screen while it
+ * plays. The library and the settings are touched before the set, from the menu, and rise over
+ * the decks; the tracks the controller's knob goes through come up by themselves.
  */
 @Component({
   selector: 'app-phone',
   templateUrl: './phone.html',
   styleUrl: './phone.scss',
   host: { '[class.android]': 'ANDROID' },
-  providers: [PhoneSight],
+  providers: [PhoneBrowse],
   imports: [
     CommandPalette,
     Dismiss,
     PhoneDecks,
     PhoneLibrary,
-    PhoneMoved,
+    PhoneMenu,
     PhoneRecord,
     PhoneSettings,
     Sheet,
@@ -56,31 +51,20 @@ export class Phone {
   protected readonly tracks = inject(LibraryService);
   protected readonly navigation = inject(NavigationService);
   protected readonly recording = inject(RecordingService);
+  protected readonly layer = inject(LayerService);
   private readonly settings = inject(SettingsService);
-  private readonly controllers = inject(ControllerService);
-  private readonly inSight = inject(PhoneSight);
+  private readonly browse = inject(PhoneBrowse);
 
-  protected readonly screen = signal<Screen>('decks');
-  /** The library is risen over the screen. */
+  /** The menu is open. */
+  protected readonly menu = signal(false);
+  /** The library is risen over the decks. */
   protected readonly library = signal(false);
-  private readonly librarySheet = viewChild(Sheet);
-  private readonly settingsScreen = viewChild(PhoneSettings);
+  /** The settings are risen over the decks. */
+  protected readonly settingsOpen = signal(false);
+  private readonly librarySheet = viewChild('libraryRef', { read: Sheet });
+  private readonly settingsSheet = viewChild('settingsRef', { read: Sheet });
   /** The choice of what to record is open. */
   protected readonly recordMenu = signal(false);
-  protected readonly tabs: { id: Tab; label: Text }[] = [
-    {
-      id: 'decks',
-      label: () => t('Decks'),
-    },
-    {
-      id: 'library',
-      label: () => t('Library'),
-    },
-    {
-      id: 'settings',
-      label: () => t('Settings'),
-    },
-  ];
 
   /** The sound card and how long it waits: `AAudio · DDJ-FLX2 · 5.3 ms`. */
   protected readonly audio = computed(() => {
@@ -94,23 +78,25 @@ export class Phone {
   protected readonly missing = computed(() => this.settings.info()?.missing ?? null);
   /** The USB card the DJ is asked to let Prisme open, or refused it, in words. */
   protected readonly asked = this.settings.asked;
-
-  /** The hands are elsewhere: on a controller open, or on the records that drive a deck. */
-  private readonly preferences = inject(PreferencesService);
-  private readonly hardware = computed(
-    () =>
-      this.controllers.canLearn() ||
-      this.engine.deckIndexes().some((d) => this.engine.decks()[d].vinylEnabled),
+  /** The layers of decks to choose from, with four decks: `A B`, `C D`. */
+  protected readonly layers = computed(() =>
+    Array.from({ length: this.layer.count() }, (_, index) => {
+      const decks = this.engine.deckIndexes().slice(index * 2, index * 2 + 2);
+      const names = decks.map(deckLetter);
+      return {
+        index,
+        name: names.join(' '),
+        label: t('Decks {decks}', { decks: names.join(', ') }),
+      };
+    }),
   );
-  /** What the DJ chose instead, with the key at the top. */
-  protected readonly touch = computed(() => this.preferences.ui().phoneTouch ?? !this.hardware());
 
   protected readonly clock = formatClock;
 
   constructor() {
-    // a page of the settings asked for from elsewhere is shown on their screen
+    // a page of the settings asked for from elsewhere is shown over the decks
     effect(() => {
-      if (this.navigation.settings()) untracked(() => this.show('settings'));
+      if (this.navigation.settings()) untracked(() => this.settingsOpen.set(true));
     });
     // the library brought into sight by what is done in it, a controller's knob say
     effect(() => {
@@ -122,31 +108,13 @@ export class Phone {
       () => this.navigation.palette.set(false),
     );
     overlay(this.library, () => this.leaveLibrary());
+    overlay(this.settingsOpen, () => this.leaveSettings());
   }
 
-  /** Whether the key of `tab` is lit: the library's while it is risen, else the screen's. */
-  protected isShown(tab: Tab): boolean {
-    return this.library() ? tab === 'library' : tab === this.screen();
-  }
-
-  /** The library rises over the screen, or goes, touched again; another screen is shown, the
-   * library gone, and the settings touched again while shown go back to their list. */
-  protected select(tab: Tab) {
-    if (tab === 'library') {
-      if (this.library()) this.leaveLibrary();
-      else this.library.set(true);
-      return;
-    }
-    if (tab === 'settings' && this.screen() === 'settings' && !this.library()) {
-      this.settingsScreen()?.home();
-    } else {
-      this.show(tab);
-    }
-  }
-
-  private show(screen: Screen) {
-    this.library.set(false);
-    this.screen.set(screen);
+  protected choose(entry: PhoneMenuEntry) {
+    if (entry === 'library') this.library.set(true);
+    else if (entry === 'settings') this.settingsOpen.set(true);
+    else this.navigation.palette.set(true);
   }
 
   /** The library slides down out of sight. */
@@ -156,23 +124,33 @@ export class Phone {
     else this.library.set(false);
   }
 
-  /** Brings the library up over the screen shown, the palette closed, or lets it go, as `sight`
-   * asks: a track loaded, or the knob turned on past the top, leaves it. Its tracks gone through
-   * stay where the screen shows them (under the decks), but for its lists. */
-  private sight(sight: LibrarySight) {
-    if (sight === 'done' || sight === 'past' || (sight === 'toggle' && this.library())) {
-      this.leaveLibrary();
-      return;
-    }
-    this.navigation.palette.set(false);
-    const tracksShown =
-      !this.library() && this.inSight.tracks() && this.tracks.view()?.focus !== 'lists';
-    if (sight !== 'browse' || !tracksShown) this.library.set(true);
+  /** The settings slide down out of sight, a page of them closed. */
+  protected leaveSettings() {
+    const sheet = this.settingsSheet();
+    if (sheet) sheet.close();
+    else this.closeSettings();
   }
 
-  protected toggleTouch() {
-    this.preferences
-      .set('phoneTouch', !this.touch())
-      .catch((e) => this.engine.error.set(errorText(e)));
+  protected closeSettings() {
+    this.navigation.closeSettings();
+    this.settingsOpen.set(false);
+  }
+
+  /** Brings the list of tracks up over the waves, or the library over the decks, or lets them
+   * go, as `sight` asks: the knob going through the tracks raises the list; a track loaded, or
+   * the knob turned on past the top, leaves it; its lists and its search are in the library. */
+  private sight(sight: LibrarySight) {
+    if (sight === 'done' || sight === 'past') {
+      this.browse.hide();
+      this.leaveLibrary();
+    } else if (sight === 'toggle') {
+      if (this.library()) this.leaveLibrary();
+      else this.browse.toggle();
+    } else {
+      this.navigation.palette.set(false);
+      const lists = this.tracks.view()?.focus === 'lists';
+      if (sight !== 'browse' || lists) this.library.set(true);
+      else if (!this.library()) this.browse.show();
+    }
   }
 }

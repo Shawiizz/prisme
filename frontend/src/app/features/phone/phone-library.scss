@@ -159,8 +159,12 @@ svg {
 .over {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 16px;
+  gap: var(--pr-space-3);
+  padding: 0 var(--pr-space-4);
+}
+.over {
+  gap: var(--pr-space-2);
+  padding: 0 var(--pr-space-3) 0 var(--pr-space-1);
 }
 .folder {
   color: var(--pr-text-2);
@@ -205,8 +209,8 @@ svg {
 }
 app-cover {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--pr-radius);
   overflow: hidden;
 }
@@ -238,35 +242,29 @@ app-cover {
     stroke-dasharray: 3 2;
   }
 }
-.meta {
+.bpm {
   flex: none;
-  display: grid;
-  gap: 5px;
-  justify-items: end;
-  font-size: 14px;
-  font-weight: 600;
-  .key {
-    font-size: 11px;
-    color: var(--pr-text-3);
-    &.fits {
-      color: var(--pr-ok);
-    }
-  }
+  font-size: var(--pr-size);
+  font-weight: 500;
+}
+app-key-chip {
+  flex: none;
 }
 
-// hears the track in the headphones: a finger's width at the end of the row
+// hears the track in the headphones: a finger's width at the start of the row
 .listen {
   flex: none;
   width: var(--pr-h-touch);
   height: var(--pr-h-touch);
-  margin-right: -10px;
-  color: var(--pr-text-3);
+  color: var(--pr-text-2);
   svg {
-    width: 18px;
-    height: 18px;
-  }
-  &.is-on svg rect {
+    width: 16px;
+    height: 16px;
     fill: currentColor;
+    stroke: none;
+  }
+  &.is-on {
+    color: var(--pr-text);
   }
   &.unheard:not(.is-on) {
     opacity: 0.5;
@@ -293,6 +291,111 @@ app-preview-strip {
   font-size: var(--pr-size-small);
   text-align: center;
   color: var(--pr-text-3);
+}
+
+// the list a controller's knob moves, over the decks: a head, the rows, the keys loading the row
+// the knob points at
+:host(.peek) {
+  background: var(--pr-void);
+  .head {
+    align-items: center;
+    gap: var(--pr-space-2);
+    height: var(--pr-h-touch);
+    padding: 0 var(--pr-space-2);
+    border-bottom: 1px solid var(--pr-line);
+  }
+  .where {
+    flex: none;
+    max-width: 40%;
+    height: var(--pr-h);
+    padding: 0 var(--pr-space-3);
+    border: 1px solid var(--pr-line-2);
+    border-radius: var(--pr-radius);
+    font-size: var(--pr-size-small);
+    svg {
+      width: 12px;
+      height: 12px;
+    }
+  }
+  .search,
+  .sort {
+    height: var(--pr-h);
+  }
+  .search input {
+    font-size: var(--pr-size);
+  }
+}
+.hide {
+  flex: none;
+  width: var(--pr-h-touch);
+  height: var(--pr-h-touch);
+  margin-right: calc(var(--pr-space-2) * -1);
+  color: var(--pr-text-3);
+}
+.loadbar {
+  flex: none;
+  display: flex;
+  gap: var(--pr-space-2);
+  padding: var(--pr-space-2);
+  border-top: 1px solid var(--pr-line);
+  background: var(--pr-base);
+  .pr-btn {
+    flex: 1;
+  }
+}
+// upright, the list is under the waves for good, and a handle takes it up or down: neither the
+// key hiding it nor those loading are wanted, a track is slid or touched there
+@media (orientation: portrait) {
+  .hide,
+  .loadbar {
+    display: none;
+  }
+}
+
+// sideways the library's head is one line, the height going to the tracks
+@media (orientation: landscape) and (max-height: 500px) {
+  :host(:not(.peek)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    .top {
+      display: contents;
+    }
+    .where {
+      grid-area: 1 / 1;
+      margin-left: var(--pr-space-4);
+    }
+    .head {
+      grid-area: 1 / 2;
+    }
+    .lists {
+      grid-area: 1 / 3;
+      padding: 0;
+      .scope > button {
+        flex: none;
+      }
+    }
+    .close {
+      grid-area: 1 / 4;
+    }
+    .progress {
+      grid-area: 2 / 1 / 3 / -1;
+    }
+    app-auto-dj-bar {
+      grid-area: 3 / 1 / 4 / -1;
+    }
+    .list {
+      grid-area: 4 / 1 / 5 / -1;
+      align-self: stretch;
+    }
+    app-preview-strip {
+      grid-area: 5 / 1 / 6 / -1;
+    }
+    .hint {
+      grid-area: 6 / 1 / 7 / -1;
+    }
+  }
 }
 
 // what rises over the screen: the menu of a track, the lists of the library

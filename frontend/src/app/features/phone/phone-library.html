@@ -19,6 +19,16 @@
 }
 
 <div class="head">
+  @if (peek()) {
+    <button
+      class="where"
+      [title]="'Your folders, crates and sets' | t"
+      (click)="browsing.set(true)"
+    >
+      <span>{{ shownName() }}</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+    </button>
+  }
   <label class="search">
     <svg viewBox="0 0 16 16" aria-hidden="true">
       <circle cx="7" cy="7" r="5" />
@@ -46,6 +56,16 @@
       }
     </select>
   </label>
+  @if (peek()) {
+    <button
+      class="pr-btn pr-btn--icon pr-btn--ghost hide"
+      (click)="browse?.hide()"
+      [attr.aria-label]="'Browse' | t"
+      aria-expanded="true"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
+    </button>
+  }
 </div>
 
 @if (!peek()) {
@@ -120,6 +140,25 @@
         </div>
       }
       <div class="over" [style.translate.px]="moved?.dx ?? 0">
+        @let previewed = track.previewing;
+        <button
+          class="pr-btn pr-btn--icon pr-btn--ghost listen"
+          [class.is-on]="previewed"
+          [class.unheard]="!preview.heard()"
+          [attr.aria-label]="'Preview in the headphones' | t"
+          [attr.aria-pressed]="previewed"
+          (pointerdown)="$event.stopPropagation()"
+          (click)="preview.play(track.path)"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            @if (previewed) {
+              <rect x="3.5" y="3" width="3.2" height="10" rx="0.6" />
+              <rect x="9.3" y="3" width="3.2" height="10" rx="0.6" />
+            } @else {
+              <path d="M4.5 2.8v10.4L13 8z" />
+            }
+          </svg>
+        </button>
         <app-cover [path]="track.path" />
         <div class="names">
           <div>
@@ -134,30 +173,10 @@
             {{ elsewhere() ? where(track.path) : track.artist }}
           </div>
         </div>
-        <div class="meta">
-          <div class="pr-num">{{ bpm(track) }}</div>
-          <div class="key pr-num" [class.fits]="track.fits">
-            {{ track.key?.camelot }}
-          </div>
-        </div>
-        @let previewed = track.previewing;
-        <button
-          class="pr-btn pr-btn--icon pr-btn--ghost listen"
-          [class.is-on]="previewed"
-          [class.unheard]="!preview.heard()"
-          [attr.aria-label]="
-            previewed ? ('Stop the preview' | t) : ('Preview in the headphones' | t)
-          "
-          [attr.aria-pressed]="previewed"
-          (pointerdown)="$event.stopPropagation()"
-          (click)="preview.toggle(track.path)"
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3 11V8a5 5 0 0 1 10 0v3" />
-            <rect x="2" y="10" width="3" height="4" rx="1" />
-            <rect x="11" y="10" width="3" height="4" rx="1" />
-          </svg>
-        </button>
+        <span class="bpm pr-num">{{ bpm(track) }}</span>
+        @if (track.key; as key) {
+          <app-key-chip [key]="key" [fill]="track.fits" />
+        }
       </div>
     </div>
   }
@@ -170,7 +189,24 @@
 
 @if (preview.track()) {
   <app-preview-strip phone />
-} @else if (!peek() && !empty()) {
+}
+@if (peek()) {
+  @if (cursorRow()) {
+    <div class="loadbar">
+      @for (deck of [right(), left()]; track $index) {
+        @if (deck !== null) {
+          <button
+            class="pr-btn pr-btn--lg"
+            [class.pr-btn--light]="$index === 1"
+            (click)="loadCursor(deck)"
+          >
+            {{ 'Load on {deck}' | t: { deck: letter(deck) } }}
+          </button>
+        }
+      }
+    </div>
+  }
+} @else if (!preview.track() && !empty()) {
   <p class="hint">
     @if (left() !== null) {
       {{

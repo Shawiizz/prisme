@@ -1,82 +1,155 @@
+// upright: the waves, the two decks side by side, the handle, then the tracks
 :host {
-  display: flex;
-  flex-direction: column;
+  --phone-time: 40px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-areas:
+    'stage stage'
+    'first second'
+    'handle handle'
+    'list list';
   min-height: 0;
+  background: var(--pr-void);
 }
-
-.decks {
-  flex: none;
-  --pr-lane-columns: auto minmax(0, 1fr);
-  --phone-wave: 104px;
-  --phone-overview: 26px;
-  --lane: 6px;
-  app-phone-deck,
-  app-phase-strip {
-    border-bottom: 1px solid var(--pr-line);
+app-phone-deck {
+  border-block: 1px solid var(--pr-line);
+  &.first {
+    grid-area: first;
   }
-  app-phase-strip {
-    height: 26px;
-    padding: 4px 16px 4px 4px;
-  }
-  // between the two waveforms, as wide as them: the beats of both meet across it
-  app-phase-strip.across {
-    height: 24px;
-    padding: 0;
-    border-bottom: 0;
-  }
-  app-phone-deck.down {
-    border-bottom: 0;
-  }
-}
-// four decks: a line each over a waveform, the four sharing the height of the screen
-.decks.four {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  --phone-wave: auto;
-  --phone-overview: 18px;
-  app-phone-deck {
-    flex: 1;
-    min-height: 0;
-    grid-template-rows: auto minmax(0, 1fr);
+  &.second {
+    grid-area: second;
+    border-left: 1px solid var(--pr-line-soft);
   }
 }
 app-phone-library {
-  flex: 1;
-  min-height: 0;
-  margin-top: -1px;
-  border-top: 1px solid var(--pr-line-2);
-}
-app-phone-table {
-  flex: 1;
+  grid-area: list;
+  border-top: 1px solid var(--pr-line);
 }
 
-// wider than tall: the library beside the decks
-@media (orientation: landscape) {
-  :host {
-    flex-direction: row;
+// the waves: A's whole track, the two decks' zoom one against the other, B's whole track
+.stage {
+  grid-area: stage;
+  position: relative;
+  height: clamp(168px, 28dvh, 260px);
+  min-height: 0;
+}
+.waves {
+  display: grid;
+  grid-template-rows: 22px minmax(0, 1fr) minmax(0, 1fr) 22px;
+  height: 100%;
+  // read, not touched: a finger over them scrubs nothing
+  pointer-events: none;
+}
+.lane {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  app-deck-waveform {
+    height: 100%;
   }
-  .decks {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    --phone-wave: 20dvh;
-    app-phone-deck:last-of-type {
-      border-bottom: 0;
+  & + .lane:not(.over) {
+    border-top: 1px solid var(--pr-line-2);
+  }
+  &.over {
+    border-block: 1px solid var(--pr-line-soft);
+    .pr-tile {
+      position: absolute;
+      top: 50%;
+      left: 5px;
+      z-index: 1;
+      width: 15px;
+      height: 15px;
+      font-size: 10px;
+      transform: translateY(-50%);
     }
   }
-  // the scrolling waveform first, four of them in a phone's height
-  .decks.four {
-    --phone-overview: 10px;
+}
+
+// a setting a controller moved, over the waves a moment
+.moved {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(460px, 70%);
+  height: 38px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.handle {
+  grid-area: handle;
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: var(--pr-void);
+  touch-action: none;
+  // a finger's height around it, without looking larger
+  &::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--pr-h-touch) - 22px) / -2) 0;
   }
-  app-phone-library {
-    flex: none;
-    width: clamp(240px, 36%, 340px);
-    margin: 0;
-    border-top: 0;
-    border-left: 1px solid var(--pr-line);
+  i {
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--pr-line-2);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--pr-light);
+    outline-offset: -2px;
+  }
+}
+
+// the tracks are up: the waves leave the two whole tracks, one over the other, and the decks (upright) a line each
+:host(.browsing) {
+  .stage {
+    height: auto;
+  }
+  .waves {
+    grid-template-rows: 22px 22px 0 0;
+  }
+  .lane.zoom {
+    order: 2;
+    border: 0;
+  }
+  .lane.over.second {
+    order: 1;
+  }
+  app-phone-deck {
+    border-block: 0;
+  }
+}
+
+// sideways: a deck on each side, the waves between them as high as the screen allows
+@media (orientation: landscape) {
+  :host {
+    --phone-time: 38px;
+    grid-template-columns: minmax(148px, 164px) minmax(0, 1fr) minmax(148px, 164px);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'first stage second'
+      'first handle second'
+      'first list second';
+  }
+  app-phone-deck {
+    border-block: 0;
+    &.first {
+      border-right: 1px solid var(--pr-line-soft);
+    }
+  }
+  .stage {
+    height: auto;
+  }
+  :host(.browsing) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    .handle {
+      display: none;
+    }
   }
 }

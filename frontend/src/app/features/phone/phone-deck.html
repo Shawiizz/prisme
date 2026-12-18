@@ -1,0 +1,37 @@
+<div class="top">
+  <span class="pr-tile" [class.pr-tile--outline]="!playing()">{{ letter() }}</span>
+  <span class="state">{{ playing() ? ('Playing' | t) : ('Paused' | t) }}</span>
+  @if (locked() || matched()) {
+    <span class="flag" [class.on]="locked()">SYNC</span>
+  }
+  @if (leader()) {
+    <span class="flag on">MASTER</span>
+  }
+</div>
+
+@if (track(); as t) {
+  <app-cover class="cover" [path]="t.path" />
+  <div class="names">
+    <div class="title">{{ t.title }}</div>
+    <div class="artist">{{ t.artist ?? '' }}</div>
+  </div>
+} @else {
+  <div class="names empty">{{ loading() ? ('Loading…' | t) : ('No track loaded' | t) }}</div>
+}
+
+<div
+  class="time pr-readout"
+  [class.pr-readout--warn]="ending() === 'warn'"
+  [class.pr-readout--alert]="ending() === 'alert'"
+>
+  <span class="label pr-label">{{ 'Remaining' | t }}</span>
+  <span class="pr-readout__value">{{ left() }}</span>
+  <span class="played pr-num">{{ 'Elapsed' | t }} {{ played() }}</span>
+</div>
+
+<div class="tune">
+  <span class="bpm">{{ bpm() ?? '—' }}</span>
+  @if (key(); as k) {
+    <app-key-chip class="pr-key--lg" fill [key]="k" />
+  }
+</div>

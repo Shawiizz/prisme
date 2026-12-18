@@ -41,8 +41,7 @@ const GROUPS: { label: (() => string) | null; pages: readonly SettingsCategory[]
 /**
  * The settings on a phone, as a phone lays its own out: a search over every setting, how the
  * sound goes, then the pages in groups, each with what it is set to; a page or a setting
- * touched takes the screen, and the back arrow or gesture, or Settings touched again, returns
- * to the list.
+ * touched takes the screen, and the back arrow or gesture returns to the list.
  */
 @Component({
   selector: 'app-phone-settings',
@@ -210,11 +209,5 @@ export class PhoneSettings {
       (v) => this.version.set(v),
       () => undefined,
     );
-  }
-
-  /** Back to the list of the pages, from a page or a search. */
-  home() {
-    this.query.set('');
-    this.navigation.closeSettings();
   }
 }

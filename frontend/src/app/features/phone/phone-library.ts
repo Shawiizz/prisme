@@ -13,12 +13,13 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { EngineService } from '../../core/services/engine.service';
 import { LibraryService, cursorMoved } from '../../core/services/library.service';
+import { LayerService } from '../../core/services/layer.service';
 import { PreviewService } from '../../core/services/preview.service';
 import { Text, t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { Cover } from '../../shared/cover/cover';
+import { KeyChip } from '../../shared/key-chip/key-chip';
 import { Dismiss, overlay } from '../../shared/overlay';
 import { Sheet } from '../../shared/sheet';
 import { decimal, deckLetter } from '../../shared/time';
@@ -27,15 +28,15 @@ import { ImportDialog } from '../library/import-dialog/import-dialog';
 import { LibrarySidebar } from '../library/library-sidebar/library-sidebar';
 import { PreviewStrip } from '../library/preview-strip/preview-strip';
 import { LIST_LABEL, SEARCH_PLACEHOLDER, emptyText } from '../library/list-labels';
+import { PhoneBrowse } from './phone-browse';
 import { PhoneFolderPicker } from './phone-folder-picker';
-import { inSight } from './phone-sight';
 import { TrackMenu } from '../library/track-menu/track-menu';
 import { COLUMNS } from '../library/track-table/columns';
 import { lastName, parentOf, shortPath } from '../../core/folders';
 import type { LibraryRow, LibraryView, SortColumn } from '../../core/models/backend';
 
 /** Height of a row: a finger's, and room for a cover. */
-const ROW_PX = 60;
+const ROW_PX = 48;
 /** Rows drawn beyond the view, each way. */
 const OVERSCAN = 6;
 /** A finger has left where it landed, then gone far enough to load the track (pixels). */
@@ -72,22 +73,29 @@ interface Slide {
 
 /**
  * The library on a phone: what it shows named over it (its lists a touch away), a search and
- * the order, the list or the whole library, then large rows, a cover, the tempo and the key
- * (lit when it fits the deck), a key to hear the track in the headphones; a track from outside
+ * the order, the list or the whole library, then rows: a key to hear the track in the
+ * headphones, a cover, the tempo and the key (lit when it fits the deck); a track from outside
  * the music folders marked, or its folder said in their list. A row slid to the right loads on
- * the first deck, to the left on the second; touched, it opens what can be done with the
- * track. `peek` leaves the search and the rows, under the decks. Only the rows in view are
- * drawn; the track previewed plays under them.
+ * the first deck shown, to the left on the second; touched, it opens what can be done with the
+ * track. `peek` is the list the controller's knob moves, over the decks: what shows it and
+ * takes it away is the `PhoneBrowse`, and the keys of the row the knob points at load it. Only
+ * the rows in view are drawn; the track previewed plays under them.
  */
 @Component({
   selector: 'app-phone-library',
   templateUrl: './phone-library.html',
   styleUrl: './phone-library.scss',
+  host: {
+    '[class.peek]': 'peek()',
+    '(pointerdown)': 'browse?.keep()',
+    '(keydown)': 'browse?.keep()',
+  },
   imports: [
     AutoDjBar,
     Cover,
     Dismiss,
     ImportDialog,
+    KeyChip,
     LibrarySidebar,
     PhoneFolderPicker,
     PreviewStrip,
@@ -102,16 +110,23 @@ export class PhoneLibrary {
   readonly closed = output<void>();
 
   protected readonly library = inject(LibraryService);
-  private readonly engine = inject(EngineService);
+  private readonly layer = inject(LayerService);
+  protected readonly browse = inject(PhoneBrowse, { optional: true });
   protected readonly preview = inject(PreviewService);
   private readonly list = viewChild.required<ElementRef<HTMLElement>>('list');
   private readonly search = viewChild.required<ElementRef<HTMLInputElement>>('search');
   private readonly scrollTop = signal(0);
   private readonly viewHeight = signal(0);
 
-  /** The decks a slide loads on: to the right the first, to the left the second. */
-  protected readonly right = computed(() => this.engine.deckIndexes()[0]);
-  protected readonly left = computed(() => this.engine.deckIndexes()[1] ?? null);
+  /** The decks a slide loads on: to the right the first shown, to the left the second. */
+  protected readonly right = computed(() => this.layer.decks()[0]);
+  protected readonly left = computed(() => this.layer.decks()[1] ?? null);
+  /** The row the cursor is on (the one a controller's knob points at), when it is drawn. */
+  protected readonly cursorRow = computed(() => {
+    const cursor = this.library.view()?.cursor;
+    const { first, rows } = this.library.window();
+    return cursor == null ? undefined : rows[cursor - first];
+  });
 
   private readonly kind = computed(() => this.library.source()?.kind ?? 'folder');
   /** What the list being browsed is called: its folder, its crate, else its kind. */
@@ -189,7 +204,6 @@ export class PhoneLibrary {
   protected readonly letter = deckLetter;
 
   constructor() {
-    inSight(() => ({ kind: 'tracks' }));
     const destroyed = inject(DestroyRef);
     afterNextRender(() => {
       const list = this.list().nativeElement;
@@ -220,6 +234,12 @@ export class PhoneLibrary {
       this.search().nativeElement.focus();
       this.library.searchWanted.set(false);
     });
+    // what is opened over the list keeps it up
+    effect((onCleanup) => {
+      const opened =
+        this.menu() !== null || this.browsing() || this.importing() || this.pickingFolder();
+      if (this.peek() && opened && this.browse) onCleanup(this.browse.hold());
+    });
     overlay(
       () => this.menu() !== null,
       () => this.menu.set(null),
@@ -243,6 +263,7 @@ export class PhoneLibrary {
 
   protected scrolled() {
     this.scrollTop.set(this.list().nativeElement.scrollTop);
+    this.browse?.keep();
   }
 
   /** Scrolls the least that shows the track at `index` whole, or puts it in the middle
@@ -328,6 +349,12 @@ export class PhoneLibrary {
   /** The finger went on to scroll the list: nothing was touched. */
   protected cancel() {
     this.slide.set(null);
+  }
+
+  /** Loads the row the cursor is on. */
+  protected loadCursor(deck: number) {
+    const row = this.cursorRow();
+    if (row) void this.library.load(row.path, deck, row.playedAtMs);
   }
 
   /** The folder read again: the phone may only now let its music be read. */

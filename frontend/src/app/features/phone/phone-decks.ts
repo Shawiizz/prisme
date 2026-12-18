@@ -1,59 +1,68 @@
-import { Component, booleanAttribute, computed, inject, input, signal } from '@angular/core';
-import { landscape, short } from '../../core/orientation';
-import { EngineService } from '../../core/services/engine.service';
-import { PhaseStrip } from '../deck/phase-strip/phase-strip';
+import { Component, booleanAttribute, computed, inject, input } from '@angular/core';
+import { landscape } from '../../core/orientation';
+import { LayerService } from '../../core/services/layer.service';
+import { TPipe } from '../../core/i18n/t.pipe';
+import { DeckWaveform } from '../deck/deck-waveform/deck-waveform';
+import { SettingMoved } from '../../shared/setting-moved/setting-moved';
+import { deckLetter } from '../../shared/time';
+import { PhoneBrowse } from './phone-browse';
 import { PhoneDeck } from './phone-deck';
-import { PhoneDeckPanel } from './phone-deck-panel';
 import { PhoneLibrary } from './phone-library';
-import { PhoneTable } from './phone-table';
+
+/** A finger moving the handle this far (px) pulls the list, less is a touch. */
+const PULL_PX = 24;
 
 /**
- * The decks on a phone. The hands on a controller or on records, they are read from a step
- * away: wide waveforms, the time left, and the next tracks of the list under them. With
- * `touch`, the phone is played as a table.
+ * The decks on a phone, read from a step away and not touched: the figures of each deck on
+ * its side, the whole tracks and the two scrolling views between them, as on the computer.
+ * The tracks the controller's knob goes through come up over the waves (the whole tracks stay
+ * above them) and go once it rests; upright, they are under the figures for good, and the
+ * handle pulls them up, the figures leaving a line each.
  */
 @Component({
   selector: 'app-phone-decks',
-  template: `
-    @if (touch()) {
-      <app-phone-table animate.enter="pr-fade-in" (opened)="panel.set({ deck: $event })" />
-    } @else {
-      <section class="decks" [class.four]="four()" animate.enter="pr-fade-in">
-        @for (deck of decks(); track deck) {
-          <app-phone-deck
-            [deck]="deck"
-            [compact]="low() || four()"
-            [facing]="four() ? null : deck === 0 ? 'down' : 'up'"
-            (opened)="panel.set({ deck })"
-          />
-          @if (deck === 0) {
-            <app-phase-strip [across]="!four()" />
-          }
-        }
-      </section>
-      @if (!four() || wide()) {
-        <app-phone-library peek animate.enter="pr-fade-in" />
-      }
-    }
-    @if (panel(); as open) {
-      <app-phone-deck-panel [deck]="open.deck" [table]="touch()" (closed)="panel.set(null)" />
-    }
-  `,
+  templateUrl: './phone-decks.html',
   styleUrl: './phone-decks.scss',
-  imports: [PhaseStrip, PhoneDeck, PhoneDeckPanel, PhoneLibrary, PhoneTable],
+  host: { '[class.browsing]': 'browse.open()' },
+  imports: [DeckWaveform, PhoneDeck, PhoneLibrary, SettingMoved, TPipe],
 })
 export class PhoneDecks {
-  /** Nothing is plugged in: the thumbs play. */
-  readonly touch = input(false, { transform: booleanAttribute });
+  /** A sheet covers the screen: it shows the library, which the list leaves to it. */
+  readonly covered = input(false, { transform: booleanAttribute });
 
-  protected readonly decks = inject(EngineService).deckIndexes;
-  /** Four decks take an upright screen: a line each over its waveform, the library a tab
-   * away. */
-  protected readonly four = computed(() => this.decks().length > 2);
-  /** The screen leaves each deck a line over its waveform. */
-  protected readonly low = short();
-  /** Sideways, the library is beside the decks, whatever their number. */
+  protected readonly browse = inject(PhoneBrowse);
+  private readonly layer = inject(LayerService);
   protected readonly wide = landscape();
-  /** The deck whose panel is open. */
-  protected readonly panel = signal<{ deck: number } | null>(null);
+  /** The two decks shown, `null` before the backend tells them. */
+  protected readonly pair = computed(() => {
+    const [first, second] = this.layer.decks();
+    return first === undefined || second === undefined ? null : { first, second };
+  });
+  protected readonly listUp = computed(
+    () => !this.covered() && (this.browse.open() || !this.wide()),
+  );
+  protected readonly letter = deckLetter;
+  private pressedAt = 0;
+  private pulled = false;
+
+  protected press(event: PointerEvent) {
+    this.pressedAt = event.clientY;
+    this.pulled = false;
+  }
+
+  /** The handle pulled up brings the list up, pulled down sends it away. */
+  protected release(event: PointerEvent) {
+    const moved = event.clientY - this.pressedAt;
+    this.pulled = Math.abs(moved) > PULL_PX;
+    if (this.pulled) {
+      if (moved < 0) this.browse.show();
+      else this.browse.hide();
+    }
+  }
+
+  /** Touched, or pressed with a key, the handle takes the list up or away as it is. */
+  protected touch() {
+    if (!this.pulled) this.browse.toggle();
+    this.pulled = false;
+  }
 }
