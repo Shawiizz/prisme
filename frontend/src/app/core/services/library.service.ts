@@ -386,6 +386,12 @@ export class LibraryService {
     return this.attempt(() => invoke('rescan_library'));
   }
 
+  /** Pauses the analysis (the file being analysed ends, no other starts), or resumes it: until
+   * the app is closed. */
+  setAnalysisPaused(paused: boolean): Promise<boolean> {
+    return this.attempt(() => invoke('set_analysis_paused', { paused }));
+  }
+
   /** The list and the rows sent last, whichever came first: a view told before another is not
    * shown after it. The rows of the same window come again as what they show changes: told,
    * they take the place of those an answer gave (`viewport`). */

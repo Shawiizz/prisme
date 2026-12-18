@@ -70,7 +70,10 @@
       </div>
       <footer class="pr-dialog__foot">
         @if (state.downloading !== null) {
-          <button class="pr-btn" (click)="close()">{{ 'Go on in the background' | t }}</button>
+          <button class="pr-btn" (click)="stems.cancelDownload()">{{ 'Cancel' | t }}</button>
+          <button class="pr-btn pr-btn--ghost" (click)="close()">
+            {{ 'Go on in the background' | t }}
+          </button>
         } @else {
           <button class="pr-btn" (click)="close()">{{ 'Not now' | t }}</button>
           <button class="pr-btn pr-btn--light" (click)="download()">

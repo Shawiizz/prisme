@@ -13,7 +13,7 @@
 //! comes back.
 
 use crate::actions::browse;
-use crate::dto::{FoldersStateDto, MusicFolderDto};
+use crate::dto::{FoldersStateDto, MusicFolderDto, ProgressDto};
 use crate::error::{AppError, AppResult};
 use crate::folder_watch::FolderWatch;
 use crate::state::{lock, AppState};
@@ -22,7 +22,7 @@ use prisme_library::{
     within, AnalysisListener, AnalysisProgress, BackgroundAnalyzer, LibraryDb, TrackRecord,
 };
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
@@ -45,6 +45,8 @@ pub struct LibraryService {
     analyzer: Mutex<Option<BackgroundAnalyzer>>,
     /// The run of the analysis started last: each look through the folders the next.
     scan: Arc<AtomicU64>,
+    /// The DJ paused the analysis: held back like while a deck plays, until they resume it.
+    paused: Arc<AtomicBool>,
     /// The database could not be opened: the library lives in memory, lost at exit.
     in_memory: bool,
 }
@@ -78,6 +80,7 @@ impl LibraryService {
             left: Arc::default(),
             analyzer: Mutex::new(None),
             scan: Arc::default(),
+            paused: Arc::default(),
             in_memory,
         }
     }
@@ -291,6 +294,14 @@ impl LibraryService {
         self.run(true);
     }
 
+    /// Pauses the analysis as the DJ asked, or resumes it: the file being analysed ends, no
+    /// other starts. Until the run ends, or the app stops: a new run analyses again.
+    pub fn pause(&self, paused: bool) {
+        if let Some(state) = self.app.try_state::<AppState>() {
+            pausing(&mut lock(&state.folders), &self.paused, paused);
+        }
+    }
+
     fn run(&self, asked: bool) {
         let scan = self.scan.fetch_add(1, Ordering::SeqCst) + 1;
         if asked {
@@ -304,6 +315,7 @@ impl LibraryService {
             left: self.left.clone(),
             scans: self.scan.clone(),
             scan,
+            paused: self.paused.clone(),
         });
         let analyzer = BackgroundAnalyzer::leaving(
             self.db.clone(),
@@ -382,13 +394,27 @@ impl LibraryService {
     }
 }
 
-/// The analysis's `progress` shown in `shown`: a rescan asked for ends with the run.
-fn told(shown: &mut FoldersStateDto, progress: AnalysisProgress) {
-    shown.progress = progress.into();
+/// The analysis's `progress` shown in `shown`: a rescan asked for ends with the run, and so does
+/// the DJ's pause (`paused`).
+fn told(shown: &mut FoldersStateDto, progress: AnalysisProgress, paused: &AtomicBool) {
+    if !progress.running {
+        paused.store(false, Ordering::SeqCst);
+    }
+    shown.progress = ProgressDto { manual_pause: paused.load(Ordering::SeqCst), ..progress.into() };
     if !progress.running && shown.rescanning {
         shown.rescanning = false;
         shown.rescans += 1;
     }
+}
+
+/// The DJ pauses the analysis (`paused`), or resumes it, as `shown`: a run that is over has no
+/// pause to ask for.
+fn pausing(shown: &mut FoldersStateDto, flag: &AtomicBool, paused: bool) {
+    if paused && !shown.progress.running {
+        return;
+    }
+    flag.store(paused, Ordering::SeqCst);
+    shown.progress.manual_pause = paused;
 }
 
 struct EventListener {
@@ -398,6 +424,8 @@ struct EventListener {
     /// The run started last, and this one's: a run stopped for another is not shown.
     scans: Arc<AtomicU64>,
     scan: u64,
+    /// The DJ paused the analysis (see [`LibraryService::pause`]).
+    paused: Arc<AtomicBool>,
 }
 
 impl AnalysisListener for EventListener {
@@ -412,7 +440,7 @@ impl AnalysisListener for EventListener {
     fn progress(&self, progress: AnalysisProgress) {
         if self.scans.load(Ordering::SeqCst) == self.scan {
             if let Some(state) = self.app.try_state::<AppState>() {
-                told(&mut lock(&state.folders), progress);
+                told(&mut lock(&state.folders), progress, &self.paused);
             }
         }
         if !progress.running {
@@ -427,10 +455,11 @@ impl AnalysisListener for EventListener {
     }
 
     fn holds_back(&self) -> bool {
-        self.app.try_state::<AppState>().is_some_and(|state| {
-            state.awaits_analysis()
-                || state.preferences.read(|p| p.library.pause_while_playing) && state.is_playing()
-        })
+        self.paused.load(Ordering::SeqCst)
+            || self.app.try_state::<AppState>().is_some_and(|state| {
+                state.awaits_analysis()
+                    || state.preferences.read(|p| p.library.pause_while_playing) && state.is_playing()
+            })
     }
 }
 
@@ -534,13 +563,42 @@ mod tests {
     fn a_rescan_asked_for_ends_with_the_run_that_ends() {
         let mut shown = FoldersStateDto { rescanning: true, ..Default::default() };
         let running = AnalysisProgress { running: true, ..Default::default() };
-        told(&mut shown, running);
+        let flag = AtomicBool::new(false);
+        told(&mut shown, running, &flag);
         assert!(shown.rescanning);
-        told(&mut shown, AnalysisProgress { running: false, ..running });
+        told(&mut shown, AnalysisProgress { running: false, ..running }, &flag);
         assert!(!shown.rescanning);
         assert_eq!(shown.rescans, 1);
-        told(&mut shown, AnalysisProgress { running: false, ..running });
+        told(&mut shown, AnalysisProgress { running: false, ..running }, &flag);
         assert_eq!(shown.rescans, 1, "a run nobody asked for");
+    }
+
+    #[test]
+    fn the_pause_the_dj_asked_for_is_shown_with_the_progress_of_each_run() {
+        let (mut shown, flag) = (FoldersStateDto::default(), AtomicBool::new(false));
+        let running = AnalysisProgress { running: true, total: 4, ..Default::default() };
+        told(&mut shown, running, &flag);
+        pausing(&mut shown, &flag, true);
+        assert!(flag.load(Ordering::SeqCst) && shown.progress.manual_pause);
+        told(&mut shown, running, &flag);
+        assert!(shown.progress.manual_pause, "kept with the progress that comes");
+        assert!(!shown.progress.paused, "the run has not seen it yet");
+        told(&mut shown, AnalysisProgress { paused: true, ..running }, &flag);
+        assert!(shown.progress.manual_pause && shown.progress.paused);
+        pausing(&mut shown, &flag, false);
+        assert!(!flag.load(Ordering::SeqCst) && !shown.progress.manual_pause);
+    }
+
+    #[test]
+    fn the_pause_the_dj_asked_for_ends_with_the_run() {
+        let (mut shown, flag) = (FoldersStateDto::default(), AtomicBool::new(false));
+        pausing(&mut shown, &flag, true);
+        assert!(!flag.load(Ordering::SeqCst), "no run to pause");
+        let running = AnalysisProgress { running: true, ..Default::default() };
+        told(&mut shown, running, &flag);
+        pausing(&mut shown, &flag, true);
+        told(&mut shown, AnalysisProgress { running: false, ..running }, &flag);
+        assert!(!flag.load(Ordering::SeqCst) && !shown.progress.manual_pause);
     }
 
     #[test]

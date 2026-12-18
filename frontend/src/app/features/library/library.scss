@@ -48,10 +48,6 @@
     color: var(--pr-text-3);
     white-space: nowrap;
   }
-  // a progress shown takes the room of the count, which the list tells anyway
-  &:has(.analysis .bar) .count {
-    display: none;
-  }
   .error {
     min-width: 0;
     font-size: var(--pr-size-small);

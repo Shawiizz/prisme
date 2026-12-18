@@ -21,6 +21,13 @@ pub fn download_stems_models(stems: State<'_, StemsService>, fast: bool) -> AppR
     stems.download_for(fast)
 }
 
+/// Stops the model downloads under way and discards what they fetched: the tracks waiting for
+/// them are not separated.
+#[tauri::command]
+pub fn cancel_models_download(stems: State<'_, StemsService>) {
+    stems.cancel_download();
+}
+
 /// Queues every track of the library not fully separated yet (off the main thread: a large
 /// library takes a while to look over).
 #[tauri::command(async)]

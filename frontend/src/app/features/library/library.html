@@ -66,9 +66,11 @@
           {{ 'Everywhere' | t }} ✕
         </button>
       }
-      <span class="count">{{
-        library.count() === 1 ? ('1 track' | t) : ('{n} tracks' | t: { n: library.count() })
-      }}</span>
+      @if (!busy()) {
+        <span class="count">{{
+          library.count() === 1 ? ('1 track' | t) : ('{n} tracks' | t: { n: library.count() })
+        }}</span>
+      }
       @if (library.error() ?? stems.error(); as e) {
         <span class="error" [title]="e">{{ e }}</span>
       }
@@ -89,19 +91,7 @@
           }
         }
         @if (progress().running) {
-          @if (progress().paused) {
-            <span class="status" [title]="'Goes on once the decks stop' | t">{{
-              'Analysis paused {done} / {total}'
-                | t: { done: progress().done, total: progress().total }
-            }}</span>
-          } @else if (progress().total === 0) {
-            <span class="status">{{ 'Looking for new files…' | t }}</span>
-          } @else {
-            <span class="status">{{
-              'Analysing {done} / {total}' | t: { done: progress().done, total: progress().total }
-            }}</span>
-          }
-          <div class="bar"><div [style.width.%]="progressPercent()"></div></div>
+          <app-analysis-status />
         } @else if (rescanned()) {
           <span class="status">{{ 'Library up to date' | t }}</span>
         } @else if (progress().failed > 0) {

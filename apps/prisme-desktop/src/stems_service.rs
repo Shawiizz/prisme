@@ -237,6 +237,8 @@ struct Download {
     running: bool,
     fraction: f64,
     error: Option<String>,
+    /// The task fetching the model.
+    task: Option<tauri::async_runtime::JoinHandle<()>>,
 }
 
 /// The graphics card could not be opened, or failed twice: the separation runs on the CPU.
@@ -744,36 +746,80 @@ impl StemsService {
             .position(|m| m.id == id)
             .ok_or_else(|| AppError::Other(format!("no separation model {id:?}")))?;
         {
-            let download = &mut lock(&self.downloads)[model];
-            if download.running || self.model_path(model).is_file() {
+            let mut downloads = lock(&self.downloads);
+            if downloads[model].running || self.model_path(model).is_file() {
                 return Ok(());
             }
-            *download = Download { running: true, ..Default::default() };
+            let (app, target, shared) = (self.app.clone(), self.model_path(model), self.downloads.clone());
+            // spawned under the lock: the task ends by taking it
+            let task = tauri::async_runtime::spawn(async move {
+                let progress = |fraction| {
+                    lock(&shared)[model].fraction = fraction;
+                    app.state::<StemsService>().show();
+                };
+                let result = fetch_model(&MODELS[model], &target, progress).await;
+                ended(&app, &shared, model, result);
+            });
+            downloads[model] = Download { running: true, task: Some(task), ..Default::default() };
         }
-        let (app, target, downloads) = (self.app.clone(), self.model_path(model), self.downloads.clone());
-        tauri::async_runtime::spawn(async move {
-            let result = fetch_model(&app, model, &target, &downloads).await;
-            let mut state = lock(&downloads);
-            state[model].running = false;
-            match result {
-                Ok(()) => {}
-                Err(e) => {
-                    error!("download of the {:?} model failed: {e}", MODELS[model].id);
-                    state[model].error = Some(e);
-                }
-            }
-            let chosen =
-                state[model].error.is_none() && MODELS[model].fast == prefers_fast(&app.state::<AppState>());
-            drop(state);
-            // the downloads let go first: the decks taking the stems show the models
-            if chosen {
-                app.state::<StemsService>().rechosen();
-            }
-            app.state::<StemsService>().release();
-        });
         self.show();
         Ok(())
     }
+
+    /// Stops the downloads under way and discards what they fetched, and the tracks waiting
+    /// for them are not separated: the DJ chooses again.
+    pub fn cancel_download(&self) {
+        let cancelled =
+            cancel_downloads(&self.downloads, |model| self.model_path(model).with_extension("part"));
+        if cancelled {
+            lock(&self.queue).awaiting.clear();
+        }
+        self.show();
+    }
+}
+
+/// A download of `model` ended with `result`: the tracks waiting for the models follow once
+/// the last one is in.
+fn ended(
+    app: &AppHandle,
+    downloads: &Mutex<[Download; MODELS.len()]>,
+    model: usize,
+    result: Result<(), String>,
+) {
+    {
+        let mut state = lock(downloads);
+        state[model].running = false;
+        state[model].task = None;
+        if let Err(e) = result {
+            error!("download of the {:?} model failed: {e}", MODELS[model].id);
+            state[model].error = Some(e);
+        }
+    }
+    let chosen = lock(downloads)[model].error.is_none()
+        && MODELS[model].fast == prefers_fast(&app.state::<AppState>());
+    // the downloads let go first: the decks taking the stems show the models
+    if chosen {
+        app.state::<StemsService>().rechosen();
+    }
+    app.state::<StemsService>().release();
+}
+
+/// Aborts the downloads under way, waits for their tasks to be gone and removes the partial
+/// files `partial` tells; whether there were any.
+fn cancel_downloads(downloads: &Mutex<[Download; MODELS.len()]>, partial: impl Fn(usize) -> PathBuf) -> bool {
+    // the tasks lock the downloads to end: never waited for with them locked
+    let tasks: Vec<_> =
+        lock(downloads).iter_mut().enumerate().filter_map(|(m, d)| Some((m, d.task.take()?))).collect();
+    for (_, task) in &tasks {
+        task.abort();
+    }
+    let cancelled = !tasks.is_empty();
+    for (model, task) in tasks {
+        let _ = tauri::async_runtime::block_on(task);
+        let _ = std::fs::remove_file(partial(model));
+        lock(downloads)[model] = Download::default();
+    }
+    cancelled
 }
 
 /// `paths` among the tracks waiting for the models, once each.
@@ -802,23 +848,17 @@ const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(30);
 /// Connections a download may take, each resuming the last.
 const DOWNLOAD_ATTEMPTS: usize = 3;
 
-async fn fetch_model(
-    app: &AppHandle,
-    model: usize,
-    target: &Path,
-    downloads: &Mutex<[Download; MODELS.len()]>,
-) -> Result<(), String> {
-    let Model { sha256, bytes, .. } = MODELS[model];
+/// Downloads `model` to `target`, telling `progress` how far it is, from 0 to 1.
+async fn fetch_model(model: &Model, target: &Path, progress: impl Fn(f64)) -> Result<(), String> {
+    let Model { sha256, bytes, .. } = *model;
     let folder = target.parent().ok_or("no folder for the model")?;
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     let partial = target.with_extension("part");
     let client = crate::http::client(DOWNLOAD_TIMEOUT)?;
     for attempt in 1.. {
-        match fetch_rest(app, &client, model, &partial, downloads).await {
+        match fetch_rest(&client, model, &partial, &progress).await {
             Ok(()) => break,
-            Err(e) if attempt < DOWNLOAD_ATTEMPTS => {
-                warn!("download of the {:?} model cut: {e}", MODELS[model].id)
-            }
+            Err(e) if attempt < DOWNLOAD_ATTEMPTS => warn!("download of the {:?} model cut: {e}", model.id),
             Err(e) => return Err(e),
         }
     }
@@ -832,20 +872,19 @@ async fn fetch_model(
         return Err(format!("the downloaded model is damaged ({received} bytes)"));
     }
     std::fs::rename(&partial, target).map_err(|e| e.to_string())?;
-    info!("separation model {:?} installed in {}", MODELS[model].id, target.display());
+    info!("separation model {:?} installed in {}", model.id, target.display());
     Ok(())
 }
 
 /// Appends to `partial` the rest of the model: all of it, or from where an earlier download
 /// stopped if the server sends parts.
 async fn fetch_rest(
-    app: &AppHandle,
     client: &reqwest::Client,
-    model: usize,
+    model: &Model,
     partial: &Path,
-    downloads: &Mutex<[Download; MODELS.len()]>,
+    progress: &impl Fn(f64),
 ) -> Result<(), String> {
-    let Model { url, bytes, .. } = MODELS[model];
+    let Model { url, bytes, .. } = *model;
     let start = std::fs::metadata(partial).map_or(0, |m| m.len());
     if start >= bytes {
         return Ok(());
@@ -871,8 +910,7 @@ async fn fetch_rest(
         let fraction = received as f64 / bytes as f64;
         if fraction - reported >= 0.005 {
             reported = fraction;
-            lock(downloads)[model].fraction = fraction;
-            app.state::<StemsService>().show();
+            progress(fraction);
         }
     }
     file.sync_all().map_err(|e| e.to_string())
@@ -1654,5 +1692,94 @@ mod tests {
         queue.played.push_back("b.mp3".into());
         queue.waiting.push_back("c.mp3".into());
         assert_eq!(queue.ahead(), 3);
+    }
+
+    /// A server giving the first `sent` bytes of `body` to the one request it takes, then
+    /// holding the connection until the client lets go: told once it did.
+    fn server(body: Vec<u8>, sent: usize) -> (String, std::sync::mpsc::Receiver<()>) {
+        use std::io::Read;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/model", listener.local_addr().unwrap());
+        let (let_go, gone) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0; 1024];
+            let _ = stream.read(&mut request);
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", body.len());
+            stream.write_all(head.as_bytes()).unwrap();
+            stream.write_all(&body[..sent]).unwrap();
+            let _ = stream.read(&mut request);
+            let _ = let_go.send(());
+        });
+        (url, gone)
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let folder = std::env::temp_dir().join(format!("prisme-models-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        folder
+    }
+
+    /// A model of `body`, served at `url`.
+    fn model_of(url: String, body: &[u8]) -> Model {
+        let digest = Sha256::digest(body).iter().map(|b| format!("{b:02x}")).collect::<String>();
+        Model {
+            id: ModelId::Vocals,
+            file: "model.safetensors",
+            url: Box::leak(url.into_boxed_str()),
+            sha256: Box::leak(digest.into_boxed_str()),
+            bytes: body.len() as u64,
+            stems: &[],
+            fast: false,
+        }
+    }
+
+    #[test]
+    fn a_download_ends_installed_and_without_its_partial_file() {
+        let body = vec![7u8; 100_000];
+        let (url, _gone) = server(body.clone(), body.len());
+        let model = model_of(url, &body);
+        let folder = scratch("installed");
+        let target = folder.join("model.safetensors");
+        let told = Mutex::new(Vec::new());
+        tauri::async_runtime::block_on(fetch_model(&model, &target, |f| lock(&told).push(f))).unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), body);
+        assert!(!target.with_extension("part").exists());
+        assert!(lock(&told).last().is_some_and(|&f| f > 0.99));
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_cancel_stops_the_transfer_waiting_on_the_network_and_removes_the_partial_file() {
+        let body = vec![7u8; 100_000];
+        let (url, gone) = server(body.clone(), 60_000);
+        let model = model_of(url, &body);
+        let folder = scratch("cancelled");
+        let target = folder.join("model.safetensors");
+        let partial = target.with_extension("part");
+        let downloads: Arc<Mutex<[Download; MODELS.len()]>> = Arc::default();
+        let task = {
+            let target = target.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = fetch_model(&model, &target, |_| {}).await;
+            })
+        };
+        lock(&downloads)[0] =
+            Download { running: true, fraction: 0.6, task: Some(task), ..Default::default() };
+        let until = std::time::Instant::now() + Duration::from_secs(10);
+        while std::fs::metadata(&partial).map_or(0, |m| m.len()) < 60_000 {
+            assert!(std::time::Instant::now() < until, "the transfer never began");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+
+        assert!(cancel_downloads(&downloads, |_| partial.clone()));
+
+        gone.recv_timeout(Duration::from_secs(5)).expect("the connection is closed");
+        assert!(!partial.exists() && !target.exists());
+        let state = lock(&downloads);
+        assert!(!state[0].running && state[0].fraction == 0.0 && state[0].task.is_none());
+        drop(state);
+        assert!(!cancel_downloads(&downloads, |_| partial.clone()), "nothing left to cancel");
+        std::fs::remove_dir_all(folder).unwrap();
     }
 }

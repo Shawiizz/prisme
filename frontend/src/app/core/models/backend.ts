@@ -10,9 +10,13 @@ export type AnalysisProgress = {
   failed: number;
   running: boolean;
   /**
-   * Held back while a deck plays.
+   * Held back, while a deck plays or by the DJ (`manual_pause`).
    */
   paused: boolean;
+  /**
+   * The DJ paused the analysis: it stays so until they resume it.
+   */
+  manualPause: boolean;
 };
 
 /**

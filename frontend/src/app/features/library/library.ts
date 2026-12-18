@@ -15,6 +15,7 @@ import { LibraryService } from '../../core/services/library.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { StemsService } from '../../core/services/stems.service';
 import { PreviewService } from '../../core/services/preview.service';
+import { AnalysisStatus } from './analysis-status/analysis-status';
 import { AutoDjBar } from './auto-dj-bar/auto-dj-bar';
 import { LibrarySidebar } from './library-sidebar/library-sidebar';
 import { PreviewStrip } from './preview-strip/preview-strip';
@@ -42,7 +43,7 @@ const SIDE_WIDTH_KEY = 'prisme.library.sideWidth';
   selector: 'app-library',
   templateUrl: './library.html',
   styleUrl: './library.scss',
-  imports: [AutoDjBar, LibrarySidebar, PreviewStrip, TrackTable, TPipe, Dismiss],
+  imports: [AnalysisStatus, AutoDjBar, LibrarySidebar, PreviewStrip, TrackTable, TPipe, Dismiss],
 })
 export class Library {
   /** Enlarged: the decks are one line each above it, and the list shows more of each track. */
@@ -77,10 +78,10 @@ export class Library {
   /** A rescan asked for ended a moment ago. */
   protected readonly rescanned = signal(false);
   private rescannedTimer: ReturnType<typeof setTimeout> | undefined;
-  protected readonly progressPercent = computed(() => {
-    const p = this.progress();
-    return p.total > 0 ? (p.done / p.total) * 100 : 0;
-  });
+  /** A progress is shown, which takes the room of the count: the list tells it anyway. */
+  protected readonly busy = computed(
+    () => this.progress().running || !!this.stems.state()?.progress.running,
+  );
 
   private readonly kind = computed(() => this.library.source()?.kind ?? 'folder');
   protected readonly listLabel = computed(() => LIST_LABEL[this.kind()]());

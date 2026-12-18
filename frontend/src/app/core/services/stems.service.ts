@@ -50,6 +50,12 @@ export class StemsService {
     return this.call('download_stems_models', { fast });
   }
 
+  /** Stops the downloads under way and discards what they fetched: the tracks waiting for
+   * them are not separated. */
+  cancelDownload() {
+    return this.call('cancel_models_download', {});
+  }
+
   separateLibrary() {
     return this.call('separate_library', {});
   }

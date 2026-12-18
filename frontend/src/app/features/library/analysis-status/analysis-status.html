@@ -1,0 +1,26 @@
+@if (progress().running) {
+  <button
+    type="button"
+    class="analysis-status"
+    tabindex="-1"
+    [title]="title()"
+    [attr.aria-label]="'Pause the analysis' | t"
+    [attr.aria-pressed]="progress().manualPause"
+    (mousedown)="$event.preventDefault()"
+    (click)="toggle()"
+  >
+    <span class="glyph" [class.play]="progress().manualPause" aria-hidden="true"></span>
+    <span class="status">
+      @if (progress().paused) {
+        {{
+          'Analysis paused {done} / {total}' | t: { done: progress().done, total: progress().total }
+        }}
+      } @else if (progress().total === 0) {
+        {{ 'Looking for new files…' | t }}
+      } @else {
+        {{ 'Analysing {done} / {total}' | t: { done: progress().done, total: progress().total } }}
+      }
+    </span>
+    <span class="bar"><span [style.width.%]="percent()"></span></span>
+  </button>
+}

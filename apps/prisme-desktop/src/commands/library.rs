@@ -49,6 +49,14 @@ pub async fn rescan_library(app: AppHandle) -> AppResult<()> {
     .await
 }
 
+/// Pauses the analysis of the music folders (the file being analysed ends, no other starts), or
+/// resumes it. A deck playing may still hold it back (see `FoldersStateDto::progress`).
+#[tauri::command]
+pub async fn set_analysis_paused(app: AppHandle, paused: bool) -> AppResult<()> {
+    app.state::<Arc<LibraryService>>().pause(paused);
+    Ok(())
+}
+
 /// Shows `source`: the whole list, in its own order if it has one.
 #[tauri::command]
 pub async fn library_open(app: AppHandle, source: SourceDto, reply: Channel<Outcome<()>>) {

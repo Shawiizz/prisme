@@ -378,13 +378,22 @@ pub struct ProgressDto {
     pub done: usize,
     pub failed: usize,
     pub running: bool,
-    /// Held back while a deck plays.
+    /// Held back, while a deck plays or by the DJ (`manual_pause`).
     pub paused: bool,
+    /// The DJ paused the analysis: it stays so until they resume it.
+    pub manual_pause: bool,
 }
 
 impl From<prisme_library::AnalysisProgress> for ProgressDto {
     fn from(p: prisme_library::AnalysisProgress) -> Self {
-        Self { total: p.total, done: p.done, failed: p.failed, running: p.running, paused: p.paused }
+        Self {
+            total: p.total,
+            done: p.done,
+            failed: p.failed,
+            running: p.running,
+            paused: p.paused,
+            manual_pause: false,
+        }
     }
 }
 
