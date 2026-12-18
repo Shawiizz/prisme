@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Prisme · v3 · Mobile</title>
+    <link rel="stylesheet" href="../../../frontend/src/styles/fonts.css" />
+    <link rel="stylesheet" href="../../../frontend/src/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/src/styles/components.css" />
+    <link rel="stylesheet" href="../../reference/mock.css" />
+    <style>
+      /* The phone is propped beside a controller, a metre from the eyes, hands elsewhere. It shows what to
+         read (the time left, the beats against each other) and, when the controller's knob browses, the
+         list that knob moves. The tabs of an app are gone: they are touched before the set, not during it. */
+      body {
+        padding-top: 24px;
+      }
+      .row {
+        display: flex;
+        gap: 32px;
+        justify-content: center;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        margin-bottom: 28px;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-bottom: 10px;
+        font-size: 13px;
+        color: var(--pr-text-2);
+      }
+      figcaption b {
+        color: var(--pr-text);
+        font-weight: 600;
+      }
+      .phone {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background: var(--pr-void);
+        border: 1px solid var(--pr-line-2);
+        border-radius: 26px;
+        overflow: hidden;
+      }
+      .phone.land {
+        width: 844px;
+        height: 390px;
+      }
+      .phone.port {
+        width: 390px;
+        height: 844px;
+      }
+      /* the one thin strip left of the app's chrome */
+      .strip {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 24px;
+        flex: none;
+        padding: 0 16px;
+        font-size: 11px;
+        color: var(--pr-text-3);
+      }
+      .strip .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--pr-ok);
+      }
+      .strip .grow {
+        flex: 1;
+      }
+      .strip .menu {
+        display: flex;
+        gap: 4px;
+        font-size: 16px;
+        letter-spacing: 2px;
+        color: var(--pr-text-2);
+      }
+      .strip .rec {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--pr-text-2);
+      }
+      .strip .rec i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--pr-alert);
+      }
+
+      .waves {
+        display: grid;
+        min-height: 0;
+      }
+      .lane {
+        position: relative;
+        min-height: 0;
+      }
+      .lane.over {
+        border-block: 1px solid var(--pr-line-soft);
+      }
+      .lane.over .tile {
+        position: absolute;
+        z-index: 1;
+        left: 5px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 15px;
+        height: 15px;
+        font-size: 10px;
+      }
+      .lane + .lane:not(.over) {
+        border-top: 1px solid var(--pr-line-2);
+      }
+      .tile {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: var(--pr-radius);
+        background: var(--pr-light);
+        color: var(--pr-on-light);
+        font: 700 12px / 1 var(--pr-font);
+      }
+      .tile.off {
+        background: transparent;
+        color: var(--pr-text-2);
+        box-shadow: inset 0 0 0 1px var(--pr-line-2);
+      }
+
+      /* ---------- A deck's figures, big ---------- */
+      .deck {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        padding: 8px 12px 10px;
+        background: var(--pr-base);
+      }
+      .deck.right {
+        text-align: right;
+        align-items: flex-end;
+      }
+      .deck .top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--pr-text-3);
+      }
+      .deck.right .top {
+        flex-direction: row-reverse;
+      }
+      .deck .t {
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.2;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .deck .a {
+        margin-top: 2px;
+        font-size: 11px;
+        color: var(--pr-text-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+      }
+      .deck .time {
+        font: 500 38px / 1 var(--pr-font-mono);
+        font-stretch: var(--pr-mono-width);
+        letter-spacing: -0.02em;
+      }
+      .deck .time.warn {
+        color: var(--pr-warn);
+      }
+      .deck .lbl {
+        margin-bottom: 3px;
+      }
+      .deck .row2 {
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+        margin-top: auto;
+      }
+      .deck.right .row2 {
+        flex-direction: row-reverse;
+      }
+      .deck .bpm {
+        font: 500 20px / 1 var(--pr-font-mono);
+        font-stretch: var(--pr-mono-width);
+      }
+
+      /* ---------- The list the controller's knob moves ---------- */
+      .browse {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        min-width: 0;
+        background: var(--pr-void);
+      }
+      .browse .head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        flex: none;
+        padding: 0 10px;
+        border-bottom: 1px solid var(--pr-line);
+      }
+      .browse .src {
+        display: flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid var(--pr-line-2);
+        border-radius: var(--pr-radius);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .browse .find {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid var(--pr-line);
+        border-radius: var(--pr-radius);
+        font-size: 12px;
+        color: var(--pr-text-3);
+      }
+      .browse .knob {
+        margin-left: auto;
+        font-size: 11px;
+        color: var(--pr-text-3);
+        white-space: nowrap;
+      }
+      .item {
+        display: grid;
+        grid-template-columns: 34px 34px minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 10px;
+        height: 48px;
+        flex: none;
+        padding: 0 12px 0 4px;
+        border-bottom: 1px solid var(--pr-line-soft);
+      }
+      .item.cur {
+        background: var(--pr-raise-2);
+        box-shadow: inset 3px 0 0 var(--pr-light);
+      }
+      .item .play {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        color: var(--pr-text-3);
+      }
+      .item.cur .play {
+        color: var(--pr-text);
+      }
+      .item .play svg {
+        width: 13px;
+        height: 13px;
+        fill: currentColor;
+      }
+      .item .cv {
+        width: 32px;
+        height: 32px;
+        margin: 0;
+        border-radius: 3px;
+        background: linear-gradient(135deg, var(--a), var(--b));
+      }
+      .item .t {
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .item .a {
+        font-size: 11.5px;
+        color: var(--pr-text-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .item .n {
+        font: 500 12px / 1 var(--pr-font-mono);
+        font-stretch: var(--pr-mono-width);
+      }
+      .item.loaded * {
+        color: var(--pr-text-3);
+      }
+      .item.compat .pr-key {
+        background: var(--c);
+        color: var(--pr-on-light);
+        border-color: var(--c);
+      }
+      .loadbar {
+        display: flex;
+        gap: 8px;
+        flex: none;
+        padding: 8px 10px;
+        border-top: 1px solid var(--pr-line);
+        background: var(--pr-base);
+      }
+      .loadbar .pr-btn {
+        flex: 1;
+        height: 40px;
+      }
+      .handle {
+        display: grid;
+        place-items: center;
+        height: 22px;
+        flex: none;
+        color: var(--pr-text-3);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+      }
+      .handle i {
+        display: block;
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--pr-line-2);
+      }
+
+      /* ---------- landscape ---------- */
+      .land .main {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 164px minmax(0, 1fr) 164px;
+      }
+      .land .center {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+      .land .waves {
+        flex: 1;
+        grid-template-rows: 22px minmax(0, 1fr) minmax(0, 1fr) 22px;
+      }
+      .land .center .handle {
+        background: var(--pr-void);
+      }
+      .land .mini {
+        display: grid;
+        grid-template-rows: 22px 22px;
+        flex: none;
+      }
+
+      /* ---------- portrait ---------- */
+      .port .waves {
+        grid-template-rows: 22px 92px 92px 22px;
+        flex: none;
+      }
+      .port .waves.small {
+        grid-template-rows: 22px 0 0 22px;
+      }
+      .port .figures {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        flex: none;
+        border-block: 1px solid var(--pr-line);
+      }
+      .port .figures .deck + .deck {
+        border-left: 1px solid var(--pr-line-soft);
+      }
+      .port .figures .deck .time {
+        font-size: 40px;
+      }
+      .port .figures .deck {
+        min-height: 150px;
+      }
+      .port .next {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-head">
+      <h1>Mobile · repartir du geste</h1>
+      <p>
+        Le téléphone est <b>posé à côté du contrôleur</b>, à un mètre des yeux, les mains ailleurs. Son écran sert à
+        <b>lire</b> : le temps qui reste, en gros, de part et d’autre ; les deux ondes l’une contre l’autre, au centre,
+        <b>aussi hautes que l’écran le permet</b>. Plus de barre d’onglets pendant un set (la bibliothèque et les réglages
+        se touchent <i>avant</i>) : un seul bandeau fin en haut. Et <b>quand le potard du contrôleur parcourt la liste,
+        la liste apparaît d’elle-même</b>, la ligne du potard bien visible, sans toucher l’écran. Les chiffres des decks
+        restent là où ils sont, jamais cachés.
+      </p>
+    </div>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="pl" viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z"/></symbol>
+    </svg>
+
+    <div class="row">
+      <figure>
+        <figcaption><b>Paysage · pendant le mix</b> (le cas principal)</figcaption>
+        <div class="phone land">
+          <div class="strip"><i class="dot"></i>AAudio · DDJ-FLX2 · 5.3 ms<span class="grow"></span><span class="rec"><i></i>Rec</span><span class="menu">···</span></div>
+          <div class="main">
+            <div class="deck">
+              <div class="top"><span class="tile">A</span>joue</div>
+              <div><div class="t">Glass Meridian</div><div class="a">Lumen Varga</div></div>
+              <div><div class="lbl">Reste</div><div class="time">−2:07</div></div>
+              <div class="row2"><span class="bpm">124.00</span><span class="pr-key pr-key--lg pr-key--fill" style="--h:var(--pr-key-hue-7)">7A</span></div>
+            </div>
+            <div class="center">
+              <div class="waves">
+                <div class="lane over"><span class="tile">A</span><canvas class="wave" data-seed="5" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.32" data-playhead="0.32" data-markers="ao"></canvas></div>
+                <div class="lane"><canvas class="wave" data-seed="3" data-bar="3" data-beats="70" data-markers="a"></canvas></div>
+                <div class="lane"><canvas class="wave" data-seed="9" data-bar="3" data-beats="70" data-beatphase="30" data-markers="b"></canvas></div>
+                <div class="lane over"><span class="tile">B</span><canvas class="wave" data-seed="12" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.02" data-playhead="0.02" data-markers="bo"></canvas></div>
+              </div>
+              <div class="handle"><i></i></div>
+            </div>
+            <div class="deck right">
+              <div class="top"><span class="tile off">B</span>en pause</div>
+              <div><div class="t">Copper Sun</div><div class="a">The Halden Unit</div></div>
+              <div><div class="lbl">Durée</div><div class="time">3:22</div></div>
+              <div class="row2"><span class="bpm">124.00</span><span class="pr-key pr-key--lg pr-key--maj pr-key--fill" style="--h:var(--pr-key-hue-8)">8A</span></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <div class="row">
+      <figure>
+        <figcaption><b>Paysage · le potard du contrôleur parcourt la liste</b> : elle prend la place des ondes, les chiffres restent</figcaption>
+        <div class="phone land">
+          <div class="strip"><i class="dot"></i>AAudio · DDJ-FLX2 · 5.3 ms<span class="grow"></span><span class="rec"><i></i>Rec</span><span class="menu">···</span></div>
+          <div class="main">
+            <div class="deck">
+              <div class="top"><span class="tile">A</span>joue</div>
+              <div><div class="t">Glass Meridian</div><div class="a">Lumen Varga</div></div>
+              <div><div class="lbl">Reste</div><div class="time">−2:07</div></div>
+              <div class="row2"><span class="bpm">124.00</span><span class="pr-key pr-key--lg pr-key--fill" style="--h:var(--pr-key-hue-7)">7A</span></div>
+            </div>
+            <div class="center">
+              <div class="mini">
+                <div class="lane over"><span class="tile">A</span><canvas class="wave" data-seed="5" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.32" data-playhead="0.32" data-markers="ao"></canvas></div>
+                <div class="lane over"><span class="tile">B</span><canvas class="wave" data-seed="12" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.02" data-playhead="0.02" data-markers="bo"></canvas></div>
+              </div>
+              <div class="browse" id="browse-l"></div>
+            </div>
+            <div class="deck right">
+              <div class="top"><span class="tile off">B</span>en pause</div>
+              <div><div class="t">Copper Sun</div><div class="a">The Halden Unit</div></div>
+              <div><div class="lbl">Durée</div><div class="time">3:22</div></div>
+              <div class="row2"><span class="bpm">124.00</span><span class="pr-key pr-key--lg pr-key--maj pr-key--fill" style="--h:var(--pr-key-hue-8)">8A</span></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <div class="row">
+      <figure>
+        <figcaption><b>Portrait · pendant le mix</b> (si on le tient droit)</figcaption>
+        <div class="phone port">
+          <div class="strip"><i class="dot"></i>AAudio · DDJ-FLX2 · 5.3 ms<span class="grow"></span><span class="rec"><i></i>Rec</span><span class="menu">···</span></div>
+          <div class="waves">
+            <div class="lane over"><span class="tile">A</span><canvas class="wave" data-seed="5" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.32" data-playhead="0.32" data-markers="ao"></canvas></div>
+            <div class="lane"><canvas class="wave" data-seed="3" data-bar="3" data-beats="70" data-markers="a"></canvas></div>
+            <div class="lane"><canvas class="wave" data-seed="9" data-bar="3" data-beats="70" data-beatphase="30" data-markers="b"></canvas></div>
+            <div class="lane over"><span class="tile">B</span><canvas class="wave" data-seed="12" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.02" data-playhead="0.02" data-markers="bo"></canvas></div>
+          </div>
+          <div class="figures">
+            <div class="deck">
+              <div class="top"><span class="tile">A</span>joue</div>
+              <div><div class="t">Glass Meridian</div><div class="a">Lumen Varga</div></div>
+              <div><div class="lbl">Reste</div><div class="time">−2:07</div></div>
+              <div class="row2"><span class="bpm">124.00</span><span class="pr-key pr-key--lg pr-key--fill" style="--h:var(--pr-key-hue-7)">7A</span></div>
+            </div>
+            <div class="deck right">
+              <div class="top"><span class="tile off">B</span>en pause</div>
+              <div><div class="t">Copper Sun</div><div class="a">The Halden Unit</div></div>
+              <div><div class="lbl">Durée</div><div class="time">3:22</div></div>
+              <div class="row2"><span class="bpm">124.00</span><span class="pr-key pr-key--lg pr-key--maj pr-key--fill" style="--h:var(--pr-key-hue-8)">8A</span></div>
+            </div>
+          </div>
+          <div class="next"><div class="handle"><i></i></div><div class="browse" id="browse-p" style="flex:1"></div></div>
+        </div>
+      </figure>
+
+      <figure>
+        <figcaption><b>Portrait · la liste tirée vers le haut</b> (au doigt, ou le potard) : les ondes se réduisent aux vues d’ensemble</figcaption>
+        <div class="phone port">
+          <div class="strip"><i class="dot"></i>AAudio · DDJ-FLX2 · 5.3 ms<span class="grow"></span><span class="rec"><i></i>Rec</span><span class="menu">···</span></div>
+          <div class="waves small">
+            <div class="lane over"><span class="tile">A</span><canvas class="wave" data-seed="5" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.32" data-playhead="0.32" data-markers="ao"></canvas></div>
+            <div class="lane"></div>
+            <div class="lane"></div>
+            <div class="lane over"><span class="tile">B</span><canvas class="wave" data-seed="12" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.02" data-playhead="0.02" data-markers="bo"></canvas></div>
+          </div>
+          <div class="figures">
+            <div class="deck" style="min-height:0;flex-direction:row;align-items:center;gap:8px;padding:8px 12px">
+              <span class="tile">A</span><div style="min-width:0;flex:1"><div class="t" style="-webkit-line-clamp:1">Glass Meridian</div><div class="a">Lumen Varga</div></div><span class="time" style="font-size:22px">−2:07</span>
+            </div>
+            <div class="deck" style="min-height:0;flex-direction:row;align-items:center;gap:8px;padding:8px 12px">
+              <span class="tile off">B</span><div style="min-width:0;flex:1"><div class="t" style="-webkit-line-clamp:1">Copper Sun</div><div class="a">The Halden Unit</div></div><span class="time" style="font-size:22px">3:22</span>
+            </div>
+          </div>
+          <div class="next"><div class="handle"><i></i></div><div class="browse" id="browse-p2" style="flex:1"></div></div>
+        </div>
+      </figure>
+    </div>
+
+    <div class="notes">
+      <div><b>Ce qu’on lit à un mètre</b>Le temps qui reste fait 38 px, de chaque côté, avec la tonalité et le BPM sous lui ; il passe à l’ambre puis au rouge en fin de morceau, comme sur le bureau. Les ondes occupent tout le centre.</div>
+      <div><b>La liste vient à vous</b>Quand le potard du contrôleur la parcourt, elle remplace les ondes au centre (les deux vues d’ensemble restent en haut), la ligne du potard marquée d’un liseré. On la fait aussi apparaître en tirant la poignée. Les touches Charger A / B ne servent qu’au doigt.</div>
+      <div><b>Ce qui disparaît</b>La barre d’onglets (Decks, Bibliothèque, Réglages) : elle prenait 56 px à chaque instant pour des écrans qu’on ne touche pas pendant un set. Ils sont dans le menu ···, avant le set.</div>
+    </div>
+
+    <script src="../../reference/wave.js"></script>
+    <script>
+      const marks = {
+        a: [{ at: 0.18, colour: '#ff5442' }, { at: 0.36, colour: '#ff9a3c' }, { at: 0.62, colour: '#f5d547', label: '3' }, { at: 0.8, colour: '#a6e25c' }],
+        b: [{ at: 0.22, colour: '#ff5442' }, { at: 0.58, colour: '#4aa8ff', label: '2' }],
+        ao: [{ at: 0.1, colour: '#ff5442' }, { at: 0.26, colour: '#ff9a3c' }, { at: 0.44, colour: '#f5d547' }, { at: 0.7, colour: '#a6e25c' }],
+        bo: [{ at: 0.14, colour: '#ff5442' }, { at: 0.5, colour: '#4aa8ff' }],
+      };
+      const T = [
+        ['Afterglow Theory', 'Lumen Varga', '124', '3B', '#5b6ad6', '#8f5bd6'],
+        ['Blue Hour Drive', 'Arlo Penmarch', '123', '12B', '#5bd67a', '#5bb0d6'],
+        ['Chrome Daylight', 'Arlo Penmarch', '126', '12B', '#d6a05b', '#d65b5b'],
+        ['Echo Valley', 'Mira Solenne', '120', '12A', '#5b9fd6', '#5bd6c4'],
+        ['Fold the Sky', 'Sable & Fenn', '122', '6B', '#d65b8f', '#d6945b'],
+        ['Harbour Lights', 'Okko Brandt', '125', '12B', '#5b6ad6', '#5bb0d6'],
+        ['Heatwave Protocol', 'Dessa Vire', '129', '7A', '#d65b5b', '#d6a05b'],
+        ['Low Orbit Club', 'Dessa Vire', '128', '7A', '#8f5bd6', '#5b6ad6'],
+        ['Marble Steps', 'The Halden Unit', '124', '5B', '#d6c45b', '#a6e25c'],
+      ];
+      const GOES = ['7A', '6A', '8A', '7B'];
+      const list = (id, rows, cur, load) => {
+        document.getElementById(id).innerHTML =
+          `<div class="head"><div class="src">Collection ▾</div><div class="find">Rechercher</div><span class="knob">⟲ potard</span></div>` +
+          T.slice(0, rows).map((t, i) => {
+            const n = parseInt(t[3], 10);
+            const fit = GOES.includes(t[3]);
+            return `<div class="item${i === cur ? ' cur' : ''}${fit ? ' compat' : ''}"><span class="play"><svg viewBox="0 0 16 16"><use href="#pl"/></svg></span>
+              <span class="cv" style="--a:${t[4]};--b:${t[5]}"></span>
+              <div style="min-width:0"><div class="t">${t[0]}</div><div class="a">${t[1].replace('&', '&amp;')}</div></div>
+              <span class="n">${t[2]}</span>
+              <span class="pr-key${t[3].endsWith('B') ? ' pr-key--maj' : ''}" style="--h:var(--pr-key-hue-${n});--c:oklch(var(--pr-key-l) var(--pr-key-c) var(--pr-key-hue-${n}))">${t[3]}</span></div>`;
+          }).join('') +
+          (load ? `<div class="loadbar"><button class="pr-btn">Charger sur A</button><button class="pr-btn pr-btn--light">Charger sur B</button></div>` : '');
+      };
+      list('browse-l', 4, 2, true);
+      list('browse-p', 5, 1, false);
+      list('browse-p2', 9, 3, false);
+      drawAll(marks);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,321 @@
+/* Shared by the three layout proposals of v2: the frame, the title bar and the library. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 24px 32px 48px;
+  background: #050506;
+  font: var(--pr-size) / 1.35 var(--pr-font);
+  color: var(--pr-text);
+  -webkit-font-smoothing: antialiased;
+}
+.page-head {
+  width: 1280px;
+  margin: 0 auto 18px;
+}
+.page-head h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 600;
+  font-stretch: var(--pr-narrow);
+}
+.page-head p {
+  margin: 0;
+  max-width: 980px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--pr-text-2);
+}
+.page-head p b {
+  color: var(--pr-text);
+  font-weight: 600;
+}
+.screen {
+  position: relative;
+  width: 1280px;
+  height: 800px;
+  margin: 0 auto 20px;
+  background: var(--pr-void);
+  outline: 1px solid var(--pr-line);
+  overflow: hidden;
+}
+.notes {
+  width: 1280px;
+  margin: 0 auto 36px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--pr-text-2);
+}
+.notes b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--pr-text);
+  font-weight: 600;
+}
+
+/* ---------- Title bar ---------- */
+.titlebar {
+  height: var(--pr-titlebar);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 0 0 var(--pr-space-3);
+  background: var(--pr-base);
+  border-bottom: 1px solid var(--pr-line);
+}
+.titlebar .wordmark {
+  font-weight: 600;
+  font-stretch: var(--pr-narrow);
+  font-size: 15px;
+}
+.titlebar .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pr-text-3);
+  font-size: var(--pr-size-small);
+}
+.titlebar .status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pr-ok);
+}
+.titlebar .grow {
+  flex: 1;
+}
+.titlebar .search {
+  width: 250px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--pr-line);
+  border-radius: var(--pr-radius);
+  color: var(--pr-text-3);
+  font-size: var(--pr-size-small);
+}
+.titlebar .win {
+  display: flex;
+  height: 100%;
+}
+.titlebar .win span {
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--pr-text-3);
+}
+
+/* ---------- Library ---------- */
+.library {
+  display: grid;
+  grid-template-columns: var(--side, 200px) minmax(0, 1fr);
+  min-height: 0;
+  background: var(--pr-void);
+  border-top: 1px solid var(--pr-line);
+}
+.library .side {
+  padding: 10px 0;
+  background: var(--pr-base);
+  border-right: 1px solid var(--pr-line);
+  font-size: 13px;
+  overflow: hidden;
+}
+.library .side .item {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 16px;
+  color: var(--pr-text-2);
+}
+.library .side .item.on {
+  color: var(--pr-text);
+  background: var(--pr-raise-2);
+}
+.library .side .item em {
+  font-style: normal;
+  color: var(--pr-text-3);
+}
+.library .side h4 {
+  margin: 14px 16px 4px;
+  font-size: var(--pr-size-label);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--pr-text-3);
+}
+.library .main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.library .bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  flex: none;
+  border-bottom: 1px solid var(--pr-line);
+}
+.library .bar .find {
+  flex: 1;
+  max-width: 420px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--pr-line);
+  border-radius: var(--pr-radius);
+  color: var(--pr-text-3);
+}
+.library .bar .count {
+  margin-left: auto;
+  color: var(--pr-text-3);
+}
+.library table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.library th {
+  height: 28px;
+  padding: 0 10px;
+  text-align: left;
+  font-size: var(--pr-size-label);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--pr-text-3);
+  border-bottom: 1px solid var(--pr-line);
+}
+.library td {
+  height: var(--pr-row);
+  padding: 0 10px;
+  border-bottom: 1px solid var(--pr-line-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.library td.num,
+.library th.num {
+  text-align: right;
+  font: 500 var(--pr-size-small) / 1 var(--pr-font-mono);
+  font-stretch: var(--pr-mono-width);
+}
+.library th.num {
+  font-family: var(--pr-font);
+  font-stretch: normal;
+}
+.library td.sec {
+  color: var(--pr-text-2);
+}
+.library tr.loaded td {
+  color: var(--pr-text-3);
+}
+.library tr.sel td {
+  background: var(--pr-raise-2);
+}
+.cv {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  margin-right: 10px;
+  vertical-align: middle;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--a), var(--b));
+}
+.tag {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin-right: 8px;
+  vertical-align: middle;
+  border-radius: 2px;
+  background: var(--pr-light);
+  color: var(--pr-on-light);
+  font: 700 11px / 1 var(--pr-font);
+}
+.stars {
+  color: var(--pr-text-2);
+  letter-spacing: 1px;
+}
+.stars i {
+  font-style: normal;
+  color: var(--pr-line-2);
+}
+
+/* ---------- Pieces shared by the decks ---------- */
+.big {
+  font: 500 var(--pr-size-time) / 1 var(--pr-font-mono);
+  font-stretch: var(--pr-mono-width);
+}
+.val {
+  font: 500 var(--pr-size-value) / 1 var(--pr-font-mono);
+  font-stretch: var(--pr-mono-width);
+}
+.sub {
+  font: 500 var(--pr-size-small) / 1 var(--pr-font-mono);
+  font-stretch: var(--pr-mono-width);
+  color: var(--pr-text-3);
+}
+.lbl {
+  font-size: var(--pr-size-label);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--pr-text-3);
+}
+.letter {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--pr-radius);
+  background: var(--pr-light);
+  color: var(--pr-on-light);
+  font-weight: 700;
+  font-size: 15px;
+}
+.title {
+  font-size: var(--pr-size-track);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.artist {
+  color: var(--pr-text-2);
+  white-space: nowrap;
+}
+canvas.wave {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hint {
+  color: var(--pr-text-3);
+  font-size: var(--pr-size-small);
+}
+
+/* ---------- The switch between the decks and the big library ---------- */
+.titlebar {
+  position: relative;
+}
+.titlebar .mode {
+  margin-left: 22px;
+}
+.pvcell {
+  padding: 3px 10px;
+}
+canvas.pv {
+  display: block;
+  width: 100%;
+  height: 22px;
+}

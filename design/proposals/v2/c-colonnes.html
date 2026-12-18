@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Prisme · v2 · C, Colonnes</title>
+    <link rel="stylesheet" href="../../../frontend/src/styles/fonts.css" />
+    <link rel="stylesheet" href="../../../frontend/src/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/src/styles/components.css" />
+    <link rel="stylesheet" href="../../reference/mock.css" />
+    <style>
+      /* C: the decks' figures in two columns beside the waves, as on the turntables; the waves share the middle. */
+      .screen {
+        display: grid;
+        grid-template-rows: var(--pr-titlebar) 336px minmax(0, 1fr);
+      }
+      .top {
+        display: grid;
+        grid-template-columns: 248px minmax(0, 1fr) 248px;
+        min-height: 0;
+      }
+      .card {
+        display: grid;
+        align-content: start;
+        gap: 14px;
+        padding: 16px 18px;
+        background: var(--pr-base);
+      }
+      .card.a {
+        border-right: 1px solid var(--pr-line);
+      }
+      .card.b {
+        border-left: 1px solid var(--pr-line);
+      }
+      .card .head {
+        display: grid;
+        grid-template-columns: 86px minmax(0, 1fr);
+        gap: 12px;
+        align-items: center;
+      }
+      .card .art {
+        position: relative;
+        width: 86px;
+        height: 86px;
+        border-radius: var(--pr-radius);
+        background: linear-gradient(135deg, var(--a), var(--b));
+      }
+      .card .art .letter {
+        position: absolute;
+        left: 6px;
+        top: 6px;
+      }
+      .card .title,
+      .card .artist {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .card .title {
+        white-space: normal;
+        line-height: 1.2;
+        margin-bottom: 3px;
+      }
+      .card .big {
+        font-size: 34px;
+      }
+      .card .row {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      .card .col {
+        display: grid;
+        gap: 6px;
+      }
+      .card .state {
+        display: flex;
+        gap: 8px;
+      }
+      .card .state .pr-chip {
+        height: 24px;
+      }
+      .card .state .on {
+        background: var(--pr-light);
+        border-color: var(--pr-light);
+        color: var(--pr-on-light);
+      }
+      .cues {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 4px;
+      }
+      .cues i {
+        height: 8px;
+        border-radius: 1px;
+        background: var(--c, var(--pr-line));
+      }
+      .middle {
+        display: grid;
+        grid-template-rows: 120px 14px 120px 14px minmax(0, 1fr);
+        gap: 2px;
+        padding: 4px 0 0;
+        min-height: 0;
+      }
+      .middle .lane {
+        position: relative;
+        min-height: 0;
+      }
+      .middle .lane .tag {
+        position: absolute;
+        top: 6px;
+        left: 8px;
+        z-index: 1;
+      }
+      .mix {
+        display: grid;
+        grid-template-columns: 1fr 200px 1fr;
+        align-items: center;
+        gap: 18px;
+        padding: 0 16px;
+        border-top: 1px solid var(--pr-line);
+        background: var(--pr-base);
+      }
+      .level {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .level.r {
+        flex-direction: row-reverse;
+      }
+      .hm {
+        position: relative;
+        flex: 1;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--pr-raise);
+        overflow: hidden;
+      }
+      .hm i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: var(--v);
+        background: linear-gradient(to right, var(--pr-ok) 0 62%, var(--pr-warn) 62% 88%, var(--pr-alert) 88%);
+      }
+      .level.r .hm i {
+        left: auto;
+        right: 0;
+      }
+      .xf {
+        position: relative;
+        height: 20px;
+      }
+      .xf::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 9px;
+        height: 2px;
+        background: var(--pr-line-2);
+      }
+      .xf i {
+        position: absolute;
+        left: calc(50% - 7px);
+        top: 2px;
+        width: 14px;
+        height: 16px;
+        border-radius: 2px;
+        background: var(--pr-light);
+      }
+      .library {
+        --side: 168px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-head">
+      <h1>C · Colonnes</h1>
+      <p>
+        <b>Les chiffres de chaque deck sur le côté</b>, comme les platines de part et d’autre d’une table : à gauche le A,
+        à droite le B, et <b>les deux ondes empilées au milieu</b>, côte à côte avec la bibliothèque dessous. Les gros
+        chiffres (temps restant, BPM, tonalité) se lisent à un mètre. L’état de lecture et de sync se voit d’un coup
+        d’œil, sans bouton à presser.
+      </p>
+    </div>
+
+    <div class="screen">
+      <div class="titlebar">
+        <span class="wordmark">prisme</span>
+        <span class="status"><i></i>Carte son prête</span>
+        <span class="grow"></span>
+        <span class="search">Rechercher un morceau, une action…</span>
+        <span class="pr-btn pr-btn--ghost pr-btn--sm">Enregistrer</span>
+        <span class="pr-btn pr-btn--ghost pr-btn--sm">Réglages</span>
+        <span class="win"><span>–</span><span>▢</span><span>✕</span></span>
+      </div>
+
+      <div class="top">
+        <div class="card a">
+          <div class="head">
+            <div class="art" style="--a: #8f5bd6; --b: #e86bd6"><span class="letter">A</span></div>
+            <div><div class="title">Glass Meridian</div><div class="artist">Lumen Varga</div></div>
+          </div>
+          <div class="col"><span class="lbl">Reste</span><span class="big">−2:07.2</span></div>
+          <div class="row">
+            <div class="col"><span class="lbl">BPM</span><span class="val">124.00</span><span class="sub">+0.0 %</span></div>
+            <div class="col" style="justify-items: end"><span class="lbl">Tonalité</span><span class="pr-key pr-key--lg pr-key--fill" style="--h: var(--pr-key-hue-7)">7A</span></div>
+          </div>
+          <div class="state"><span class="pr-chip on">En lecture</span><span class="pr-chip on">Sync</span></div>
+          <div class="cues">
+            <i style="--c: var(--pr-tag-red)"></i><i style="--c: var(--pr-tag-orange)"></i><i style="--c: var(--pr-tag-yellow)"></i><i style="--c: var(--pr-tag-green)"></i><i style="--c: var(--pr-tag-aqua)"></i><i></i><i></i><i></i>
+          </div>
+        </div>
+
+        <div class="middle">
+          <div class="lane"><span class="tag">A</span><canvas class="wave" data-seed="3" data-bar="3" data-beats="86" data-markers="a"></canvas></div>
+          <div class="lane"><canvas class="wave" data-seed="5" data-bar="2" data-gap="0" data-amp="0.8" data-played="0.32" data-playhead="0.32"></canvas></div>
+          <div class="lane"><span class="tag">B</span><canvas class="wave" data-seed="9" data-bar="3" data-beats="86" data-beatphase="40" data-markers="b"></canvas></div>
+          <div class="lane"><canvas class="wave" data-seed="12" data-bar="2" data-gap="0" data-amp="0.8" data-played="0.05" data-playhead="0.05"></canvas></div>
+          <div class="mix">
+            <div class="level"><span class="lbl">A</span><span class="hm"><i style="--v: 72%"></i></span></div>
+            <div class="xf"><i></i></div>
+            <div class="level r"><span class="lbl">B</span><span class="hm"><i style="--v: 6%"></i></span></div>
+          </div>
+        </div>
+
+        <div class="card b">
+          <div class="head">
+            <div class="art" style="--a: #d6945b; --b: #f5d547"><span class="letter">B</span></div>
+            <div><div class="title">Copper Sun</div><div class="artist">The Halden Unit</div></div>
+          </div>
+          <div class="col"><span class="lbl">Durée</span><span class="big">3:22.3</span></div>
+          <div class="row">
+            <div class="col"><span class="lbl">BPM</span><span class="val">124.00</span><span class="sub">+0.0 %</span></div>
+            <div class="col" style="justify-items: end"><span class="lbl">Tonalité</span><span class="pr-key pr-key--lg pr-key--maj pr-key--fill" style="--h: var(--pr-key-hue-8)">8A</span></div>
+          </div>
+          <div class="state"><span class="pr-chip">En pause</span><span class="pr-chip">Sync</span></div>
+          <div class="cues">
+            <i style="--c: var(--pr-tag-red)"></i><i style="--c: var(--pr-tag-blue)"></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="library">
+        <div class="side">
+          <div class="item on">Musique <em>24</em></div>
+          <div class="item">À préparer <em>3</em></div>
+          <div class="item">Historique</div>
+          <h4>Caisses</h4>
+          <div class="item">Peak time <em>4</em></div>
+          <div class="item">Sunset <em>3</em></div>
+          <div class="item">Warm-up <em>4</em></div>
+        </div>
+        <div class="main">
+          <div class="bar"><span class="find">Rechercher dans ce dossier</span><span class="hint">Double-clic : charger sur le deck libre</span><span class="count">24 morceaux</span></div>
+          <table>
+            <colgroup><col style="width: 34%" /><col style="width: 24%" /><col style="width: 10%" /><col style="width: 10%" /><col style="width: 10%" /><col /></colgroup>
+            <thead><tr><th>Titre</th><th>Artiste</th><th class="num">BPM</th><th>Tonalité</th><th class="num">Durée</th><th>Note</th></tr></thead>
+            <tbody>
+              <tr><td><span class="cv" style="--a:#5b6ad6;--b:#8f5bd6"></span>Afterglow Theory</td><td class="sec">Lumen Varga</td><td class="num">124.00</td><td><span class="pr-key pr-key--maj pr-key--fill" style="--h:var(--pr-key-hue-3)">3B</span></td><td class="num">5:12</td><td class="stars">★★★★<i>★</i></td></tr>
+              <tr><td><span class="cv" style="--a:#5bd67a;--b:#5bb0d6"></span>Blue Hour Drive</td><td class="sec">Arlo Penmarch</td><td class="num">123.00</td><td><span class="pr-key pr-key--maj" style="--h:var(--pr-key-hue-12)">12B</span></td><td class="num">4:48</td><td class="stars">★★★<i>★★</i></td></tr>
+              <tr class="loaded"><td><span class="tag">B</span>Copper Sun</td><td class="sec">The Halden Unit</td><td class="num">124.00</td><td><span class="pr-key" style="--h:var(--pr-key-hue-8)">8A</span></td><td class="num">3:22</td><td class="stars">★★★★★</td></tr>
+              <tr class="sel"><td><span class="cv" style="--a:#d6a05b;--b:#d65b5b"></span>Chrome Daylight</td><td class="sec">Arlo Penmarch</td><td class="num">126.00</td><td><span class="pr-key pr-key--maj" style="--h:var(--pr-key-hue-12)">12B</span></td><td class="num">6:01</td><td class="stars">★★★★<i>★</i></td></tr>
+              <tr><td><span class="cv" style="--a:#5b9fd6;--b:#5bd6c4"></span>Echo Valley</td><td class="sec">Mira Solenne</td><td class="num">120.00</td><td><span class="pr-key" style="--h:var(--pr-key-hue-12)">12A</span></td><td class="num">5:33</td><td class="stars">★★★<i>★★</i></td></tr>
+              <tr><td><span class="cv" style="--a:#d65b8f;--b:#d6945b"></span>Fold the Sky</td><td class="sec">Sable &amp; Fenn</td><td class="num">122.00</td><td><span class="pr-key pr-key--maj" style="--h:var(--pr-key-hue-6)">6B</span></td><td class="num">4:20</td><td class="stars">★★★★<i>★</i></td></tr>
+              <tr class="loaded"><td><span class="tag">A</span>Glass Meridian</td><td class="sec">Lumen Varga</td><td class="num">124.00</td><td><span class="pr-key" style="--h:var(--pr-key-hue-7)">7A</span></td><td class="num">3:06</td><td class="stars">★★★★★</td></tr>
+              <tr><td><span class="cv" style="--a:#5b6ad6;--b:#5bb0d6"></span>Harbour Lights</td><td class="sec">Okko Brandt</td><td class="num">125.00</td><td><span class="pr-key pr-key--maj" style="--h:var(--pr-key-hue-12)">12B</span></td><td class="num">5:55</td><td class="stars">★★★<i>★★</i></td></tr>
+              <tr><td><span class="cv" style="--a:#d65b5b;--b:#d6a05b"></span>Heatwave Protocol</td><td class="sec">Dessa Vire</td><td class="num">129.00</td><td><span class="pr-key" style="--h:var(--pr-key-hue-7)">7A</span></td><td class="num">6:40</td><td class="stars">★★★★<i>★</i></td></tr>
+              <tr><td><span class="cv" style="--a:#8f5bd6;--b:#5b6ad6"></span>Low Orbit Club</td><td class="sec">Dessa Vire</td><td class="num">128.00</td><td><span class="pr-key" style="--h:var(--pr-key-hue-7)">7A</span></td><td class="num">5:48</td><td class="stars">★★<i>★★★</i></td></tr>
+              <tr><td><span class="cv" style="--a:#d6c45b;--b:#a6e25c"></span>Marble Steps</td><td class="sec">The Halden Unit</td><td class="num">124.00</td><td><span class="pr-key pr-key--maj" style="--h:var(--pr-key-hue-5)">5B</span></td><td class="num">4:36</td><td class="stars">★★★★<i>★</i></td></tr>
+              <tr><td><span class="cv" style="--a:#5bd6a0;--b:#a6e25c"></span>Midnight Arcade</td><td class="sec">Kaito Mereau</td><td class="num">124.00</td><td><span class="pr-key" style="--h:var(--pr-key-hue-2)">2A</span></td><td class="num">5:02</td><td class="stars">★★★★★</td></tr>
+              <tr><td><span class="cv" style="--a:#5bd6c4;--b:#5b9fd6"></span>Neon Cartography</td><td class="sec">Ives Calder</td><td class="num">130.00</td><td><span class="pr-key" style="--h:var(--pr-key-hue-11)">11A</span></td><td class="num">6:15</td><td class="stars">★★★<i>★★</i></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div><b>À l’écran par défaut</b>Deux colonnes de chiffres (titre, reste, BPM, tonalité, état), deux ondes, niveaux et crossfader, la bibliothèque.</div>
+      <div><b>Ce qui change par rapport à aujourd’hui</b>Plus de ligne de boutons sous chaque deck, plus de pads ni de potards : l’état est <i>montré</i>, pas <i>commandé</i> à l’écran.</div>
+      <div><b>Pour qui</b>Ceux qui aiment voir les deux decks symétriques de part et d’autre. Les chiffres sont les plus gros des trois propositions.</div>
+    </div>
+
+    <script src="../../reference/wave.js"></script>
+    <script>
+      const marks = {
+        a: [
+          { at: 0.18, colour: '#ff5442' }, { at: 0.36, colour: '#ff9a3c' }, { at: 0.62, colour: '#f5d547', label: '3' }, { at: 0.8, colour: '#a6e25c' },
+        ],
+        b: [{ at: 0.22, colour: '#ff5442' }, { at: 0.58, colour: '#4aa8ff', label: '2' }],
+      };
+      document.querySelectorAll('canvas.wave').forEach((c) => {
+        const d = c.dataset;
+        drawWave(c, {
+          seed: +d.seed, bar: +d.bar, gap: d.gap == null ? 1 : +d.gap, amp: d.amp ? +d.amp : 0.9,
+          beats: d.beats ? +d.beats : 0, beatPhase: d.beatphase ? +d.beatphase : 0,
+          playhead: d.playhead != null ? +d.playhead : d.markers ? 0.5 : null,
+          played: d.played != null ? +d.played : d.markers ? 0.5 : null,
+          markers: d.markers ? marks[d.markers] : [],
+        });
+      });
+    </script>
+  </body>
+</html>

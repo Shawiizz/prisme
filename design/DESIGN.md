@@ -14,7 +14,8 @@ away. Everything here serves that glance.
 | `frontend/src/styles/tokens.css` | Every colour, size and duration. **The source of truth.** |
 | `frontend/src/styles/components.css` | Ready-made classes `.pr-*`: buttons, choices, key chips, readouts, pads, fields, dialogs, tables. |
 | `frontend/src/styles/fonts.css` | Instrument Sans and Martian Mono, shipped in `styles/fonts` (OFL): the app works offline. |
-| `design/reference/main-screen.html` | The main screen at 1280 × 800. **The exact visual model.** |
+| `design/reference/main-screen.html` | The Decks view at 1280 × 800. **The exact visual model.** |
+| `design/reference/main-screen-library.html` | The Library view. |
 | `design/reference/design-system.html` | Every token and component on one board. |
 | `design/logo.svg` | The logo, a glass prism, with its glow: the app icon and large sizes. |
 | `design/logo-mark.svg` | The same prism tight around it, without the glow: the title bar and small sizes. |
@@ -52,13 +53,13 @@ Three families that never mix, plus three states.
 **Light is the only accent.** A toggle that is on, the selected choice, the main action of a
 zone and the playhead are in the light, with dark glyphs on it. Nothing else is bright.
 
-### The spectrum
+### The music
 
 Used for the music only.
 
-- **Frequencies**: low red, mid green, high blue-violet (`--pr-f-low`, `--pr-f-mid`,
-  `--pr-f-high`). The order of a real prism: the longest wavelength of light for the lowest
-  frequencies of sound. The waveform mixes them like light (Waveform, below).
+- **Bands**: bass blue, mids orange, highs and voice white (`--pr-wave-low`, `--pr-wave-mid`,
+  `--pr-wave-high`), as a DJ reads a waveform on rekordbox. The waveform draws them in three
+  layers (Waveform, below).
 - **Keys**: one hue per Camelot number, in the order of the wheel (`--pr-key-hue-1` to `-12`),
   so compatible keys have neighbouring colours. `.pr-key` makes minor keys deep and major keys
   pale. In the library, keys compatible with the reference deck are filled, the others
@@ -138,9 +139,17 @@ A toggle is a button with `.is-on` when on. Radius 3 px, no shadow, no glow.
 
 ## Waveform
 
-- **One envelope**, its colour the balance of the bands mixed like light: the low band lights
-  the red, the mid the green, the high the blue, scaled to the strongest so the colours stay
-  vivid. A kick reads red, a voice green-yellow, hats blue; the full spectrum goes to white.
+- **One envelope in three nested silhouettes**: the backend gives each slice a height and the
+  balance of its bands as a colour (the low band lights the red, the mid the green, the high the
+  blue, scaled to the strongest). The screen works each band's level back from them (the
+  loudness counts the low band twice and grows as the amplitude to the power 0.6) and draws it
+  as a filled shape mirrored about the centre line: the bass in blue behind, the widest body;
+  the mids in orange inside it; the highs and the voice in white at the core, the sharpest.
+  The three are opaque, never blended, so no grey mixes where they overlap. Each band's
+  envelope is smoothed over a few pixels (the bass the most, the highs the least, so that the
+  transients stay sharp; more where a slice spans several pixels): one continuous outline,
+  no gap between columns, no spike of a pixel. Tiles of the scrolling view overlap their
+  smoothing, so no seam shows between them.
 - **Its height is loudness, against the track's own**, not the peak, which a limiter holds at
   the ceiling all along a loud master. Each slice's level is the energy of its bands (the low
   band averaged over 47 ms, two periods of a kick's fundamental, and counted twice: the kick
@@ -151,8 +160,11 @@ A toggle is a button with `.is-on` when on. Radius 3 px, no shadow, no glow.
   In the scrolling view the top is 88 % of the half height: the room left at the top and the
   bottom holds the beat grid's ticks and markers.
 - **What has played** (left of the playhead) at 45 % opacity.
-- **The playhead** is the only white line of the screen, 2 px, dispersed on its edges: 1 px of
-  `--pr-f-low` on the left, 1 px of `--pr-f-high` on the right.
+- **Edge fade**: the scrolling view dissolves into the background over its outer 6 % of the
+  width at both ends (64 px at most), a mask on the canvas; the middle, the playhead included,
+  stays crisp. It does not touch the overview.
+- **The playhead** is a 2 px line of the light, dispersed on its edges: 1 px of `--pr-wave-low`
+  on the left, 1 px of `--pr-wave-high` on the right.
 - **Beat grid**, as on a CDJ's screen, over the waveform along the track only, discreet: the
   grid is there when you look for it, the music is what you see first. On each beat a 1 px
   tick of `--pr-text` at 60 % at the top and the bottom edges, in the room the envelope leaves
@@ -162,11 +174,11 @@ A toggle is a button with `.is-on` when on. Radius 3 px, no shadow, no glow.
 - **Hot cues**: a line and a numbered flag in the cue's tag colour, as on its pad; the main
   cue in the light, flagged C. **Loop**: a band of `--pr-light-veil` between two lines in the
   light; a stored loop as two `--pr-text-3` lines.
-- **Overview**: the whole track in the same colours, each column as high as the mean height
-  of its slices (the loudest column across the whole height), so the parts of the track read
-  by their loudness; played part dimmed, cues as ticks, position in the light. Under it, once
-  the track is separated, a lane per part (vocals, drums, bass, melody; or vocals and
-  instrumental) in the light where the part plays.
+- **Overview**: the whole track in the same three silhouettes, each column the blend of its
+  slices' highest and their mean, scaled so that the loud parts (the 99.5th percentile of the
+  columns) fill the lane's height, centred, so the parts of the track read by their loudness; played part dimmed, cues as ticks, position in the light. A library
+  row shows the same, small, for any analysed track: heard in the headphones or loaded, it is
+  already known.
 - **Phase strip** after the first deck: the beats of A at the top and of B at the bottom
   (with four decks, of the first two that play), around the playheads, with the offset in
   milliseconds. Matched, they meet. While both play, `--pr-warn` tells when the second will
@@ -186,36 +198,63 @@ and catches the light on its edges.
 
 ## Layout
 
-- Title bar 36: logo, audio health (driver and device, buffer, dropouts) and the master meter,
-  then Rec and Settings (the turntables, MIDI and shortcuts are pages of the settings).
-- A lane per deck, read from left to right: the deck panel (380), the waveform, and at the
-  end the pitch fader (32), where a turntable has it and the same way up: faster is down.
-  Under them a rail (44) holds what plays the deck (transport, stems, sync, the pitch with key
-  lock), then its pads with their modes and the keys that go with the mode (slip and censor,
-  the loop keys, the knobs of the effects or the sampler). The phase strip is between the
-  first two lanes.
-- On a record the lane loses what the turntable has (cue, play, the fine tempo keys); the
-  fader shows the pitch played and, as a mark, where to bring the turntable's to match the
-  other deck.
-- **Four decks** (a setting): compact lanes, the panel on one line (540) and the waveform
-  half as high. On an interface for two decks, C is layered over A and D over B: they share
-  the outputs and the turntable, which the deck put on REL or ABS takes.
-- The library fills the rest: sidebar (230) and the track table, with search and the reference
-  deck.
+One layout and two states of it, switched by the DECKS / LIBRARY key of the title bar
+(`general.library`). The screen is for looking, the controller plays: nothing is laid out that
+a hand does better elsewhere.
+
+- Title bar 36: logo, the audio device and the master meter (dropouts show from the first one),
+  the DECKS / LIBRARY switch, the command palette, Rec, Assign and Settings (the turntables,
+  MIDI and shortcuts are pages of the settings).
+- **Decks**:
+  - the waves across the window: A's whole track, the zoom of A, the zoom of B against it so
+    that their beats are lined up by eye, B's whole track (the two zooms touch);
+  - under them each deck's panel, A on the left and B on the right, with the little mixer
+    between them (the level of each deck, and where the crossfader stands): the record turning
+    with the track's cover and a ring for how much has played, the title, the remaining time,
+    BPM and key, CUE / PLAY / SYNC and a strip of the track's eight first hot cues. On a record
+    the three keys give way to INT / REL / ABS;
+  - the library below.
+- **Library**: each deck is one line (whether it plays, its title, its whole track, remaining,
+  BPM, key) and the list takes the rest, with more columns (album, genre, year, plays, stems)
+  and the waveform of each track.
+- What is not on the screen: EQ, filter, pads, loops, effects, stems. A setting moved on a
+  controller shows over the waves a moment; the deck's menu (right-click on its panel) holds
+  what is done now and then; the command palette (Ctrl + K) reaches the rest.
+- **Four decks** (a setting): the screen shows two at a time, the layer A B or C D, which
+  follows a track loaded on the other layer. On an interface for two decks, C is layered over
+  A and D over B: they share the outputs and the turntable, which the deck put on REL or ABS
+  takes.
+- The library: sidebar (230), a toolbar (search, the list or the whole library, the reference
+  deck, what is done to the library as a whole behind one key) and the track table. A row has
+  its preview key (the headphones' ▶) at its left; a double click loads it on the free deck.
 - **Settings**: one window, a sidebar of pages with a search over every setting. Most
   settings apply at once; those that restart the audio or the interface wait in a bar with
   Apply, and the window does not close over them.
 - **Command palette** (Ctrl + K, Ctrl + Shift + P): actions with their keys, settings, crates
   and tracks of the whole library; Enter runs, Alt + A / Alt + B loads a track on a deck.
-- **External mixer first**: nothing of a mixer on the screen but the level sent to each
-  deck's outputs, a thin meter by its letter. The software mixer adds a channel (210) at the
-  end of each lane, before the pitch fader (trim, EQ with kills, filter, headphones, the
-  fader and its level), and the crossfader in the phase strip; what is set once an evening
-  (limiter, crossfader curve, headphones) is in a menu beside it.
-- The window is 1280 × 640 at least (a 1080p laptop at 150 %). A rail under 1400 px goes
-  tight where it holds the transport of internal play: narrower keys, smaller stem knobs
-  and pad labels.
+- **External mixer first**: the little mixer shows the level sent to each deck's outputs; what
+  the software mixer sets (trim, EQ, filter, volumes, effects) is on the controller.
+- The window is 1280 × 640 at least (a 1080p laptop at 150 %).
 - Spacing on a base of 4: 4, 8, 12, 16, 24, 32, 48.
+
+## Reading a dense screen
+
+A screen can hold many controls and stay clear (rekordbox's does) if it follows these rules. A new
+control is placed by them before it is drawn.
+
+1. **Bands, and one focus.** A deck is three bands read top to bottom: who it is, what is in it,
+   how it is played. One object draws the eye in each deck: the platter, with its BPM.
+2. **A button looks like what it does.** Filled when on, outlined when off; round for what is
+   hit (CUE, PLAY), square for what is switched (Q, MT, SLIP), a line for a pad. Never a bare word
+   in grey.
+3. **One colour per family**, the same everywhere: cue (yellow), play (green), a hue per stem, the
+   colour of each hot cue. Meaning is read before the text.
+4. **A pad says what it does:** a named line with its value (`ECHO 1/2`), never a numbered
+   square.
+5. **The same deck twice.** Both decks have the same layout, not mirrored: what is learnt on one
+   holds for the other.
+6. **A strict grid and few sizes:** one height for a key (22), one for a pad row (28), one platter,
+   two type sizes in a band (10 to 11 px for labels, 13 to 14 for names, mono for numbers).
 
 ## Ergonomic rules
 
@@ -252,8 +291,9 @@ decoration. A colour per deck. Emoji. Text under 10.5 px. Weight 700.
 
 | Model | Matches |
 |---|---|
-| `reference/main-screen.html` | `app.html`, `shell/titlebar`, `features/deck`, `features/library` |
+| `reference/main-screen.html` | The Decks view: `app.html`, `shell/titlebar`, `features/decks`, `features/library` |
+| `reference/main-screen-library.html` | The Library view |
 | `reference/design-system.html` | Every class of `components.css` |
 
-The pages are static: the waveforms are sketched from synthetic music (`reference/sketch.js`),
-and the tracks are real ones of the author's collection.
+The pages are static: the waveforms are sketched from synthetic music (`reference/wave.js`)
+and the tracks are made up.

@@ -1,0 +1,271 @@
+/* The library of the third round of proposals: smaller, one idea of "where I am", more rows. */
+.lib {
+  display: grid;
+  grid-template-columns: var(--side, 176px) minmax(0, 1fr);
+  min-height: 0;
+  border-top: 1px solid var(--pr-line);
+  background: var(--pr-void);
+}
+.lib.alone {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ic {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Sidebar ---------- */
+.side2 {
+  padding: 4px 0 8px;
+  border-right: 1px solid var(--pr-line);
+  background: var(--pr-base);
+  font-size: 12px;
+  overflow: hidden;
+}
+.side2 .it,
+.side2 .sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.side2 .it {
+  color: var(--pr-text-2);
+}
+.side2 .it.on {
+  background: var(--pr-raise-2);
+  color: var(--pr-text);
+}
+.side2 .it em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--pr-text-3);
+}
+.side2 .it.d1 {
+  padding-left: 26px;
+}
+.side2 .it.d2 {
+  padding-left: 42px;
+}
+.side2 .sec {
+  margin-top: 6px;
+  gap: 5px;
+  font: 600 10px / 1 var(--pr-font);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--pr-text-3);
+}
+.side2 .sec .add {
+  margin-left: auto;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.side2 .chev {
+  width: 10px;
+  height: 10px;
+  stroke-width: 1.8;
+}
+.side2 .more {
+  padding-left: 26px;
+  color: var(--pr-text-3);
+}
+
+/* ---------- Toolbar ---------- */
+.main2 {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  flex: none;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--pr-line);
+}
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--pr-text-3);
+  white-space: nowrap;
+}
+.crumb b {
+  font-weight: 600;
+  color: var(--pr-text);
+}
+.crumb .n {
+  margin-left: 4px;
+  font: 500 11px / 1 var(--pr-font-mono);
+  font-stretch: var(--pr-mono-width);
+}
+.find2 {
+  flex: 1;
+  max-width: 360px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--pr-line);
+  border-radius: var(--pr-radius);
+  font-size: 12px;
+  color: var(--pr-text-3);
+}
+.find2 kbd {
+  margin-left: auto;
+  font: 500 10px / 1 var(--pr-font-mono);
+  color: var(--pr-text-3);
+}
+.chip2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--pr-line-2);
+  border-radius: var(--pr-radius);
+  background: transparent;
+  color: var(--pr-text-2);
+  font: 500 12px / 1 var(--pr-font);
+}
+.chip2.on {
+  background: var(--pr-light);
+  border-color: var(--pr-light);
+  color: var(--pr-on-light);
+}
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--pr-line-2);
+  border-radius: var(--pr-radius);
+  color: var(--pr-text);
+  font: 600 12px / 1 var(--pr-font);
+}
+.ico {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: var(--pr-text-3);
+}
+.grow {
+  flex: 1;
+}
+
+/* ---------- Table ---------- */
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.tbl th {
+  height: 24px;
+  padding: 0 8px;
+  text-align: left;
+  font: 600 10px / 1 var(--pr-font);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--pr-text-3);
+  border-bottom: 1px solid var(--pr-line);
+}
+.tbl td {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--pr-line-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tbl .num {
+  text-align: right;
+  font: 500 12px / 1 var(--pr-font-mono);
+  font-stretch: var(--pr-mono-width);
+}
+.tbl th.num {
+  font-family: var(--pr-font);
+  font-stretch: normal;
+}
+.tbl .sec {
+  color: var(--pr-text-2);
+}
+.tbl tr.loaded td {
+  color: var(--pr-text-3);
+}
+.tbl tr.sel td {
+  background: var(--pr-raise-2);
+}
+.tbl .play {
+  padding-right: 0;
+  vertical-align: middle;
+}
+.tbl .play i {
+  display: grid;
+  margin: auto 0;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--pr-text-3);
+}
+.tbl .play svg {
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
+}
+.tbl .cv {
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+}
+.tbl .tag {
+  width: 15px;
+  height: 15px;
+  margin-right: 7px;
+  font-size: 10px;
+}
+.tbl .pr-key {
+  min-width: 34px;
+  height: 18px;
+  font-size: 11px;
+}
+.tbl .stars {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+/* ---------- The source picker, open ---------- */
+.picker {
+  position: absolute;
+  z-index: 5;
+  width: 250px;
+  padding: 4px 0 8px;
+  border: 1px solid var(--pr-line-2);
+  border-radius: var(--pr-radius);
+  background: var(--pr-base);
+  box-shadow: 0 10px 30px var(--pr-shadow);
+}
+.picker .side2 {
+  border: 0;
+  background: transparent;
+}

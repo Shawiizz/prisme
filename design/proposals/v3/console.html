@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Prisme · v3 · Console</title>
+    <link rel="stylesheet" href="../../../frontend/src/styles/fonts.css" />
+    <link rel="stylesheet" href="../../../frontend/src/styles/tokens.css" />
+    <link rel="stylesheet" href="../../../frontend/src/styles/components.css" />
+    <link rel="stylesheet" href="../../reference/mock.css" />
+    <link rel="stylesheet" href="lib.css" />
+    <style>
+      /* After rekordbox's performance screen: each deck in three bands (who it is, what is in it and
+         what can be muted, how it is played), one round focus (the platter with its BPM), the same
+         layout on both decks (not mirrored), the mixer between. */
+      :root {
+        --cue: #f5d547;
+        --play: #6fd37f;
+        --stem-vocal: #3ddc84;
+        --stem-drums: #5b8cff;
+        --stem-bass: #ff9a3c;
+        --stem-melody: #e86bd6;
+      }
+      .screen {
+        height: 720px;
+        display: grid;
+        grid-template-rows: 32px 160px 300px minmax(0, 1fr);
+      }
+      .titlebar {
+        height: 32px;
+      }
+      .waves {
+        display: grid;
+        grid-template-rows: 28px 52px 52px 28px;
+        background: var(--pr-void);
+      }
+      .lane {
+        position: relative;
+        min-height: 0;
+      }
+      .lane.over {
+        border-block: 1px solid var(--pr-line-soft);
+      }
+      .lane.over .tag {
+        position: absolute;
+        z-index: 1;
+        left: 5px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 14px;
+        height: 14px;
+        margin: 0;
+        font-size: 9px;
+      }
+      .lane + .lane:not(.over) {
+        border-top: 1px solid var(--pr-line-2);
+      }
+      .lane .bars {
+        position: absolute;
+        z-index: 1;
+        top: 3px;
+        left: 50%;
+        transform: translateX(-50%);
+        font: 600 10px / 1 var(--pr-font-mono);
+        color: #5b8cff;
+      }
+
+      /* ---------- the console ---------- */
+      .console {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 188px minmax(0, 1fr);
+        gap: 4px;
+        padding: 4px;
+        background: var(--pr-void);
+        border-top: 1px solid var(--pr-line);
+        font-size: 11px;
+      }
+      .dk {
+        display: grid;
+        grid-template-rows: 48px 26px minmax(0, 1fr);
+        gap: 4px;
+        min-width: 0;
+        padding: 6px 8px 8px;
+        border-radius: 3px;
+        background: var(--pr-base);
+      }
+      /* band 1: who */
+      .hd {
+        display: grid;
+        grid-template-columns: 12px 38px minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 9px;
+      }
+      .hd .no {
+        font: 600 10px / 1 var(--pr-font);
+        color: var(--pr-text-3);
+        align-self: start;
+      }
+      .hd .cover {
+        width: 38px;
+        height: 38px;
+        border-radius: 2px;
+        background: linear-gradient(135deg, var(--a), var(--b));
+      }
+      .hd .names {
+        min-width: 0;
+      }
+      .hd .t {
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .hd .a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--pr-text-3);
+        white-space: nowrap;
+      }
+      .hd .a .who {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .hd .a .pr-key {
+        height: 18px;
+        min-width: 32px;
+        font-size: 11px;
+      }
+      .hd .a b {
+        flex: none;
+        font: 500 13px / 1 var(--pr-font-mono);
+        font-stretch: var(--pr-mono-width);
+        color: var(--pr-text);
+      }
+      .hd .bk {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        font: 500 14px / 1 var(--pr-font-mono);
+        font-stretch: var(--pr-mono-width);
+      }
+      .hd .bk b {
+        font-weight: 500;
+      }
+      .hd .bk span {
+        font: 600 12px / 1 var(--pr-font);
+        color: var(--pr-text-2);
+      }
+      .hd .time {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        font: 500 20px / 1 var(--pr-font-mono);
+        font-stretch: var(--pr-mono-width);
+      }
+      .hd .time small {
+        font-size: 12px;
+        color: var(--pr-text-3);
+      }
+      .hd .time.warn {
+        color: var(--pr-warn);
+      }
+      .sync {
+        display: grid;
+        grid-template-columns: auto auto;
+        grid-template-rows: 22px 22px;
+        gap: 3px 4px;
+      }
+      .b {
+        display: grid;
+        place-items: center;
+        height: 22px;
+        padding: 0 7px;
+        border: 1px solid var(--pr-line-2);
+        border-radius: 2px;
+        background: var(--pr-raise);
+        color: var(--pr-text);
+        font: 600 11px / 1 var(--pr-font);
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+      .b.line {
+        background: transparent;
+        border-color: var(--pr-light);
+        color: var(--pr-text);
+      }
+      .b.on {
+        background: var(--pr-light);
+        color: var(--pr-on-light);
+      }
+      .b.key {
+        grid-template-columns: auto auto auto;
+        gap: 7px;
+        padding: 0 6px;
+        background: transparent;
+        border-color: transparent;
+        color: var(--pr-text-2);
+      }
+      .b.key em {
+        font-style: normal;
+        color: var(--pr-text);
+      }
+      /* band 2: what is in it, what can be muted */
+      .st {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+      }
+      .lanes {
+        display: block;
+        height: 24px;
+        border-radius: 2px;
+        overflow: hidden;
+        background: var(--pr-void);
+      }
+      .lanes canvas {
+        display: block;
+        width: 100%;
+        height: 24px;
+      }
+      .mute {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font: 600 10px / 1 var(--pr-font);
+        letter-spacing: 0.05em;
+        color: var(--pr-text-3);
+      }
+      .mute .m {
+        display: grid;
+        place-items: center;
+        height: 22px;
+        padding: 0 8px;
+        border: 1px solid var(--c);
+        border-radius: 2px;
+        color: var(--c);
+      }
+      .mute .m.on {
+        background: var(--c);
+        color: var(--pr-on-light);
+      }
+      /* band 3: how it is played */
+      .ct {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 8px;
+        min-height: 0;
+      }
+      .modes {
+        display: grid;
+        grid-template-rows: repeat(8, 1fr);
+        gap: 2px;
+        width: 34px;
+      }
+      .modes span {
+        display: grid;
+        place-items: center;
+        border-radius: 2px;
+        font: 700 8.5px / 1 var(--pr-font);
+        letter-spacing: 0;
+        color: var(--pr-text-3);
+        background: var(--pr-raise);
+      }
+      .modes span.on {
+        background: var(--pr-light);
+        color: var(--pr-on-light);
+      }
+      .padzone {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 6px;
+        min-width: 0;
+      }
+      .pads {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: repeat(4, 1fr);
+        gap: 3px;
+      }
+      .pad {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        padding: 0 6px;
+        border-radius: 2px;
+        background: var(--pr-raise);
+        font: 600 10.5px / 1 var(--pr-font);
+        letter-spacing: 0;
+      }
+      .pad i {
+        flex: none;
+        width: 9px;
+        height: 9px;
+        border-radius: 1px;
+        background: var(--c);
+      }
+      .pad span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .pad small {
+        font: 500 11px / 1 var(--pr-font-mono);
+        font-stretch: var(--pr-mono-width);
+        color: var(--pr-text-2);
+      }
+      .pad.off {
+        color: var(--pr-text-3);
+        border: 1px dashed var(--pr-line-2);
+        background: transparent;
+      }
+      .pad.off i {
+        background: var(--pr-line-2);
+      }
+      .pad.lit {
+        background: var(--pr-light);
+        color: var(--pr-on-light);
+      }
+      .pad.lit small {
+        color: var(--pr-on-light);
+      }
+      .padbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .padbar .sel {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: 600 11px / 1 var(--pr-font);
+        letter-spacing: 0.06em;
+        color: var(--pr-text);
+      }
+      .padbar .pg {
+        font: 600 9px / 1 var(--pr-font);
+        letter-spacing: 0.1em;
+        color: var(--pr-text-3);
+      }
+      .padbar .sp {
+        flex: 1;
+      }
+      .padbar .b {
+        height: 24px;
+        width: 26px;
+        padding: 0;
+      }
+      .play {
+        display: grid;
+        grid-template-columns: 46px 46px 112px 36px;
+        gap: 6px;
+        align-items: stretch;
+      }
+      .loop {
+        display: grid;
+        grid-template-rows: 52px 28px 24px;
+        gap: 4px;
+      }
+      .loop .n {
+        display: grid;
+        place-items: center;
+        border-radius: 2px;
+        background: var(--pr-raise);
+        font: 500 22px / 1 var(--pr-font-mono);
+      }
+      .loop .arr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3px;
+      }
+      .loop .arr .b,
+      .loop .au .b {
+        height: 100%;
+        padding: 0;
+        font-size: 10px;
+      }
+      .loop .arr .b {
+        font-size: 14px;
+      }
+      .loop .au {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3px;
+      }
+      .cp {
+        display: grid;
+        grid-template-rows: 24px 1fr 1fr;
+        gap: 6px;
+        justify-items: center;
+      }
+      .cp .sel {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        height: 24px;
+        padding: 0 7px;
+        border-radius: 2px;
+        background: var(--pr-raise-2);
+        font: 600 10px / 1 var(--pr-font);
+      }
+      .ring {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        align-self: center;
+        border-radius: 50%;
+        border: 2px solid var(--c);
+        color: var(--c);
+        font: 700 11px / 1 var(--pr-font);
+        background: transparent;
+      }
+      .ring.on {
+        background: var(--c);
+        color: var(--pr-on-light);
+      }
+      .ring svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+      .jog {
+        position: relative;
+        align-self: center;
+        width: 112px;
+        height: 112px;
+      }
+      .jog svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .jog .c {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 3px;
+      }
+      .jog .bpm {
+        font: 500 22px / 1 var(--pr-font-mono);
+        font-stretch: var(--pr-mono-width);
+      }
+      .jog .bpm small {
+        font-size: 14px;
+        color: var(--pr-text-2);
+      }
+      .jog .p {
+        font: 500 10px / 1 var(--pr-font-mono);
+        color: var(--pr-text-2);
+      }
+      .jog .p em {
+        font-style: normal;
+        color: var(--pr-alert);
+      }
+      .tg {
+        display: grid;
+        grid-template-rows: repeat(3, 28px);
+        gap: 6px;
+        align-content: center;
+      }
+      .tg .b {
+        height: 28px;
+        padding: 0;
+      }
+
+      /* ---------- the mixer between ---------- */
+      .mx {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 6px;
+        padding: 8px 8px 6px;
+        border-radius: 3px;
+        background: var(--pr-base);
+      }
+      .ch2 {
+        display: grid;
+        grid-template-columns: 1fr 12px 1fr;
+        gap: 4px;
+        min-height: 0;
+      }
+      .vus {
+        display: grid;
+        grid-template-columns: 5px 5px;
+        gap: 2px;
+        justify-content: center;
+        padding-top: 4px;
+      }
+      .chan {
+        display: grid;
+        grid-template-rows: repeat(4, auto) auto minmax(0, 1fr) auto;
+        justify-items: center;
+        gap: 3px;
+        min-height: 0;
+      }
+      .knob {
+        display: grid;
+        grid-template-columns: 24px auto;
+        align-items: center;
+        justify-self: start;
+        gap: 5px;
+        font: 600 10px / 1 var(--pr-font);
+        letter-spacing: 0.04em;
+        color: var(--pr-text-2);
+      }
+      .knob svg {
+        width: 24px;
+        height: 24px;
+      }
+      .vu {
+        position: relative;
+        display: block;
+        width: 5px;
+        height: 100%;
+        border-radius: 1px;
+        background: var(--pr-raise);
+        overflow: hidden;
+      }
+      .vu i {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: var(--v);
+        background: linear-gradient(to top, var(--pr-ok) 0 62%, var(--pr-warn) 62% 88%, var(--pr-alert) 88%);
+      }
+      .rail {
+        position: relative;
+        width: 6px;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--pr-line-2);
+      }
+      .rail i {
+        position: absolute;
+        left: -10px;
+        width: 26px;
+        height: 14px;
+        border-radius: 2px;
+        background: var(--pr-light);
+        top: calc(var(--p) * 0.85%);
+      }
+      .chan .b {
+        width: 100%;
+        height: 20px;
+        padding: 0;
+      }
+      .xf {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 8px;
+        font: 600 10px / 1 var(--pr-font);
+        color: var(--pr-text-3);
+      }
+      .hp {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 30px;
+        padding-top: 6px;
+        border-top: 1px solid var(--pr-line);
+      }
+      .hp svg.hpi {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: var(--pr-text-2);
+        stroke-width: 1.5;
+        stroke-linecap: round;
+      }
+
+      .xf .rail2 {
+        position: relative;
+        height: 2px;
+        background: var(--pr-line-2);
+      }
+      .xf .rail2 i {
+        position: absolute;
+        left: calc(50% - 8px);
+        top: -8px;
+        width: 16px;
+        height: 18px;
+        border-radius: 2px;
+        background: var(--pr-light);
+      }
+      .lib {
+        --side: 168px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-head">
+      <h1>Console · sur le modèle de rekordbox</h1>
+      <p>
+        Chaque deck en <b>trois bandes</b> : <b>qui c’est</b> (pochette, titre, BPM, tonalité, temps restant, sync), <b>ce qu’il y
+        a dedans</b> (où jouent la voix, la batterie, la basse, la mélodie, avec de quoi les couper), <b>comment on le joue</b> (huit
+        pads nommés, le disque avec son BPM, CUE et PLAY ronds). <b>Les deux decks sont identiques</b>, le mixeur entre eux. Tout
+        tient dans 1280 × 720, bibliothèque comprise.
+      </p>
+    </div>
+
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <symbol id="i-all" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h6"/><circle cx="12" cy="12" r="1.6"/></symbol>
+      <symbol id="i-list" viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h7"/></symbol>
+      <symbol id="i-crate" viewBox="0 0 16 16"><path d="M2.5 5.5h11v7h-11zM2.5 5.5l1.5-2.5h8l1.5 2.5"/></symbol>
+      <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></symbol>
+      <symbol id="i-down" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3"/></symbol>
+      <symbol id="i-right" viewBox="0 0 10 10"><path d="M3.5 2l3 3-3 3"/></symbol>
+      <symbol id="i-compat" viewBox="0 0 16 16"><circle cx="5.5" cy="8" r="3.5"/><circle cx="10.5" cy="8" r="3.5"/></symbol>
+    </svg>
+
+    <div class="screen">
+      <div class="titlebar">
+        <span class="wordmark">prisme</span>
+        <span class="status"><i></i>Carte son prête</span>
+        <div class="pr-seg mode" role="radiogroup"><button role="radio" aria-checked="true">DECKS</button><button role="radio" aria-checked="false">BIBLIOTHÈQUE</button></div>
+        <span class="grow"></span>
+        <span class="search" style="width: 230px">Rechercher un morceau, une action…</span>
+        <span class="pr-btn pr-btn--ghost pr-btn--sm">Enregistrer</span>
+        <span class="pr-btn pr-btn--ghost pr-btn--sm">Réglages</span>
+        <span class="win"><span>–</span><span>▢</span><span>✕</span></span>
+      </div>
+
+      <div class="waves">
+        <div class="lane over"><span class="tag">A</span><canvas class="wave" data-seed="5" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.32" data-playhead="0.32" data-markers="ao"></canvas></div>
+        <div class="lane"><span class="bars">83.1 mesures</span><canvas class="wave" data-seed="3" data-bar="3" data-beats="86" data-markers="a"></canvas></div>
+        <div class="lane"><span class="bars">17.1 mesures</span><canvas class="wave" data-seed="9" data-bar="3" data-beats="86" data-beatphase="40" data-markers="b"></canvas></div>
+        <div class="lane over"><span class="tag">B</span><canvas class="wave" data-seed="12" data-bar="1" data-gap="0" data-amp="0.95" data-played="0.02" data-playhead="0.02" data-markers="bo"></canvas></div>
+      </div>
+
+      <div class="console" id="console"></div>
+
+      <div class="lib" style="--side: 168px">
+        <aside class="side2" id="side"></aside>
+        <section class="main2">
+          <div class="tools">
+            <div class="crumb"><svg class="ic"><use href="#i-all"/></svg><b>Collection</b><span class="n">1 240</span></div>
+            <label class="find2"><svg class="ic"><use href="#i-search"/></svg>Rechercher dans la collection<kbd>Ctrl F</kbd></label>
+            <button class="chip2 on"><svg class="ic"><use href="#i-compat"/></svg>Compatibles avec le deck qui joue</button>
+            <span class="grow"></span>
+            <button class="ico">⋯</button>
+          </div>
+          <table id="lib"></table>
+        </section>
+      </div>
+    </div>
+
+    <div class="notes">
+      <div><b>Un point focal par deck</b>Le disque, avec son BPM au centre, le pitch dessous et l’arc du morceau autour. CUE (anneau jaune) et PLAY (anneau vert) sont ronds, à côté : on sait où regarder et où appuyer.</div>
+      <div><b>Des boutons qui ont l’air de boutons</b>Plein quand c’est actif, contour quand ça ne l’est pas, une couleur par famille (cue, play, stems). Les pads sont des lignes nommées avec leur valeur, pas des carrés muets.</div>
+      <div><b>Le même deck deux fois</b>Pas de miroir : ce qu’on apprend sur un deck vaut pour l’autre. Les stems prennent la place des phrases de rekordbox : la barre montre où chaque partie joue, les quatre boutons la coupent.</div>
+    </div>
+
+    <script src="../../reference/wave.js"></script>
+    <script>
+      const marks = {
+        a: [{ at: 0.18, colour: '#ff5442' }, { at: 0.36, colour: '#ff9a3c' }, { at: 0.62, colour: '#f5d547', label: '3' }, { at: 0.8, colour: '#a6e25c' }],
+        b: [{ at: 0.22, colour: '#ff5442' }, { at: 0.58, colour: '#4aa8ff', label: '2' }],
+        ao: [{ at: 0.1, colour: '#ff5442', label: '1' }, { at: 0.26, colour: '#ff9a3c', label: '2' }, { at: 0.44, colour: '#f5d547', label: '3' }, { at: 0.7, colour: '#a6e25c', label: '4' }, { at: 0.86, colour: '#3fd3b5', label: '5' }],
+        bo: [{ at: 0.14, colour: '#ff5442', label: '1' }, { at: 0.5, colour: '#4aa8ff', label: '2' }],
+      };
+
+      function knob(label, v, centred) {
+        const R = 10, cx = 13, cy = 13;
+        const pt = (a) => [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+        const a0 = (135 * Math.PI) / 180, span = (270 * Math.PI) / 180;
+        const arc = (from, to) => {
+          const [x1, y1] = pt(a0 + span * from), [x2, y2] = pt(a0 + span * to);
+          return `M${x1} ${y1}A${R} ${R} 0 ${to - from > 0.5 ? 1 : 0} 1 ${x2} ${y2}`;
+        };
+        const [lo, hi] = centred ? [Math.min(0.5, v), Math.max(0.5, v)] : [0, v];
+        const [lx, ly] = pt(a0 + span * v);
+        return `<div class="knob"><svg viewBox="0 0 26 26"><path d="${arc(0, 1)}" fill="none" stroke="var(--pr-line-2)" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="${arc(lo, hi)}" fill="none" stroke="var(--pr-light)" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="${cx}" cy="${cy}" r="6.4" fill="var(--pr-raise-2)"/><path d="M${cx} ${cy}L${lx} ${ly}" stroke="var(--pr-text)" stroke-width="1.4" stroke-linecap="round" transform="translate(${(cx - lx) * 0.4} ${(cy - ly) * 0.4})"/></svg>${label}</div>`;
+      }
+      const chan = (vu, fader, eq, cue, stem) =>
+        `<div class="chan">${knob('TRIM', 0.5, true)}${knob('HIGH', eq[0], true)}${knob('MID', eq[1], true)}${knob('LOW', eq[2], true)}
+          <div class="b${cue ? ' on' : ''}">CUE</div><div style="display:flex;justify-content:center;min-height:0;height:100%"><div class="rail"><i style="--p:${fader}"></i></div></div><div class="b${stem ? ' on' : ''}">STEM</div></div>`;
+
+      const pad = (c, name, v, cls) => `<div class="pad ${cls || ''}" style="--c:${c}"><i></i><span>${name}</span><small>${v || ''}</small></div>`;
+      const cuesPads = ['#ff5442', '#ff9a3c', '#f5d547', '#a6e25c', '#3fd3b5', '#4aa8ff'].map((c, i) => pad(c, String(i + 1), ['0:18', '0:52', '1:30', '2:04', '2:41', '3:02'][i])).join('') + pad('', '7', '', 'off') + pad('', '8', '', 'off');
+      const fx = [['ROLL', '1/2', '#4aa8ff'], ['SWEEP', '80', '#3fd3b5'], ['FLANGE', '16', '#3fd3b5'], ['V.BRAKE', '3/4', '#5b6ad6'], ['ECHO', '1/4', '#4aa8ff'], ['ECHO', '1/2', '#4aa8ff'], ['REVERB', '50', '#a6e25c'], ['ECHO', '1/2', '#5b6ad6']];
+      const fxPads = fx.map((f, i) => pad(f[2], f[0], f[1], i === 5 ? 'lit' : '')).join('');
+
+      function jog(played, bpm, pitch) {
+        const R = 56, C = 2 * Math.PI * R;
+        const a = (played * 360 - 90) * Math.PI / 180;
+        const dx = 62 + R * Math.cos(a), dy = 62 + R * Math.sin(a);
+        return `<div class="jog"><svg viewBox="0 0 124 124">
+            <circle cx="62" cy="62" r="${R}" fill="none" stroke="var(--pr-line-2)" stroke-width="4"/>
+            <circle cx="62" cy="62" r="${R}" fill="none" stroke="var(--pr-text)" stroke-width="4" stroke-dasharray="${C * played} ${C}" transform="rotate(-90 62 62)" stroke-linecap="butt"/>
+            <circle cx="62" cy="62" r="46" fill="var(--pr-raise)" stroke="#2a63c9" stroke-width="2"/>
+            <circle cx="${dx}" cy="${dy}" r="4" fill="var(--pr-alert)"/></svg>
+          <div class="c"><div class="bpm">${bpm.split('.')[0]}<small>.${bpm.split('.')[1]}</small></div><div class="p">${pitch} <em>±8</em></div></div></div>`;
+      }
+      const ringIcon = '<svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z"/></svg>';
+      const pauseIcon = '<svg viewBox="0 0 16 16"><rect x="3.5" y="3" width="3.2" height="10" rx="0.6"/><rect x="9.3" y="3" width="3.2" height="10" rx="0.6"/></svg>';
+
+      function deck(n, a, b, title, artist, bpm, key, keyHue, minor, time, elapsed, warn, pads, mode, played, playing, stemsOn, sync) {
+        return `<div class="dk">
+          <div class="hd"><span class="no">${n}</span><div class="cover" style="--a:${a};--b:${b}"></div>
+            <div class="names"><div class="t">${title}</div><div class="a"><span class="who">${artist}</span><b>${bpm}</b><span class="pr-key pr-key--fill${minor ? '' : ' pr-key--maj'}" style="--h:var(--pr-key-hue-${keyHue})">${key}</span></div></div>
+            <div class="time${warn ? ' warn' : ''}">${time}<small>${elapsed}</small></div>
+            <div class="sync"><div class="b">KEY SYNC</div><div class="b${sync ? ' on' : ''}">SYNC</div><div class="b key">‹ <em>${key} ±0</em> ›</div><div class="b ${sync ? 'line' : ''}">MASTER</div></div></div>
+          <div class="st"><div class="lanes"><canvas data-lanes="${n}" data-at="${played}"></canvas></div>
+            <div class="mute">MUTE <span class="m${stemsOn[0] ? '' : ' on'}" style="--c:var(--stem-vocal)">VOCAL</span><span class="m${stemsOn[1] ? '' : ' on'}" style="--c:var(--stem-drums)">DRUMS</span><span class="m${stemsOn[2] ? '' : ' on'}" style="--c:var(--stem-bass)">BASS</span><span class="m${stemsOn[3] ? '' : ' on'}" style="--c:var(--stem-melody)">MELO</span></div></div>
+          <div class="ct"><div class="modes">${['CUE', 'LOOP', 'ROLL', 'JUMP', 'SLICE', 'CUT', 'FX', 'SMPL'].map((m, i) => `<span class="${i === mode ? 'on' : ''}">${m}</span>`).join('')}</div>
+            <div class="padzone"><div class="pads">${pads}</div>
+              <div class="padbar"><div class="sel">${mode === 0 ? 'HOT CUES' : 'EFFETS'}</div><span class="sp"></span><span class="pg">PAGE</span><div class="b on">1</div><div class="b">2</div></div></div>
+            <div class="play">
+              <div class="loop"><div class="n">4</div><div class="arr"><div class="b">‹</div><div class="b">›</div></div><div class="au"><div class="b on">AU</div><div class="b">MA</div></div></div>
+              <div class="cp"><div class="sel">INT <svg class="ic" style="width:9px;height:9px"><use href="#i-down"/></svg></div>
+                <div class="ring${playing ? '' : ''}" style="--c:var(--cue)">CUE</div><div class="ring${playing ? ' on' : ''}" style="--c:var(--play)">${playing ? pauseIcon : ringIcon}</div></div>
+              ${jog(played, bpm, playing ? '0.0%' : '−1.5%')}
+              <div class="tg"><div class="b">SLIP</div><div class="b on">Q</div><div class="b on">MT</div></div>
+            </div></div></div>`;
+      }
+      document.getElementById('console').innerHTML =
+        deck(1, '#8f5bd6', '#e86bd6', 'Glass Meridian', 'Lumen Varga', '124.00', '7A', 7, true, '−2:07.2', '0:59.6', false, cuesPads, 0, 0.32, true, [1, 1, 1, 1], true) +
+        `<div class="mx"><div class="ch2">${chan(72, 18, [0.5, 0.58, 0.42], false, false)}<span class="vus"><span class="vu"><i style="--v:72%"></i></span><span class="vu"><i style="--v:10%"></i></span></span>${chan(12, 78, [0.5, 0.5, 0.5], true, true)}</div>
+          <div class="xf">A<div class="rail2"><i></i></div>B</div>
+          <div class="hp"><svg class="hpi" viewBox="0 0 16 16"><path d="M3 11V8a5 5 0 0 1 10 0v3"/><rect x="2" y="10" width="3" height="4" rx="1"/><rect x="11" y="10" width="3" height="4" rx="1"/></svg>${knob('MIX', 0.45, false)}${knob('LEVEL', 0.7, false)}</div></div>` +
+        deck(2, '#d6945b', '#f5d547', 'Copper Sun', 'The Halden Unit', '124.00', '8A', 8, false, '−3:22.3', '0:00.0', false, fxPads, 6, 0.0, false, [1, 1, 0, 1], false);
+
+      // the lanes under each wave: where each part of the track plays
+      function drawLanes() {
+        document.querySelectorAll('canvas[data-lanes]').forEach((c) => {
+          const w = c.clientWidth, h = c.clientHeight, dpr = 2;
+          c.width = w * dpr; c.height = h * dpr;
+          const g = c.getContext('2d'); g.scale(dpr, dpr);
+          const colours = ['#3ddc84', '#5b8cff', '#ff9a3c', '#e86bd6'];
+          let s = +c.dataset.lanes * 7919;
+          const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+          const at = +c.dataset.at;
+          colours.forEach((col, i) => {
+            const lh = h / 4;
+            let x = 0;
+            while (x < w) {
+              const len = 14 + r() * 70, on = r() > (i === 0 ? 0.55 : 0.25);
+              if (on) { g.fillStyle = col; g.fillRect(x, i * lh, len, lh - 1); }
+              x += len + 3 + r() * 14;
+            }
+          });
+          g.fillStyle = 'rgba(255,255,255,0.9)';
+          g.fillRect(Math.round(at * w) - 1, 0, 2, h);
+          g.fillStyle = 'rgba(10,11,13,0.55)';
+          g.fillRect(0, 0, Math.round(at * w), h);
+        });
+      }
+
+      const side = (icon, label, count, on, d) => `<a class="it${on ? ' on' : ''}${d ? ' d' + d : ''}"><svg class="ic"><use href="#i-${icon}"/></svg>${label}<em>${count}</em></a>`;
+      document.getElementById('side').innerHTML =
+        side('all', 'Collection', '1 240', true) + side('list', 'Ma sélection', '3') +
+        '<div class="sec"><svg class="ic chev"><use href="#i-down"/></svg>Bacs<span class="add">+</span></div>' +
+        side('crate', 'Peak time', '4', false, 1) + side('crate', 'Sunset', '3', false, 1) + side('crate', 'Warm-up', '4', false, 1) +
+        '<div class="sec"><svg class="ic chev"><use href="#i-right"/></svg>Dossiers</div><div class="sec"><svg class="ic chev"><use href="#i-right"/></svg>Historique</div>';
+
+      drawAll(marks);
+      drawLanes();
+      (function () {
+        const T = [
+          ['Afterglow Theory', 'Lumen Varga', '124.00', '3B', '5:12', 4, '#5b6ad6', '#8f5bd6'],
+          ['Blue Hour Drive', 'Arlo Penmarch', '123.00', '12B', '4:48', 3, '#5bd67a', '#5bb0d6'],
+          ['Copper Sun', 'The Halden Unit', '124.00', '8A', '3:22', 5, '#d6945b', '#f5d547', 'B'],
+          ['Chrome Daylight', 'Arlo Penmarch', '126.00', '12B', '6:01', 4, '#d6a05b', '#d65b5b'],
+          ['Echo Valley', 'Mira Solenne', '120.00', '12A', '5:33', 3, '#5b9fd6', '#5bd6c4'],
+          ['Glass Meridian', 'Lumen Varga', '124.00', '7A', '3:06', 5, '#8f5bd6', '#e86bd6', 'A'],
+        ];
+        const GOES = ['7A', '6A', '8A', '7B'];
+        const chip = (k) => { const n = parseInt(k, 10); return `<span class="pr-key${k.endsWith('B') ? ' pr-key--maj' : ''}${GOES.includes(k) ? ' pr-key--fill' : ''}" style="--h:var(--pr-key-hue-${n})">${k}</span>`; };
+        const table = document.getElementById('lib');
+        table.className = 'tbl';
+        table.innerHTML = '<colgroup><col style="width:26px"><col><col style="width:16%"><col style="width:8%"><col style="width:7%"><col style="width:7%"><col style="width:8%"></colgroup><thead><tr><th></th><th>Titre</th><th>Artiste</th><th class="num">BPM</th><th>Ton.</th><th class="num">Durée</th><th></th></tr></thead><tbody>' +
+          T.map((t) => `<tr class="${t[8] ? 'loaded' : ''}"><td class="play"><i><svg viewBox="0 0 16 16"><path d="M4.5 2.8v10.4L13 8z"/></svg></i></td><td>${t[8] ? `<span class="tag">${t[8]}</span>` : `<span class="cv" style="--a:${t[6]};--b:${t[7]}"></span>`}${t[0]}</td><td class="sec">${t[1]}</td><td class="num">${t[2]}</td><td>${chip(t[3])}</td><td class="num">${t[4]}</td><td class="stars">${'★'.repeat(t[5])}<i>${'★'.repeat(5 - t[5])}</i></td></tr>`).join('') + '</tbody>';
+      })();
+    </script>
+  </body>
+</html>

@@ -49,25 +49,30 @@
     return { g, w, h };
   }
 
-  /** The bands mixed like light: low lights the red, mid the green, high the blue. */
-  function color([low, mid, high]) {
-    const max = Math.max(low, mid, high, 1e-6);
-    return `rgb(${Math.round((low / max) * 255)},${Math.round((mid / max) * 230)},${Math.round((high / max) * 255)})`;
-  }
-
-  /** One slice: the envelope as high as the loudest band, in the colour of the mix. */
+  /** One slice: the envelope as high as the loudest band, each band in its layer as high as
+   * its share, the highest behind: bass blue, mids orange, highs white. */
   function slice(g, x, mid, h, bands) {
     const peak = Math.min(1, Math.max(...bands));
-    g.fillStyle = color(bands);
-    g.fillRect(x, mid - peak * h * 0.47, 1, peak * h * 0.94);
+    const max = Math.max(...bands, 1e-6);
+    const layers = [
+      [token("--pr-wave-low"), bands[0]],
+      [token("--pr-wave-mid"), bands[1]],
+      [token("--pr-wave-high"), bands[2]],
+    ]
+      .map(([colour, band]) => [colour, (band / max) ** 0.7 * peak * h * 0.47])
+      .sort((a, b) => b[1] - a[1]);
+    for (const [colour, half] of layers) {
+      g.fillStyle = colour;
+      g.fillRect(x, mid - half, 1, half * 2);
+    }
   }
 
-  /** The playhead: the only white line, dispersed on its edges like light through a prism. */
+  /** The playhead: a line of the light, dispersed on its edges. */
   function playhead(g, x, h) {
-    g.fillStyle = token("--pr-f-low");
+    g.fillStyle = token("--pr-wave-low");
     g.globalAlpha = 0.75;
     g.fillRect(x - 2, 0, 1, h);
-    g.fillStyle = token("--pr-f-high");
+    g.fillStyle = token("--pr-wave-high");
     g.globalAlpha = 0.85;
     g.fillRect(x + 2, 0, 1, h);
     g.globalAlpha = 1;
