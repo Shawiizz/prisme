@@ -32,7 +32,6 @@ describe('EngineService', () => {
     engine.togglePlay(0);
     engine.setKeyLock(1, false);
     engine.setVinylEnabled(0, true);
-    engine.moveTempo(1, 0.75);
     const performed = { confirmed: false, track: null };
     expect(calls).toEqual([
       ['perform_action', { target: 'deck2.cue', value: 1, ...performed }],
@@ -40,7 +39,6 @@ describe('EngineService', () => {
       ['perform_action', { target: 'deck1.play', value: 1, ...performed }],
       ['perform_action', { target: 'deck2.keylock.off', value: 1, ...performed }],
       ['perform_action', { target: 'deck1.vinyl.on', value: 1, ...performed }],
-      ['perform_action', { target: 'deck2.pitch', value: 0.75, ...performed }],
     ]);
   });
 

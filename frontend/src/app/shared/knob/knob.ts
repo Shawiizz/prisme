@@ -183,10 +183,10 @@ function arc(from: number, to: number): string {
       border-radius: var(--pr-radius-sm);
       background: transparent;
       color: var(--pr-text-3);
-      font: 600 var(--pr-size-label) / 1.2 var(--pr-font);
+      font: 600 var(--knob-label-size, var(--pr-size-label)) / 1.2 var(--pr-font);
       font-stretch: var(--knob-label-stretch, 100%);
       letter-spacing: 0.06em;
-      text-align: center;
+      text-align: var(--knob-label-align, center);
       white-space: nowrap;
       cursor: default;
       &.toggle:enabled {

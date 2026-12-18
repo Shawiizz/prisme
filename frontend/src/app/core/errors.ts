@@ -21,8 +21,6 @@ const TEXTS: { [C in Code]: (e: Of<C>) => string } = {
   emptyFxChainName: () => t('A chain of effects needs a name'),
   noSavedFxChain: () => t('This chain of effects is no longer saved'),
   smartCrate: () => t('A smart crate picks its own tracks'),
-  noListPinned: () => t('No list is pinned'),
-  emptySet: () => t('Add a track to the list first'),
   noRule: () => t('A smart crate needs a rule'),
   ruleYear: (e) => t('Rule {n}: a year is a whole number', { n: e.rule + 1 }),
   ruleKey: (e) =>
@@ -60,10 +58,6 @@ const TEXTS: { [C in Code]: (e: Of<C>) => string } = {
   folderHoldsAnother: (e) => t('It holds {folder}, already one of your folders', e),
   foldersFixed: () => t('The folders of the library cannot be changed on this device'),
   mainFolderStays: () => t('The main folder stays: change it in the settings'),
-  genreNotWritten: (e) =>
-    e.files.length === 1
-      ? t('Genre not written into {file}', { file: e.files[0] })
-      : t('Genre not written into {count} files', { count: e.files.length }),
   controllerUnplugged: (e) => t('Controller {controller} is not plugged in', e),
   unknownFormat: (e) => t('Unknown timecode {format}', e),
   engineBusy: () => t('The engine is busy, try again'),

@@ -1,0 +1,269 @@
+:host {
+  --platter: 112px;
+  direction: ltr;
+  display: grid;
+  grid-template-columns: 46px 58px var(--platter) 36px;
+  gap: 6px;
+  align-items: stretch;
+}
+
+// without the loop, its column goes
+:host(.no-loop) {
+  grid-template-columns: 58px var(--platter) 36px;
+}
+
+// without the pads: the width of the deck, the height of the band, the platter as big as it lets
+:host(.no-pads) {
+  --platter: clamp(112px, 100cqh, 150px);
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: 880px;
+  height: var(--platter);
+  justify-content: space-between;
+  .loop {
+    grid-template-rows: minmax(52px, 1fr) 28px 24px;
+  }
+}
+
+// the loop: its size, halved and doubled by the arrows, set by the key of the size or by hand
+.loop {
+  display: grid;
+  grid-template-rows: 52px 28px 24px;
+  gap: 4px;
+  .pr-btn {
+    height: 100%;
+    padding: 0;
+    font: 600 10px / 1 var(--pr-font);
+    letter-spacing: 0.04em;
+  }
+}
+.size {
+  display: grid;
+  place-items: center;
+  border-radius: var(--pr-radius-sm);
+  background: var(--pr-raise);
+  font-size: 22px;
+  font-weight: 500;
+  &.long {
+    font-size: 15px;
+  }
+}
+.halves,
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+.halves .pr-btn {
+  font-size: 14px;
+}
+// the start marked, waiting for its end
+.waiting {
+  animation: pr-blink 0.5s steps(1) infinite;
+}
+
+// who drives the deck, then the two keys that are hit
+.drive {
+  display: grid;
+  grid-template-rows: 24px 1fr 1fr;
+  gap: 6px;
+  justify-items: center;
+}
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  .pr-select {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    padding: 0 14px 0 5px;
+    background-color: var(--pr-raise-2);
+    background-position:
+      calc(100% - 8px) 50%,
+      calc(100% - 4px) 50%;
+    border: 0;
+    border-radius: var(--pr-radius-sm);
+    font: 600 10px / 1 var(--pr-font);
+    letter-spacing: 0.02em;
+  }
+  .pr-sig {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-width: 1.5px;
+  }
+}
+.ring {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  align-self: center;
+  padding: 0;
+  border: 2px solid var(--c);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c);
+  font: 700 11px / 1 var(--pr-font);
+  cursor: pointer;
+  &:focus-visible {
+    outline: 2px solid var(--pr-light);
+    outline-offset: 2px;
+  }
+  &.is-on {
+    background: var(--c);
+    color: var(--pr-on-light);
+  }
+  // stopped away from its cue point, CUE blinks: pressed, it puts the cue there
+  &.paused {
+    animation: pr-blink 1s steps(1) infinite;
+  }
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+  }
+  &:nth-of-type(1) {
+    --c: var(--pr-cue);
+  }
+  &:nth-of-type(2) {
+    --c: var(--pr-play);
+  }
+}
+
+// the platter: how much of the track has played around it, a dot at the position, its tempo
+.platter {
+  position: relative;
+  align-self: center;
+  width: var(--platter);
+  height: var(--platter);
+  container-type: inline-size;
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+  }
+}
+.track,
+.arc,
+.inner {
+  stroke-width: 4;
+}
+.track {
+  stroke: var(--pr-line-2);
+}
+.arc {
+  stroke: var(--pr-text);
+  stroke-dasharray: var(--played, 0) 1;
+}
+.inner {
+  fill: var(--pr-raise);
+  stroke: var(--pr-line-2);
+  stroke-width: 2;
+}
+// the record's mark: one white line turning at the edge of the disc
+.spin {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transform: rotate(calc(var(--spin, 0) * 1deg));
+  path {
+    stroke: var(--pr-text);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+}
+// the light on the vinyl: two soft glints, opposite, turning with the record
+.sheen {
+  position: absolute;
+  inset: 13.7%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from calc(var(--spin, 0) * 1deg),
+    transparent 0 8%,
+    color-mix(in srgb, var(--pr-text) 14%, transparent) 14%,
+    transparent 22% 58%,
+    color-mix(in srgb, var(--pr-text) 14%, transparent) 64%,
+    transparent 72%
+  );
+}
+.hand {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transform: rotate(calc(var(--played, 0) * 360deg));
+  circle {
+    fill: var(--pr-alert);
+  }
+}
+.centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+}
+.bpm {
+  font-size: 19.64cqw;
+  font-weight: 500;
+  small {
+    font-size: 12.5cqw;
+    color: var(--pr-text-2);
+  }
+}
+.pitch {
+  font-size: 8.93cqw;
+  color: var(--pr-text-2);
+  span {
+    color: var(--pr-text-3);
+  }
+}
+
+.switches {
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(3, 28px);
+  gap: 6px;
+  align-content: center;
+  .pr-btn {
+    height: 28px;
+    padding: 0;
+    font: 600 11px / 1 var(--pr-font);
+    letter-spacing: 0.04em;
+  }
+  // the deck's menu, above its keys
+  .more {
+    position: absolute;
+    inset: 0 0 auto;
+    display: grid;
+    place-items: center;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pr-radius-sm);
+    background: transparent;
+    color: var(--pr-text-2);
+    cursor: pointer;
+    svg {
+      width: 14px;
+      height: 4px;
+      fill: currentColor;
+    }
+    &:hover {
+      background: var(--pr-raise-2);
+      color: var(--pr-text);
+    }
+  }
+}
+
+// the right deck: what is nearest the mixer on the left deck is nearest it here too
+:host(.mirror) {
+  direction: rtl;
+  > * {
+    direction: ltr;
+  }
+}

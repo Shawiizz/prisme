@@ -1,0 +1,68 @@
+@if (mixer.internal()) {
+  <div class="mixer">
+    <div class="channels">
+      @let first = decks()[0];
+      @let second = decks()[1];
+      <app-console-channel
+        [deck]="first"
+        [stem]="stemmed().has(first)"
+        (stemChange)="setStemmed(first, $event)"
+      />
+      <app-console-channel
+        mirrored
+        [deck]="second"
+        [stem]="stemmed().has(second)"
+        (stemChange)="setStemmed(second, $event)"
+      />
+    </div>
+    <div class="crossfader">
+      @if (layers.count() > 1) {
+        <div class="layers">
+          @for (tile of tiles(); track $index) {
+            <button
+              class="pr-btn tile"
+              [class.is-on]="$index === layers.layer()"
+              [attr.aria-pressed]="$index === layers.layer()"
+              [attr.aria-label]="'Show decks {decks}' | t: { decks: tile }"
+              (click)="layers.choose($index)"
+            >
+              {{ tile }}
+            </button>
+          }
+        </div>
+      }
+      <app-fader
+        centered
+        magnet
+        appAssignControl="mixer.crossfader"
+        [value]="mixer.knobs().crossfader.at"
+        [defaultValue]="mixer.knobs().crossfader.home"
+        [label]="'Crossfader' | t"
+        (valueChange)="mixer.setCrossfader($event)"
+      />
+    </div>
+    <div class="headphones">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3 11V8a5 5 0 0 1 10 0v3" />
+        <rect x="2" y="10" width="3" height="4" rx="1" />
+        <rect x="11" y="10" width="3" height="4" rx="1" />
+      </svg>
+      <app-knob
+        label="MIX"
+        appAssignControl="mixer.cueMix"
+        [labelTitle]="'Headphones: cued decks or master' | t"
+        [state]="mixer.knobs().cueMix"
+        (valueChange)="mixer.setCueMix($event)"
+      />
+      <app-knob
+        label="LEVEL"
+        appAssignControl="mixer.headphones"
+        [labelTitle]="'Headphone volume' | t"
+        [state]="mixer.knobs().headphones"
+        (valueChange)="mixer.setHeadphoneLevel($event)"
+      />
+    </div>
+  </div>
+} @else {
+  <app-mini-mixer [decks]="decks()" />
+}

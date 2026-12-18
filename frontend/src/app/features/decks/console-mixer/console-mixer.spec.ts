@@ -1,0 +1,142 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
+import { ControlState } from '../../../core/models/engine';
+import { EngineService } from '../../../core/services/engine.service';
+import { LayerService } from '../../../core/services/layer.service';
+import { ConsoleMixer } from './console-mixer';
+import type { DeckSettings, EngineStatus, KnobState, StemKnob } from '../../../core/models/backend';
+
+const KNOB: KnobState = { at: 0.5, reads: { db: 0 }, home: 0.5 };
+
+const STEMS: StemKnob[] = [
+  { part: 'vocals', level: 1, on: true, waiting: false, ready: true },
+  { part: 'drums', level: 0.5, on: false, waiting: false, ready: true },
+];
+
+describe('ConsoleMixer', () => {
+  afterEach(() => {
+    clearMocks();
+    vi.restoreAllMocks();
+  });
+
+  /** The mixer of decks 0 and 1, the software one or an external one, the backend asked for
+   * what it performs, with `count` decks in use; the first deck's track is separated into
+   * `stems`. */
+  function shown(internal: boolean, stems: StemKnob[] = [], count = 2) {
+    mockIPC(() => undefined);
+    const engine = TestBed.inject(EngineService);
+    engine.controls.set({
+      routing: { internal },
+      mixer: { knobs: { crossfader: { at: 0.2, home: 0.5 }, cueMix: KNOB, headphones: KNOB } },
+    } as unknown as ControlState);
+    engine.decks.set(
+      Array.from({ length: count }, () => ({
+        volume: 1,
+        cue: false,
+        strip: { kills: [false, false, false] },
+        knobs: { trim: KNOB, filter: KNOB, eq: [KNOB, KNOB, KNOB] },
+      })) as unknown as DeckSettings[],
+    );
+    engine.status.set({
+      decks: Array.from({ length: count }, (_, deck) => ({ stems: deck === 0 ? stems : [] })),
+      meters: { decks: [] },
+    } as unknown as EngineStatus);
+    const performed: [string, number][] = [];
+    vi.spyOn(engine, 'perform').mockImplementation(async (target, value) => {
+      performed.push([target, value]);
+      return true;
+    });
+    const fixture = TestBed.createComponent(ConsoleMixer);
+    fixture.componentRef.setInput('decks', [0, 1]);
+    fixture.detectChanges();
+    return { fixture, performed };
+  }
+
+  const all = (fixture: ComponentFixture<ConsoleMixer>, selector: string) =>
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(selector));
+
+  /** The names on the knobs of `channel`. */
+  const labels = (fixture: ComponentFixture<ConsoleMixer>, channel: number) =>
+    Array.from(
+      all(fixture, 'app-console-channel')[channel].querySelectorAll(
+        'app-knob .label .face:first-child',
+      ),
+    ).map((label) => label.textContent?.trim());
+
+  const stemKey = (fixture: ComponentFixture<ConsoleMixer>, channel: number) =>
+    all(fixture, 'app-console-channel')[channel].querySelectorAll<HTMLButtonElement>('.key')[1];
+
+  it('shows a channel for each deck with its trim and EQ', () => {
+    const { fixture } = shown(true);
+    expect(all(fixture, 'app-console-channel')).toHaveLength(2);
+    expect(labels(fixture, 0)).toEqual(['TRIM', 'HIGH', 'MID', 'LOW']);
+  });
+
+  it('shows what an external mixer is sent instead of the channels', () => {
+    const { fixture } = shown(false);
+    expect(all(fixture, 'app-console-channel')).toHaveLength(0);
+    expect(all(fixture, 'app-mini-mixer')).toHaveLength(1);
+  });
+
+  it('has the backend kill a band by its name, and send a deck to the headphones', () => {
+    const { fixture, performed } = shown(true);
+    const channel = all(fixture, 'app-console-channel')[1];
+    channel.querySelectorAll<HTMLElement>('app-knob .label')[1].click();
+    channel.querySelectorAll<HTMLElement>('.key')[0].click();
+    expect(performed).toEqual([
+      ['deck2.eq.high.kill.toggle', 1],
+      ['deck2.headphones.on', 1],
+    ]);
+  });
+
+  it('puts the crossfader back in the middle on a double click', () => {
+    const { fixture, performed } = shown(true);
+    const [crossfader] = all(fixture, '.crossfader app-fader');
+    crossfader.dispatchEvent(new MouseEvent('dblclick'));
+    expect(performed).toEqual([['mixer.crossfader', 0.5]]);
+  });
+
+  it('mirrors the second channel, the levels of both in the middle', () => {
+    const { fixture } = shown(true);
+    const [first, second] = all(fixture, 'app-console-channel');
+    expect(first.classList.contains('mirrored')).toBe(false);
+    expect(second.classList.contains('mirrored')).toBe(true);
+    expect(first.querySelectorAll('.level i').length).toBeGreaterThan(0);
+  });
+
+  it('offers no layer with two decks', () => {
+    const { fixture } = shown(true);
+    expect(all(fixture, '.layers')).toHaveLength(0);
+  });
+
+  it('names the layers by their decks, and chooses the one pressed', () => {
+    const { fixture } = shown(true, [], 4);
+    const tiles = all(fixture, '.layers button');
+    expect(tiles.map((tile) => tile.textContent?.trim())).toEqual(['A B', 'C D']);
+    expect(tiles.map((tile) => tile.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    tiles[1].click();
+    fixture.detectChanges();
+    expect(TestBed.inject(LayerService).layer()).toBe(1);
+    expect(all(fixture, '.layers button').map((tile) => tile.getAttribute('aria-pressed'))).toEqual(
+      ['false', 'true'],
+    );
+  });
+
+  it('cannot show stems for a track that is not separated', () => {
+    const { fixture } = shown(true);
+    expect(stemKey(fixture, 0).disabled).toBe(true);
+    expect(stemKey(fixture, 0).title).toContain('Separate this track');
+  });
+
+  it('turns the knobs into the levels of the stems, and mutes one by its name', () => {
+    const { fixture, performed } = shown(true, STEMS);
+    stemKey(fixture, 0).click();
+    fixture.detectChanges();
+    expect(labels(fixture, 0)).toEqual(['VOCAL', 'DRUMS']);
+    expect(labels(fixture, 1)).toEqual(['TRIM', 'HIGH', 'MID', 'LOW']);
+    all(fixture, 'app-console-channel')[0]
+      .querySelectorAll<HTMLElement>('app-knob .label')[1]
+      .click();
+    expect(performed).toEqual([['deck1.drums', 1]]);
+  });
+});

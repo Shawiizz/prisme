@@ -107,7 +107,12 @@ interface Drag {
   selector: 'app-deck-waveform',
   templateUrl: './deck-waveform.html',
   styleUrl: './deck-waveform.scss',
-  host: { '[class.compact]': 'compact()', '[class.upward]': 'upward()' },
+  host: {
+    '[class.compact]': 'compact()',
+    '[class.upward]': 'upward()',
+    '[class.zoom-only]': "part() === 'zoom'",
+    '[class.overview-only]': "part() === 'overview'",
+  },
   imports: [TPipe],
 })
 export class DeckWaveform {
@@ -116,11 +121,13 @@ export class DeckWaveform {
   readonly compact = input(false, { transform: booleanAttribute });
   /** The scrolling view at the bottom, over the deck under it: their beats face each other. */
   readonly upward = input(false, { transform: booleanAttribute });
+  /** Both views of the deck, or only one of them (the decks screen sets them apart). */
+  readonly part = input<'both' | 'zoom' | 'overview'>('both');
 
   private readonly engine = inject(EngineService);
   private readonly preferences = inject(PreferencesService);
-  private readonly zoomCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('zoom');
-  private readonly overviewCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('overview');
+  private readonly zoomCanvas = viewChild<ElementRef<HTMLCanvasElement>>('zoom');
+  private readonly overviewCanvas = viewChild<ElementRef<HTMLCanvasElement>>('overview');
   private readonly lanesCanvas = viewChild<ElementRef<HTMLCanvasElement>>('lanes');
   private readonly painter = new WaveformPainter();
   protected readonly track = computed(() => this.engine.tracks()[this.deck()]);
@@ -152,8 +159,9 @@ export class DeckWaveform {
     everyFrame(this.redraw);
     inject(DestroyRef).onDestroy(() => {
       this.cancel();
-      forgetCanvas(this.zoomCanvas().nativeElement);
-      forgetCanvas(this.overviewCanvas().nativeElement);
+      for (const canvas of [this.zoomCanvas(), this.overviewCanvas()]) {
+        if (canvas) forgetCanvas(canvas.nativeElement);
+      }
     });
     // another deck shown: the press on the one before ends
     effect(() => {
@@ -420,19 +428,22 @@ export class DeckWaveform {
 
   private draw() {
     const track = this.track();
-    const zoom = this.fit(this.zoomCanvas().nativeElement);
-    const overview = this.fit(this.overviewCanvas().nativeElement);
+    const zoomCanvas = this.zoomCanvas()?.nativeElement;
+    const overviewCanvas = this.overviewCanvas()?.nativeElement;
+    const zoom = zoomCanvas ? this.fit(zoomCanvas) : null;
+    const overview = overviewCanvas ? this.fit(overviewCanvas) : null;
     const lanesCanvas = this.lanesCanvas()?.nativeElement;
     const lanes = lanesCanvas ? this.fit(lanesCanvas) : null;
     const activity = this.activity();
-    if (!zoom || !overview) {
+    const [wantsZoom, wantsOverview] = [this.part() !== 'overview', this.part() !== 'zoom'];
+    if ((wantsZoom && !zoom) || (wantsOverview && !overview)) {
       // hidden, its canvases emptied: drawn again once shown, however still the deck
       this.showing.forget();
       return;
     }
     if (!track) {
-      zoom.ctx.clearRect(0, 0, zoom.size.width, zoom.size.height);
-      overview.ctx.clearRect(0, 0, overview.size.width, overview.size.height);
+      if (zoom) zoom.ctx.clearRect(0, 0, zoom.size.width, zoom.size.height);
+      if (overview) overview.ctx.clearRect(0, 0, overview.size.width, overview.size.height);
       this.showing.forget();
       return;
     }
@@ -453,32 +464,36 @@ export class DeckWaveform {
       .with(loop?.startS)
       .with(loop?.endS)
       .with(moved.cues)
-      .with(zoom.size.width)
-      .with(zoom.size.height)
-      .with(overview.size.width)
-      .with(overview.size.height)
+      .with(zoom?.size.width)
+      .with(zoom?.size.height)
+      .with(overview?.size.width)
+      .with(overview?.size.height)
       .with(activity)
       .with(lanes?.size.width)
       .with(lanes?.size.height);
     if (!this.showing.isNew()) return;
     const overlay: WaveformOverlay = { tempo: track.tempo, cues: moved.cues, loop };
-    this.painter.drawZoomed(
-      zoom.ctx,
-      waveform,
-      overlay,
-      position,
-      span,
-      this.realSpan(),
-      zoom.size,
-    );
-    this.painter.drawOverview(
-      overview.ctx,
-      waveform,
-      overlay,
-      position,
-      track.durationS,
-      overview.size,
-    );
+    if (zoom) {
+      this.painter.drawZoomed(
+        zoom.ctx,
+        waveform,
+        overlay,
+        position,
+        span,
+        this.realSpan(),
+        zoom.size,
+      );
+    }
+    if (overview) {
+      this.painter.drawOverview(
+        overview.ctx,
+        waveform,
+        overlay,
+        position,
+        track.durationS,
+        overview.size,
+      );
+    }
     if (lanes && activity) {
       this.painter.drawStemLanes(lanes.ctx, activity, position, track.durationS, lanes.size);
     }

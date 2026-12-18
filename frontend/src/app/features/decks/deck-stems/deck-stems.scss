@@ -1,0 +1,105 @@
+:host {
+  direction: ltr;
+  display: flex;
+  gap: var(--pr-space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.lanes,
+.separate {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  border-radius: var(--pr-radius-sm);
+}
+.lanes {
+  overflow: hidden;
+  background: var(--pr-void);
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+// the track not separated: a flat key over the room of the lanes
+.separate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  border: 1px solid var(--pr-line-2);
+  background: transparent;
+  color: var(--pr-text-2);
+  font: 600 10px / 1 var(--pr-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  &:not(:disabled):hover {
+    background: var(--pr-raise-2);
+    color: var(--pr-text);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--pr-light);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    cursor: default;
+  }
+  // how far the separation is
+  i {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: calc(var(--done) * 100%);
+    background: var(--pr-light);
+  }
+}
+
+.mute {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 10px / 1 var(--pr-font);
+  letter-spacing: 0.05em;
+  color: var(--pr-text-3);
+  button {
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--c);
+    border-radius: var(--pr-radius-sm);
+    background: transparent;
+    color: var(--c);
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+    &:focus-visible {
+      outline: 2px solid var(--pr-light);
+      outline-offset: 2px;
+    }
+    &.is-muted {
+      background: var(--c);
+      color: var(--pr-on-light);
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    // a part cut or brought back on the next bar, until it is
+    &.waiting {
+      animation: pr-blink 0.5s steps(1) infinite;
+    }
+  }
+}
+
+// the right deck: what is nearest the mixer on the left deck is nearest it here too
+:host(.mirror) {
+  direction: rtl;
+  > * {
+    direction: ltr;
+  }
+}

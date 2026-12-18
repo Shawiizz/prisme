@@ -1,0 +1,109 @@
+:host {
+  display: contents;
+}
+
+// the waves: A's whole track, the two decks' zoom one against the other, B's whole track; they
+// take a third of what the console leaves, the library the rest
+.waves {
+  --least: 158px;
+  --most: 340px;
+  position: relative;
+  flex: 0.5 1 0;
+  min-height: var(--least);
+  max-height: var(--most);
+  display: grid;
+  grid-template-rows: 28px minmax(0, 1fr) minmax(0, 1fr) 28px;
+  background: var(--pr-void);
+  // the whole tracks put away: the zooms take their room
+  &.flat {
+    --least: 102px;
+    --most: 284px;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+.lane {
+  position: relative;
+  min-height: 0;
+  app-deck-waveform {
+    height: 100%;
+  }
+  & + .lane:not(.over) {
+    border-top: 1px solid var(--pr-line-2);
+  }
+  &.over {
+    border-block: 1px solid var(--pr-line-soft);
+    .pr-tile {
+      position: absolute;
+      top: 50%;
+      left: 5px;
+      z-index: 1;
+      width: 14px;
+      height: 14px;
+      font-size: 9px;
+      transform: translateY(-50%);
+    }
+  }
+  &.dropping {
+    outline: 1px solid var(--pr-light);
+    outline-offset: -1px;
+  }
+}
+
+// a setting a controller moved, over the waves a moment
+.moved {
+  position: absolute;
+  left: 50%;
+  bottom: 36px;
+  width: min(460px, 60%);
+  height: 38px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+// the console: a deck, the mixer, the same deck; as high as the tallest of them needs
+.console {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 188px minmax(0, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-top: 1px solid var(--pr-line);
+  background: var(--pr-void);
+  &.no-mixer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.deck {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 8px 8px;
+  border-radius: var(--pr-radius);
+  background: var(--pr-base);
+  app-deck-head {
+    flex: none;
+    height: 48px;
+  }
+  app-deck-stems {
+    flex: none;
+    height: 26px;
+  }
+}
+// the pad rows and their rail, the platter's controls; the room of four rows of pads at least
+.hands {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: 196px;
+  &.mirror {
+    direction: rtl;
+  }
+  // the platter's controls alone, in the middle of what the deck is given
+  &.no-pads {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 112px;
+    container-type: size;
+  }
+}

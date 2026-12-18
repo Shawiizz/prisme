@@ -1,0 +1,165 @@
+:host {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+app-deck-drop {
+  display: contents;
+}
+
+.cover {
+  display: block;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--pr-radius-sm);
+  background: var(--pr-raise);
+  cursor: pointer;
+  app-cover {
+    width: 100%;
+    height: 100%;
+  }
+  &:hover {
+    outline: 1px solid var(--pr-line-2);
+  }
+}
+
+.names {
+  min-width: 0;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 18px;
+  // the deck's letter before the title
+  .letter {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 11px;
+  }
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  &.empty {
+    color: var(--pr-text-3);
+  }
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: var(--pr-size-small);
+  color: var(--pr-text-3);
+  white-space: nowrap;
+}
+.artist {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+// the tempo and the key open the grid and key editor
+.analysis {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pr-text);
+  font: inherit;
+  cursor: pointer;
+  &:hover .bpm {
+    color: var(--pr-light);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--pr-light);
+    outline-offset: 2px;
+  }
+  app-key-chip {
+    height: 18px;
+    min-width: 32px;
+    font-size: 11px;
+  }
+}
+.bpm {
+  font-size: 13px;
+  font-weight: 500;
+  &.edited::after {
+    content: ' •';
+    color: var(--pr-light);
+  }
+  &.to-check::after {
+    content: ' •';
+    color: var(--pr-warn);
+  }
+}
+// the key heard differs from the track's: the pitch or a key shift moved it
+.shifted {
+  outline: 1px solid var(--pr-warn);
+  outline-offset: 1px;
+}
+
+.time {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  .pr-readout__value {
+    font-size: 20px;
+  }
+  small {
+    font-size: 12px;
+    color: var(--pr-text-3);
+  }
+}
+
+// two rows of two: key sync and sync, the key shift and the lead
+.keys {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: 22px 22px;
+  gap: 3px 4px;
+  .pr-btn {
+    height: 22px;
+    padding: 0 7px;
+    font: 600 11px / 1 var(--pr-font);
+    letter-spacing: 0.04em;
+  }
+}
+// matched once, not locked: outlined in the light
+.matched,
+.leads {
+  border-color: var(--pr-light);
+}
+.shift {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  .pr-btn {
+    padding: 0 5px;
+    border-color: transparent;
+    color: var(--pr-text-2);
+  }
+  .now {
+    gap: 5px;
+    color: var(--pr-text);
+    em {
+      font-style: normal;
+      color: var(--pr-text-2);
+    }
+  }
+}

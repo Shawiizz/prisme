@@ -3,8 +3,6 @@ import { errorText } from './errors';
 describe('errorText', () => {
   it('words a failure of the backend from its code', () => {
     expect(errorText({ code: 'noTrack', deck: 1 })).toBe('No track on deck B');
-    const files = ['a.mp3', 'b.mp3', 'c.mp3'];
-    expect(errorText({ code: 'genreNotWritten', files })).toBe('Genre not written into 3 files');
   });
 
   it('names the USB card the DJ is asked for, or refused', () => {

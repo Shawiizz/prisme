@@ -1,9 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ControlState } from '../models/engine';
 import { EngineService } from './engine.service';
-import { FxService } from './fx.service';
 import { MixerService } from './mixer.service';
-import { PerformanceService } from './performance.service';
 import type { MixerState, RoutingState } from '../models/backend';
 
 describe('MixerService', () => {
@@ -22,8 +20,10 @@ describe('MixerService', () => {
   });
 });
 
-describe('the screen', () => {
-  it('has the backend perform what its knobs, faders and keys drive, as a controller would', () => {
+describe('the channels', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('have the backend perform what their knobs, faders and keys drive, as a controller would', () => {
     const engine = TestBed.inject(EngineService);
     const performed: [string, number][] = [];
     vi.spyOn(engine, 'perform').mockImplementation(async (target, value) => {
@@ -31,26 +31,29 @@ describe('the screen', () => {
       return true;
     });
     const mixer = TestBed.inject(MixerService);
+    mixer.setTrim(0, 0.4);
     mixer.setEq(1, 'low', 0.25);
-    mixer.setCrossfader(0.5);
-    mixer.setHeadphoneLevel(0.8);
-    mixer.toggleLiveOn('aux');
+    mixer.toggleKill(1, 'high');
+    mixer.setVolume(0, 0.9);
     mixer.setDeckCue(0, false);
-    mixer.setCrossfaderCurve('sharp');
-    TestBed.inject(FxService).setChainEnabled(1, true);
-    TestBed.inject(PerformanceService).scaleLoop(0, 0.5);
-    TestBed.inject(PerformanceService).pad(1, 'jump.-4', true);
+    mixer.soloCue(1);
+    mixer.setCrossfader(0.5);
+    mixer.setCueMix(0.3);
+    mixer.setHeadphoneLevel(0.8);
+    mixer.setStemLevel(1, 'drums', 0.6);
+    mixer.toggleStem(0, 'vocals');
     expect(performed).toEqual([
+      ['deck1.trim', 0.4],
       ['deck2.eq.low', 0.25],
-      ['mixer.crossfader', 0.5],
-      ['mixer.headphones', 0.8],
-      ['mixer.aux.on', 1],
+      ['deck2.eq.high.kill.toggle', 1],
+      ['deck1.volume', 0.9],
       ['deck1.headphones.off', 1],
-      ['mixer.crossfaderCurve.sharp', 1],
-      ['deck2.fx.chain.on', 1],
-      ['deck1.loop.halve', 1],
-      ['deck2.jump.-4', 1],
+      ['deck2.headphones.solo', 1],
+      ['mixer.crossfader', 0.5],
+      ['mixer.cueMix', 0.3],
+      ['mixer.headphones', 0.8],
+      ['deck2.drums.level', 0.6],
+      ['deck1.vocals', 1],
     ]);
-    vi.restoreAllMocks();
   });
 });

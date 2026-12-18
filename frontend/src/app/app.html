@@ -5,19 +5,6 @@
     @defer (on immediate) {
       <app-phone />
     }
-  } @else if (DECKS_WINDOW) {
-    <main class="layout on-their-own">
-      @if (assign.on()) {
-        @defer {
-          <app-assign-bar />
-        }
-      }
-      @if (stage()) {
-        <app-stage />
-      } @else {
-        <ng-container [ngTemplateOutlet]="lanes" />
-      }
-    </main>
   } @else {
     <app-titlebar />
     @if (assign.on()) {
@@ -27,69 +14,49 @@
     }
 
     <main class="layout" [class]="'view-' + view()">
-      @switch (view()) {
-        @case ('apart') {
-          <app-now-playing />
-        }
-        @case ('waveforms') {
-          <app-deck-strips />
-        }
-        @case ('library') {
-          <app-deck-strips small />
-        }
+      @if (view() === 'library') {
+        <app-deck-lines />
+      } @else {
+        <app-decks-screen />
       }
-      <ng-container [ngTemplateOutlet]="lanes" />
-
       <section class="library">
-        <app-library />
+        <app-library [large]="view() === 'library'" />
       </section>
     </main>
   }
 
   <!-- loaded when first opened -->
-  @if (!PHONE && !DECKS_WINDOW && navigation.settings()) {
+  @if (!PHONE && navigation.settings()) {
     @defer (on immediate) {
       <app-settings-dialog animate.leave="pr-fade-out" />
     }
   }
 
-  @if (!PHONE && !DECKS_WINDOW && navigation.palette()) {
+  @if (navigation.importing()) {
+    <app-import-dialog animate.leave="pr-fade-out" (closed)="importClosed()" />
+  }
+  @if (navigation.exporting()) {
+    <app-export-dialog animate.leave="pr-fade-out" (closed)="navigation.exporting.set(false)" />
+  }
+
+  @if (!PHONE && navigation.palette()) {
     @defer (on immediate) {
       <app-command-palette animate.leave="pr-fade-out" />
     }
   }
 
-  @if (!PHONE && !DECKS_WINDOW && navigation.quickAdd()) {
+  @if (!PHONE && navigation.quickAdd()) {
     @defer (on immediate) {
       <app-quick-add animate.leave="pr-fade-out" />
     }
   }
 
-  @if (!DECKS_WINDOW) {
-    <app-models-dialog />
+  @if (navigation.deckChoice()) {
+    <app-deck-chooser animate.leave="pr-fade-out" />
   }
+
+  <app-models-dialog />
 }
-<ng-template #lanes>
-  <section
-    class="decks"
-    [class.mix]="mixer.internal()"
-    [class.compact]="compact()"
-    [class.tall]="tall()"
-  >
-    @for (deck of decks(); track deck) {
-      <app-deck-lane
-        [deck]="deck"
-        [compact]="compact()"
-        [tall]="tall()"
-        animate.enter="lane-in"
-        animate.leave="lane-out"
-      />
-      @if (deck === 0) {
-        <app-phase-strip />
-      }
-    }
-  </section>
-</ng-template>
 <app-select-picker />
 <app-confirm />
 <app-notice />

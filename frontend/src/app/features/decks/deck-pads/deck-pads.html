@@ -1,0 +1,60 @@
+<div class="modes" role="group" [attr.aria-label]="'Pad mode' | t">
+  @for (m of modes; track m.id) {
+    <button
+      type="button"
+      [class.is-on]="mode() === m.id"
+      [attr.aria-pressed]="mode() === m.id"
+      [attr.aria-label]="m.name()"
+      [title]="m.name()"
+      (click)="choose(m.id)"
+    >
+      {{ m.key }}
+    </button>
+  }
+</div>
+
+<div class="pads" role="group" [attr.aria-label]="modeName()">
+  @for (pad of shown(); track $index) {
+    <button
+      type="button"
+      class="pad"
+      [class.is-set]="pad.set"
+      [class.is-lit]="pad.lit"
+      [class.is-marked]="pad.marked"
+      [style.--c]="pad.color"
+      [appAssign]="pad.assign"
+      [attr.aria-pressed]="pad.lit"
+      [disabled]="!enabled()"
+      [title]="pad.title"
+      (pointerdown)="press($index, $event)"
+      (pointerup)="release($event)"
+      (pointercancel)="release($event)"
+      (lostpointercapture)="release($event)"
+      (click)="key($index, $event)"
+      (contextmenu)="remove($index, $event)"
+    >
+      <i aria-hidden="true"></i>
+      <span class="name">{{ pad.name }}</span>
+      <small class="pr-num">{{ pad.value }}</small>
+    </button>
+  }
+</div>
+
+<div class="bar">
+  <span class="mode">{{ modeName() }}</span>
+  @if (pageKeys().length > 1) {
+    <div class="pages" role="group" [attr.aria-label]="'Page' | t">
+      <span aria-hidden="true">{{ 'Page' | t }}</span>
+      @for (n of pageKeys(); track n) {
+        <button
+          type="button"
+          [class.is-on]="page() === n"
+          [attr.aria-pressed]="page() === n"
+          (click)="turn(n)"
+        >
+          {{ n + 1 }}
+        </button>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,46 @@
+:host {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 240px minmax(0, 1fr) 96px 78px 56px;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 0 18px;
+}
+.names {
+  min-width: 0;
+}
+.title {
+  font-size: var(--pr-size-track);
+  font-weight: 600;
+}
+.artist {
+  color: var(--pr-text-2);
+}
+.title,
+.artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.empty {
+  color: var(--pr-text-3);
+}
+// the waveform fills the lane, the same margin above and below
+.overview {
+  align-self: stretch;
+  height: auto;
+  margin-block: 6px;
+  border-block: 1px solid var(--pr-line-soft);
+}
+// the drop's veil lies over the whole line: not a cell of its own, which would add a row
+app-deck-drop {
+  display: contents;
+}
+.pr-readout {
+  justify-items: end;
+}
+:host(.dropping) {
+  outline: 1px solid var(--pr-light);
+  outline-offset: -2px;
+}

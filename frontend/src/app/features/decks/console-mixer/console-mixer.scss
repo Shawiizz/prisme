@@ -1,0 +1,84 @@
+:host {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.mixer {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 4px;
+  min-height: 0;
+  padding: 8px 4px 4px;
+  border-radius: var(--pr-radius);
+  background: var(--pr-base);
+}
+
+.channels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  min-height: 0;
+}
+
+.crossfader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  app-fader {
+    flex: 1;
+  }
+}
+
+// the layers on the left of the crossfader: the one shown is lit
+.layers {
+  display: flex;
+  gap: 2px;
+}
+.tile {
+  height: 16px;
+  padding: 0 5px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--pr-text-3);
+  &:not(.is-on) {
+    border-color: transparent;
+    background: var(--pr-raise);
+    &:hover {
+      background: var(--pr-raise-2);
+    }
+  }
+  &.is-on {
+    color: var(--pr-on-light);
+  }
+}
+
+.headphones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 22px;
+  padding-top: 4px;
+  border-top: 1px solid var(--pr-line);
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--pr-text-2);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+}
+
+// the names of the headphones' knobs beside them
+app-knob {
+  flex-direction: row;
+  gap: 4px;
+  --knob-size: 22px;
+  --knob-label-size: 9px;
+  --knob-label-align: left;
+  --knob-label-width: 0px;
+  --knob-label-pad: 0px;
+  --knob-readout-width: 0px;
+}

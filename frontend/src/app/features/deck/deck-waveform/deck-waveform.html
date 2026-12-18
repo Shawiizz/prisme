@@ -1,29 +1,33 @@
 <div class="waveform">
-  <div
-    class="zoom"
-    [class.on-handle]="overHandle()"
-    (pointerdown)="press($event, 'zoom')"
-    (pointermove)="move($event)"
-    (pointerup)="release($event)"
-    (pointercancel)="cancelled($event)"
-    (lostpointercapture)="cancelled($event)"
-  >
-    <canvas #zoom></canvas>
-    @if (track()?.analysing) {
-      <div class="analysing">{{ 'Finding the beats and bars…' | t }}</div>
-    }
-  </div>
-  <div
-    class="overview"
-    (pointerdown)="press($event, 'overview')"
-    (pointermove)="move($event)"
-    (pointerup)="release($event)"
-    (pointercancel)="cancelled($event)"
-    (lostpointercapture)="cancelled($event)"
-  >
-    <canvas #overview></canvas>
-  </div>
-  @if (activity(); as activity) {
+  @if (part() !== 'overview') {
+    <div
+      class="zoom"
+      [class.on-handle]="overHandle()"
+      (pointerdown)="press($event, 'zoom')"
+      (pointermove)="move($event)"
+      (pointerup)="release($event)"
+      (pointercancel)="cancelled($event)"
+      (lostpointercapture)="cancelled($event)"
+    >
+      <canvas #zoom></canvas>
+      @if (track()?.analysing) {
+        <div class="analysing">{{ 'Finding the beats and bars…' | t }}</div>
+      }
+    </div>
+  }
+  @if (part() !== 'zoom') {
+    <div
+      class="overview"
+      (pointerdown)="press($event, 'overview')"
+      (pointermove)="move($event)"
+      (pointerup)="release($event)"
+      (pointercancel)="cancelled($event)"
+      (lostpointercapture)="cancelled($event)"
+    >
+      <canvas #overview></canvas>
+    </div>
+  }
+  @if (part() === 'both' && activity(); as activity) {
     <div
       class="lanes"
       [style.--lanes]="activity.length"

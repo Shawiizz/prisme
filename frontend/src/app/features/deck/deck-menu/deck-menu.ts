@@ -1,4 +1,14 @@
-import { Component, ElementRef, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { DeckMenuService } from './deck-menu.service';
 import { PerformanceService } from '../../../core/services/performance.service';
 import { EngineService } from '../../../core/services/engine.service';
 import { TPipe } from '../../../core/i18n/t.pipe';
@@ -6,9 +16,6 @@ import { Dismiss, overlay } from '../../../shared/overlay';
 import { Popover, popoverAt } from '../../../shared/popover';
 import { DeckOptions } from '../deck-options/deck-options';
 import { AssignTarget, deckAction } from '../../../shared/assign/assign';
-
-/** Between the menu and its key (CSS px). */
-const MENU_GAP_PX = 6;
 
 /** What a deck does now and then, off the deck until asked for (see `DeckOptions`); what of
  * it is on and changes what is heard shows beside it, a press away from off. The menu opens
@@ -36,19 +43,6 @@ const MENU_GAP_PX = 6;
         MUTE
       </button>
     }
-    <button
-      class="pr-btn pr-btn--sm pr-btn--icon"
-      [class.is-on]="at()"
-      [class.pr-over-veil]="at()"
-      data-assign-ui
-      (click)="toggle($any($event.currentTarget))"
-      [title]="'Deck options: motor, reverse, mute, repeat, tempo range, fader start, eject' | t"
-      [attr.aria-label]="
-        'Deck options: motor, reverse, mute, repeat, tempo range, fader start, eject' | t
-      "
-    >
-      ⋯
-    </button>
     @if (at(); as at) {
       <!-- the menu opened while assigning, its keys given theirs; the veil closes it -->
       <div
@@ -78,16 +72,10 @@ const MENU_GAP_PX = 6;
       align-items: center;
       gap: var(--pr-space-1);
     }
-    /* as tall as the way the deck is driven beside them, the menu's key square */
     .pr-btn {
-      height: 28px;
-    }
-    .pr-btn.pr-btn--icon {
-      width: 28px;
-    }
-    .pr-btn:not(.pr-btn--icon) {
-      padding: 0 7px;
-      font: 600 10.5px / 1 var(--pr-font);
+      height: 18px;
+      padding: 0 6px;
+      font: 600 10px / 1 var(--pr-font);
       letter-spacing: 0.04em;
     }
     .menu {
@@ -118,14 +106,20 @@ export class DeckMenu {
   });
   protected readonly muted = computed(() => this.engine.decks()[this.deck()].mute);
 
+  private readonly requests = inject(DeckMenuService);
+
   constructor() {
+    effect(() => {
+      const ask = this.requests.asked();
+      if (ask?.deck === this.deck()) untracked(() => this.place(popoverAt(ask.x, ask.y)));
+    });
     overlay(
       () => this.at() !== null,
       () => this.close(),
     );
   }
 
-  /** Opens the menu at the pointer (a right click on the deck). */
+  /** Opens the menu at the pointer (a right click on the deck, a click on its cover). */
   openAt(event: MouseEvent) {
     event.preventDefault();
     this.place(popoverAt(event.clientX, event.clientY));
@@ -133,19 +127,6 @@ export class DeckMenu {
 
   protected close() {
     this.at.set(null);
-  }
-
-  /** Under its key, or over it in the lower half of the window; its right edge on the key's. */
-  protected toggle(key: HTMLElement) {
-    if (this.at()) return this.close();
-    const r = key.getBoundingClientRect();
-    const below = r.bottom < window.innerHeight / 2;
-    this.place({
-      left: null,
-      right: window.innerWidth - r.right,
-      top: below ? r.bottom + MENU_GAP_PX : null,
-      bottom: below ? null : window.innerHeight - r.top + MENU_GAP_PX,
-    });
   }
 
   /** The decks drawn at the scale of a screen below zoom the menu's offsets too. */

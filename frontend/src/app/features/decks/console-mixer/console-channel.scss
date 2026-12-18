@@ -1,0 +1,94 @@
+// the knobs, the keys and the fader in a column, the level beside it
+:host {
+  // the least height of the volume fader: the console is as high as its decks need, or its mixer
+  --fader-least: 64px;
+  display: grid;
+  grid-template:
+    'knobs level' auto 'cue level' auto 'fader level' minmax(var(--fader-least), 1fr) 'stems .'
+    auto / minmax(0, 1fr) 6px;
+  justify-items: center;
+  gap: 2px 4px;
+  min-height: 0;
+}
+
+// the image of the other: the level on the inside
+:host(.mirrored) {
+  grid-template:
+    'level knobs' auto 'level cue' auto 'level fader' minmax(var(--fader-least), 1fr) '. stems'
+    auto / 6px minmax(0, 1fr);
+}
+
+// four rows whatever the knobs are, so that both channels line up
+.knobs {
+  grid-area: knobs;
+  display: grid;
+  grid-template-rows: repeat(4, 30px);
+  justify-self: stretch;
+  --knob-size: 22px;
+  --knob-label-size: 9px;
+  --knob-label-lift: 5px;
+  --knob-label-width: 0px;
+  --knob-label-pad: 2px;
+  --knob-readout-width: 0px;
+}
+
+// a stem's knob in the stem's hue: its ring, its line, its name once muted
+.stem {
+  --pr-light: var(--stem);
+  &[data-stem='vocals'] {
+    --stem: var(--pr-stem-vocals);
+  }
+  &[data-stem='drums'] {
+    --stem: var(--pr-stem-drums);
+  }
+  &[data-stem='bass'] {
+    --stem: var(--pr-stem-bass);
+  }
+  &[data-stem='melody'] {
+    --stem: var(--pr-stem-melody);
+  }
+  &[data-stem='instrumental'] {
+    --stem: var(--pr-text-2);
+  }
+  // a part cut or brought back on the next bar, until it is
+  &.waiting {
+    animation: pr-blink 0.5s steps(1) infinite;
+  }
+}
+
+.key {
+  justify-self: stretch;
+  height: 16px;
+  padding: 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  &:not(.is-on) {
+    border-color: transparent;
+    background: var(--pr-raise);
+    &:hover:enabled {
+      background: var(--pr-raise-2);
+    }
+  }
+}
+.cue {
+  grid-area: cue;
+}
+.stems {
+  grid-area: stems;
+}
+
+app-fader {
+  grid-area: fader;
+  align-self: stretch;
+}
+
+.level {
+  grid-area: level;
+  align-self: stretch;
+  width: 6px;
+  // green up to the top eighth, amber, then red: the levels of a mixer
+  > .is-lit {
+    background: var(--pr-ok);
+  }
+}

@@ -1,0 +1,181 @@
+:host {
+  direction: ltr;
+  --family: var(--pr-text-2);
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  min-height: 0;
+  min-width: 0;
+}
+// the colour of each mode's squares: one family each, a hot cue bringing its own
+:host([data-mode='loops']) {
+  --family: var(--pr-tag-aqua);
+}
+:host([data-mode='roll']) {
+  --family: var(--pr-tag-blue);
+}
+:host([data-mode='jump']) {
+  --family: var(--pr-tag-green);
+}
+:host([data-mode='slice']) {
+  --family: var(--pr-tag-red);
+}
+:host([data-mode='cut']) {
+  --family: var(--pr-tag-orange);
+}
+:host([data-mode='fx']) {
+  --family: var(--pr-tag-violet);
+}
+:host([data-mode='sampler']) {
+  --family: var(--pr-tag-pink);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--pr-light);
+  outline-offset: 2px;
+}
+
+// the rail: the mode, lit while chosen
+.modes {
+  grid-row: 1 / 3;
+  display: grid;
+  grid-template-rows: repeat(8, 1fr);
+  gap: 2px;
+  button {
+    padding: 0;
+    border: 0;
+    border-radius: var(--pr-radius-sm);
+    background: var(--pr-raise);
+    color: var(--pr-text-3);
+    font: 700 9px / 1 var(--pr-font);
+    cursor: pointer;
+    &:hover:not(.is-on) {
+      background: var(--pr-raise-2);
+      color: var(--pr-text);
+    }
+    &.is-on {
+      background: var(--pr-light);
+      color: var(--pr-on-light);
+    }
+  }
+}
+
+// the pads: a named line with its value, dashed while empty, filled with the light while on
+.pads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(4, 1fr);
+  gap: 3px;
+  min-height: 0;
+}
+.pad {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 6px;
+  border: 1px dashed var(--pr-line-2);
+  border-radius: var(--pr-radius-sm);
+  background: transparent;
+  color: var(--pr-text-3);
+  font: 600 10.5px / 1 var(--pr-font);
+  text-align: left;
+  cursor: pointer;
+  i {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 1px;
+    background: var(--pr-line-2);
+  }
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  small {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--pr-text-2);
+  }
+  &.is-set {
+    border-color: transparent;
+    background: var(--pr-raise);
+    color: var(--pr-text);
+    i {
+      background: var(--c, var(--family));
+    }
+    &:hover:not(:disabled, .is-lit) {
+      background: var(--pr-raise-2);
+    }
+  }
+  &.is-marked:not(.is-lit) {
+    box-shadow: inset 0 0 0 1px var(--pr-text-2);
+  }
+  &.is-lit {
+    background: var(--pr-light);
+    color: var(--pr-on-light);
+    small {
+      color: var(--pr-on-light);
+    }
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+// the mode's name, and the page of its pads
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+.mode {
+  font: 600 11px / 1 var(--pr-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pr-text);
+}
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  span {
+    font: 600 9px / 1 var(--pr-font);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--pr-text-3);
+  }
+  button {
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pr-radius-sm);
+    background: var(--pr-raise);
+    color: var(--pr-text);
+    font: 600 11px / 1 var(--pr-font);
+    cursor: pointer;
+    &:hover:not(.is-on) {
+      background: var(--pr-raise-2);
+    }
+    &.is-on {
+      background: var(--pr-light);
+      color: var(--pr-on-light);
+    }
+  }
+}
+
+// the right deck: what is nearest the mixer on the left deck is nearest it here too
+:host(.mirror) {
+  direction: rtl;
+  > * {
+    direction: ltr;
+  }
+}

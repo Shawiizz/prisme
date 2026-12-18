@@ -11,6 +11,7 @@ import type {
   MixerKnobs,
   MixMode,
   RoutingState,
+  StemPart,
   StripKnobs,
 } from '../models/backend';
 
@@ -69,32 +70,12 @@ export class MixerService {
     () => this.routed().recordOptions,
   );
 
-  /** The outputs of `deck` to an external mixer, counting from 1 (`3-4`). */
-  outputsOf(deck: number): string {
-    const first = this.routing().deckOutputs[deck];
-    return `${first + 1}-${first + 2}`;
-  }
-
   setHeadphones(output: HeadphonesOutput) {
     return this.engine.call('set_headphones_output', { output });
   }
 
   setBooth(first: number | null) {
     return this.engine.call('set_booth_output', { first });
-  }
-
-  /** The master's level, where its knob stands (0 to 1). */
-  setMainGain(knob: number) {
-    return this.engine.perform('mixer.main', knob);
-  }
-
-  setBoothGain(knob: number) {
-    return this.engine.perform('mixer.booth', knob);
-  }
-
-  /** The master's balance, where its knob stands (0 to 1). */
-  setBalance(knob: number) {
-    return this.engine.perform('mixer.balance', knob);
   }
 
   live(source: LiveSource) {
@@ -104,25 +85,6 @@ export class MixerService {
   /** The inputs `source` comes in on, `null` for none. */
   setLiveInput(source: LiveSource, input: InputChannels | null) {
     return this.engine.call('set_live_input', { source, input });
-  }
-
-  /** The level of `source`, where its knob stands (0 to 1). */
-  setLiveLevel(source: LiveSource, knob: number) {
-    return this.engine.perform(`mixer.${source}`, knob);
-  }
-
-  /** `source` heard in the master, or no longer. */
-  toggleLiveOn(source: LiveSource) {
-    return this.engine.perform(`mixer.${source}.on`, 1);
-  }
-
-  /** `source` heard in the headphones, or no longer. */
-  toggleLiveCue(source: LiveSource) {
-    return this.engine.perform(`mixer.${source}.cue`, 1);
-  }
-
-  setTalkover(enabled: boolean) {
-    return this.engine.turn('mixer.talkover', enabled);
   }
 
   setTalkoverDepth(db: number) {
@@ -137,6 +99,11 @@ export class MixerService {
     return this.engine.turn(`deck${deck + 1}.headphones`, enabled);
   }
 
+  /** The headphones on `deck` alone. */
+  soloCue(deck: number) {
+    return this.engine.perform(`deck${deck + 1}.headphones.solo`, 1);
+  }
+
   /** The crossfader, where it stands (0 left to 1). */
   setCrossfader(position: number) {
     return this.engine.perform('mixer.crossfader', position);
@@ -144,10 +111,6 @@ export class MixerService {
 
   setCueMix(mix: number) {
     return this.engine.perform('mixer.cueMix', mix);
-  }
-
-  setSplitCue(enabled: boolean) {
-    return this.engine.turn('mixer.headphones.split', enabled);
   }
 
   /** The headphones' level, where its knob stands (0 to 1). */
@@ -179,6 +142,16 @@ export class MixerService {
     return this.engine.perform(`deck${deck + 1}.eq.${band}.kill.toggle`, 1);
   }
 
+  /** How loud a part of the track on `deck` plays (0 to 1, until the next load). */
+  setStemLevel(deck: number, part: StemPart, level: number) {
+    return this.engine.perform(`deck${deck + 1}.${part}.level`, level);
+  }
+
+  /** Mutes or plays a part of the track on `deck`, on the next bar with quantize. */
+  toggleStem(deck: number, part: StemPart) {
+    return this.engine.press(deck, part);
+  }
+
   /** The filter of `deck`, where its knob stands (0 to 1). */
   setFilter(deck: number, knob: number) {
     return this.engine.perform(`deck${deck + 1}.filter`, knob);
@@ -186,10 +159,6 @@ export class MixerService {
 
   setCrossfaderCurve(curve: CrossfaderCurve) {
     return this.engine.perform(`mixer.crossfaderCurve.${curve}`, 1);
-  }
-
-  setCrossfaderReverse(enabled: boolean) {
-    return this.engine.turn('mixer.crossfader.reverse', enabled);
   }
 
   setLimiter(enabled: boolean) {

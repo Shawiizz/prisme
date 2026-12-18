@@ -50,21 +50,27 @@ export class OverlayPainter {
   constructor(private readonly palette: Palette) {}
 
   /** Before the track and after it, outlined arrows pointing to it: they scroll by as the
-   * silence there plays (a record's lead-in). */
+   * silence there plays (a record's lead-in), brightest at the playhead and fading towards the
+   * edges, so that their flow reads even where they all look alike. */
   drawRolls(ctx: CanvasRenderingContext2D, durationS: number | null, view: View) {
     const r = view.ratio;
     const width = 6 * r;
     const step = 16 * r;
     const mid = view.height / 2;
     const half = 5 * r;
+    const centre = view.width / 2;
+    ctx.strokeStyle = this.palette.text3;
+    ctx.lineWidth = r;
     const arrow = (tip: number, toTheRight: boolean) => {
       const base = toTheRight ? tip - width : tip + width;
+      ctx.globalAlpha = Math.max(1 - (Math.abs(tip - centre) / centre) ** 1.5, 0.08);
+      ctx.beginPath();
       ctx.moveTo(tip, mid);
       ctx.lineTo(base, mid - half);
       ctx.lineTo(base, mid + half);
       ctx.closePath();
+      ctx.stroke();
     };
-    ctx.beginPath();
     let tip = xOf(0, view) - 4 * r;
     if (tip > view.width) tip -= Math.floor((tip - view.width) / step) * step;
     for (; tip > 0; tip -= step) arrow(tip, true);
@@ -73,9 +79,7 @@ export class OverlayPainter {
       if (tip < 0) tip += Math.floor(-tip / step) * step;
       for (; tip < view.width; tip += step) arrow(tip, false);
     }
-    ctx.strokeStyle = this.palette.text3;
-    ctx.lineWidth = r;
-    ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 
   /** As on a CDJ's screen, discreet so that the music reads first: on each beat a tick at the

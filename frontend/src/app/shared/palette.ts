@@ -1,6 +1,8 @@
 /** The tokens of the design system (tokens.css) a canvas paints with. */
 export interface Palette {
+  /** The bands of the music, as the waveforms draw them. */
   low: string;
+  mid: string;
   high: string;
   light: string;
   onLight: string;
@@ -17,8 +19,6 @@ export interface Palette {
   mono: string;
   /** The glyphs over a tag's colour. */
   onTag: string;
-  /** How bright the colours of the music are drawn (1: as they are). */
-  waveShade: number;
 }
 
 let read: Palette | null = null;
@@ -30,8 +30,9 @@ export function palette(): Palette {
   const style = getComputedStyle(document.documentElement);
   const token = (name: string) => style.getPropertyValue(name).trim();
   read = {
-    low: token('--pr-f-low'),
-    high: token('--pr-f-high'),
+    low: token('--pr-wave-low'),
+    mid: token('--pr-wave-mid'),
+    high: token('--pr-wave-high'),
     light: token('--pr-light'),
     onLight: token('--pr-on-light'),
     veil: token('--pr-light-veil'),
@@ -45,7 +46,6 @@ export function palette(): Palette {
     bar: token('--pr-alert'),
     mono: token('--pr-font-mono'),
     onTag: token('--pr-on-tag'),
-    waveShade: Number(token('--pr-wave-shade')) || 1,
   };
   return read;
 }

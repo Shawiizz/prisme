@@ -1,0 +1,31 @@
+<span class="pr-tile" [class.pr-tile--outline]="!status()?.playing">{{ letter() }}</span>
+@if (track(); as t) {
+  <div class="names">
+    <div class="title">{{ t.title }}</div>
+    <div class="artist">{{ t.artist ?? '' }}</div>
+  </div>
+} @else {
+  <div class="names empty">{{ 'No track loaded' | t }}</div>
+}
+<app-deck-waveform class="overview" [deck]="deck()" part="overview" />
+<div
+  class="pr-readout"
+  [class.pr-readout--warn]="ending() === 'warn'"
+  [class.pr-readout--alert]="ending() === 'alert'"
+>
+  <span class="pr-label">{{ 'Remaining' | t }}</span>
+  <span class="pr-readout__value pr-readout__value--mid">{{ remaining() }}</span>
+</div>
+<div class="pr-readout">
+  <span class="pr-label">BPM</span>
+  <span class="pr-readout__value pr-readout__value--mid">{{ bpm() ?? '—' }}</span>
+</div>
+<div class="pr-readout">
+  <span class="pr-label">{{ 'Key' | t }}</span>
+  @if (key(); as k) {
+    <app-key-chip fill [key]="k" />
+  } @else {
+    <span class="pr-readout__value pr-readout__value--mid">—</span>
+  }
+</div>
+<app-deck-drop [deck]="deck()" />

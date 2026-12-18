@@ -1,0 +1,88 @@
+@if (view.eq()) {
+  <div class="knobs">
+    @if (stemmed()) {
+      @for (k of stemKnobs(); track k.part) {
+        <app-knob
+          class="stem"
+          [attr.data-stem]="k.part"
+          [class.waiting]="k.waiting"
+          [appAssign]="action(k.part)"
+          [appAssignControl]="action(k.part + '.level')"
+          [label]="stemLabels[k.part]"
+          [labelTitle]="k.title"
+          [value]="k.level"
+          [defaultValue]="1"
+          [readout]="percent(k.level)"
+          [active]="!k.on"
+          [dimmed]="!k.on"
+          [disabled]="!k.ready"
+          (valueChange)="mixer.setStemLevel(deck(), k.part, $event)"
+          (labelClick)="mixer.toggleStem(deck(), k.part)"
+        />
+      }
+    } @else {
+      <app-knob
+        label="TRIM"
+        [appAssignControl]="action('trim')"
+        [labelTitle]="'Gain before the EQ (±12 dB)' | t"
+        bipolar
+        [state]="knobs().trim"
+        (valueChange)="mixer.setTrim(deck(), $event)"
+      />
+      @for (b of eq; track b.band) {
+        <app-knob
+          [label]="b.label"
+          [appAssign]="action('eq.' + b.band + '.kill.toggle')"
+          [appAssignControl]="action('eq.' + b.band)"
+          [labelTitle]="b.killTitle()"
+          bipolar
+          [state]="eqState(b.band)"
+          [active]="killed(b.band)"
+          (valueChange)="mixer.setEq(deck(), b.band, $event)"
+          (labelClick)="mixer.toggleKill(deck(), b.band)"
+        />
+      }
+    }
+  </div>
+}
+<button
+  class="pr-btn pr-btn--sm key cue"
+  [class.is-on]="cued()"
+  [attr.aria-pressed]="cued()"
+  [appAssign]="action('headphones')"
+  [title]="'Hear this deck in the headphones · double-click: this deck alone' | t"
+  [attr.aria-label]="'Hear this deck in the headphones' | t"
+  (click)="mixer.setDeckCue(deck(), !cued())"
+  (dblclick)="mixer.soloCue(deck())"
+>
+  CUE
+</button>
+<app-fader
+  orientation="vertical"
+  [appAssignControl]="action('volume')"
+  [value]="volume()"
+  [defaultValue]="1"
+  [label]="'Volume of deck {deck}' | t: { deck: letter() }"
+  (valueChange)="mixer.setVolume(deck(), $event)"
+/>
+@if (view.eq()) {
+  <button
+    class="pr-btn pr-btn--sm key stems"
+    [class.is-on]="stemmed()"
+    [attr.aria-pressed]="stemmed()"
+    [disabled]="!stemmable()"
+    [title]="
+      stemmable()
+        ? ('Mix the stems of this track on these knobs' | t)
+        : ('Separate this track into stems to mix them here' | t)
+    "
+    (click)="stemChange.emit(!stem())"
+  >
+    STEM
+  </button>
+}
+<div class="pr-meter pr-meter--vertical level" aria-hidden="true">
+  @for (segment of level(); track $index) {
+    <i [class]="segment"></i>
+  }
+</div>

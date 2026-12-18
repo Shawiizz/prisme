@@ -316,21 +316,6 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
       ),
   },
   {
-    id: 'library.tags',
-    page: 'library',
-    label: () => t('Write the tempo and key into the tags of the files'),
-    description: () => t('So that Serato, rekordbox and the others find them.'),
-  },
-  {
-    id: 'library.tagsReplace',
-    page: 'library',
-    label: () => t('Replace those another program wrote'),
-    description: () =>
-      t(
-        'A tempo or a key Mixed In Key or another program put in a file is kept unless this is on.',
-      ),
-  },
-  {
     id: 'library.pauseWhilePlaying',
     page: 'library',
     label: () => t('Pause the analysis of the library while a deck plays'),
@@ -397,10 +382,7 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     id: 'library.stemsAll',
     page: 'library',
     label: () => t('Separate the whole library'),
-    description: () =>
-      t(
-        'The stems are stored next to each track, in a .prisme folder: copy your music to another computer and its separations come along.',
-      ),
+    description: () => t('The stems are stored in the data folder, never beside your music.'),
   },
   {
     id: 'interface.language',
@@ -415,24 +397,6 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     description: () =>
       t(
         'Dark for a booth, light for daylight, contrast when the greys are hard to read; or as the system is.',
-      ),
-  },
-  {
-    id: 'interface.decksScreen',
-    page: 'interface',
-    label: () => t('Decks on a screen of their own'),
-    description: () =>
-      t(
-        "In a window of their own, full screen on the screen chosen: a laptop's second screen, a touch screen. The main window goes where you like.",
-      ),
-  },
-  {
-    id: 'interface.decksLayout',
-    page: 'interface',
-    label: () => t('Decks window layout'),
-    description: () =>
-      t(
-        'As a controller, the waveforms across the screen and the pads and mixer under them; or a lane per deck, as in the main window. Automatic takes the lanes on a screen far wider than high.',
       ),
   },
   {
@@ -476,8 +440,6 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
 
 /** The settings a phone has no use for: it has one screen. */
 const COMPUTER_ONLY_SETTINGS: readonly string[] = [
-  'interface.decksScreen',
-  'interface.decksLayout',
   'interface.startFullscreen',
   'about.automaticUpdates',
 ];

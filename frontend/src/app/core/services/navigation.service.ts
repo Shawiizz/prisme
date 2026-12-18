@@ -54,13 +54,18 @@ export function librarySight(id: string): LibrarySight | null {
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
   private readonly engine = inject(EngineService);
-  /** What the main window shows: everything, the waveforms alone (`general.waveforms`), or the
-   * library with the waveforms small above it (`general.library`). */
+  /** What the main window shows: the decks with the library below, or the library enlarged
+   * with the decks on one line each (`general.library`). */
   readonly view = computed(() => this.engine.told().mainView ?? 'whole');
   readonly settings = signal<SettingsPlace | null>(null);
   readonly palette = signal(false);
-  /** The search that adds tracks to the list a set is built in. */
+  /** The pop-up that adds tracks to the list shown. */
   readonly quickAdd = signal(false);
+  /** The dialogs that bring in another program's collection and take lists out. */
+  readonly importing = signal(false);
+  readonly exporting = signal(false);
+  /** The track to load, while the DJ chooses the deck it goes on. */
+  readonly deckChoice = signal<{ path: string; playedAtMs: number | null } | null>(null);
   /** What was asked of the library in sight last, each time anew: a phone shows its screen,
    * or the one it was brought over. */
   readonly libraryWanted = signal<{ sight: LibrarySight } | null>(null);
@@ -68,14 +73,14 @@ export class NavigationService {
    * moves where its screen does not. */
   readonly moved = signal<{ id: string } | null>(null);
   /** The main screen is covered: its keyboard shortcuts wait. */
-  readonly covered = computed(() => this.settings() !== null || this.palette() || this.quickAdd());
+  readonly covered = computed(
+    () =>
+      this.settings() !== null || this.palette() || this.quickAdd() || this.deckChoice() !== null,
+  );
 
-  /** Shows `view` in the main window, by the key of the view shown or of `view`. */
+  /** Shows `view` in the main window. */
   showView(view: MainView) {
-    const shown = this.view();
-    if (view === shown) return;
-    const key = view === 'whole' ? shown : view;
-    void this.engine.perform(key === 'waveforms' ? 'general.waveforms' : 'general.library', 1);
+    if (view !== this.view()) void this.engine.perform('general.library', 1);
   }
 
   openSettings(category: SettingsCategory = 'audio', setting: string | null = null) {
@@ -97,7 +102,7 @@ export class NavigationService {
     this.palette.update((open) => !open);
   }
 
-  /** Opens the search that adds tracks to the list, the library in sight. */
+  /** Opens the pop-up that adds tracks to the list shown, the library in sight. */
   openQuickAdd() {
     this.palette.set(false);
     this.showLibrary();

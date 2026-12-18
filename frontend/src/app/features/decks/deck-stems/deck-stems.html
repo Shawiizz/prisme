@@ -1,0 +1,41 @@
+@if (separable()) {
+  <button
+    class="separate"
+    [disabled]="!canSeparate()"
+    [title]="separateTitle()"
+    (click)="separate()"
+  >
+    <span>{{ 'Separate this track into stems' | t }}</span>
+    @let done = separating();
+    @if (done !== null) {
+      <span class="pr-num">{{ percent(done) }}</span>
+      <i [style.--done]="done"></i>
+    }
+  </button>
+} @else {
+  <div class="lanes" role="img" [attr.aria-label]="lanesTitle()" [title]="lanesTitle()">
+    @if (activity()) {
+      <canvas #lanes></canvas>
+    }
+  </div>
+}
+
+@if (parts().length) {
+  <div class="mute" role="group" aria-label="MUTE">
+    <span aria-hidden="true">MUTE</span>
+    @for (p of parts(); track p.part) {
+      <button
+        [appAssign]="action(p.part)"
+        [class.is-muted]="!p.on"
+        [class.waiting]="p.waiting"
+        [style.--c]="colour(p.part)"
+        [attr.aria-pressed]="!p.on"
+        [disabled]="!p.ready"
+        [title]="p.title"
+        (click)="toggle(p.part)"
+      >
+        {{ labels[p.part] }}
+      </button>
+    }
+  </div>
+}

@@ -31,11 +31,23 @@
   }
 }
 .zoom {
+  /* the wave dissolves into the background over the outer share of the width (the playhead
+     and the middle stay crisp) */
+  --edge: min(6%, 64px);
   background: var(--pr-void);
   cursor: grab;
   touch-action: none;
   &:active {
     cursor: grabbing;
+  }
+  canvas {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--edge),
+      #000 calc(100% - var(--edge)),
+      transparent
+    );
   }
   // a cue's flag, a mark's or a tab of the loop's edge, taken to move it along
   &.on-handle {
@@ -155,4 +167,18 @@
   :host-context(.phone) .lanes {
     display: none;
   }
+}
+
+// the decks screen sets the two views apart: each alone fills the lane it is in
+:host(.zoom-only) .waveform,
+:host(.overview-only) .waveform {
+  display: block;
+}
+:host(.zoom-only) .zoom,
+:host(.overview-only) .overview {
+  height: 100%;
+}
+:host(.overview-only) .overview {
+  background: var(--pr-void);
+  border-radius: 0;
 }

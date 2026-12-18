@@ -19,6 +19,7 @@ import {
 } from '../models/engine';
 import { Playhead, followPlayhead } from '../playhead';
 import { ConfirmService, Question } from '../../shared/confirm/confirm';
+import { DeckHold } from '../deck-choice';
 import { kept, sameItems } from '../same';
 import { withChanges } from '../told';
 import { deckLetter } from '../../shared/time';
@@ -127,6 +128,20 @@ export class EngineService {
   readonly deckIndexes = computed(() => (this.status()?.decks ?? []).map((_, deck) => deck), {
     equal: sameItems,
   });
+  /** What each deck in use holds, and whether it is heard. */
+  readonly holds = computed<DeckHold[]>(
+    () =>
+      this.deckIndexes().map((deck) => ({
+        deck,
+        track: this.tracks()[deck],
+        plays: this.deckStatus(deck)?.plays ?? false,
+      })),
+    {
+      equal: (a, b) =>
+        a.length === b.length &&
+        a.every((d, i) => d.deck === b[i].deck && d.track === b[i].track && d.plays === b[i].plays),
+    },
+  );
   /** What failed last, until it is told (a toast). */
   readonly error = signal<string | null>(null);
   private readonly toasts = inject(ToastService);
@@ -258,17 +273,6 @@ export class EngineService {
     return playhead.positionS + playhead.speed * elapsed;
   }
 
-  /** Mutes or plays a part of the track on `deck` (until the next load), on the next bar
-   * with quantize. */
-  toggleStem(deck: number, part: StemPart) {
-    return this.press(deck, part);
-  }
-
-  /** Sets how loud a part of the track on `deck` plays (0 to 1, until the next load). */
-  setStemLevel(deck: number, part: StemPart, level: number) {
-    return this.perform(`deck${deck + 1}.${part}.level`, level);
-  }
-
   setKeyLock(deck: number, enabled: boolean) {
     return this.turn(`deck${deck + 1}.keylock`, enabled);
   }
@@ -277,11 +281,6 @@ export class EngineService {
    * the general one. */
   setTempoRange(deck: number | null, range: number) {
     return this.call('set_tempo_range', { deck, range });
-  }
-
-  /** The headphones on `deck` alone. */
-  soloCue(deck: number) {
-    return this.perform(`deck${deck + 1}.headphones.solo`, 1);
   }
 
   /** Software mixer: the channel fader starts and stops the deck. */
@@ -331,11 +330,6 @@ export class EngineService {
    * playing track pushed or held back for a moment, a stopped one moved. */
   jog(deck: number, seconds: number, atMs = performance.now()) {
     return this.call('jog', { deck, seconds, atMs });
-  }
-
-  /** The tempo fader of `deck` moved to `position` (0 to 1, its middle the track's tempo). */
-  moveTempo(deck: number, position: number) {
-    return this.perform(`deck${deck + 1}.pitch`, position);
   }
 
   /** A deck put on a record (on) takes the turntable from the deck layered with it, which goes
@@ -393,9 +387,9 @@ export class EngineService {
     return this.attempt(() => this.ordered('perform_action', { target, value, confirmed, track }));
   }
 
-  /** Loads the track at `path` on `deck`, or on the first deck without a track (`null`); asked
-   * again once the DJ says yes to what it replaces. Whether it was done. */
-  async loadTrack(path: string, deck: number | null, confirmed = false): Promise<boolean> {
+  /** Loads the track at `path` on `deck`; asked again once the DJ says yes to what it replaces
+   * (`confirmed`, he did). Whether it was done. */
+  async loadTrack(path: string, deck: number, confirmed = false): Promise<boolean> {
     try {
       await this.ordered('load_track', { path, deck, confirmed });
       this.error.set(null);

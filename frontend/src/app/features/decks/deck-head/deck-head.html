@@ -1,0 +1,133 @@
+<button
+  class="cover"
+  [title]="'Deck options: motor, reverse, mute, repeat, tempo range, fader start, eject' | t"
+  [attr.aria-label]="
+    'Deck options: motor, reverse, mute, repeat, tempo range, fader start, eject' | t
+  "
+  (click)="menu().openAt($event)"
+>
+  @if (track(); as t) {
+    <app-cover [path]="t.path" />
+  }
+</button>
+
+<div class="names">
+  <div class="top">
+    <span class="pr-tile letter">{{ letter() }}</span>
+    @if (track(); as t) {
+      <div class="title">{{ t.title }}</div>
+    } @else {
+      <div class="title empty">{{ loading() ? ('Loading…' | t) : ('No track loaded' | t) }}</div>
+    }
+    <app-deck-menu [deck]="deck()" />
+  </div>
+  @if (track(); as t) {
+    <div class="line">
+      <span class="artist">{{ t.artist ?? '' }}</span>
+      <button
+        class="analysis"
+        [title]="'Beat grid, key and key shift' | t"
+        (click)="editing.set(!editing())"
+      >
+        <b
+          class="pr-num bpm"
+          [class.edited]="t.gridEdited"
+          [class.to-check]="t.barsToCheck"
+          [title]="t.barsToCheck ? ('Bars to check: the kick does not come back on bar 1' | t) : ''"
+          >{{ bpm() ?? '—' }}</b
+        >
+        @if (key(); as k) {
+          <app-key-chip
+            [class.shifted]="keyShifted()"
+            fill
+            [key]="k"
+            [title]="keyShifted() ? ('The pitch or a key shift moved the key' | t) : keyName(k)"
+          />
+        }
+      </button>
+    </div>
+  }
+</div>
+
+<div class="clock">
+  <div
+    class="time pr-readout"
+    [class.pr-readout--warn]="ending() === 'warn'"
+    [class.pr-readout--alert]="ending() === 'alert'"
+  >
+    <span class="pr-readout__value" [title]="'Remaining' | t">{{ remaining() }}</span>
+    <small class="pr-num" [title]="'Elapsed' | t">{{ elapsed() }}</small>
+  </div>
+</div>
+
+<div class="keys">
+  <button
+    class="pr-btn pr-btn--sm"
+    [appAssign]="action('key.sync')"
+    [disabled]="!canSyncKey()"
+    [title]="'Key matched to the other deck' | t"
+    (click)="engine.press(deck(), 'key.sync')"
+  >
+    KEY SYNC
+  </button>
+  <button
+    class="pr-btn pr-btn--sm"
+    [appAssign]="action('sync')"
+    [class.is-on]="syncState() === 'locked'"
+    [class.matched]="syncState() === 'matched'"
+    [disabled]="!canSync()"
+    [title]="syncTitle()"
+    (press)="engine.press(deck(), 'sync')"
+    (release)="engine.release(deck(), 'sync', $event)"
+  >
+    SYNC
+  </button>
+  <div class="shift" role="group" [attr.aria-label]="'Key shift' | t">
+    <button
+      class="pr-btn pr-btn--sm"
+      [appAssign]="action('key.down')"
+      [disabled]="!track()"
+      [title]="'Key down a semitone' | t"
+      [attr.aria-label]="'Key down a semitone' | t"
+      (click)="engine.press(deck(), 'key.down')"
+    >
+      ‹
+    </button>
+    <button
+      class="pr-btn pr-btn--sm now"
+      [appAssign]="action('key.reset')"
+      [disabled]="!track()"
+      [title]="'Key back to the track' | t"
+      (click)="engine.press(deck(), 'key.reset')"
+    >
+      {{ key()?.camelot ?? '' }} <em class="pr-num">{{ shift() }}</em>
+    </button>
+    <button
+      class="pr-btn pr-btn--sm"
+      [appAssign]="action('key.up')"
+      [disabled]="!track()"
+      [title]="'Key up a semitone' | t"
+      [attr.aria-label]="'Key up a semitone' | t"
+      (click)="engine.press(deck(), 'key.up')"
+    >
+      ›
+    </button>
+  </div>
+  <button
+    class="pr-btn pr-btn--sm"
+    [appAssign]="action('sync.leader')"
+    [class.leads]="leader()"
+    [attr.aria-pressed]="leader()"
+    [disabled]="!track()"
+    [title]="'Lead the other decks' | t"
+    (click)="engine.press(deck(), 'sync.leader')"
+  >
+    MASTER
+  </button>
+</div>
+
+<app-deck-drop [deck]="deck()" />
+
+@if (editing() && track()) {
+  <app-grid-editor [deck]="deck()" (closed)="editing.set(false)" />
+}

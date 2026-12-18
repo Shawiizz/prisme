@@ -47,13 +47,11 @@
   --pr-warn: oklch(0.84 0.15 80);
   --pr-alert: oklch(0.66 0.21 27);
 
-  /* The spectrum, for the music only: low frequencies red, high ones violet,
-     as light through a prism */
-  --pr-f-low: #ff5442;
-  --pr-f-mid: #a6e25c;
-  --pr-f-high: #8f7bff;
-  /* how bright the colours of the music are drawn: darker over a light theme */
-  --pr-wave-shade: 1;
+  /* The bands of the music, for the waveforms only: the bass in blue behind, the mids in
+     orange over it, the highs and the voice in white at the core */
+  --pr-wave-low: #2f6bff;
+  --pr-wave-mid: #ff9d2e;
+  --pr-wave-high: #ffffff;
 
   /* Keys: one hue per Camelot number, in the order of the wheel, so that compatible
      keys have neighbouring colours. Minor keys deep, major keys pale (see .pr-key). */
@@ -88,6 +86,15 @@
   /* the glyphs over a tag's colour, as bright in every theme */
   --pr-on-tag: #0b0c0e;
 
+  /* The families of a deck's controls, the same wherever they show: what is hit to mark
+     (cue), what is hit to play, and a hue per stem */
+  --pr-cue: #f5d547;
+  --pr-play: #6fd37f;
+  --pr-stem-vocals: #3ddc84;
+  --pr-stem-drums: #5b8cff;
+  --pr-stem-bass: #ff9a3c;
+  --pr-stem-melody: #e86bd6;
+
   /* Type: Instrument Sans to read, Martian Mono for every number that changes */
   --pr-font: 'Instrument Sans', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --pr-font-mono: 'Martian Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace;
@@ -110,7 +117,6 @@
   --pr-h-touch: 44px; /* the least a finger presses */
   --pr-row: 29px; /* library rows */
   --pr-titlebar: 36px;
-  --pr-deck-panel: 380px;
 
   /* Spacing, on a base of 4 */
   --pr-space-1: 4px;
@@ -152,10 +158,15 @@
   --pr-ok: oklch(0.55 0.15 155);
   --pr-warn: oklch(0.6 0.14 70);
   --pr-alert: oklch(0.55 0.21 27);
-  --pr-f-low: #e2311f;
-  --pr-f-mid: #4f9a12;
-  --pr-f-high: #5f46f0;
-  --pr-wave-shade: 0.78;
+  --pr-wave-low: #2457e6;
+  --pr-wave-mid: #f08a00;
+  --pr-wave-high: #2b2f36;
+  --pr-cue: #b88a00;
+  --pr-play: #1f9d3f;
+  --pr-stem-vocals: #14a85a;
+  --pr-stem-drums: #2a5ee0;
+  --pr-stem-bass: #d9730a;
+  --pr-stem-melody: #c23fae;
   --pr-key-l: 0.55;
   --pr-key-c: 0.14;
   --pr-key-l-maj: 0.6;

@@ -10,36 +10,31 @@ import {
 import { ownValue } from '../own-value';
 
 /** Size of the cap along the travel (pixels): the track runs between its two centres. */
-const CAP = 14;
-/** Under a finger: the cap of a mixer's fader, in a slot. */
-const TOUCH_CAP = 22;
+const CAP = { vertical: 10, horizontal: 16 };
 /** Shift: a gesture moves the fader four times less. */
 const FINE = 0.25;
 /** Steps of the keyboard and the wheel, as a share of the travel. */
 const STEP = 0.01;
 const PAGE = 0.1;
-/** With a magnet, the cap held at the middle this near it (pixels), farther under a finger. */
+/** With a magnet, the cap held at the middle this near it (pixels). */
 const MAGNET = 2;
-const TOUCH_MAGNET = 3;
 
 /**
- * A fader like a mixer's: a thin track, a cap with a line of light, the travel filled from
- * the start or, when `centered`, from the middle where it has a detent. Drag it (Shift for
- * fine moves), click the track to jump, scroll, use the arrow keys, double-click to go back
- * to `defaultValue`. With `touch`, the cap of a real fader in a recessed slot, which a
- * finger moves from where it lands without making it jump there. With `magnet`, a hand
- * bringing the cap near the middle leaves it there, unless Shift moves it finely.
+ * A fader like a mixer's: a thin rail and a light cap with a dark line, with a detent at the middle
+ * when `centered`; a channel's rail is lit up to its cap. Drag it (Shift for fine moves), click the rail to jump, scroll, use the arrow
+ * keys, double-click to go back to `defaultValue`. With `magnet`, a hand bringing the cap near
+ * the middle leaves it there, unless Shift moves it finely. Vertical, it is a channel's fader
+ * (a 24 px cap on a 2 px rail); horizontal, a crossfader (a 16 px square cap on a 2 px rail).
  */
 @Component({
   selector: 'app-fader',
   template: `
-    <div class="track">
-      <div class="fill" [style.--from]="fillFrom()" [style.--to]="fillTo()"></div>
+    <div class="rail">
       @if (centered()) {
         <i class="detent"></i>
       }
     </div>
-    <div class="cap" [style.--at]="fraction()"><i></i></div>
+    <div class="cap"><i></i></div>
   `,
   styles: `
     :host {
@@ -52,7 +47,7 @@ const TOUCH_MAGNET = 3;
       outline: none;
     }
     :host(:not(.vertical)) {
-      height: 24px;
+      height: 16px;
     }
     :host(.vertical) {
       width: 24px;
@@ -64,79 +59,61 @@ const TOUCH_MAGNET = 3;
     :host(.disabled) {
       cursor: default;
       .cap {
-        background: var(--pr-base);
-        i {
-          background: var(--pr-text-3);
-        }
+        background: var(--pr-line-2);
       }
     }
-    .track {
+    .rail {
       position: absolute;
-      border-radius: 2px;
+      border-radius: 3px;
       background: var(--pr-line-2);
     }
-    :host(:not(.vertical)) .track {
+    :host(:not(.vertical)) .rail {
       left: calc(var(--cap) / 2);
       right: calc(var(--cap) / 2);
-      top: calc(50% - 2px);
-      height: 4px;
+      top: calc(50% - 1px);
+      height: 2px;
     }
-    :host(.vertical) .track {
+    :host(.vertical) .rail {
       top: calc(var(--cap) / 2);
       bottom: calc(var(--cap) / 2);
-      left: calc(50% - 2px);
-      width: 4px;
-    }
-    .fill {
-      position: absolute;
-      border-radius: 2px;
-      background: var(--pr-text-3);
-    }
-    :host(:not(.vertical)) .fill {
-      top: 0;
-      bottom: 0;
-      left: calc(var(--from) * 100%);
-      right: calc((1 - var(--to)) * 100%);
-    }
-    :host(.vertical) .fill {
-      left: 0;
-      right: 0;
-      bottom: calc(var(--from) * 100%);
-      top: calc((1 - var(--to)) * 100%);
+      left: calc(50% - 1px);
+      width: 2px;
+      background: linear-gradient(
+        to top,
+        var(--pr-light) calc(var(--at) * 100%),
+        var(--pr-line-2) 0
+      );
     }
     .detent {
       position: absolute;
-      background: var(--pr-text-2);
+      background: var(--pr-text-3);
     }
     :host(:not(.vertical)) .detent {
       left: calc(50% - 0.5px);
-      top: -5px;
+      top: -4px;
       width: 1px;
-      height: 14px;
+      height: 10px;
     }
     :host(.vertical) .detent {
       top: calc(50% - 0.5px);
-      left: -5px;
+      left: -3px;
       height: 1px;
-      width: 14px;
+      width: 8px;
     }
     .cap {
       position: absolute;
       display: grid;
       place-items: center;
-      border: 1px solid var(--pr-line-2);
-      border-radius: 3px;
-      background: var(--pr-raise-2);
-      transition: border-color var(--pr-fast);
+      border-radius: var(--pr-radius-sm);
+      background: var(--pr-light);
       i {
         display: block;
-        background: var(--pr-light);
-        border-radius: 1px;
+        background: var(--pr-on-light);
       }
     }
     :host(:hover:not(.disabled)) .cap,
     :host(.grabbed) .cap {
-      border-color: var(--pr-text-2);
+      background: var(--pr-light-hover);
     }
     :host(:not(.vertical)) .cap {
       top: 0;
@@ -145,7 +122,7 @@ const TOUCH_MAGNET = 3;
       left: calc(var(--at) * (100% - var(--cap)));
       i {
         width: 2px;
-        height: 12px;
+        height: 10px;
       }
     }
     :host(.vertical) .cap {
@@ -155,65 +132,7 @@ const TOUCH_MAGNET = 3;
       bottom: calc(var(--at) * (100% - var(--cap)));
       i {
         height: 2px;
-        width: 12px;
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .cap {
-        transition: none;
-      }
-    }
-    :host(.touch) {
-      .fill,
-      .detent {
-        display: none;
-      }
-      .track {
-        border: 1px solid var(--pr-line-2);
-        border-radius: 3px;
-        background: var(--pr-void);
-      }
-      .cap {
-        border-color: var(--pr-text-3);
-        background: linear-gradient(var(--pr-raise-2), var(--pr-raise));
-        box-shadow: 0 2px 6px var(--pr-shadow);
-        i {
-          border-radius: 0;
-        }
-      }
-    }
-    :host(.touch:not(.vertical)) {
-      height: 40px;
-      .track {
-        left: 0;
-        right: 0;
-        top: calc(50% - 3px);
-        height: 6px;
-      }
-      .cap {
-        top: 2px;
-        bottom: 2px;
-        i {
-          width: 2px;
-          height: calc(100% - 8px);
-        }
-      }
-    }
-    :host(.touch.vertical) {
-      width: 44px;
-      .track {
-        top: 0;
-        bottom: 0;
-        left: calc(50% - 3px);
-        width: 6px;
-      }
-      .cap {
-        left: 2px;
-        right: 2px;
-        i {
-          width: calc(100% - 8px);
-          height: 2px;
-        }
+        width: 14px;
       }
     }
   `,
@@ -228,8 +147,8 @@ const TOUCH_MAGNET = 3;
     '[attr.aria-disabled]': 'disabled()',
     '[class.vertical]': "orientation() === 'vertical'",
     '[class.disabled]': 'disabled()',
-    '[class.touch]': 'touch()',
     '[style.--cap.px]': 'cap()',
+    '[style.--at]': 'fraction()',
     '[class.grabbed]': 'grabbed !== null',
     '(pointerdown)': 'grab($event)',
     '(pointermove)': 'drag($event)',
@@ -245,12 +164,10 @@ export class Fader {
   readonly min = input(0);
   readonly max = input(1);
   readonly defaultValue = input(0);
-  /** Filled from the middle, with a detent there (pitch, crossfader). */
+  /** A detent at the middle (crossfader). */
   readonly centered = input(false, { transform: booleanAttribute });
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
   readonly disabled = input(false, { transform: booleanAttribute });
-  /** For a finger. */
-  readonly touch = input(false, { transform: booleanAttribute });
   /** Held at the middle near it (crossfader). */
   readonly magnet = input(false, { transform: booleanAttribute });
   readonly label = input('');
@@ -263,15 +180,12 @@ export class Fader {
   private readonly own = ownValue(this.value, () => this.grabbed !== null);
   protected readonly current = this.own.current;
   protected readonly fraction = computed(() => this.toFraction(this.current()));
-  protected readonly cap = computed(() => (this.touch() ? TOUCH_CAP : CAP));
-  private readonly origin = computed(() => (this.centered() ? 0.5 : 0));
-  protected readonly fillFrom = computed(() => Math.min(this.origin(), this.fraction()));
-  protected readonly fillTo = computed(() => Math.max(this.origin(), this.fraction()));
+  protected readonly cap = computed(() => CAP[this.orientation()]);
 
   grab(event: PointerEvent) {
     if (this.disabled() || event.button !== 0) return;
     this.host.nativeElement.setPointerCapture(event.pointerId);
-    const onCap = this.touch() || (event.target as Element).closest('.cap') !== null;
+    const onCap = (event.target as Element).closest('.cap') !== null;
     const pointer = this.pointerFraction(event);
     // grabbing the cap keeps it under the pointer; the track makes it jump there
     if (!onCap) this.setFraction(this.attracted(pointer, event));
@@ -345,7 +259,7 @@ export class Fader {
     if (!this.magnet() || event.shiftKey) return fraction;
     const rect = this.host.nativeElement.getBoundingClientRect();
     const travel = (this.orientation() === 'vertical' ? rect.height : rect.width) - this.cap();
-    const reach = (this.touch() ? TOUCH_MAGNET : MAGNET) / travel;
+    const reach = MAGNET / travel;
     return Math.abs(fraction - 0.5) < reach ? 0.5 : fraction;
   }
 

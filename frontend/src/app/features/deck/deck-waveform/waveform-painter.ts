@@ -1,5 +1,6 @@
 import { Waveform } from '../../../core/models/engine';
 import { palette } from '../../../shared/palette';
+import { BandEnvelopes } from '../../../shared/wave-bands';
 import { HEADROOM, OverlayPainter, View, xOf } from './waveform-overlay';
 import type { Cue, LoopStatus, Tempo } from '../../../core/models/backend';
 
@@ -15,20 +16,19 @@ const PLAYED = 0.45;
 const PLAYED_OVERVIEW = 0.35;
 /** Width of the tiles the scrolling view's audio is drawn in once (device pixels). */
 const TILE_PX = 1024;
-/** The colours of slices kept written at most: a long set draws many, the next written again. */
-const COLORS_KEPT = 4096;
+/** The columns drawn beyond a tile's edges (CSS px), more than the envelopes are smoothed over. */
+const EDGE_PAD = 8;
 
 /**
  * Draws the waveforms (design/DESIGN.md, Waveform): the envelope the backend made of each slice,
- * in its colour; the beat grid over it, discreet (the bars in red, marked at both edges); cues as flags in their tag
- * colour, the loop as a band of light and the playhead, the only white line, dispersed on its
- * edges.
+ * its bands in three layers (the bass in blue behind, the mids in orange over it, the highs and
+ * the voice in white at the core); the beat grid over it, discreet (the bars in red, marked at
+ * both edges); cues as flags in their tag colour, the loop as a band of light and the playhead,
+ * dispersed on its edges.
  */
 export class WaveformPainter {
   private palette = palette();
   private overlay = new OverlayPainter(this.palette);
-  /** The colours of the slices drawn, by their red, green and blue, each written once. */
-  private readonly colors = new Map<number, string>();
   /** The overview's audio as it plays and as played, drawn once per waveform and size. */
   private overview: {
     w: Waveform;
@@ -175,7 +175,8 @@ export class WaveformPainter {
       tiles = this.tiles = { w, pxPerS, height: view.height, images: new Map() };
     } else if (cached.w !== w) {
       // the tiles drawn hold the slices before where the waveform drawn last changed, final
-      const stale = Math.floor(cached.w.changedFrom / w.slicesPerSecond / tileS);
+      // (and the one before, whose last columns are smoothed with them)
+      const stale = Math.floor(cached.w.changedFrom / w.slicesPerSecond / tileS) - 1;
       for (const k of tiles.images.keys()) if (k >= stale) tiles.images.delete(k);
       tiles.w = w;
     }
@@ -216,8 +217,9 @@ export class WaveformPainter {
     }
   }
 
-  /** The highest slice under each column of `view`, in its colour, the highest of the track
-   * `reach` high. */
+  /** The bands of the slices under each column of `view` as silhouettes, the highest of the
+   * track `reach` high. A few columns more on each side come from the slices beyond, so that
+   * the tiles meet in one outline. */
   private drawColumns(
     ctx: OffscreenCanvasRenderingContext2D,
     w: Waveform,
@@ -226,16 +228,25 @@ export class WaveformPainter {
   ) {
     const sps = w.slicesPerSecond;
     const slicesPerPx = (view.spanS * sps) / view.width;
-    const mid = view.height / 2;
-    for (let x = 0; x < view.width; x++) {
-      const first = Math.floor(view.fromS * sps + x * slicesPerPx);
-      const last = Math.max(first + 1, Math.floor(view.fromS * sps + (x + 1) * slicesPerPx));
-      if (last <= 0 || first >= w.height.length) continue;
-      const highest = this.highest(w, first, last);
-      const h = (w.height[highest] / 255) * reach;
-      ctx.fillStyle = this.color(w, highest);
-      ctx.fillRect(x, mid - h, 1, h * 2);
+    const known = w.height.length;
+    const pad = Math.ceil(EDGE_PAD * view.ratio);
+    const envelopes = new BandEnvelopes(view.width, pad);
+    const first = view.fromS * sps;
+    for (let x = -pad; x < view.width + pad; x++) {
+      const from = Math.max(Math.floor(first + x * slicesPerPx), 0);
+      const to = Math.min(
+        Math.max(
+          Math.floor(first + (x + 1) * slicesPerPx),
+          Math.floor(first + x * slicesPerPx) + 1,
+        ),
+        known,
+      );
+      for (let i = from; i < to; i++) {
+        envelopes.add(x, w.height[i], w.red[i], w.green[i], w.blue[i]);
+      }
     }
+    envelopes.settle(view.ratio, 1 / slicesPerPx);
+    envelopes.draw(ctx, this.palette, 0, view.height / 2, reach);
   }
 
   /** The overview's audio, drawn again only for another waveform or another size, on the
@@ -260,54 +271,24 @@ export class WaveformPainter {
     return this.overview;
   }
 
-  /** Each column as high as the mean of its slices, so that the parts of the track read by
-   * their loudness, the loudest column across the whole height; in the colour of its highest
-   * slice. */
+  /** The silhouettes of the bands, each column the blend of its slices' highest and their
+   * mean, the loudest across the whole height. */
   private drawOverviewAudio(ctx: OffscreenCanvasRenderingContext2D, w: Waveform, view: View) {
     const n = w.slices;
     const known = w.height.length;
-    const means = new Float32Array(view.width);
+    const envelopes = new BandEnvelopes(view.width, 0);
     for (let x = 0; x < view.width; x++) {
       const first = Math.floor((x / view.width) * n);
       const last = Math.min(Math.max(first + 1, Math.floor(((x + 1) / view.width) * n)), known);
-      let sum = 0;
-      for (let i = first; i < last; i++) sum += w.height[i];
-      means[x] = last > first ? sum / (last - first) : 0;
+      for (let i = first; i < last; i++) {
+        envelopes.add(x, w.height[i], w.red[i], w.green[i], w.blue[i]);
+      }
     }
-    const highest = Math.max(...means);
-    if (highest === 0) return;
+    envelopes.settle(view.ratio, view.width / n);
+    const loudest = envelopes.level();
+    if (loudest === 0) return;
     const mid = view.height / 2;
-    for (let x = 0; x < view.width; x++) {
-      const first = Math.floor((x / view.width) * n);
-      const last = Math.max(first + 1, Math.floor(((x + 1) / view.width) * n));
-      if (first >= known) break;
-      const h = (means[x] / highest) * (mid - 1);
-      ctx.fillStyle = this.color(w, this.highest(w, first, last));
-      ctx.fillRect(x, mid - h, 1, h * 2);
-    }
-  }
-
-  /** The highest slice from `first` to `last` (excluded), within the slices known. */
-  private highest(w: Waveform, first: number, last: number): number {
-    let best = Math.max(first, 0);
-    for (let i = best; i < Math.min(last, w.height.length); i++) {
-      if (w.height[i] > w.height[best]) best = i;
-    }
-    return best;
-  }
-
-  /** The colour of slice `k` of `w`, as bright as the theme draws the music. */
-  private color(w: Waveform, k: number): string {
-    const rgb = (w.red[k] << 16) | (w.green[k] << 8) | w.blue[k];
-    let written = this.colors.get(rgb);
-    if (written === undefined) {
-      if (this.colors.size >= COLORS_KEPT) this.colors.clear();
-      const shade = this.palette.waveShade;
-      const [r, g, b] = [w.red[k], w.green[k], w.blue[k]].map((c) => Math.round(c * shade));
-      written = `rgb(${r},${g},${b})`;
-      this.colors.set(rgb, written);
-    }
-    return written;
+    envelopes.draw(ctx, this.palette, 0, mid, mid - 1, 1 / loudest);
   }
 
   /** Another theme shown: its palette taken, what was drawn in the one before drawn again. */
@@ -316,7 +297,6 @@ export class WaveformPainter {
     if (shown === this.palette) return;
     this.palette = shown;
     this.overlay = new OverlayPainter(shown);
-    this.colors.clear();
     this.overview = null;
     this.tiles = null;
     this.lanes = null;
