@@ -1106,6 +1106,7 @@ mod tests {
                 "general.palette",
                 "general.settings",
                 "general.fullscreen",
+                "general.decks",
                 "general.assign",
                 "general.close"
             ]

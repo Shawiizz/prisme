@@ -5,6 +5,15 @@
     @defer (on immediate) {
       <app-phone />
     }
+  } @else if (DECKS_WINDOW) {
+    <main class="layout">
+      @if (assign.on()) {
+        @defer {
+          <app-assign-bar />
+        }
+      }
+      <app-decks-screen [apart]="content()" />
+    </main>
   } @else {
     <app-titlebar />
     @if (assign.on()) {
@@ -25,37 +34,39 @@
     </main>
   }
 
-  <!-- loaded when first opened -->
-  @if (!PHONE && navigation.settings()) {
-    @defer (on immediate) {
-      <app-settings-dialog animate.leave="pr-fade-out" />
+  @if (!DECKS_WINDOW) {
+    <!-- loaded when first opened -->
+    @if (!PHONE && navigation.settings()) {
+      @defer (on immediate) {
+        <app-settings-dialog animate.leave="pr-fade-out" />
+      }
     }
-  }
 
-  @if (navigation.importing()) {
-    <app-import-dialog animate.leave="pr-fade-out" (closed)="importClosed()" />
-  }
-  @if (navigation.exporting()) {
-    <app-export-dialog animate.leave="pr-fade-out" (closed)="navigation.exporting.set(false)" />
-  }
-
-  @if (!PHONE && navigation.palette()) {
-    @defer (on immediate) {
-      <app-command-palette animate.leave="pr-fade-out" />
+    @if (navigation.importing()) {
+      <app-import-dialog animate.leave="pr-fade-out" (closed)="importClosed()" />
     }
-  }
-
-  @if (!PHONE && navigation.quickAdd()) {
-    @defer (on immediate) {
-      <app-quick-add animate.leave="pr-fade-out" />
+    @if (navigation.exporting()) {
+      <app-export-dialog animate.leave="pr-fade-out" (closed)="navigation.exporting.set(false)" />
     }
-  }
 
-  @if (navigation.deckChoice()) {
-    <app-deck-chooser animate.leave="pr-fade-out" />
-  }
+    @if (!PHONE && navigation.palette()) {
+      @defer (on immediate) {
+        <app-command-palette animate.leave="pr-fade-out" />
+      }
+    }
 
-  <app-models-dialog />
+    @if (!PHONE && navigation.quickAdd()) {
+      @defer (on immediate) {
+        <app-quick-add animate.leave="pr-fade-out" />
+      }
+    }
+
+    @if (navigation.deckChoice()) {
+      <app-deck-chooser animate.leave="pr-fade-out" />
+    }
+
+    <app-models-dialog />
+  }
 }
 <app-select-picker />
 <app-confirm />

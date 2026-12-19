@@ -142,13 +142,6 @@ impl BeatGrid {
         self.time_of(((self.beats_at(time_s) / bar).floor() + 1.0) * bar)
     }
 
-    /// Where to land to reach `target_s` without losing the beat: as far from the target's
-    /// nearest beat as the playhead is from its own.
-    pub fn phase_preserving_target(&self, position_s: f64, target_s: f64) -> f64 {
-        let beats = self.beats_at(position_s);
-        self.time_of(self.beats_at(target_s).round() + beats - beats.round())
-    }
-
     /// The grid moved by `seconds` (later when positive), its bars with it.
     pub fn shifted(self, seconds: f64) -> Self {
         let anchors = self.anchors.as_deref().map(|anchors| {
@@ -300,14 +293,6 @@ mod tests {
         assert!(close(STEADY.nearest_beat_s(0.95), 0.75));
         assert!(close(STEADY.nearest_beat_s(1.1), 1.25));
         assert!(close(STEADY.nearest_beat_s(-0.1), -0.25), "the grid goes on before the first beat");
-    }
-
-    #[test]
-    fn a_jump_keeps_the_offset_from_the_beat() {
-        // 0.1 s after a beat, jumping to a cue on a beat lands 0.1 s after it
-        assert!(close(STEADY.phase_preserving_target(0.85, 10.25), 10.35));
-        // 0.1 s before a beat
-        assert!(close(STEADY.phase_preserving_target(0.65, 10.25), 10.15));
     }
 
     #[test]

@@ -4748,7 +4748,6 @@ version = "0.13.2"
 dependencies = [
  "criterion",
  "image",
- "libc",
  "lofty",
  "prisme-analysis",
  "prisme-grid",
@@ -4759,7 +4758,6 @@ dependencies = [
  "thiserror 2.0.21",
  "tracing",
  "ts-rs",
- "windows-sys 0.61.2",
 ]
 
 [[package]]

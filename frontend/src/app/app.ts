@@ -1,5 +1,5 @@
 import { showFocusFromKeysOnly } from './shared/focus-ring';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { PreviewService } from './core/services/preview.service';
 import { LibraryService } from './core/services/library.service';
 import { Titlebar } from './shell/titlebar/titlebar';
@@ -18,12 +18,13 @@ import { Tooltip } from './shared/tooltip/tooltip';
 import { Phone } from './features/phone/phone';
 import { clickWithEveryFinger } from './core/every-finger';
 import { dismissSplash } from './core/splash';
-import { PHONE } from './core/platform';
+import { DECKS_WINDOW, PHONE } from './core/platform';
 import { WindowService } from './core/services/window.service';
 import { KeyboardService } from './core/keyboard/keyboard.service';
 import { ControllerService } from './core/control/controller.service';
 import { UpdateService } from './core/services/update.service';
 import { EngineService } from './core/services/engine.service';
+import { ScreensService } from './core/services/screens.service';
 import { SettingsService } from './core/services/settings.service';
 import { NavigationService } from './core/services/navigation.service';
 import { PreferencesService } from './core/services/preferences.service';
@@ -39,8 +40,9 @@ import { AssignLayer } from './shell/assign/assign-layer';
 
 /**
  * Main window layout: title bar, then the decks screen (the waves, each deck's panel) or, while
- * the library is enlarged, a line per deck; the library below; and the dialogs. On a phone, its
- * own screens.
+ * the library is enlarged, a line per deck; the library below; and the dialogs. The decks'
+ * own window, on a screen of their own (see `ScreensService`), shows the decks screen alone.
+ * On a phone, its own screens.
  */
 @Component({
   selector: 'app-root',
@@ -85,6 +87,10 @@ export class App implements OnInit {
   private readonly updates = inject(UpdateService);
   protected readonly navigation = inject(NavigationService);
   protected readonly PHONE = PHONE;
+  protected readonly DECKS_WINDOW = DECKS_WINDOW;
+  private readonly screens = inject(ScreensService);
+  /** What the decks' own window shows. */
+  protected readonly content = computed(() => this.preferences.ui().decksContent);
   private readonly window = inject(WindowService);
   private readonly recording = inject(RecordingService);
   private readonly fileDrops = inject(FileDropService);
@@ -103,23 +109,30 @@ export class App implements OnInit {
     try {
       // what the others read (the preferences among it) comes with the first status
       await this.engine.connect();
-      await Promise.all([
-        this.preview.init(),
-        this.library.init(),
-        this.settings.init(),
-        this.soundCardNotices.start(),
-        this.keyboard.start(),
-        this.assign.start(),
-        this.controllers.start(),
-        this.window.init(),
-        this.recording.init(),
-        this.fileDrops.start(),
-      ]);
+      // the decks' own window: their keys, the rest is the main window's
+      await Promise.all(
+        DECKS_WINDOW
+          ? [this.keyboard.start(), this.assign.start()]
+          : [
+              this.preview.init(),
+              this.library.init(),
+              this.settings.init(),
+              this.soundCardNotices.start(),
+              this.keyboard.start(),
+              this.assign.start(),
+              this.controllers.start(),
+              this.screens.init(),
+              this.window.init(),
+              this.recording.init(),
+              this.fileDrops.start(),
+            ],
+      );
     } catch (err) {
       console.error(err);
     } finally {
       void dismissSplash();
     }
+    if (DECKS_WINDOW) return;
     // a computer's backend looks by itself
     if (PHONE) void this.updates.look();
     else {

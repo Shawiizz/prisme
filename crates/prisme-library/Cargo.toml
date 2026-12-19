@@ -23,12 +23,6 @@ ts-rs = { workspace = true, optional = true }
 # The TypeScript types of what the interface is sent (see the app's `ts_types`).
 ts = ["dep:ts-rs"]
 
-[target.'cfg(windows)'.dependencies]
-windows-sys.workspace = true
-
-[target.'cfg(unix)'.dependencies]
-libc = "0.2"
-
 [dev-dependencies]
 criterion.workspace = true
 lofty.workspace = true

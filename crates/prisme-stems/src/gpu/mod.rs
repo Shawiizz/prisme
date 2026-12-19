@@ -621,11 +621,6 @@ impl GpuNetwork {
         Self::with_options(weights, GpuOptions::default())
     }
 
-    /// Accepts a software rasteriser too: for tests on machines without a GPU.
-    pub fn new_allowing_software(weights: Weights) -> Result<Self, StemsError> {
-        Self::with_options(weights, GpuOptions { software: true, ..Default::default() })
-    }
-
     pub fn with_options(weights: Weights, options: GpuOptions) -> Result<Self, StemsError> {
         Self::on(&Gpu::open(options)?, &weights)
     }
@@ -697,11 +692,6 @@ impl GpuNetwork {
     /// Whether the products run on matrix units.
     pub fn uses_matrix_units(&self) -> bool {
         self.matrix
-    }
-
-    /// Whether the network runs on a software renderer (see [`GpuOptions::software`]).
-    pub fn on_software_renderer(&self) -> bool {
-        self.gpu.software
     }
 
     fn check_errors(&self) -> Result<(), StemsError> {

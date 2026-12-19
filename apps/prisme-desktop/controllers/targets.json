@@ -722,49 +722,49 @@
  {
   "id": "deck1.fx.echo",
   "group": "Deck A",
-  "label": "Effect 1: Echo on / off",
+  "label": "Effect 1: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx.pingPong",
   "group": "Deck A",
-  "label": "Effect 1: Ping-pong echo on / off",
+  "label": "Effect 1: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx.reverb",
   "group": "Deck A",
-  "label": "Effect 1: Reverb on / off",
+  "label": "Effect 1: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx.flanger",
   "group": "Deck A",
-  "label": "Effect 1: Flanger on / off",
+  "label": "Effect 1: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx.phaser",
   "group": "Deck A",
-  "label": "Effect 1: Phaser on / off",
+  "label": "Effect 1: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx.filter",
   "group": "Deck A",
-  "label": "Effect 1: Filter on / off",
+  "label": "Effect 1: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx.gate",
   "group": "Deck A",
-  "label": "Effect 1: Gate on / off",
+  "label": "Effect 1: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx.bitcrusher",
   "group": "Deck A",
-  "label": "Effect 1: Bitcrusher on / off",
+  "label": "Effect 1: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -848,49 +848,49 @@
  {
   "id": "deck1.fx2.echo",
   "group": "Deck A",
-  "label": "Effect 2: Echo on / off",
+  "label": "Effect 2: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx2.pingPong",
   "group": "Deck A",
-  "label": "Effect 2: Ping-pong echo on / off",
+  "label": "Effect 2: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx2.reverb",
   "group": "Deck A",
-  "label": "Effect 2: Reverb on / off",
+  "label": "Effect 2: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx2.flanger",
   "group": "Deck A",
-  "label": "Effect 2: Flanger on / off",
+  "label": "Effect 2: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx2.phaser",
   "group": "Deck A",
-  "label": "Effect 2: Phaser on / off",
+  "label": "Effect 2: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx2.filter",
   "group": "Deck A",
-  "label": "Effect 2: Filter on / off",
+  "label": "Effect 2: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx2.gate",
   "group": "Deck A",
-  "label": "Effect 2: Gate on / off",
+  "label": "Effect 2: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx2.bitcrusher",
   "group": "Deck A",
-  "label": "Effect 2: Bitcrusher on / off",
+  "label": "Effect 2: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -974,49 +974,49 @@
  {
   "id": "deck1.fx3.echo",
   "group": "Deck A",
-  "label": "Effect 3: Echo on / off",
+  "label": "Effect 3: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx3.pingPong",
   "group": "Deck A",
-  "label": "Effect 3: Ping-pong echo on / off",
+  "label": "Effect 3: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx3.reverb",
   "group": "Deck A",
-  "label": "Effect 3: Reverb on / off",
+  "label": "Effect 3: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx3.flanger",
   "group": "Deck A",
-  "label": "Effect 3: Flanger on / off",
+  "label": "Effect 3: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx3.phaser",
   "group": "Deck A",
-  "label": "Effect 3: Phaser on / off",
+  "label": "Effect 3: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx3.filter",
   "group": "Deck A",
-  "label": "Effect 3: Filter on / off",
+  "label": "Effect 3: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx3.gate",
   "group": "Deck A",
-  "label": "Effect 3: Gate on / off",
+  "label": "Effect 3: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck1.fx3.bitcrusher",
   "group": "Deck A",
-  "label": "Effect 3: Bitcrusher on / off",
+  "label": "Effect 3: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -3014,49 +3014,49 @@
  {
   "id": "deck2.fx.echo",
   "group": "Deck B",
-  "label": "Effect 1: Echo on / off",
+  "label": "Effect 1: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx.pingPong",
   "group": "Deck B",
-  "label": "Effect 1: Ping-pong echo on / off",
+  "label": "Effect 1: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx.reverb",
   "group": "Deck B",
-  "label": "Effect 1: Reverb on / off",
+  "label": "Effect 1: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx.flanger",
   "group": "Deck B",
-  "label": "Effect 1: Flanger on / off",
+  "label": "Effect 1: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx.phaser",
   "group": "Deck B",
-  "label": "Effect 1: Phaser on / off",
+  "label": "Effect 1: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx.filter",
   "group": "Deck B",
-  "label": "Effect 1: Filter on / off",
+  "label": "Effect 1: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx.gate",
   "group": "Deck B",
-  "label": "Effect 1: Gate on / off",
+  "label": "Effect 1: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx.bitcrusher",
   "group": "Deck B",
-  "label": "Effect 1: Bitcrusher on / off",
+  "label": "Effect 1: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -3140,49 +3140,49 @@
  {
   "id": "deck2.fx2.echo",
   "group": "Deck B",
-  "label": "Effect 2: Echo on / off",
+  "label": "Effect 2: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx2.pingPong",
   "group": "Deck B",
-  "label": "Effect 2: Ping-pong echo on / off",
+  "label": "Effect 2: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx2.reverb",
   "group": "Deck B",
-  "label": "Effect 2: Reverb on / off",
+  "label": "Effect 2: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx2.flanger",
   "group": "Deck B",
-  "label": "Effect 2: Flanger on / off",
+  "label": "Effect 2: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx2.phaser",
   "group": "Deck B",
-  "label": "Effect 2: Phaser on / off",
+  "label": "Effect 2: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx2.filter",
   "group": "Deck B",
-  "label": "Effect 2: Filter on / off",
+  "label": "Effect 2: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx2.gate",
   "group": "Deck B",
-  "label": "Effect 2: Gate on / off",
+  "label": "Effect 2: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx2.bitcrusher",
   "group": "Deck B",
-  "label": "Effect 2: Bitcrusher on / off",
+  "label": "Effect 2: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -3266,49 +3266,49 @@
  {
   "id": "deck2.fx3.echo",
   "group": "Deck B",
-  "label": "Effect 3: Echo on / off",
+  "label": "Effect 3: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx3.pingPong",
   "group": "Deck B",
-  "label": "Effect 3: Ping-pong echo on / off",
+  "label": "Effect 3: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx3.reverb",
   "group": "Deck B",
-  "label": "Effect 3: Reverb on / off",
+  "label": "Effect 3: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx3.flanger",
   "group": "Deck B",
-  "label": "Effect 3: Flanger on / off",
+  "label": "Effect 3: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx3.phaser",
   "group": "Deck B",
-  "label": "Effect 3: Phaser on / off",
+  "label": "Effect 3: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx3.filter",
   "group": "Deck B",
-  "label": "Effect 3: Filter on / off",
+  "label": "Effect 3: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx3.gate",
   "group": "Deck B",
-  "label": "Effect 3: Gate on / off",
+  "label": "Effect 3: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck2.fx3.bitcrusher",
   "group": "Deck B",
-  "label": "Effect 3: Bitcrusher on / off",
+  "label": "Effect 3: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -5306,49 +5306,49 @@
  {
   "id": "deck3.fx.echo",
   "group": "Deck C",
-  "label": "Effect 1: Echo on / off",
+  "label": "Effect 1: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx.pingPong",
   "group": "Deck C",
-  "label": "Effect 1: Ping-pong echo on / off",
+  "label": "Effect 1: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx.reverb",
   "group": "Deck C",
-  "label": "Effect 1: Reverb on / off",
+  "label": "Effect 1: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx.flanger",
   "group": "Deck C",
-  "label": "Effect 1: Flanger on / off",
+  "label": "Effect 1: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx.phaser",
   "group": "Deck C",
-  "label": "Effect 1: Phaser on / off",
+  "label": "Effect 1: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx.filter",
   "group": "Deck C",
-  "label": "Effect 1: Filter on / off",
+  "label": "Effect 1: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx.gate",
   "group": "Deck C",
-  "label": "Effect 1: Gate on / off",
+  "label": "Effect 1: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx.bitcrusher",
   "group": "Deck C",
-  "label": "Effect 1: Bitcrusher on / off",
+  "label": "Effect 1: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -5432,49 +5432,49 @@
  {
   "id": "deck3.fx2.echo",
   "group": "Deck C",
-  "label": "Effect 2: Echo on / off",
+  "label": "Effect 2: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx2.pingPong",
   "group": "Deck C",
-  "label": "Effect 2: Ping-pong echo on / off",
+  "label": "Effect 2: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx2.reverb",
   "group": "Deck C",
-  "label": "Effect 2: Reverb on / off",
+  "label": "Effect 2: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx2.flanger",
   "group": "Deck C",
-  "label": "Effect 2: Flanger on / off",
+  "label": "Effect 2: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx2.phaser",
   "group": "Deck C",
-  "label": "Effect 2: Phaser on / off",
+  "label": "Effect 2: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx2.filter",
   "group": "Deck C",
-  "label": "Effect 2: Filter on / off",
+  "label": "Effect 2: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx2.gate",
   "group": "Deck C",
-  "label": "Effect 2: Gate on / off",
+  "label": "Effect 2: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx2.bitcrusher",
   "group": "Deck C",
-  "label": "Effect 2: Bitcrusher on / off",
+  "label": "Effect 2: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -5558,49 +5558,49 @@
  {
   "id": "deck3.fx3.echo",
   "group": "Deck C",
-  "label": "Effect 3: Echo on / off",
+  "label": "Effect 3: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx3.pingPong",
   "group": "Deck C",
-  "label": "Effect 3: Ping-pong echo on / off",
+  "label": "Effect 3: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx3.reverb",
   "group": "Deck C",
-  "label": "Effect 3: Reverb on / off",
+  "label": "Effect 3: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx3.flanger",
   "group": "Deck C",
-  "label": "Effect 3: Flanger on / off",
+  "label": "Effect 3: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx3.phaser",
   "group": "Deck C",
-  "label": "Effect 3: Phaser on / off",
+  "label": "Effect 3: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx3.filter",
   "group": "Deck C",
-  "label": "Effect 3: Filter on / off",
+  "label": "Effect 3: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx3.gate",
   "group": "Deck C",
-  "label": "Effect 3: Gate on / off",
+  "label": "Effect 3: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck3.fx3.bitcrusher",
   "group": "Deck C",
-  "label": "Effect 3: Bitcrusher on / off",
+  "label": "Effect 3: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -7598,49 +7598,49 @@
  {
   "id": "deck4.fx.echo",
   "group": "Deck D",
-  "label": "Effect 1: Echo on / off",
+  "label": "Effect 1: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx.pingPong",
   "group": "Deck D",
-  "label": "Effect 1: Ping-pong echo on / off",
+  "label": "Effect 1: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx.reverb",
   "group": "Deck D",
-  "label": "Effect 1: Reverb on / off",
+  "label": "Effect 1: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx.flanger",
   "group": "Deck D",
-  "label": "Effect 1: Flanger on / off",
+  "label": "Effect 1: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx.phaser",
   "group": "Deck D",
-  "label": "Effect 1: Phaser on / off",
+  "label": "Effect 1: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx.filter",
   "group": "Deck D",
-  "label": "Effect 1: Filter on / off",
+  "label": "Effect 1: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx.gate",
   "group": "Deck D",
-  "label": "Effect 1: Gate on / off",
+  "label": "Effect 1: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx.bitcrusher",
   "group": "Deck D",
-  "label": "Effect 1: Bitcrusher on / off",
+  "label": "Effect 1: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -7724,49 +7724,49 @@
  {
   "id": "deck4.fx2.echo",
   "group": "Deck D",
-  "label": "Effect 2: Echo on / off",
+  "label": "Effect 2: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx2.pingPong",
   "group": "Deck D",
-  "label": "Effect 2: Ping-pong echo on / off",
+  "label": "Effect 2: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx2.reverb",
   "group": "Deck D",
-  "label": "Effect 2: Reverb on / off",
+  "label": "Effect 2: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx2.flanger",
   "group": "Deck D",
-  "label": "Effect 2: Flanger on / off",
+  "label": "Effect 2: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx2.phaser",
   "group": "Deck D",
-  "label": "Effect 2: Phaser on / off",
+  "label": "Effect 2: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx2.filter",
   "group": "Deck D",
-  "label": "Effect 2: Filter on / off",
+  "label": "Effect 2: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx2.gate",
   "group": "Deck D",
-  "label": "Effect 2: Gate on / off",
+  "label": "Effect 2: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx2.bitcrusher",
   "group": "Deck D",
-  "label": "Effect 2: Bitcrusher on / off",
+  "label": "Effect 2: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -7850,49 +7850,49 @@
  {
   "id": "deck4.fx3.echo",
   "group": "Deck D",
-  "label": "Effect 3: Echo on / off",
+  "label": "Effect 3: Echo while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx3.pingPong",
   "group": "Deck D",
-  "label": "Effect 3: Ping-pong echo on / off",
+  "label": "Effect 3: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx3.reverb",
   "group": "Deck D",
-  "label": "Effect 3: Reverb on / off",
+  "label": "Effect 3: Reverb while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx3.flanger",
   "group": "Deck D",
-  "label": "Effect 3: Flanger on / off",
+  "label": "Effect 3: Flanger while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx3.phaser",
   "group": "Deck D",
-  "label": "Effect 3: Phaser on / off",
+  "label": "Effect 3: Phaser while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx3.filter",
   "group": "Deck D",
-  "label": "Effect 3: Filter on / off",
+  "label": "Effect 3: Filter while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx3.gate",
   "group": "Deck D",
-  "label": "Effect 3: Gate on / off",
+  "label": "Effect 3: Gate while held",
   "kind": "button"
  },
  {
   "id": "deck4.fx3.bitcrusher",
   "group": "Deck D",
-  "label": "Effect 3: Bitcrusher on / off",
+  "label": "Effect 3: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -9296,49 +9296,49 @@
  {
   "id": "unit.fx.echo",
   "group": "Effect unit",
-  "label": "Effect 1: Echo on / off",
+  "label": "Effect 1: Echo while held",
   "kind": "button"
  },
  {
   "id": "unit.fx.pingPong",
   "group": "Effect unit",
-  "label": "Effect 1: Ping-pong echo on / off",
+  "label": "Effect 1: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "unit.fx.reverb",
   "group": "Effect unit",
-  "label": "Effect 1: Reverb on / off",
+  "label": "Effect 1: Reverb while held",
   "kind": "button"
  },
  {
   "id": "unit.fx.flanger",
   "group": "Effect unit",
-  "label": "Effect 1: Flanger on / off",
+  "label": "Effect 1: Flanger while held",
   "kind": "button"
  },
  {
   "id": "unit.fx.phaser",
   "group": "Effect unit",
-  "label": "Effect 1: Phaser on / off",
+  "label": "Effect 1: Phaser while held",
   "kind": "button"
  },
  {
   "id": "unit.fx.filter",
   "group": "Effect unit",
-  "label": "Effect 1: Filter on / off",
+  "label": "Effect 1: Filter while held",
   "kind": "button"
  },
  {
   "id": "unit.fx.gate",
   "group": "Effect unit",
-  "label": "Effect 1: Gate on / off",
+  "label": "Effect 1: Gate while held",
   "kind": "button"
  },
  {
   "id": "unit.fx.bitcrusher",
   "group": "Effect unit",
-  "label": "Effect 1: Bitcrusher on / off",
+  "label": "Effect 1: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -9416,49 +9416,49 @@
  {
   "id": "unit.fx2.echo",
   "group": "Effect unit",
-  "label": "Effect 2: Echo on / off",
+  "label": "Effect 2: Echo while held",
   "kind": "button"
  },
  {
   "id": "unit.fx2.pingPong",
   "group": "Effect unit",
-  "label": "Effect 2: Ping-pong echo on / off",
+  "label": "Effect 2: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "unit.fx2.reverb",
   "group": "Effect unit",
-  "label": "Effect 2: Reverb on / off",
+  "label": "Effect 2: Reverb while held",
   "kind": "button"
  },
  {
   "id": "unit.fx2.flanger",
   "group": "Effect unit",
-  "label": "Effect 2: Flanger on / off",
+  "label": "Effect 2: Flanger while held",
   "kind": "button"
  },
  {
   "id": "unit.fx2.phaser",
   "group": "Effect unit",
-  "label": "Effect 2: Phaser on / off",
+  "label": "Effect 2: Phaser while held",
   "kind": "button"
  },
  {
   "id": "unit.fx2.filter",
   "group": "Effect unit",
-  "label": "Effect 2: Filter on / off",
+  "label": "Effect 2: Filter while held",
   "kind": "button"
  },
  {
   "id": "unit.fx2.gate",
   "group": "Effect unit",
-  "label": "Effect 2: Gate on / off",
+  "label": "Effect 2: Gate while held",
   "kind": "button"
  },
  {
   "id": "unit.fx2.bitcrusher",
   "group": "Effect unit",
-  "label": "Effect 2: Bitcrusher on / off",
+  "label": "Effect 2: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -9536,49 +9536,49 @@
  {
   "id": "unit.fx3.echo",
   "group": "Effect unit",
-  "label": "Effect 3: Echo on / off",
+  "label": "Effect 3: Echo while held",
   "kind": "button"
  },
  {
   "id": "unit.fx3.pingPong",
   "group": "Effect unit",
-  "label": "Effect 3: Ping-pong echo on / off",
+  "label": "Effect 3: Ping-pong echo while held",
   "kind": "button"
  },
  {
   "id": "unit.fx3.reverb",
   "group": "Effect unit",
-  "label": "Effect 3: Reverb on / off",
+  "label": "Effect 3: Reverb while held",
   "kind": "button"
  },
  {
   "id": "unit.fx3.flanger",
   "group": "Effect unit",
-  "label": "Effect 3: Flanger on / off",
+  "label": "Effect 3: Flanger while held",
   "kind": "button"
  },
  {
   "id": "unit.fx3.phaser",
   "group": "Effect unit",
-  "label": "Effect 3: Phaser on / off",
+  "label": "Effect 3: Phaser while held",
   "kind": "button"
  },
  {
   "id": "unit.fx3.filter",
   "group": "Effect unit",
-  "label": "Effect 3: Filter on / off",
+  "label": "Effect 3: Filter while held",
   "kind": "button"
  },
  {
   "id": "unit.fx3.gate",
   "group": "Effect unit",
-  "label": "Effect 3: Gate on / off",
+  "label": "Effect 3: Gate while held",
   "kind": "button"
  },
  {
   "id": "unit.fx3.bitcrusher",
   "group": "Effect unit",
-  "label": "Effect 3: Bitcrusher on / off",
+  "label": "Effect 3: Bitcrusher while held",
   "kind": "button"
  },
  {
@@ -10149,6 +10149,12 @@
   "id": "general.fullscreen",
   "group": "General",
   "label": "Full screen",
+  "kind": "button"
+ },
+ {
+  "id": "general.decks",
+  "group": "General",
+  "label": "Decks on the second screen",
   "kind": "button"
  },
  {

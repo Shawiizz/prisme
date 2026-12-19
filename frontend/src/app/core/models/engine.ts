@@ -72,8 +72,6 @@ export function decodeWaveform(
   };
 }
 
-export const FX_SLOTS = 3;
-
 /** EQ bands, in the order of `ChannelStrip.eq`. */
 export const BANDS: readonly Band[] = ['low', 'mid', 'high'];
 

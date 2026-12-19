@@ -830,6 +830,11 @@ export type DeckStatus = {
 };
 
 /**
+ * What the decks' window of their own shows.
+ */
+export type DecksContent = "wavesAndDecks" | "waves";
+
+/**
  * A device chosen in the settings: the id its system gives it, by which it is found again, and
  * its name, shown, and by which the same model is found when its id is not there (see
  * [`DeviceRef`]).
@@ -957,26 +962,9 @@ export type EngineStatus = {
 };
 
 /**
- * A list of an export to rekordbox, and where it goes there.
- */
-export type ExportList = {
-  list: ExportedList;
-  folder: string | null;
-  name: string;
-};
-
-/**
  * What an export to rekordbox wrote.
  */
 export type ExportSummary = { tracks: number; lists: number };
-
-/**
- * A list of the library: a crate (a smart one with the tracks its rules pick now), the
- * prepare list or a set of the history.
- */
-export type ExportedList = { "kind": "crate"; id: number } | {
-  "kind": "prepare";
-} | { "kind": "session"; id: number };
 
 /**
  * Where a key puts a fader's action: at a position, or at each of two in turn.
@@ -1668,10 +1656,6 @@ export type MixerState = {
    */
   lastRecording: Recording | null;
   unit: FxUnit;
-  /**
-   * The chains of effects saved, to put back on a deck's or the unit's.
-   */
-  fxChains: Array<SavedFxChain>;
 };
 
 /**
@@ -1823,16 +1807,6 @@ export type PadsLights = {
  * loop or a jump of the deck's size, an effect sounding in another slot of the chain).
  */
 export type PageLights = { lit: number; marked: number };
-
-/**
- * What the strip tells of the second deck's beats against the first's.
- */
-export type PhaseReading =
-  | { "state": "off" }
-  | { "state": "drifting"; seconds: number }
-  | { "state": "matched" }
-  | { "state": "ahead"; ms: number }
-  | { "state": "behind"; ms: number };
 
 /**
  * The strip comparing two decks' beats.
@@ -2127,10 +2101,6 @@ export type RoutingState = {
    */
   allInOne: string | null;
   allInOneMixes: boolean;
-  /**
-   * The first output each deck in use plays on to an external mixer (0-based).
-   */
-  deckOutputs: Array<number>;
   headphones: HeadphonesOutput;
   /**
    * The first output of the headphones in use, if they are heard: with an external mixer,
@@ -2195,14 +2165,28 @@ export type Rule =
   | { "kind": "key"; camelot: Array<string> };
 
 /**
- * A chain of effects kept under a name, put back on a deck's or the unit's in one go: the
- * effect of each slot, on or off, its knobs and its period. The parts of the track the slots
- * are on stay as they are where it goes.
+ * A screen plugged in.
  */
-export type SavedFxChain = {
-  id: number;
+export type Screen = {
+  /**
+   * What the system knows the screen itself by, by which it is chosen (see `decks_window`).
+   */
+  id: string;
+  /**
+   * The system's name of where it is plugged (`\\.\DISPLAY2`).
+   */
   name: string;
-  slots: [FxSettings, FxSettings, FxSettings];
+  /**
+   * Its place and size on the desktop (physical px).
+   */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /**
+   * The main window is on it.
+   */
+  main: boolean;
 };
 
 /**
@@ -2248,6 +2232,7 @@ export type Setting =
   | { "setting": "language"; "value": Language | null }
   | { "setting": "theme"; "value": Theme }
   | { "setting": "startFullscreen"; "value": boolean }
+  | { "setting": "decksContent"; "value": DecksContent }
   | { "setting": "allInOneMixes"; "value": boolean }
   | { "setting": "automaticUpdates"; "value": boolean };
 
@@ -2659,6 +2644,15 @@ export type UiPreferences = {
    */
   startFullscreen: boolean;
   /**
+   * The screen the decks are on in a window of their own (its id, see `list_screens`), else
+   * they are in the main window alone.
+   */
+  decksScreen: string | null;
+  /**
+   * What that window shows.
+   */
+  decksContent: DecksContent;
+  /**
    * How close the scrolling waveforms show the tracks: each step in shows √2 times less of
    * them, 0 their own 10 seconds (see [`UiPreferences::WAVEFORM_ZOOMS`]).
    */
@@ -2977,6 +2971,7 @@ export type GlobalActionId =
   | "autodj.toggle"
   | "general.assign"
   | "general.close"
+  | "general.decks"
   | "general.fullscreen"
   | "general.help"
   | "general.library"
