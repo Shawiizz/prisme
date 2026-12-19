@@ -87,13 +87,13 @@
   --pr-on-tag: #0b0c0e;
 
   /* The families of a deck's controls, the same wherever they show: what is hit to mark
-     (cue), what is hit to play, and a colour per stem, from the waveform's own: the bass
-     blue, the other instruments orange, the vocals white, the drums a paler blue */
+     (cue), what is hit to play, and a colour per stem, from the waveform's own: the drums
+     blue, the bass a paler blue, the other instruments orange, the vocals white */
   --pr-cue: #f5d547;
   --pr-play: #6fd37f;
   --pr-stem-vocals: var(--pr-wave-high);
-  --pr-stem-drums: #8db4ff;
-  --pr-stem-bass: var(--pr-wave-low);
+  --pr-stem-drums: var(--pr-wave-low);
+  --pr-stem-bass: #8db4ff;
   --pr-stem-melody: var(--pr-wave-mid);
 
   /* Type: Instrument Sans to read, Martian Mono for every number that changes */
@@ -165,8 +165,8 @@
   --pr-cue: #b88a00;
   --pr-play: #1f9d3f;
   --pr-stem-vocals: var(--pr-wave-high);
-  --pr-stem-drums: #6f97f0;
-  --pr-stem-bass: var(--pr-wave-low);
+  --pr-stem-drums: var(--pr-wave-low);
+  --pr-stem-bass: #6f97f0;
   --pr-stem-melody: var(--pr-wave-mid);
   --pr-key-l: 0.55;
   --pr-key-c: 0.14;
