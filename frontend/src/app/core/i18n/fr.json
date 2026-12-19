@@ -1142,5 +1142,7 @@
   "Where your music is and how Prisme reads it.": "Où se trouve votre musique et comment Prisme la lit.",
   "On an input the turntables leave free, mixed into the master. Heard in the headphones only when cued there.": "Sur une entrée que les platines laissent libre, mélangé au master. Au casque seulement s’il y est envoyé.",
   "Left: low-pass, right: high-pass": "À gauche : passe-bas, à droite : passe-haut",
-  "Where to bring the turntable’s pitch": "Où amener le pitch de la platine"
+  "Where to bring the turntable’s pitch": "Où amener le pitch de la platine",
+  "Click: put these effects on the deck · Right click: forget them": "Clic : mettre ces effets sur le deck · Clic droit : les oublier",
+  "Save the current effects…": "Enregistrer les effets actuels…"
 }

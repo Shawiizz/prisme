@@ -1,13 +1,25 @@
-import { Component, DestroyRef, computed, inject, input, output } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { PHONE } from '../../../core/platform';
 import { EngineService } from '../../../core/services/engine.service';
+import { FxChainsService } from '../../../core/services/fx-chains.service';
 import { PreferencesService } from '../../../core/services/preferences.service';
 import { MixerService } from '../../../core/services/mixer.service';
 import { PerformanceService } from '../../../core/services/performance.service';
 import { Text, t } from '../../../core/i18n/i18n';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { Press } from '../../../shared/press';
-import type { DeckActionId, Mark } from '../../../core/models/backend';
+import type { DeckActionId, FxChainName, Mark } from '../../../core/models/backend';
 import { AssignTarget, deckAction } from '../../../shared/assign/assign';
 
 /** A mark of the intro or the outro, as its key in the options shows it. */
@@ -224,6 +236,47 @@ const PARTS: readonly { label: Text; keys: readonly MarkKey[] }[] = [
       </div>
     }
     <div class="row">
+      <span>{{ 'Effects' | t }}</span>
+      <button
+        class="pr-btn pr-btn--sm saved"
+        [class.pr-reach]="PHONE"
+        [attr.aria-expanded]="savedOpen()"
+        (click)="savedOpen.set(!savedOpen())"
+      >
+        <span>{{ held()?.name ?? ('None' | t) }}</span>
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" /></svg>
+      </button>
+    </div>
+    @if (savedOpen()) {
+      <div class="chains">
+        @for (chain of chains.saved(); track chain.id) {
+          <button
+            class="chain"
+            [class.is-held]="chain.id === held()?.id"
+            [title]="'Click: put these effects on the deck · Right click: forget them' | t"
+            (click)="chains.load(deck(), chain.id)"
+            (contextmenu)="forget(chain, $event)"
+          >
+            {{ chain.name }}
+          </button>
+        }
+        @if (naming()) {
+          <input
+            #nameInput
+            class="pr-input"
+            [placeholder]="'Name' | t"
+            (keydown.enter)="save($any($event.target).value)"
+            (keydown.escape)="naming.set(false); $event.stopPropagation()"
+            (blur)="naming.set(false)"
+          />
+        } @else {
+          <button class="chain add" (click)="naming.set(true)">
+            {{ 'Save the current effects…' | t }}
+          </button>
+        }
+      </div>
+    }
+    <div class="row">
       <span>{{ 'Eject the track' | t }}</span>
       <button
         class="pr-btn pr-btn--sm"
@@ -263,6 +316,80 @@ const PARTS: readonly { label: Text; keys: readonly MarkKey[] }[] = [
       align-items: center;
       gap: var(--pr-space-1);
     }
+    .saved {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 140px;
+      span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      svg {
+        flex: none;
+        width: 9px;
+        height: 9px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      &[aria-expanded='true'] svg {
+        rotate: 180deg;
+      }
+    }
+    .chains {
+      display: grid;
+      max-height: 132px;
+      overflow-y: auto;
+      margin-bottom: var(--pr-space-2);
+      padding: 3px;
+      border-radius: var(--pr-radius);
+      background: var(--pr-raise);
+    }
+    .chain {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 28px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: var(--pr-radius);
+      background: none;
+      font-size: var(--pr-size-small);
+      text-align: left;
+      color: var(--pr-text-2);
+      &::before {
+        content: '';
+        flex: none;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+      }
+      &:hover {
+        background: var(--pr-raise-2);
+        color: var(--pr-text);
+      }
+      &.is-held {
+        color: var(--pr-text);
+        &::before {
+          background: var(--pr-light);
+        }
+      }
+      &.add {
+        color: var(--pr-text-3);
+        &::before {
+          display: none;
+        }
+      }
+    }
+    .chains .pr-input {
+      height: 28px;
+      margin: 0;
+      font-size: var(--pr-size-small);
+    }
     // a finger's room between the rows
     :host-context(.phone) .row {
       min-height: 60px;
@@ -282,6 +409,7 @@ export class DeckOptions {
   protected readonly engine = inject(EngineService);
   protected readonly performance = inject(PerformanceService);
   protected readonly mixer = inject(MixerService);
+  protected readonly chains = inject(FxChainsService);
   private readonly preferences = inject(PreferencesService);
   protected readonly PHONE = PHONE;
   protected readonly ranges = computed(() => this.preferences.choices().tempoRanges);
@@ -296,6 +424,12 @@ export class DeckOptions {
   protected readonly placeable = computed(() => this.status()?.canMove ?? false);
 
   protected readonly parts = PARTS;
+
+  protected readonly held = computed(() => this.chains.held(this.deck()));
+  /** The saved chains are listed, and the name of a chain to keep is being typed. */
+  protected readonly savedOpen = signal(false);
+  protected readonly naming = signal(false);
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   protected isSet(mark: Mark): boolean {
     return this.performance.mark(this.deck(), mark) !== null;
@@ -320,6 +454,17 @@ export class DeckOptions {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.spinBack(false));
+    effect(() => this.nameInput()?.nativeElement.focus());
+  }
+
+  protected async save(name: string) {
+    const trimmed = name.trim();
+    if (trimmed && (await this.chains.save(this.deck(), trimmed))) this.naming.set(false);
+  }
+
+  protected forget(chain: FxChainName, event: MouseEvent) {
+    event.preventDefault();
+    this.chains.forget(chain.id);
   }
 
   protected async eject() {

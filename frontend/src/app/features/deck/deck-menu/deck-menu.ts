@@ -81,6 +81,8 @@ import { AssignTarget, deckAction } from '../../../shared/assign/assign';
     .menu {
       position: fixed;
       width: 264px;
+      max-height: calc(100dvh - 2 * var(--pr-space-2));
+      overflow-y: auto;
       padding: var(--pr-space-1) var(--pr-space-3);
       box-shadow: 0 16px 40px var(--pr-shadow);
     }
