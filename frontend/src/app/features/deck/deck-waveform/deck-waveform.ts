@@ -27,7 +27,7 @@ import type { Cue, LoopStatus, QuantizeStep } from '../../../core/models/backend
 
 /** Seconds of real time shown in the scrolling view (and the phase strip) at the waveforms'
  * `zoom`: 10 at their own, √2 times fewer a step in. */
-export function zoomSpanS(zoom: number): number {
+function zoomSpanS(zoom: number): number {
   return 10 / Math.SQRT2 ** zoom;
 }
 /** A press moving less than this (CSS px) has not moved: on the scrolling view, it does nothing. */

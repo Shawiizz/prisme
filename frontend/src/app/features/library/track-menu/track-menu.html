@@ -113,11 +113,6 @@
           <option [value]="g"></option>
         }
       </datalist>
-      <span class="hint">{{
-        count > 1
-          ? ('Written into the tags of {n} files' | t: { n: count })
-          : ('Written into the tags of the file' | t)
-      }}</span>
       <div class="actions">
         <button type="button" class="pr-btn pr-btn--sm pr-btn--ghost" (click)="applyGenre(null)">
           {{ 'No genre' | t }}

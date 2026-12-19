@@ -66,9 +66,10 @@ export class PadKeysService {
     return this.shownSlots()[deck] ?? 0;
   }
 
-  /** Puts `effect` in the slot and switches it on; pressed again, switches it off. */
-  pressEffect(deck: number, slot: number, effect: EffectKind) {
-    return this.engine.perform(effectId(deck, slot, effect), 1);
+  /** Puts `effect` in the slot and switches it on while its pad is held (`held`), off once it
+   * is let go. */
+  pressEffect(deck: number, slot: number, effect: EffectKind, held: boolean) {
+    return this.engine.perform(effectId(deck, slot, effect), held ? 1 : 0);
   }
 
   /** Asks for a sound and puts it in `slot`. */

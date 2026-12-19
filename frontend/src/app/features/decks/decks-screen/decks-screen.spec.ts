@@ -1,5 +1,6 @@
 import { Component, Directive, booleanAttribute, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { DecksContent } from '../../../core/models/backend';
 import { LayerService } from '../../../core/services/layer.service';
 import { ViewPart, ViewService } from '../../../core/services/view.service';
 
@@ -62,7 +63,7 @@ describe('DecksScreen', () => {
     vi.unstubAllGlobals();
   });
 
-  async function shown() {
+  async function shown(apart: DecksContent | null = null) {
     const { DecksScreen } = await import('./decks-screen');
     TestBed.overrideComponent(DecksScreen, {
       set: {
@@ -82,6 +83,7 @@ describe('DecksScreen', () => {
       providers: [{ provide: LayerService, useValue: { decks: signal([0, 1]) } }],
     });
     const fixture = TestBed.createComponent(DecksScreen);
+    fixture.componentRef.setInput('apart', apart);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const count = (selector: string) => element.querySelectorAll(selector).length;
@@ -126,6 +128,28 @@ describe('DecksScreen', () => {
     expect(count('app-console-mixer')).toBe(0);
     expect(count('app-deck-head')).toBe(2);
     expect(element.querySelector('.console')?.classList).toContain('no-mixer');
+  });
+
+  it('is not apart in the main window', async () => {
+    const { element } = await shown();
+    expect(element.classList).not.toContain('apart');
+  });
+
+  it('shows the waves and the whole console in the decks window on a screen of their own', async () => {
+    const { element, count } = await shown('wavesAndDecks');
+    expect(element.classList).toContain('apart');
+    expect(count('app-deck-waveform')).toBe(4);
+    expect(count('app-deck-head')).toBe(2);
+    expect(count('app-console-mixer')).toBe(1);
+  });
+
+  it('shows the waves alone when the decks window is asked for nothing else', async () => {
+    const { element, count } = await shown('waves');
+    expect(element.classList).toContain('apart');
+    expect(count('app-deck-waveform')).toBe(4);
+    expect(count('.console')).toBe(0);
+    expect(count('app-deck-head')).toBe(0);
+    expect(count('app-console-mixer')).toBe(0);
   });
 
   it('mirrors the controls of the deck on the right', async () => {

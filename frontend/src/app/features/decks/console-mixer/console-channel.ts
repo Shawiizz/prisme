@@ -35,7 +35,8 @@ const STEM_LABELS = {
 
 /**
  * A deck's channel of the software mixer: its trim and EQ (or, with STEM, the levels of its
- * stems when its track is separated), the headphones key, the volume fader and its level.
+ * stems when its track is separated), its filter, the headphones key, the volume fader and its
+ * level.
  * `mirrored`, the level is on the left and the knobs on the right: the two channels of a
  * mixer are one the image of the other, their levels in the middle.
  */

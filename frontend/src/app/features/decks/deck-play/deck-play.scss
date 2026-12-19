@@ -2,14 +2,14 @@
   --platter: 112px;
   direction: ltr;
   display: grid;
-  grid-template-columns: 46px 58px var(--platter) 36px;
+  grid-template-columns: 46px 58px auto 36px;
   gap: 6px;
   align-items: stretch;
 }
 
 // without the loop, its column goes
 :host(.no-loop) {
-  grid-template-columns: 58px var(--platter) 36px;
+  grid-template-columns: 58px auto 36px;
 }
 
 // without the pads: the width of the deck, the height of the band, the platter as big as it lets
@@ -138,6 +138,20 @@
   &:nth-of-type(2) {
     --c: var(--pr-play);
   }
+}
+
+// the platter and its tempo fader, one control
+.turntable {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  > * {
+    flex: none;
+  }
+}
+app-deck-pitch {
+  width: 16px;
+  height: var(--platter);
 }
 
 // the platter: how much of the track has played around it, a dot at the position, its tempo
@@ -271,5 +285,8 @@
   direction: rtl;
   > * {
     direction: ltr;
+  }
+  .turntable {
+    flex-direction: row-reverse;
   }
 }

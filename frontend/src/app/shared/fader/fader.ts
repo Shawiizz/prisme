@@ -21,7 +21,7 @@ const MAGNET = 2;
 
 /**
  * A fader like a mixer's: a thin rail and a light cap with a dark line, with a detent at the middle
- * when `centered`; a channel's rail is lit up to its cap. Drag it (Shift for fine moves), click the rail to jump, scroll, use the arrow
+ * when `centered`; a channel's rail is lit up to its cap, a centred one's from the middle. Drag it (Shift for fine moves), click the rail to jump, scroll, use the arrow
  * keys, double-click to go back to `defaultValue`. With `magnet`, a hand bringing the cap near
  * the middle leaves it there, unless Shift moves it finely. Vertical, it is a channel's fader
  * (a 24 px cap on a 2 px rail); horizontal, a crossfader (a 16 px square cap on a 2 px rail).
@@ -80,7 +80,8 @@ const MAGNET = 2;
       width: 2px;
       background: linear-gradient(
         to top,
-        var(--pr-light) calc(var(--at) * 100%),
+        var(--pr-line-2) calc(var(--lit-from) * 100%),
+        var(--pr-light) 0 calc(var(--lit-to) * 100%),
         var(--pr-line-2) 0
       );
     }
@@ -149,6 +150,8 @@ const MAGNET = 2;
     '[class.disabled]': 'disabled()',
     '[style.--cap.px]': 'cap()',
     '[style.--at]': 'fraction()',
+    '[style.--lit-from]': 'lit().from',
+    '[style.--lit-to]': 'lit().to',
     '[class.grabbed]': 'grabbed !== null',
     '(pointerdown)': 'grab($event)',
     '(pointermove)': 'drag($event)',
@@ -181,6 +184,13 @@ export class Fader {
   protected readonly current = this.own.current;
   protected readonly fraction = computed(() => this.toFraction(this.current()));
   protected readonly cap = computed(() => CAP[this.orientation()]);
+  /** The stretch of the rail that is lit: up to the cap, or from the middle to it when `centered`. */
+  protected readonly lit = computed(() => {
+    const at = this.fraction();
+    return this.centered()
+      ? { from: Math.min(at, 0.5), to: Math.max(at, 0.5) }
+      : { from: 0, to: at };
+  });
 
   grab(event: PointerEvent) {
     if (this.disabled() || event.button !== 0) return;

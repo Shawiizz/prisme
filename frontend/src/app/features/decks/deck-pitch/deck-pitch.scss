@@ -1,0 +1,50 @@
+:host {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+}
+
+app-fader {
+  width: 16px;
+}
+
+// the marks of the travel: its ends, its quarters and its middle
+.scale {
+  --mark: linear-gradient(var(--pr-line-2), var(--pr-line-2)) no-repeat;
+  position: absolute;
+  inset: 4px calc(50% - 6px);
+  background:
+    var(--mark) 0 0 / 100% 1px,
+    var(--mark) 0 25% / 100% 1px,
+    var(--mark) 0 50% / 100% 1px,
+    var(--mark) 0 75% / 100% 1px,
+    var(--mark) 0 100% / 100% 1px;
+}
+
+// the rate to reach on the turntable: two arrows, one each side of the rail, pointing at it
+.notch {
+  --cap: 10px;
+  position: absolute;
+  inset-inline: -2px;
+  top: calc((100% - var(--cap)) * var(--at) + var(--cap) / 2 - 4px);
+  height: 8px;
+  pointer-events: none;
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 5px;
+    height: 100%;
+    background: var(--pr-light);
+  }
+  &::before {
+    left: 0;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  &::after {
+    right: 0;
+    clip-path: polygon(100% 0, 0 50%, 100% 100%);
+  }
+}

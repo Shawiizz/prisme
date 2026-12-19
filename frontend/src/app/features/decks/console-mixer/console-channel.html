@@ -43,6 +43,16 @@
         />
       }
     }
+    <app-knob
+      class="filter"
+      label="FILTER"
+      [appAssign]="action('filter.toggle')"
+      [appAssignControl]="action('filter')"
+      [labelTitle]="'Left: low-pass, right: high-pass' | t"
+      bipolar
+      [state]="knobs().filter"
+      (valueChange)="mixer.setFilter(deck(), $event)"
+    />
   </div>
 }
 <button

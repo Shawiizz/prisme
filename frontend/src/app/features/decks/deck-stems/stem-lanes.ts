@@ -3,7 +3,7 @@ import type { StemPart } from '../../../core/models/backend';
 
 /** The parts of a separated track, in the order of the lanes of its activity: the vocals and
  * the instrumental, or the four stems. */
-export function partsOfLanes(count: number): readonly StemPart[] {
+function partsOfLanes(count: number): readonly StemPart[] {
   return count === 4 ? ['vocals', 'drums', 'bass', 'melody'] : ['vocals', 'instrumental'];
 }
 

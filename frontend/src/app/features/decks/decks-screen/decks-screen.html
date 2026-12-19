@@ -26,36 +26,38 @@
   <div class="moved"><app-setting-moved /></div>
 </section>
 
-<section class="console" [class.no-mixer]="!view.mixer()">
-  @if (a !== undefined) {
-    <div class="deck">
-      <app-deck-head [deck]="a" />
-      @if (view.stems()) {
-        <app-deck-stems [deck]="a" />
-      }
-      <div class="hands" [class.no-pads]="!view.pads()">
-        @if (view.pads()) {
-          <app-deck-pads [deck]="a" />
+@if (apart() !== 'waves') {
+  <section class="console" [class.no-mixer]="!view.mixer()">
+    @if (a !== undefined) {
+      <div class="deck">
+        <app-deck-head [deck]="a" />
+        @if (view.stems()) {
+          <app-deck-stems [deck]="a" />
         }
-        <app-deck-play [deck]="a" />
+        <div class="hands" [class.no-pads]="!view.pads()">
+          @if (view.pads()) {
+            <app-deck-pads [deck]="a" />
+          }
+          <app-deck-play [deck]="a" />
+        </div>
       </div>
-    </div>
-  }
-  @if (view.mixer()) {
-    <app-console-mixer [decks]="decks()" />
-  }
-  @if (b !== undefined) {
-    <div class="deck">
-      <app-deck-head [deck]="b" />
-      @if (view.stems()) {
-        <app-deck-stems [deck]="b" mirror />
-      }
-      <div class="hands mirror" [class.no-pads]="!view.pads()">
-        @if (view.pads()) {
-          <app-deck-pads [deck]="b" mirror />
+    }
+    @if (view.mixer()) {
+      <app-console-mixer [decks]="decks()" />
+    }
+    @if (b !== undefined) {
+      <div class="deck">
+        <app-deck-head [deck]="b" />
+        @if (view.stems()) {
+          <app-deck-stems [deck]="b" mirror />
         }
-        <app-deck-play [deck]="b" mirror />
+        <div class="hands mirror" [class.no-pads]="!view.pads()">
+          @if (view.pads()) {
+            <app-deck-pads [deck]="b" mirror />
+          }
+          <app-deck-play [deck]="b" mirror />
+        </div>
       </div>
-    </div>
-  }
-</section>
+    }
+  </section>
+}

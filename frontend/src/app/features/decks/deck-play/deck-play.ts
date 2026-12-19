@@ -19,6 +19,7 @@ import { formatBeats } from '../../../shared/beats';
 import { everyFrame } from '../../../shared/frames';
 import { ViewService } from '../../../core/services/view.service';
 import { Press } from '../../../shared/press';
+import { DeckPitch } from '../deck-pitch/deck-pitch';
 import { formatPitch } from '../../../shared/time';
 
 /** The fraction digits of a tempo read ("124.00"): what is set smaller beside its whole. */
@@ -41,7 +42,7 @@ const RECORD_DEGREES_PER_S = 200;
     '[class.no-loop]': '!view.loops()',
     '[class.no-pads]': '!view.pads()',
   },
-  imports: [AssignTarget, Press, TPipe],
+  imports: [AssignTarget, DeckPitch, Press, TPipe],
 })
 export class DeckPlay {
   readonly deck = input.required<number>();

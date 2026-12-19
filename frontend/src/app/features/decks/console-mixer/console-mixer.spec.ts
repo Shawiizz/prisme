@@ -66,10 +66,10 @@ describe('ConsoleMixer', () => {
   const stemKey = (fixture: ComponentFixture<ConsoleMixer>, channel: number) =>
     all(fixture, 'app-console-channel')[channel].querySelectorAll<HTMLButtonElement>('.key')[1];
 
-  it('shows a channel for each deck with its trim and EQ', () => {
+  it('shows a channel for each deck with its trim, EQ and filter', () => {
     const { fixture } = shown(true);
     expect(all(fixture, 'app-console-channel')).toHaveLength(2);
-    expect(labels(fixture, 0)).toEqual(['TRIM', 'HIGH', 'MID', 'LOW']);
+    expect(labels(fixture, 0)).toEqual(['TRIM', 'HIGH', 'MID', 'LOW', 'FILTER']);
   });
 
   it('shows what an external mixer is sent instead of the channels', () => {
@@ -86,6 +86,24 @@ describe('ConsoleMixer', () => {
     expect(performed).toEqual([
       ['deck2.eq.high.kill.toggle', 1],
       ['deck2.headphones.on', 1],
+    ]);
+  });
+
+  it('sets the filter of a deck from its knob, in the stem mode too', () => {
+    const { fixture, performed } = shown(true, STEMS);
+    const filter = (channel: number) =>
+      all(fixture, 'app-console-channel')[channel].querySelector<HTMLElement>(
+        'app-knob:last-child',
+      )!;
+    const turn = (knob: HTMLElement) =>
+      knob.querySelector('svg')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    turn(filter(1));
+    stemKey(fixture, 0).click();
+    fixture.detectChanges();
+    turn(filter(0));
+    expect(performed).toEqual([
+      ['deck2.filter', 0.52],
+      ['deck1.filter', 0.52],
     ]);
   });
 
@@ -132,8 +150,8 @@ describe('ConsoleMixer', () => {
     const { fixture, performed } = shown(true, STEMS);
     stemKey(fixture, 0).click();
     fixture.detectChanges();
-    expect(labels(fixture, 0)).toEqual(['VOCAL', 'DRUMS']);
-    expect(labels(fixture, 1)).toEqual(['TRIM', 'HIGH', 'MID', 'LOW']);
+    expect(labels(fixture, 0)).toEqual(['VOCAL', 'DRUMS', 'FILTER']);
+    expect(labels(fixture, 1)).toEqual(['TRIM', 'HIGH', 'MID', 'LOW', 'FILTER']);
     all(fixture, 'app-console-channel')[0]
       .querySelectorAll<HTMLElement>('app-knob .label')[1]
       .click();

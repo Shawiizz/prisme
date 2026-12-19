@@ -1,0 +1,18 @@
+<i class="scale"></i>
+<app-fader
+  orientation="vertical"
+  centered
+  [appAssignControl]="action('pitch')"
+  [value]="value()"
+  [defaultValue]="0.5"
+  [disabled]="held()"
+  [label]="'Tempo' | t"
+  (valueChange)="keys.moveTempo(deck(), 1 - $event)"
+/>
+@if (targetAt() !== null) {
+  <i
+    class="notch"
+    [style.--at]="targetAt()"
+    [title]="'Where to bring the turntable’s pitch' | t"
+  ></i>
+}

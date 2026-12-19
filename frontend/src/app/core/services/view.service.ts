@@ -2,7 +2,7 @@ import { Injectable, computed, effect, signal } from '@angular/core';
 import { saveSize, savedSize } from '../../shared/resize';
 
 /** What the DJ may take off the main screen to leave its room to the rest. */
-export const VIEW_PARTS = ['overviews', 'stems', 'pads', 'loops', 'mixer', 'eq', 'side'] as const;
+const VIEW_PARTS = ['overviews', 'stems', 'pads', 'loops', 'mixer', 'eq', 'side'] as const;
 export type ViewPart = (typeof VIEW_PARTS)[number];
 
 const KEY = 'prisme.view';

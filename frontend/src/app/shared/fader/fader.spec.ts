@@ -58,6 +58,16 @@ describe('Fader', () => {
     expect(sent[0]).toBeCloseTo(0.6);
   });
 
+  it('lights its rail up to the cap, or from the middle when centred', () => {
+    const lit = (value: number, centered: boolean) => {
+      const { host } = shown(value, { orientation: 'vertical', centered });
+      return ['--lit-from', '--lit-to'].map((name) => host.style.getPropertyValue(name));
+    };
+    expect(lit(0.25, false)).toEqual(['0', '0.25']);
+    expect(lit(0.25, true)).toEqual(['0.25', '0.5']);
+    expect(lit(0.75, true)).toEqual(['0.5', '0.75']);
+  });
+
   it('goes back to its default on a double click', () => {
     const { host, sent } = shown(0.4, { defaultValue: 1 });
     host.dispatchEvent(new MouseEvent('dblclick'));

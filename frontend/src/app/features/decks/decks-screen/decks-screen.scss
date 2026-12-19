@@ -21,6 +21,11 @@
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 }
+// on a screen of their own the waves take all the height there is
+:host(.apart) .waves {
+  flex: 1 1 0;
+  max-height: none;
+}
 .lane {
   position: relative;
   min-height: 0;

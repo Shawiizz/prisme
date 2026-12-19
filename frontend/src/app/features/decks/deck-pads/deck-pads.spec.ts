@@ -55,7 +55,7 @@ describe('DeckPads', () => {
       async (d, slot) => calls.push(`delete ${d} ${slot}`) > 0,
     );
     vi.spyOn(keys, 'pressEffect').mockImplementation(
-      async (d, slot, effect) => calls.push(`${effect} ${d} ${slot}`) > 0,
+      async (d, slot, effect, held) => calls.push(`${effect} ${d} ${slot} ${held}`) > 0,
     );
     vi.spyOn(keys, 'chooseSample').mockImplementation(async (d, slot) => {
       calls.push(`choose ${d} ${slot}`);
@@ -255,7 +255,7 @@ describe('DeckPads', () => {
     expect(disabled()).toBe(false);
   });
 
-  it('puts the effect of a pad in the slot the pads act on, and shows its period', async () => {
+  it('plays the effect of a pad in the slot the pads act on while it is held, and shows its period', async () => {
     const { rows, mode, text, pointer } = await pads(0);
     mode('FX');
     expect(rows().map(text)).toEqual([
@@ -263,7 +263,9 @@ describe('DeckPads', () => {
       ['VERB', ''],
     ]);
     pointer('pointerdown', rows()[1]);
-    expect(calls).toEqual(['reverb 0 1']);
+    expect(calls).toEqual(['reverb 0 1 true']);
+    pointer('pointerup', rows()[1]);
+    expect(calls).toEqual(['reverb 0 1 true', 'reverb 0 1 false']);
   });
 
   it('plays a sound, chooses one for an empty slot, and clears or takes one off', async () => {

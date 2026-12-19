@@ -213,8 +213,10 @@ export class DeckPads {
         return null;
       case 'fx': {
         const effect = this.named()[pad]?.effect;
-        if (effect) this.keys.pressEffect(deck, this.keys.shownSlot(deck), effect);
-        return null;
+        if (!effect) return null;
+        const slot = this.keys.shownSlot(deck);
+        this.keys.pressEffect(deck, slot, effect, true);
+        return () => this.keys.pressEffect(deck, slot, effect, false);
       }
       default: {
         const action = this.named()[pad]?.action;

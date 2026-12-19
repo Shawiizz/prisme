@@ -1,13 +1,13 @@
 // the knobs, the keys and the fader in a column, the level beside it
 :host {
   // the least height of the volume fader: the console is as high as its decks need, or its mixer
-  --fader-least: 64px;
+  --fader-least: 68px;
   display: grid;
   grid-template:
     'knobs level' auto 'cue level' auto 'fader level' minmax(var(--fader-least), 1fr) 'stems .'
     auto / minmax(0, 1fr) 6px;
   justify-items: center;
-  gap: 2px 4px;
+  gap: 1px 4px;
   min-height: 0;
 }
 
@@ -18,18 +18,24 @@
     auto / 6px minmax(0, 1fr);
 }
 
-// four rows whatever the knobs are, so that both channels line up
+// five rows whatever the knobs are, so that both channels line up
 .knobs {
   grid-area: knobs;
   display: grid;
-  grid-template-rows: repeat(4, 30px);
+  grid-template-rows: repeat(5, 30px);
   justify-self: stretch;
+  margin-bottom: 2px;
   --knob-size: 22px;
   --knob-label-size: 9px;
   --knob-label-lift: 5px;
   --knob-label-width: 0px;
   --knob-label-pad: 2px;
   --knob-readout-width: 0px;
+}
+
+// the filter in the last row, whatever the knobs above it
+.filter {
+  grid-row: 5;
 }
 
 // a stem's knob in the stem's hue: its ring, its line, its name once muted

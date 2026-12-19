@@ -15,7 +15,7 @@ section {
 }
 .queue {
   flex: none;
-  padding-top: var(--pr-space-2);
+  padding-block: var(--pr-space-2);
 }
 .folders,
 .crates,
@@ -50,6 +50,9 @@ section {
     text-transform: inherit;
     color: inherit;
     svg {
+      position: relative;
+      top: -0.5px;
+      flex: none;
       width: 14px;
       height: 14px;
       fill: none;
@@ -114,7 +117,6 @@ section > .pr-resize {
 .crates,
 .history {
   border-top: 1px solid var(--pr-line);
-  margin-top: var(--pr-space-2);
 }
 .folders {
   .item {

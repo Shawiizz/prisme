@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import type { DecksContent } from '../../../core/models/backend';
 import { LayerService } from '../../../core/services/layer.service';
 import { ViewService } from '../../../core/services/view.service';
 import { deckLetter } from '../../../shared/time';
@@ -16,11 +17,15 @@ import { DeckStems } from '../deck-stems/deck-stems';
  * two decks one against the other to line up their beats, each deck's whole track outside
  * them, A over and B under), then the console: a deck, the mixer, the same deck. A setting
  * moved on a controller shows over the waves a moment.
+ *
+ * In the decks' window on a screen of their own (`apart`) it is all there is: the waves take
+ * what the console leaves, or the whole screen when it shows the waves alone.
  */
 @Component({
   selector: 'app-decks-screen',
   templateUrl: './decks-screen.html',
   styleUrl: './decks-screen.scss',
+  host: { '[class.apart]': 'apart() !== null' },
   imports: [
     ConsoleMixer,
     DeckDropTarget,
@@ -33,6 +38,8 @@ import { DeckStems } from '../deck-stems/deck-stems';
   ],
 })
 export class DecksScreen {
+  /** What the decks' own window shows; `null` in the main window. */
+  readonly apart = input<DecksContent | null>(null);
   protected readonly layer = inject(LayerService);
   protected readonly view = inject(ViewService);
   protected readonly decks = this.layer.decks;

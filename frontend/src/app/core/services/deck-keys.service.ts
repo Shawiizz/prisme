@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { EngineService } from './engine.service';
 import type { StemPart } from '../models/backend';
 
-/** What the keys of a deck's console do beyond a plain press: its stems, its loops, slip and
- * quantize. */
+/** What the keys of a deck's console do beyond a plain press: its stems, its loops, its tempo, slip
+ * and quantize. */
 @Injectable({ providedIn: 'root' })
 export class DeckKeysService {
   private readonly engine = inject(EngineService);
@@ -36,6 +36,11 @@ export class DeckKeysService {
       return (await this.engine.press(deck, `loop.${way}`)) && sized;
     }
     return sized;
+  }
+
+  /** The tempo fader of `deck` moved to `position` (0 to 1, its middle the track's tempo). */
+  moveTempo(deck: number, position: number) {
+    return this.engine.perform(`deck${deck + 1}.pitch`, position);
   }
 
   setSlip(deck: number, enabled: boolean) {
