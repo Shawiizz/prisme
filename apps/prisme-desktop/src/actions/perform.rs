@@ -379,10 +379,10 @@ impl Performing<'_> {
                 | FxAction::Kind,
                 _,
             ) => Ok(()),
+            (FxAction::Effect(effect), _) => self.hold_fx(chain, slot, effect, given.pressed()),
             _ if !given.pressed() => Ok(()),
             (FxAction::Next, _) => fx::cycle_fx(state, chain, slot, 1),
             (FxAction::Previous, _) => fx::cycle_fx(state, chain, slot, -1),
-            (FxAction::Effect(effect), _) => fx::press_fx(state, chain, slot, effect),
             (FxAction::Focus, _) => match chain {
                 Chain::Deck(deck) => self.focus_fx(deck, slot),
                 Chain::Unit => Err(AppError::NotPerformed(target.to_string())),
@@ -526,6 +526,7 @@ impl Performing<'_> {
             | GeneralAction::Palette
             | GeneralAction::Settings
             | GeneralAction::FullScreen
+            | GeneralAction::Decks
             | GeneralAction::Assign
             | GeneralAction::Close => Err(AppError::NotPerformed(Target::General(action).to_string())),
         }

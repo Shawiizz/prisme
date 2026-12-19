@@ -65,6 +65,7 @@ fn general_label(action: GeneralAction) -> Label {
         GeneralAction::Palette => Label::new("Command palette"),
         GeneralAction::Settings => Label::new("Settings"),
         GeneralAction::FullScreen => Label::new("Full screen"),
+        GeneralAction::Decks => Label::new("Decks on the second screen"),
         GeneralAction::Assign => Label::new("Assign keys and controls"),
         GeneralAction::Close => Label::new("Close what is open (Escape)"),
         GeneralAction::ZoomIn => Label::new("Waveforms: zoom in"),
@@ -120,7 +121,7 @@ fn fx_label(slot: usize, action: FxAction) -> Label {
         FxAction::Next => "Effect {n}: next effect",
         FxAction::Previous => "Effect {n}: previous effect",
         FxAction::Effect(effect) => {
-            return Label::new("Effect {n}: {effect} on / off")
+            return Label::new("Effect {n}: {effect} while held")
                 .with("n", slot + 1)
                 .with("effect", effect_label(effect))
         }

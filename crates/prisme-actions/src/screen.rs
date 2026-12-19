@@ -79,7 +79,7 @@ pub struct PhaseStrip {
 /// What the strip tells of the second deck's beats against the first's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(tag = "state", rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "PhaseReading"))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum Reading {
     /// Not both playing on a grid.
     Off,

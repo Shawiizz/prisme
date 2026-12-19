@@ -123,23 +123,6 @@ pub(super) fn cycle_fx(state: &AppState, chain: Chain, slot: usize, step: isize)
     set_fx(state, chain, slot, next)
 }
 
-/// The slot off and as new: an echo, its knobs as they start.
-pub fn clear_fx(state: &AppState, chain: Chain, slot: usize) -> AppResult<()> {
-    set_slot(state, chain, slot, |fx| *fx = FxDto::default(), Command::ClearFx { chain, slot })
-}
-
-/// `effect` put in the slot and on; pressed again while it plays, the slot cleared.
-pub(super) fn press_fx(state: &AppState, chain: Chain, slot: usize, effect: Effect) -> AppResult<()> {
-    let fx = self::slot(state, chain, slot);
-    if fx.kind == effect && fx.enabled {
-        return clear_fx(state, chain, slot);
-    }
-    if fx.kind != effect {
-        set_fx(state, chain, slot, effect)?;
-    }
-    set_fx_enabled(state, chain, slot, true)
-}
-
 /// The effects of `chain` kept as `name`, over the chain of that name if one is; returns its id.
 pub fn save_fx_chain(state: &AppState, chain: Chain, name: &str) -> AppResult<u32> {
     let name = name.trim();
@@ -233,6 +216,26 @@ fn set_saved(state: &AppState, chain: Chain, id: u32) {
 }
 
 impl Performing<'_> {
+    /// `effect` put in the slot and on while its key is `held`. Of the keys held, the last
+    /// pressed plays, and the one before once it is let go; with none held the slot is off.
+    pub(super) fn hold_fx(&self, chain: Chain, slot: usize, effect: Effect, held: bool) -> AppResult<()> {
+        check_fx_slot(slot)?;
+        let row = match chain {
+            Chain::Deck(deck) => deck,
+            Chain::Unit => MAX_DECKS,
+        };
+        let (before, now) = self.memory().fx_held[row][slot].press(effect.index(), held);
+        if before == now {
+            return Ok(());
+        }
+        let Some(now) = now else { return set_fx_enabled(self.state, chain, slot, false) };
+        let effect = Effect::NAMED[now];
+        if self::slot(self.state, chain, slot).kind != effect {
+            set_fx(self.state, chain, slot, effect)?;
+        }
+        set_fx_enabled(self.state, chain, slot, true)
+    }
+
     /// Slot `slot` of the chain of `deck` focused on the three knobs, or let go of.
     pub(super) fn focus_fx(&self, deck: usize, slot: usize) -> AppResult<()> {
         let deck = &mut self.perform_state().decks[deck];
@@ -345,18 +348,21 @@ mod tests {
         assert_eq!(lock(&bench.state.decks)[0].fx.slots[1].param2, 0.95);
     }
 
+    fn hold(bench: &Bench, id: &str, held: bool) {
+        bench.press(id, if held { 1.0 } else { 0.0 }).unwrap();
+    }
+
     #[test]
-    fn an_effect_key_puts_it_on_and_off_and_the_next_keys_go_round() {
+    fn an_effect_key_plays_its_effect_while_held_and_the_next_keys_go_round() {
         let bench = Bench::new();
         let slot = || lock(&bench.state.decks)[1].fx.slots[2];
-        press(&bench, "deck2.fx3.reverb");
+        hold(&bench, "deck2.fx3.reverb", true);
         set(&bench, "deck2.fx3.param2", 0.9);
         assert_eq!((slot().kind, slot().enabled), (Effect::Reverb, true));
-        press(&bench, "deck2.fx3.reverb");
-        assert_eq!(slot(), Default::default(), "pressed again: off and as new");
-        press(&bench, "deck2.fx3.reverb");
-        press(&bench, "deck2.fx3.off");
-        assert_eq!(slot().kind, Effect::Reverb, "switched off: kept");
+        hold(&bench, "deck2.fx3.reverb", false);
+        assert_eq!((slot().kind, slot().enabled, slot().param2), (Effect::Reverb, false, 0.9), "let go: off");
+        hold(&bench, "deck2.fx3.reverb", false);
+        assert!(!slot().enabled, "a release unheard of");
         press(&bench, "deck2.fx3.previous");
         press(&bench, "deck2.fx3.previous");
         press(&bench, "deck2.fx3.previous");
@@ -364,6 +370,41 @@ mod tests {
         assert!(!slot().enabled, "on or off as it was");
         press(&bench, "deck2.fx3.next");
         assert_eq!(slot().kind, Effect::Echo);
+    }
+
+    #[test]
+    fn of_the_effect_keys_held_the_last_pressed_plays_and_the_one_before_once_it_is_let_go() {
+        let bench = Bench::new();
+        let slot = || lock(&bench.state.decks)[0].fx.slots[0];
+        let playing = || (slot().kind, slot().enabled);
+        let lit = || prisme_actions::pads::Pads::of(&bench.view(), 0).fx.lit;
+        assert_eq!(lit(), 0);
+        hold(&bench, "deck1.fx.echo", true);
+        hold(&bench, "deck1.fx.reverb", true);
+        assert_eq!(playing(), (Effect::Reverb, true));
+        assert_eq!(lit(), 1 << Effect::Reverb.index(), "lit while held");
+        hold(&bench, "deck1.fx.echo", false);
+        assert_eq!(playing(), (Effect::Reverb, true), "another still held");
+        hold(&bench, "deck1.fx.gate", true);
+        hold(&bench, "deck1.fx.gate", false);
+        assert_eq!(playing(), (Effect::Reverb, true), "back to the one held before");
+        hold(&bench, "deck1.fx.reverb", false);
+        assert_eq!(playing(), (Effect::Reverb, false));
+        assert_eq!(lit(), 0);
+        hold(&bench, "deck1.fx2.echo", true);
+        assert!(lock(&bench.state.decks)[0].fx.slots[1].enabled, "each slot has its own");
+        assert!(!slot().enabled);
+    }
+
+    #[test]
+    fn the_unit_plays_an_effect_while_its_key_is_held() {
+        let bench = Bench::new();
+        let slot = || lock(&bench.state.unit).slots[1];
+        hold(&bench, "unit.fx2.flanger", true);
+        assert_eq!((slot().kind, slot().enabled), (Effect::Flanger, true));
+        assert!(!lock(&bench.state.decks)[0].fx.slots[1].enabled, "no deck's");
+        hold(&bench, "unit.fx2.flanger", false);
+        assert!(!slot().enabled);
     }
 
     #[test]
@@ -384,7 +425,7 @@ mod tests {
     fn the_unit_plays_its_effects_on_the_master_or_on_the_decks_chosen_in_use() {
         use prisme_engine::{Command, UnitTo};
         let bench = Bench::new();
-        press(&bench, "unit.fx2.reverb");
+        hold(&bench, "unit.fx2.reverb", true);
         set(&bench, "unit.fx2.mix", 0.8);
         let steps = Input::Steps { steps: 2.0, step: None };
         bench.perform("unit.fx2.beats", steps, Source::Interface { confirmed: false }).unwrap();
@@ -415,10 +456,10 @@ mod tests {
             super::save_fx_chain(&bench.state, Chain::Deck(0), " "),
             Err(AppError::EmptyFxChainName)
         ));
-        press(&bench, "deck1.fx2.reverb");
+        hold(&bench, "deck1.fx2.reverb", true);
         set(&bench, "deck1.fx2.mix", 0.8);
         let build = super::save_fx_chain(&bench.state, Chain::Deck(0), " Build ").unwrap();
-        press(&bench, "deck1.fx3.gate");
+        hold(&bench, "deck1.fx3.gate", true);
         let gate = super::save_fx_chain(&bench.state, Chain::Deck(0), "Gate").unwrap();
         assert_eq!(super::save_fx_chain(&bench.state, Chain::Deck(0), "Build").unwrap(), build, "over it");
         let names = || {

@@ -10,7 +10,7 @@ use crate::moves::Moves;
 use crate::press::Held;
 use crate::record::Refusals;
 use crate::tap::TapTempo;
-use prisme_control::MAX_DECKS;
+use prisme_control::{FX_SLOTS, MAX_DECKS};
 use prisme_engine::EngineStatus;
 
 /// How long a light shows a level past full scale after it.
@@ -74,6 +74,8 @@ pub struct DeckPerform {
 #[derive(Debug, Default)]
 pub struct Memory {
     pub decks: [DeckMemory; MAX_DECKS],
+    /// The effects of each slot of each chain, the decks' then the unit's, whose keys are held.
+    pub fx_held: [[Held; FX_SLOTS]; MAX_DECKS + 1],
     pub faders: Faders,
     pub clips: Clips,
     pub refusals: Refusals,

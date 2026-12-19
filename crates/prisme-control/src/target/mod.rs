@@ -213,6 +213,13 @@ actions! {
     }
 }
 
+impl Effect {
+    /// Its place among the effects, in the order declared.
+    pub fn index(self) -> usize {
+        Self::NAMED.iter().position(|effect| *effect == self).unwrap_or(0)
+    }
+}
+
 /// Told by their ids, as the profiles and the interface name them (`pingPong`): an effect, a
 /// band of the EQ, a side of the crossfader, a part of a separated track. In TypeScript, the
 /// union of the ids under `$ts`.
@@ -285,7 +292,7 @@ actions! {
     }
     {
         Enabled(Turn),
-        /// The effect played on, or off if it plays already.
+        /// The effect played on while the key is held.
         Effect(Effect),
     }
 }
@@ -445,7 +452,7 @@ actions! {
             Record = "general.record",
             TempoRange = "general.tempoRange", TempoRangePrevious = "general.tempoRange.previous",
             Help = "general.help", Palette = "general.palette", Settings = "general.settings",
-            FullScreen = "general.fullscreen", Assign = "general.assign",
+            FullScreen = "general.fullscreen", Decks = "general.decks", Assign = "general.assign",
             Close = "general.close", ZoomIn = "general.zoom.in", ZoomOut = "general.zoom.out",
             ZoomReset = "general.zoom.reset";
     }
@@ -516,6 +523,7 @@ impl Target {
                 | GeneralAction::Palette
                 | GeneralAction::Settings
                 | GeneralAction::FullScreen
+                | GeneralAction::Decks
                 | GeneralAction::Assign
                 | GeneralAction::Close,
             ) => Owner::Interface,
@@ -709,6 +717,7 @@ mod tests {
             "general.palette",
             "general.settings",
             "general.fullscreen",
+            "general.decks",
             "general.assign",
             "general.close",
         ];

@@ -201,18 +201,6 @@ impl ProfileLight {
 }
 
 impl Model {
-    /// The model on the MIDI port `port` (or the HID device so named), of `models`: the one
-    /// whose name the port holds that is the longest, the first of those as long.
-    pub fn of_port<'m>(models: &'m [Model], port: &str) -> Option<&'m Model> {
-        let port = port.to_lowercase();
-        models
-            .iter()
-            .rev()
-            .filter_map(|m| Some((m.fit(&port)?, m)))
-            .max_by_key(|&(fit, _)| fit)
-            .map(|(_, m)| m)
-    }
-
     /// How closely the port `port` is this model: the length of the longest of its names the
     /// port holds, case aside; `None` if it holds none. A HID device is the model of its ids.
     pub fn fits(&self, port: &str) -> Option<usize> {
@@ -362,21 +350,19 @@ mod tests {
 
     #[test]
     fn a_model_fits_its_ports_on_every_system() {
-        let models = [sb2()];
-        let name = |port| Model::of_port(&models, port).map(|m| m.name.as_str());
-        assert_eq!(name("DDJ-SB2"), Some("Pioneer DDJ-SB2"));
-        assert_eq!(name("PIONEER DDJ-SB2:PIONEER DDJ-SB2 MIDI 1 24:0"), Some("Pioneer DDJ-SB2"));
-        assert_eq!(name("2- ddj-sb2"), Some("Pioneer DDJ-SB2"));
-        assert_eq!(name("DDJ-SB3"), None);
+        let model = sb2();
+        assert!(model.fits("DDJ-SB2").is_some());
+        assert!(model.fits("PIONEER DDJ-SB2:PIONEER DDJ-SB2 MIDI 1 24:0").is_some());
+        assert!(model.fits("2- ddj-sb2").is_some());
+        assert_eq!(model.fits("DDJ-SB3"), None);
     }
 
     #[test]
     fn the_longest_name_a_port_holds_tells_its_model() {
         let older = Model { name: "Pioneer DDJ-SB".into(), ports: vec!["DDJ-SB".into()], ..sb2() };
-        let models = [older, sb2()];
-        let name = |port| Model::of_port(&models, port).map(|m| m.name.as_str());
-        assert_eq!(name("PIONEER DDJ-SB2"), Some("Pioneer DDJ-SB2"));
-        assert_eq!(name("PIONEER DDJ-SB"), Some("Pioneer DDJ-SB"));
+        assert!(sb2().fits("PIONEER DDJ-SB2") > older.fits("PIONEER DDJ-SB2"));
+        assert_eq!(sb2().fits("PIONEER DDJ-SB"), None);
+        assert!(older.fits("PIONEER DDJ-SB").is_some());
     }
 
     fn hid_device(outputs: Vec<OutputReport>, leds: Vec<Led>) -> HidDevice {
@@ -405,12 +391,11 @@ mod tests {
             ..model("Traktor Kontrol S4 MK2", &[], &[(field(1, 13, 1), "deck1.play")])
         };
         let s2 = Model { name: "S2".into(), ports: vec!["S4".into()], hid: None, ..s4.clone() };
-        let models = [s2, s4];
         let plugged = hid::device_name("Traktor Kontrol S4 MK2", 0x17cc, 0x1310);
-        let name = |port| Model::of_port(&models, port).map(|m| m.name.as_str());
-        assert_eq!(name(&plugged), Some("Traktor Kontrol S4 MK2"));
-        assert_eq!(name("Kontrol S4 MIDI"), Some("S2"), "a HID model names no port");
-        assert_eq!(name("Traktor Kontrol S4 (HID 17cc:1111)"), None, "a MIDI model no HID device");
+        assert!(s4.fits(&plugged) > s2.fits(&plugged));
+        assert_eq!(s4.fits("Kontrol S4 MIDI"), None, "a HID model names no port");
+        assert!(s2.fits("Kontrol S4 MIDI").is_some());
+        assert_eq!(s4.fits("Traktor Kontrol S4 (HID 17cc:1111)"), None, "a MIDI model no HID device");
     }
 
     #[test]
