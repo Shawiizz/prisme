@@ -148,6 +148,8 @@ export class EngineService {
   /** The last call sent in its turn, once it reached the backend: the next one is sent after
    * it, so that the backend takes them in the order the page sent them. */
   private sending: Promise<unknown> = Promise.resolve();
+  /** The faders and knobs being moved (see `move`): the latest value each was given. */
+  private readonly moving = new Map<ActionId, { latest: number; done: Promise<boolean> }>();
 
   readonly audioRunning = computed(() => this.status()?.audioRunning ?? false);
 
@@ -385,6 +387,38 @@ export class EngineService {
    * the DJ was asked about (`track`), else the one selected. Whether it was done. */
   perform(target: ActionId, value: number, confirmed = false, track: string | null = null) {
     return this.attempt(() => this.ordered('perform_action', { target, value, confirmed, track }));
+  }
+
+  /** Has the backend set the fader or knob `target` to `value`, a drag's many values taken at
+   * the pace the backend performs them: one is sent, and the next once it was performed, the
+   * latest of those that came meanwhile, so that no queue of old values builds up behind the
+   * pointer. Whether it was done. */
+  move(target: ActionId, value: number): Promise<boolean> {
+    const moving = this.moving.get(target);
+    if (moving) {
+      moving.latest = value;
+      return moving.done;
+    }
+    const flow = { latest: value, done: Promise.resolve(true) };
+    this.moving.set(target, flow);
+    flow.done = this.followMoves(target, flow);
+    return flow.done;
+  }
+
+  private async followMoves(target: ActionId, flow: { latest: number }): Promise<boolean> {
+    let done = true;
+    let sent: number;
+    do {
+      sent = flow.latest;
+      done = await this.attempt(() =>
+        Promise.race([
+          this.ordered('perform_action', { target, value: sent, confirmed: false, track: null }),
+          new Promise((_, lost) => setTimeout(() => lost(new Error(`${target} lost`)), REACH_MS)),
+        ]),
+      );
+    } while (flow.latest !== sent);
+    this.moving.delete(target);
+    return done;
   }
 
   /** Loads the track at `path` on `deck`; asked again once the DJ says yes to what it replaces

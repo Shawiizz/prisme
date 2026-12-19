@@ -36,10 +36,12 @@ describe('DeckPitch', () => {
       ],
     } as EngineStatus);
     const performed: [string, number][] = [];
-    vi.spyOn(engine, 'perform').mockImplementation(async (target, value) => {
+    const record = async (target: string, value: number) => {
       performed.push([target, value]);
       return true;
-    });
+    };
+    vi.spyOn(engine, 'perform').mockImplementation(record);
+    vi.spyOn(engine, 'move').mockImplementation(record);
     const fixture = TestBed.createComponent(DeckPitch);
     fixture.componentRef.setInput('deck', 0);
     fixture.detectChanges();

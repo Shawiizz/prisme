@@ -70,6 +70,30 @@ describe('EngineService', () => {
       expect(await released).toBe(true);
     });
 
+    it('sends a fader dragged one value at a time, the latest once the one before was performed', async () => {
+      vi.restoreAllMocks();
+      const sent: string[] = [];
+      const waiting: (() => void)[] = [];
+      mockBackend(async (command, args) => {
+        sent.push(`${args['target']}=${args['value']}`);
+        await new Promise<void>((performed) => waiting.push(performed));
+      });
+      const first = engine.move('deck1.filter', 0.1);
+      void engine.move('deck1.filter', 0.2);
+      void engine.move('deck1.filter', 0.3);
+      const last = engine.move('deck1.filter', 0.4);
+      await vi.waitFor(() => expect(sent).toEqual(['deck1.filter=0.1']));
+      waiting.shift()?.();
+      await vi.waitFor(() => expect(sent).toEqual(['deck1.filter=0.1', 'deck1.filter=0.4']));
+      waiting.shift()?.();
+      expect(await first).toBe(true);
+      expect(await last).toBe(true);
+      expect(sent).toHaveLength(2);
+      void engine.move('deck1.filter', 0.5);
+      await vi.waitFor(() => expect(sent).toHaveLength(3));
+      waiting.shift()?.();
+    });
+
     it('lets a key whose press is lost go after its press', async () => {
       vi.restoreAllMocks();
       const { sent, reached } = held();

@@ -40,7 +40,7 @@ export class DeckKeysService {
 
   /** The tempo fader of `deck` moved to `position` (0 to 1, its middle the track's tempo). */
   moveTempo(deck: number, position: number) {
-    return this.engine.perform(`deck${deck + 1}.pitch`, position);
+    return this.engine.move(`deck${deck + 1}.pitch`, position);
   }
 
   setSlip(deck: number, enabled: boolean) {

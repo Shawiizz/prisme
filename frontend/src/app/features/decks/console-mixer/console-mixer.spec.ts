@@ -42,10 +42,12 @@ describe('ConsoleMixer', () => {
       meters: { decks: [] },
     } as unknown as EngineStatus);
     const performed: [string, number][] = [];
-    vi.spyOn(engine, 'perform').mockImplementation(async (target, value) => {
+    const record = async (target: string, value: number) => {
       performed.push([target, value]);
       return true;
-    });
+    };
+    vi.spyOn(engine, 'perform').mockImplementation(record);
+    vi.spyOn(engine, 'move').mockImplementation(record);
     const fixture = TestBed.createComponent(ConsoleMixer);
     fixture.componentRef.setInput('decks', [0, 1]);
     fixture.detectChanges();

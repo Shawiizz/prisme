@@ -92,7 +92,7 @@ export class MixerService {
   }
 
   setVolume(deck: number, gain: number) {
-    return this.engine.perform(`deck${deck + 1}.volume`, gain);
+    return this.engine.move(`deck${deck + 1}.volume`, gain);
   }
 
   setDeckCue(deck: number, enabled: boolean) {
@@ -106,16 +106,16 @@ export class MixerService {
 
   /** The crossfader, where it stands (0 left to 1). */
   setCrossfader(position: number) {
-    return this.engine.perform('mixer.crossfader', position);
+    return this.engine.move('mixer.crossfader', position);
   }
 
   setCueMix(mix: number) {
-    return this.engine.perform('mixer.cueMix', mix);
+    return this.engine.move('mixer.cueMix', mix);
   }
 
   /** The headphones' level, where its knob stands (0 to 1). */
   setHeadphoneLevel(knob: number) {
-    return this.engine.perform('mixer.headphones', knob);
+    return this.engine.move('mixer.headphones', knob);
   }
 
   strip(deck: number): ChannelStrip {
@@ -129,12 +129,12 @@ export class MixerService {
 
   /** The gain of `deck`, where its knob stands (0 to 1). */
   setTrim(deck: number, knob: number) {
-    return this.engine.perform(`deck${deck + 1}.trim`, knob);
+    return this.engine.move(`deck${deck + 1}.trim`, knob);
   }
 
   /** `band` of `deck`, where its knob stands (0 to 1). */
   setEq(deck: number, band: Band, knob: number) {
-    return this.engine.perform(`deck${deck + 1}.eq.${band}`, knob);
+    return this.engine.move(`deck${deck + 1}.eq.${band}`, knob);
   }
 
   /** `band` of `deck` killed, or back. */
@@ -144,7 +144,7 @@ export class MixerService {
 
   /** How loud a part of the track on `deck` plays (0 to 1, until the next load). */
   setStemLevel(deck: number, part: StemPart, level: number) {
-    return this.engine.perform(`deck${deck + 1}.${part}.level`, level);
+    return this.engine.move(`deck${deck + 1}.${part}.level`, level);
   }
 
   /** Mutes or plays a part of the track on `deck`, on the next bar with quantize. */
@@ -154,7 +154,7 @@ export class MixerService {
 
   /** The filter of `deck`, where its knob stands (0 to 1). */
   setFilter(deck: number, knob: number) {
-    return this.engine.perform(`deck${deck + 1}.filter`, knob);
+    return this.engine.move(`deck${deck + 1}.filter`, knob);
   }
 
   setCrossfaderCurve(curve: CrossfaderCurve) {

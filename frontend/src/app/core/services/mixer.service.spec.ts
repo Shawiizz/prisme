@@ -26,10 +26,12 @@ describe('the channels', () => {
   it('have the backend perform what their knobs, faders and keys drive, as a controller would', () => {
     const engine = TestBed.inject(EngineService);
     const performed: [string, number][] = [];
-    vi.spyOn(engine, 'perform').mockImplementation(async (target, value) => {
+    const record = async (target: string, value: number) => {
       performed.push([target, value]);
       return true;
-    });
+    };
+    vi.spyOn(engine, 'perform').mockImplementation(record);
+    vi.spyOn(engine, 'move').mockImplementation(record);
     const mixer = TestBed.inject(MixerService);
     mixer.setTrim(0, 0.4);
     mixer.setEq(1, 'low', 0.25);
