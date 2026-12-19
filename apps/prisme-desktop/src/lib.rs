@@ -59,6 +59,7 @@ mod library_service;
 #[cfg(any(target_os = "android", test))]
 mod lock_player;
 mod logging;
+#[cfg(desktop)]
 mod main_window;
 mod midi_clock;
 #[cfg(target_os = "android")]
