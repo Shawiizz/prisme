@@ -7,16 +7,16 @@ sidebar:
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Prisme lit le dossier **Musique** de votre système, ou un autre que vous choisissez, avec tout
-ce qu’il contient, et tous les autres dossiers que vous ajoutez : une clé USB, un disque externe,
-un dossier de sets. Rien à constituer : copiez des morceaux dans l’un de
+Prisme lit les dossiers que vous lui donnez, avec tout ce qu’ils contiennent : le dossier **Musique**
+de votre système, mis dans la liste au premier démarrage, et tous les autres que vous ajoutez : une
+clé USB, un disque externe, un dossier de sets. Rien à constituer : copiez des morceaux dans l’un de
 ces dossiers et ils apparaissent dans la bibliothèque, puis reçoivent leur tempo, leur grille rythmique et leur
 tonalité en tâche de fond. Si vous venez de Serato ou de rekordbox, le premier démarrage propose de
 [reprendre vos crates et vos cues](/fr/docs/library/import/).
 
 ## Où mettre votre musique
 
-| Système | Le dossier de musique |
+| Système | Son dossier de musique, dans la liste au premier démarrage |
 | ------- | --------------------- |
 | Windows | **Musique**, où que Windows le range : déplacé sur un autre disque, un NAS ou OneDrive, ça marche |
 | macOS   | **Musique** dans votre dossier personnel |
@@ -36,8 +36,7 @@ dans le panneau latéral de la bibliothèque, sous leur dossier, et l’analyse 
 
 La bibliothèque lit autant de dossiers que vous voulez, sur ordinateur comme sur un téléphone
 Android. Chacun est en haut d’un arbre sous **Dossiers** dans le panneau latéral : son nom, où
-il se trouve en dessous, et une étiquette **Principal** sur le dossier principal, le dossier de
-musique des réglages (voir plus bas). La flèche à côté d’un dossier affiche ses dossiers, un
+il se trouve en dessous. La flèche à côté d’un dossier affiche ses dossiers, un
 clic l’ouvre dans la liste des morceaux. Tous leurs morceaux sont dans la recherche
 dans toute la bibliothèque, analysés comme ceux de **Musique**.
 
@@ -61,8 +60,9 @@ Survolez un dossier en haut de son arbre et cliquez sur **…** (sur un téléph
 - **Réanalyser** cherche les fichiers nouveaux et modifiés, comme le bouton de la barre
   d’outils ;
 - **Retirer de Prisme** le sort de la bibliothèque une fois que vous avez confirmé : ses morceaux
-  quittent la bibliothèque, les fichiers restent où ils sont. Le dossier principal reste ; pour
-  le changer, voir plus bas.
+  quittent la bibliothèque, les fichiers restent où ils sont. Tous les dossiers peuvent partir,
+  le dossier **Musique** du système aussi ; remettez-le avec **Fichier** › **Ajouter un dossier de
+  musique…** (voir plus bas).
 
 Un dossier sur une clé USB ou un disque débranché reste dans la liste, grisé et marqué
 **débranché**, ses morceaux gardés : rebranchez le disque et il revient, tel qu’il était.
@@ -107,23 +107,16 @@ retirés ensemble, et leur dossier ajouté s’ils le partagent.
 Un morceau de l’un de vos dossiers sur un disque débranché n’est pas ailleurs : il reste sous son
 dossier, en attendant le disque.
 
-## Choisir un autre dossier
+## Déplacer votre musique
 
-Sur ordinateur, **Réglages** › **Bibliothèque** › **Dossier de musique** affiche le dossier
-principal que Prisme lit. **Choisir…** en prend un autre (un dossier sur un disque externe ou un NAS, par
-exemple), **Rétablir** revient au dossier **Musique** du système. Le choix est gardé pour le
-prochain démarrage.
-
-Le nouveau dossier est surveillé et parcouru aussitôt. Les morceaux du dossier que vous quittez
+Un dossier ajouté est surveillé et parcouru aussitôt. Les morceaux d’un dossier que vous retirez
 sortent de la bibliothèque, comme des fichiers supprimés :
 
-- ceux que vous avez copiés ou déplacés dans le nouveau dossier gardent tout ce qu’ils avaient
-  (analyse, cues, corrections de grille et de tonalité, crates, historique) sans être analysés de
-  nouveau ;
+- ceux que vous avez copiés ou déplacés dans un autre dossier de la bibliothèque gardent tout ce
+  qu’ils avaient (analyse, cues, corrections de grille et de tonalité, crates, historique) sans
+  être analysés de nouveau ;
 - les autres sont oubliés, sauf leurs cues, leurs corrections et leur place dans les crates : si
-  vous choisissez de nouveau leur dossier, ils les retrouvent, et sont analysés de nouveau.
-
-Sur un téléphone, le dossier de musique est celui du système, et ne se change pas.
+  vous ajoutez de nouveau leur dossier, ils les retrouvent, et sont analysés de nouveau.
 
 Ce qui est ignoré :
 

@@ -7,15 +7,15 @@ sidebar:
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Prisme reads your system's **Music** folder, or another one you choose, with everything under
-it, and any other folder you add: a USB key, an external drive, a folder of sets. There is
-nothing to build: copy tracks into one of those folders and they appear in
+Prisme reads the folders you give it, with everything under them: your system's **Music** folder,
+put in the list at the first start, and any other you add: a USB key, an external drive, a folder
+of sets. There is nothing to build: copy tracks into one of those folders and they appear in
 the library, then get their tempo, beat grid and key in the background. If you come from Serato
 or rekordbox, the first start offers to [bring your crates and cues over](/docs/library/import/).
 
 ## Where your music goes
 
-| System  | The music folder                                                                  |
+| System  | Its music folder, in the list at the first start                                  |
 | ------- | --------------------------------------------------------------------------------- |
 | Windows | **Music**, wherever Windows keeps it: moved to another drive, a NAS or OneDrive works |
 | macOS   | **Music** in your home folder                                                     |
@@ -34,10 +34,9 @@ their folder, and the analysis walks through all of them.
 ## Several folders
 
 The library reads as many folders as you like, on a computer as on an Android phone. Each one
-is the top of a tree under **Folders** in the side panel: its name, where it is beneath, and a
-**Main** tag on the main one, the music folder of the settings (see below). The arrow beside a
-folder shows the folders in it, a click opens it in the track list. All their tracks are in the
-search of the whole library, analysed like those of **Music**.
+is the top of a tree under **Folders** in the side panel: its name, and where it is beneath. The
+arrow beside a folder shows the folders in it, a click opens it in the track list. All their
+tracks are in the search of the whole library, analysed like those of **Music**.
 
 To add one, choose **File** › **Add a music folder…**, or click **+ Add** at the top of **Folders**,
 and pick it in the system's folder picker. You can also drag it from the file manager and drop it
@@ -57,7 +56,8 @@ Hover over a folder at the top of its tree and click **…** (on a phone, tap it
   computer);
 - **Rescan** looks for new and changed files, as the toolbar's button does;
 - **Remove from Prisme** takes it out of the library once you confirm: its tracks leave the
-  library, the files stay where they are. The main folder stays; to change it, see below.
+  library, the files stay where they are. Every folder can go, the system's **Music** folder
+  too; add it back with **File** › **Add a music folder…** (see below).
 
 A folder on a USB key or a drive that is unplugged stays in the list, dimmed and marked
 **unplugged**, its tracks kept: plug the drive back and it is there again, as it was.
@@ -100,21 +100,15 @@ together, and their folder added if they share it.
 A track in one of your folders on a drive that is unplugged is not elsewhere: it stays under
 its folder, waiting for the drive.
 
-## Choosing another folder
+## Moving your music
 
-On a computer, **Settings** › **Library** › **Music folder** shows the main folder Prisme reads.
-**Choose…** picks another one (a folder on an external drive or a NAS, say), **Reset** goes
-back to the system's **Music** folder. The choice is kept for the next start.
-
-The new folder is watched and scanned at once. The tracks of the folder you leave go out of the
+A folder added is watched and scanned at once. The tracks of a folder you remove go out of the
 library, as deleted files do:
 
-- those you copied or moved into the new folder keep everything they had (analysis, cues, grid
-  and key corrections, crates, history) without being analysed again;
-- the others are forgotten, but for their cues, corrections and crate entries: if you choose
-  their folder again, they get them back, and are analysed again.
-
-On a phone the music folder is the system's, and cannot be changed.
+- those you copied or moved into another folder of the library keep everything they had
+  (analysis, cues, grid and key corrections, crates, history) without being analysed again;
+- the others are forgotten, but for their cues, corrections and crate entries: if you add their
+  folder again, they get them back, and are analysed again.
 
 What is skipped:
 
