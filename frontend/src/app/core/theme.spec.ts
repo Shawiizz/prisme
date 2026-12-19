@@ -1,4 +1,4 @@
-import { palette } from '../shared/palette';
+import { palette, paletteVersion } from '../shared/palette';
 import { showWaveformLook } from './theme';
 import type { WaveformLook } from './models/backend';
 
@@ -40,5 +40,12 @@ describe('showWaveformLook', () => {
     showWaveformLook(look({ style: 'prisme' }));
     expect(palette()).not.toBe(before);
     expect(palette().style).toBe('prisme');
+  });
+
+  it('leaves what is drawn alone while the look is the one already shown', () => {
+    showWaveformLook(look({ style: 'prisme' }));
+    const before = paletteVersion();
+    showWaveformLook(look({ style: 'prisme' }));
+    expect(paletteVersion()).toBe(before);
   });
 });
