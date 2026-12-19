@@ -1,138 +1,154 @@
 ---
 title: The main screen
-description: The title bar, the deck lanes, the waveforms, the phase strip, the mixer, the rail of pads and the library, piece by piece.
+description: The title bar, the waveforms, a deck on each side of the mixer, the pads, the mixer column and the library, piece by piece.
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-The main screen reads from top to bottom: the title bar, a lane per deck with the phase strip after the first, then the library. Deck A is always on top or on the left, deck B under it or on its right.
+The main screen reads from top to bottom: the title bar with its menus, the waveforms of the two decks shown, the console, then the library. The console puts the mixer in the middle and a deck on each side of it: deck A on the left, deck B on the right, mirrored, as on a booth.
 
-![Two decks playing in sync, the stems of deck A split into four knobs, the library below](../../../../assets/screens/decks.png)
+![The main screen: the waveforms of two decks, a deck on each side of the mixer, the library below](../../../../assets/screens/decks.png)
+
+Everything but the waveforms and the library can be hidden from the **View** menu, to leave its room to the rest. See [Layouts and menus](/docs/interface/layouts/#showing-and-hiding-parts).
+
+With a second screen, the decks can have a window of their own, with the waveforms and the decks alone: see [Decks on a second screen](/docs/interface/layouts/#decks-on-a-second-screen).
 
 ## Title bar
 
-![The title bar: the logo, the audio on an ASIO interface with its buffer, 8 input channels and the Dropouts counter at 0, the master meter, the search box, Rec and Settings](../../../../assets/screens/docs/title-bar.png)
+![The title bar: the logo, the File, View and Help menus, the audio light, the master meter, the search button, Rec and Settings](../../../../assets/screens/docs/title-bar.png)
 
 From left to right:
 
-- **The audio health**: the driver and the device the audio plays on, the **Buffer** length, the inputs open for turntables, and the **Dropouts** counter, amber from the first dropout. When something is wrong, a chip says so: **audio stopped**, **audio device lost, reconnecting…**, **library not saved**. Each is explained in [Sound card and latency](/docs/start/audio/#the-title-bar).
+- **The menus**: **File**, **View** and **Help**. See [Menus](/docs/interface/layouts/#menu-bar).
+- **The audio light**: green while the audio runs. Rest the pointer on it for the driver and the device. When something is wrong, a chip says so: **audio stopped**, **audio device lost, reconnecting…**, **audio engine error**, **library not saved**, a card missing or held by another application. The **Dropouts** counter appears, amber, from the first dropout. Each chip is explained in [Sound card and latency](/docs/start/audio/#the-title-bar).
 - **The master meter**: the level of what Prisme sends out.
-- **The search box**, **Search actions, tracks, settings…**: it opens the [command palette](/docs/interface/keyboard/#command-palette), as <kbd>Ctrl</kbd> <kbd>K</kbd> does.
-- **Restart to update**, once a new version is in place, or **Update** if you turned off automatic updates: see [Updates](/docs/start/install/#updates).
+- **Restart to update**, once a new version is in place, or **Update** with its version number if you turned off automatic updates: see [Updates](/docs/start/install/#updates).
+- **The search button**, **Search actions, tracks, settings…**: it opens the [command palette](/docs/interface/keyboard/#command-palette), as <kbd>Ctrl</kbd> <kbd>K</kbd> does.
 - **Rec**: records the mix, or an input. See [Recording your mix](/docs/mixer/recording/).
 - **Settings**, or <kbd>Ctrl</kbd> <kbd>,</kbd>: the sound card, the turntables, the mixer, the controllers, the keyboard shortcuts and the rest. See [Settings](/docs/settings/).
 - On Windows and Linux, the full-screen button (or <kbd>F11</kbd>), then the window's minimize, maximize and close buttons. On a Mac, the usual three lights at the top left.
 
 Drag the empty parts of the title bar to move the window.
 
-## A deck's lane
+## The waveforms
 
-Each deck has a lane, read from left to right: its panel, its waveform, its channel when the software mixer runs, and its pitch fader at the end. Under them, a rail holds what plays the deck and its pads.
+Over the console, four bands share the width: the overview of deck A, the scrolling waveforms of deck A and deck B one against the other, and the overview of deck B.
 
-A track dragged from the library onto a lane is loaded on that deck.
-
-### The deck panel
-
-- **The letter** of the deck, filled while it plays, outlined while it is stopped. With an external mixer, a thin meter beside it shows the level sent to the deck's outputs.
-- **The cover, the title and the artist** of the track, or **No track loaded**.
-- **Who drives the deck**, when turntables are set up: a light for the timecode signal (green when locked, hollow amber when unsteady, hollow red when lost), and **INT** (the deck plays by itself), **REL** (the record drives the speed), **ABS** (the record drives the speed and the position) and **THRU** (the deck plays its input as it comes, a real record or a CD player). See [Vinyl control modes](/docs/dvs/modes/).
-- **REV** and **MUTE**, only while the track plays backwards or the channel is muted: press to undo.
-- **⋯**, the deck's options: the motor (**BRAKE**, **SPINBACK**), jumps to the **START** or the **END**, reverse, mute, repeat, the range of its tempo fader, and fader start on the software mixer. See [Performance tools](/docs/decks/performance/).
-
-Under them, three readouts made to be read from a step away:
-
-| Readout | Large | Small |
-| --- | --- | --- |
-| **Remaining** | The time left | The time played, of the length |
-| **BPM** | The tempo played | The track's own tempo and the pitch applied |
-| **Key** | The key heard, in Camelot notation, coloured on the wheel | Its name |
-
-The remaining time turns amber in the last 30 seconds of the track and blinks red in the last 10, the only blinking of the screen. A dot by **BPM** or **Key** means you corrected the grid or the key; the **Key** label turns amber when the pitch or a key shift moved the key heard away from the track's.
-
-Click the BPM and key readouts to open the editor of the **beat grid, key and key shift**. See [Analysis](/docs/library/analysis/).
-
-### The waveform
-
-The large view scrolls around the playhead, the one white line of the screen, and shows ten seconds of real time whatever the tempo. Its height is the loudness, set against the track's own so that the kicks of a loud, limited master still rise above the rest; its colour is the balance of the bands mixed as light: the bass lights it red, the mids green, the highs blue, so a kick reads red, a voice green-yellow, hi-hats blue. What has played is dimmed.
+The **scrolling view** moves around the playhead, the one white line of the screen, and shows ten seconds of real time whatever the tempo. Its height is the loudness, set against the track's own so that the kicks of a loud, limited master still rise above the rest; its colours are the bands of the sound in three layers: the bass in blue behind, the mids in orange over it, the highs and the voice in white at the core. What has played is dimmed.
 
 Across it:
 
-- the beat grid, discreet so that the music reads first: on each beat a tick at the top and the bottom edges, joined by a faint line; on the first beat of each bar, a thin red line pointed at by a small arrow from the top and the bottom edges;
+- the beat grid, discreet so that the music reads first: on each beat a tick at the top and the bottom edges, joined by a faint line; on the first beat of each bar, a thin red line, numbered where the zoom leaves room;
 - the hot cues, a line and a numbered flag in the cue's colour; the main cue, flagged **C**;
-- a loop, a lit band between two lines; a stored loop not playing, two grey lines.
+- a loop, a lit band between two lines; a stored loop not playing, two grey lines;
+- the intro and the outro marks, when you set them (the deck's **⋯** menu).
 
-Under it, the **overview** shows the whole track: the part played dimmed, the cues as ticks, the position lit. Once the track is separated into stems, a lane per part shows where the vocals, drums, bass and melody play.
+The **overview** shows the whole track: the part played dimmed, the cues as ticks, the position lit. Once the track is separated into stems, a lane per part below it shows where the vocals, drums, bass and melody play.
+
+The two decks' scrolling views face each other: their beats meet in the middle when the decks are in phase.
 
 With the mouse or a finger:
 
 | Gesture | Where | What it does |
 | --- | --- | --- |
-| Slide at once | Large view | Nudges the track, as the edge of a jog wheel: a playing track is pushed or held back for a moment, a stopped one moved |
-| Press, hold still a moment, then slide | Large view | Puts your hand on the record: the deck follows your hand, as a record scratched, and plays on when you let go |
-| Press and slide | Overview | Jumps there, then moves through the track with your hand |
+| Slide at once | Scrolling view | Nudges the track, as the edge of a jog wheel: a playing track is pushed or held back for a moment, a stopped one moved. Not on a deck locked by **SYNC**. |
+| Press, hold still a moment, then slide | Scrolling view | Puts your hand on the record: the deck follows your hand, as a record scratched, and plays on when you let go |
+| Press and slide | Overview | Jumps there, then moves through the track with your hand. Not on a deck playing locked by **SYNC**. |
+| Drag a cue's flag or a loop's edge | Scrolling view | Moves it, on the beat if **Q** is on |
 
-On the large view, a click or a press that stays still does nothing: only a slide moves the track, so a hand resting there cannot move it. To jump, use the overview.
+On the scrolling view, a click or a press that stays still does nothing: only a slide moves the track, so a hand resting there cannot move it. To jump, use the overview.
+
+<kbd>=</kbd> and <kbd>-</kbd> zoom the scrolling views in and out, on every deck at once. See [Move around the track](/docs/decks/playing/#move-around-the-track).
 
 A deck in **THRU** says which inputs it plays as they come. An empty deck says **Load a track from the library**.
 
-### The channel
+A track dragged from the library onto a deck's waveform, or from your file manager onto the deck, is loaded on that deck.
 
-With the software mixer, each lane has a channel between the waveform and the pitch fader:
+When a controller moves a setting the screen has no knob for (an effect's knob, the master level, the microphone…), its name and where it stands show over the waveforms for a moment.
 
-- **HI**, **MID** and **LOW**, the three bands of the EQ. Click a knob's label to kill its band, click again to bring it back.
-- **TRIM**, the gain before the EQ, ±12 dB.
-- **FILTER**: to the left a low-pass, to the right a high-pass.
-- **The headphones button**: lit while the deck is heard in the headphones. Double-click it to hear this deck alone.
-- **The level meter** and **the fader** of the channel.
+## A deck
 
-Double-click a knob to bring it back to its default. See [The mixer](/docs/mixer/mixer/).
+Each deck is three bands: its head, its stems bar and its hands. The two decks have the same controls, deck B's mirrored.
 
-### The pitch fader
+### The head
 
-At the end of the lane, where a turntable has it and the same way up: **faster is down**. The **−** and **+** keys move the tempo by 0.1 %, and keep going while held.
+- **The cover**: click it for the deck's options (see below).
+- **The letter** of the deck, filled while it plays, outlined while it is stopped.
+- **The title and the artist** of the track, or **No track loaded**.
+- **REV** and **MUTE**, only while the track plays backwards or the channel is muted: press to undo.
+- **The tempo and the key** of the track, as chips: the BPM, and the key in Camelot notation, coloured on the wheel. Click them to open the editor of the **beat grid, key and key shift**. See [Analysis](/docs/library/analysis/). A light dot after the BPM means you edited the grid; an amber one, that its bars need a check (the kick does not come back on bar 1). The key is outlined in amber when the pitch or a key shift moved the key heard away from the track's.
+- **The remaining time**, in large figures, with the time played small under it. It turns amber in the last 30 seconds of the track and blinks red in the last 10, the only blinking of the screen.
+- **KEY SYNC**: moves the key to match the other deck's. A semitone arrow either side of the key readout shifts the key a semitone down or up, and a click on the readout brings it back to the track's.
+- **SYNC**: tap to lock to the leader, hold about half a second to match its tempo and beats once. See [Sync and tempo](/docs/decks/sync/).
+- **MASTER**: makes this deck the leader, the one the others follow.
 
-When a record or sync holds the tempo, the fader cannot be moved: it shows the pitch played. On a record, the range of the fader takes the place of **−** and **+**, and a notch marks where to bring the turntable's own pitch to match the other deck.
+The **deck's options** open from the cover or from the **⋯** key beside the platter: the motor (**BRAKE**, **SPINBACK**), jumps to the **START** or the **END**, the intro and outro marks, reverse, mute, repeat, the range of its tempo fader, fader start on the software mixer, and **EJECT**. See [Performance tools](/docs/decks/performance/).
 
-### The rail
+### The stems bar
 
-Under the panel and the waveform, from left to right:
+While the track is not separated, a key, **Separate this track into stems**, fills the bar, with the progress once it runs. Once separated, the bar shows a lane per part along the track, lit where it plays, and a key per part under **MUTE**: **VOCAL**, **DRUMS**, **BASS** and **MELO** (or **VOCAL** and **INST** for a track separated into vocals and instrumental). Click one to mute the part. See [Stems](/docs/sound/stems/).
 
-- **CUE** and **PLAY** (**PAUSE** while it plays). A deck on a record has no such keys: the record plays it.
-- **Separate**, which splits the track into stems; once separated, a knob per part, its name muting it. See [Stems](/docs/sound/stems/).
-- **SYNC**: tap to lock to the leader, hold to match its tempo and beats once. See [Sync and tempo](/docs/decks/sync/).
-- **The pitch** played (double-click to reset it), on a record the pitch to set on the turntable (**→ +1.2 %**), **KEY LOCK**, and **LEADER** on the deck the others follow.
+### The hands
 
-When the window is narrower than 1400 pixels, the rail tightens: narrower keys and smaller stem knobs.
+On the left of the band, the pads; on the right, the platter and its keys. On deck B they are swapped.
 
-## Phase strip
+**The pads.** A rail of eight keys picks the mode of the pads, then eight pads, then the name of the mode and, where there are two, its pages:
 
-Between the first two lanes, the phase strip shows the beats of deck A along its top and those of deck B along its bottom, around the playheads and at the scale of the waveforms. When the beats meet, the strip says **Matched**; otherwise it tells by how many milliseconds B is **ahead** or **behind**. While both play, it warns when B will be a sixteenth off A's beat at the present tempos, and **Off the beat: adjust the pitch** once it is. With four decks, it compares the first two decks that play, and names them.
+| Key | Mode | Pads |
+| --- | --- | --- |
+| **CUE** | Hot cues | 16 hot cues, on two pages |
+| **LOOP** | Loops | Loops from ¼ beat to 32 beats |
+| **ROLL** | Rolls | Loops that end when you let go, the track going on underneath |
+| **JUMP** | Beat jumps | Jumps from −32 to +32 beats |
+| **SLICE** | Slicer | The eight beats of the bar, played round while held |
+| **CUT** | Fader cuts | The sound cut on the beat, while held |
+| **FX** | Effects | One pad per effect, working while held |
+| **SMPL** | Sampler | 16 sounds, on two pages |
 
-With the software mixer, the strip also holds:
+Click a pad to play it. A hot cue not yet set is set where the deck is; Shift-click or right click deletes one. A sampler slot not yet filled asks for a sound; right click stops a sound, then removes it. The modes and pages are those of the screen: a controller keeps its own. See [Hot cues](/docs/decks/cues/), [Loops](/docs/decks/loops/), [Performance tools](/docs/decks/performance/), [Effects](/docs/sound/effects/) and [Sampler](/docs/decks/sampler/).
 
-- **the crossfader**, between **A** and **B**;
-- **MIC**, the microphone's key, when a microphone is set up;
-- **⋯**, the menu of what is set once an evening: the master and its balance, the booth, the limiter, the crossfader's curve, the headphones, the microphone and the aux line.
+**The loop box.** The size of the jumps and of the sized loop, in beats, with **◀** and **▶** to halve and double it; **AU** loops that size, or leaves the loop; **MA** sets a loop in, then a loop out. See [Loops](/docs/decks/loops/).
 
-See [The mixer](/docs/mixer/mixer/) and [Microphone and aux inputs](/docs/mixer/inputs/).
+**The platter.** A ring around it shows how far the track has played, the BPM is at its centre, and the pitch applied under it with the range of the tempo fader. It turns at the speed the deck plays.
+
+**The tempo fader.** A slim vertical fader on the outer side of the platter, left of deck A's and right of deck B's, laid out like a turntable's: pushed up the deck slows down, pulled down it speeds up. The pitch and the range, `+1.2 % ±8`, are read on the platter. Drag the fader, scroll over it or use the arrow keys; hold <kbd>Shift</kbd> for steps four times finer, and double-click to bring it back to 0 %. It is greyed while **SYNC** locks the deck and while a record drives it: it then only shows the tempo played. See [Tempo, sync and key](/docs/decks/sync/#the-tempo).
+
+**CUE and PLAY.** Two round keys, **CUE** and **PLAY** (**PAUSE** while it plays). **CUE** is lit at the cue point and blinks while stopped elsewhere, as on a CDJ. A deck on a record has no such keys: the record plays it. In their place sits the mode of the deck, the timecode light and **INT**, **REL**, **ABS** or **THRU** when turntables are set up. See [Vinyl control modes](/docs/dvs/modes/).
+
+**SLIP, Q and MT.** **SLIP**: loops, rolls and censor carry the track on underneath. **Q**: quantize, cues, loops and jumps land on the beat. **MT**: key lock, the key stays when the tempo changes. See [Performance tools](/docs/decks/performance/) and [Sync and tempo](/docs/decks/sync/).
+
+## The mixer column
+
+Between the two decks, with the software mixer, a column holds:
+
+- a **channel** per deck: **TRIM** (gain before the EQ, ±12 dB), the **HIGH**, **MID** and **LOW** knobs of the EQ, where a click on a band's name kills it and a click again brings it back, and **FILTER** (turned left, a low-pass; turned right, a high-pass; off in the middle), each knob named under it; the **CUE** key, lit while the deck is heard in the headphones (double-click for this deck alone); the channel **fader**; a level meter; and **STEM**, which turns the trim and EQ knobs into a knob per stem of a separated track, **FILTER** staying;
+- with four decks, the **layer tiles** (see below);
+- the **crossfader**;
+- the headphones, with **MIX** (cued decks to master) and **LEVEL**.
+
+Double-click a knob or a fader to bring it back to its default. With an external mixer, the column only shows the level sent to each deck. See [The mixer](/docs/mixer/mixer/) and [Headphones and preview](/docs/mixer/headphones/).
+
+### Layers
+
+With four decks, the screen shows two at a time: a tile above the crossfader per layer, **A B** and **C D**. Click one to bring its decks. The screen follows a track you load on a deck of the other layer. See [Layouts and menus](/docs/interface/layouts/#four-decks).
 
 ## Library
 
-The library fills the rest of the window.
+The library fills the rest of the window, under the console.
 
-**On the left**, the lists:
+**On the left**, the library panel:
 
 - **Collection**, the whole library in one list, each song once;
 - **Prepare**, the tracks lined up for the set, which **Auto DJ** can mix by itself;
-- your music folders, under **Music**;
 - **Crates**, with **+ Smart** for a smart crate and **+** for a crate;
+- **Folders**, your music folders, with **+ Add**;
 - **History**, the tracks played for 30 seconds or more, set by set.
 
-**Above the tracks**, the toolbar: whether to search the open list or the whole **Library**, the search box (<kbd>Ctrl</kbd> <kbd>F</kbd>), **Compare with**, the deck the keys and the pitch column are compared with, the number of tracks, the progress of the analysis and of the separation, **Import** from Serato or rekordbox, and **Rescan**.
+**Above the tracks**, the toolbar: the name of the list open, **+ Add tracks** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd>) to add tracks to a crate or the prepare list, the search box (<kbd>Ctrl</kbd> <kbd>F</kbd>) with **Search everywhere** to search the whole library, the number of tracks, the progress of the separation and of the analysis (a click on the analysis pauses it), and **⋯** for **Import**, **Export** and **Rescan**. In a folder, a path above the tracks goes up to the folder above.
 
-**The tracks**, one per row. Right-click the column headers to choose the columns. At the end of each row, the headphones button previews the track in the headphones without loading it, and a button per deck loads it there. Tracks played tonight are dimmed, never hidden.
+**The tracks**, one per row. Right-click the column headers to choose the columns, among them an **Overview** of each track. The headphones key at the start of a row previews the track. A track on a deck shows the deck's letter. Tracks played tonight are dimmed, never hidden.
 
 See [Browsing and searching](/docs/library/browsing/), [Crates](/docs/library/crates/) and [Auto DJ](/docs/mixer/auto-dj/).
 
@@ -144,5 +160,6 @@ Every button names what it does in a tooltip: rest the pointer on it a moment.
 
 - **Settings** open in a window over the main screen, with a sidebar of pages and a search over every setting. See [Settings](/docs/settings/).
 - **The command palette**, <kbd>Ctrl</kbd> <kbd>K</kbd>, finds any action, setting, crate or track. See [Keyboard and command palette](/docs/interface/keyboard/).
+- **Add tracks** and the choice of a deck for a track open as pop-ups: see [Browsing and searching](/docs/library/browsing/).
 
-While either is open, the keyboard shortcuts of the decks and the library wait.
+While any of them is open, the keyboard shortcuts of the decks and the library wait.

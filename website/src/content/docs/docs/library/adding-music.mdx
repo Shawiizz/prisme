@@ -9,8 +9,9 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 
 Prisme reads your system's **Music** folder, or another one you choose, with everything under
 it, and any other folder you add: a USB key, an external drive, a folder of sets. There is
-nothing to import and no list to build: copy tracks into one of those folders and they appear in
-the library, then get their tempo, beat grid and key in the background.
+nothing to build: copy tracks into one of those folders and they appear in
+the library, then get their tempo, beat grid and key in the background. If you come from Serato
+or rekordbox, the first start offers to [bring your crates and cues over](/docs/library/import/).
 
 ## Where your music goes
 
@@ -36,14 +37,14 @@ The library reads as many folders as you like, on a computer as on an Android ph
 is the top of a tree under **Folders** in the side panel: its name, where it is beneath, and a
 **Main** tag on the main one, the music folder of the settings (see below). The arrow beside a
 folder shows the folders in it, a click opens it in the track list. All their tracks are in the
-**Library** view of the search, analysed like those of **Music**.
+search of the whole library, analysed like those of **Music**.
 
-To add one, click **+ Add a folder** at the top of **Folders** and pick it in the system's
-folder picker, or drag it from the file manager and drop it on **Folders**: the side panel says
-it will add it while the folder is over it. Prisme opens it, watches it and analyses its
-tracks.
+To add one, choose **File** › **Add a music folder…**, or click **+ Add** at the top of **Folders**,
+and pick it in the system's folder picker. You can also drag it from the file manager and drop it
+on **Folders**: the side panel says it will add it while the folder is over it. Prisme opens it,
+watches it and analyses its tracks.
 
-On an Android phone, **+ Add a folder** is at the top of the folders, in the lists of the
+On an Android phone, **+ Add** is at the top of the folders, in the lists of the
 library (see [Phone and tablet](/docs/interface/phone/)). It rises with the places of the phone:
 **Phone**, its own storage, then each SD card or USB drive plugged in. Tap your way down to the
 folder, the arrow at the top going back up, and tap **Add this folder**: the **Download**
@@ -61,6 +62,14 @@ Hover over a folder at the top of its tree and click **…** (on a phone, tap it
 A folder on a USB key or a drive that is unplugged stays in the list, dimmed and marked
 **unplugged**, its tracks kept: plug the drive back and it is there again, as it was.
 
+### Leaving a folder out
+
+Right-click a folder inside one of yours, **Leave out of the library**: it stops being analysed
+and watched, and its tracks leave the library, with the folders in it. The files stay where they
+are, and what you set on its tracks (cues, grids, crates) waits for them to come back. The folder
+stays in the tree, marked **Left out**; right-click it, **Take back into the library**, and it is
+analysed again at once.
+
 A folder inside one of yours is already in the library, and a folder holding one of yours
 cannot be added: Prisme says which folder is in the way. On an iPhone or an iPad, the library
 reads Prisme's own documents only.
@@ -71,7 +80,7 @@ A file you drag from the file manager onto a deck plays even if it is in none of
 Prisme analyses it as it loads and keeps it in the library, with its cues and corrections. Such
 tracks gather under **Elsewhere**, after your folders in the side panel, with their number; the
 row is there only while there are some. A click lists them, a **Folder** column saying where
-each one is. In the other lists, the **Library** view of the search among them, a dashed folder
+each one is. In the other lists, the search of the whole library among them, a small folder icon
 before the title tells them apart: hover over it to see their folder.
 
 Right-click one (on a phone, tap it):
@@ -157,9 +166,9 @@ Prisme watches your music folders. When you copy an album in, it waits for the c
 (about a second and a half of quiet), then analyses the new and changed files. The folder you
 have open in the library updates by itself.
 
-If you want to be sure, click **Rescan** in the library's toolbar (**Analyse new and changed
-files**). It looks through all your folders; when nothing is left to do it says **Library up
-to date**.
+If you want to be sure, choose **File** › **Rescan the library**, or **Rescan** in the **⋯** menu of
+the library's toolbar (**Analyse new and changed files**). It looks through all your folders;
+when nothing is left to do it says **Library up to date**.
 
 If a music folder sits on a drive or a NAS that goes away, Prisme looks for it again every
 half minute and scans it once it is back.

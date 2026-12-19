@@ -8,8 +8,8 @@ sidebar:
 import { Steps, Aside } from '@astrojs/starlight/components';
 
 Beyond cues and loops, each deck has the tricks of a performance: the pads' **SLICE** and **CUT**
-modes, **SLIP** and **CENSOR** on the rail, and in the deck menu **⋯** the motor of a turntable,
-reverse, fader start and repeat. Most of them move the track, so they are greyed out with a record
+modes, **SLIP** under the platter, **Censor** on a key or a controller, and in the deck menu (the dots
+under the platter) the motor of a turntable, reverse, fader start and repeat. Most of them move the track, so they are greyed out with a record
 in absolute mode, where the record decides where the track is.
 
 ## The slicer
@@ -20,7 +20,7 @@ where the track would have been. Playing the pads in a new order rearranges the 
 
 <Steps>
 
-1. Play the deck and choose the **SLICE** mode on the pads. The slicer is set on the bar the deck
+1. Play the deck and choose the **SLICE** mode among the keys of the pads. The slicer is set on the bar the deck
    is in: its eight beats, from there, are pads **1** to **8**.
 2. Watch the pads: the one in the light is the slice the deck is playing now.
 3. Hold a pad to repeat its beat. With [quantize](/docs/decks/sync/#quantize) on, it comes in at
@@ -45,12 +45,12 @@ second, on the grid. The track keeps playing underneath. In the **CUT** mode:
 | --- | --- | --- | --- | --- |
 | Beats | 1/16 | 1/8 | 1/4 | 1/2 |
 
-The pad cutting lights. Of several pads held, the last one pressed cuts. Fader cuts need a beat
+The mode has four pads. The pad cutting lights. Of several pads held, the last one pressed cuts. Fader cuts need a beat
 grid. Controllers have **Fader cut on 1/16 while held** and the others.
 
 ## Brake and spinback
 
-Under **Motor** in the deck menu **⋯**, the deck acts as a turntable's motor would:
+Under **Motor** in the deck menu, the deck acts as a turntable's motor would:
 
 | Key | What it does |
 | --- | --- |
@@ -63,30 +63,29 @@ greyed out while a record drives the deck or the deck plays its input. On a cont
 
 ## Slip
 
-**SLIP**, on the rail beside the pads, keeps the track going underneath while you play with it.
+**SLIP**, under the platter, keeps the track going underneath while you play with it.
 With **SLIP** on:
 
 - leaving a loop puts the deck where the track would have been, instead of playing on from the end
   of the loop;
 - turning [reverse](#reverse) off does the same.
 
-The deck lands back in time, as if nothing had happened. Rolls, slices and **CENSOR** always work
+The deck lands back in time, as if nothing had happened. Rolls, slices and the censor always work
 this way, with **SLIP** on or off. **SLIP** stays on when you load another track. On a controller:
 **Slip** and **Slip while held**.
 
-**SLIP** is beside the pads in every mode but **FX** and **SMPL**.
-
 ## Censor
 
-Hold **CENSOR** and the track plays backwards; let go, and it lands where it would have been,
+Hold **Censor while held** and the track plays backwards; let go, and it lands where it would have been,
 whatever **SLIP** says. Use it to blank out a word, or for a quick reverse effect that stays in
-time. In a loop, it lands in the loop, where the loop would have taken it. **CENSOR** is beside the
-pads in every mode but **FX** and **SMPL**; on a controller, **Censor while held**.
+time. In a loop, it lands in the loop, where the loop would have taken it. It has no key on the
+screen: give it a key (see [Changing the shortcuts](/docs/interface/keyboard/#changing-the-shortcuts)) or
+a controller's button.
 
 ## Reverse
 
-**Reverse** in the deck menu **⋯** plays the track backwards at the deck's tempo until you turn it
-off. While it is on, a **REV** key lights in the deck's panel: press it to play forwards again.
+**Reverse** in the deck menu plays the track backwards at the deck's tempo until you turn it
+off. While it is on, a **REV** key lights in the deck's head: press it to play forwards again.
 
 - With **SLIP** on, the track carries on underneath, and turning reverse off brings the deck where
   it would have been.
@@ -98,7 +97,7 @@ is down. Reverse lasts until you quit.
 
 ## Fader start
 
-With the software mixer, **Fader start** in the deck menu **⋯** lets the channel fader start and
+With the software mixer, **Fader start** in the deck menu lets the channel fader start and
 stop the deck:
 
 - raise the fader from closed, and the deck plays;
@@ -110,14 +109,14 @@ is kept per deck for the next start. On a controller: **Fader start**.
 <Steps>
 
 1. Set the cue point where the track should start (see [Cues](/docs/decks/cues/#the-main-cue)).
-2. Turn on **Fader start** in the deck menu **⋯**.
+2. Turn on **Fader start** in the deck menu.
 3. Close the channel fader. When it is time, push it up: the deck starts with it.
 
 </Steps>
 
 ## Repeat
 
-**Repeat the track** in the deck menu **⋯** plays the track again from its start when it reaches
+**Repeat the track** in the deck menu plays the track again from its start when it reaches
 the end, without a gap: handy for a long intro or an ambient bed while you are away from the
 decks. It lasts until you quit. On a controller: **Repeat the track**.
 

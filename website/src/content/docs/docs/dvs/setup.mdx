@@ -133,7 +133,7 @@ There is no calibration to run. The decoder follows the level of each record as 
 learns how the signal of your cartridge grows with the speed, and adjusts as you play.
 
 <Aside type="tip">
-On a deck card, the small light before the mode buttons shows the same thing at a glance
+On a deck, the small light before the mode list shows the same thing at a glance
 while the record drives the deck: a filled dot when the timecode is locked, a ring in the
 warning color when it is unsteady, a ring in the alert color when there is none. Hover it
 for the words.
@@ -141,21 +141,19 @@ for the words.
 
 ## Hand a deck to its record
 
-A deck plays by itself (INT) until you hand it to its turntable. On each deck card, next to
-the track title, four buttons choose who drives the deck:
+A deck plays by itself (INT) until you hand it to its turntable. In the playing band of each
+deck, by its **CUE** and **PLAY** keys, a list chooses who drives the deck:
 
-| Button | The deck |
+| Choice | The deck |
 | --- | --- |
 | **INT** | plays by itself, with its PLAY button and tempo fader. |
 | **REL** | follows the speed of the record. |
 | **ABS** | follows the speed and the position of the record. |
 | **THRU** | plays its inputs as they come: a real record, a CD player. |
 
-The buttons show once Prisme reads turntables (or simulates one). Press **REL** or **ABS**
-and the deck follows the record at once; press **INT** to take it back, and it plays on at the
-record's tempo, in its direction. On a phone, the same
-choice is at the top of the deck's panel, under **Deck A · driven by**: **Itself**,
-**Vinyl REL**, **Vinyl ABS**, **Its input**.
+The list shows once Prisme reads turntables (or simulates one). Choose **REL** or **ABS**
+and the deck follows the record at once; choose **INT** to take it back, and it plays on at the
+record's tempo, in its direction.
 
 From a controller or the keyboard, the action **Vinyl control** turns the record on or off
 for a deck, in the mode it was last in, and **Passthrough: the deck plays its input**
@@ -173,7 +171,7 @@ deck. They are kept for the next start.
 | --- | --- | --- |
 | **Timecode** | The record on the turntable, by maker then record: **Serato** › **Control vinyl CV02** or **Control CD**, **Native Instruments** › **Traktor Scratch MK1**, **Pioneer DJ** › **rekordbox DVS control vinyl**, **MixVibes** › **Control vinyl V2** or **Control vinyl 7"**, **Algoriddim** › **djay control vinyl**. All but Serato's read **(not verified)**: not tried on a real record yet. | Control vinyl CV02 |
 | **Side** | **A** or **B**, for a record whose sides carry different timecodes. Not shown for the CD and the MixVibes records. | A |
-| **Vinyl control** | The deck follows its record. Same as REL or ABS on the deck card. | Off |
+| **Vinyl control** | The deck follows its record. Same as REL or ABS in the deck's mode list. | Off |
 | **REL** / **ABS** | The mode the record drives the deck in. | ABS |
 | **Record speed** | **33** or **45**: the speed the record turns at when the track plays at its own tempo. | 33 |
 | **Lead-in (s)** | Where the track starts on the record, in absolute mode. Empty: the record's own. | The record's own |
@@ -226,7 +224,7 @@ If the record reads backwards while the platter turns forwards, its left and rig
 are crossed. Prisme notices it after about five seconds of steady backward play: the panel
 shows **The record has been playing backwards for a while: if the platter turns
 forwards, the left and right cables are crossed.** with a **Swap left / right** button,
-and the deck card's light warns **Left and right cables crossed? See Settings,
+and the deck's light warns **Left and right cables crossed? See Settings,
 Turntables**. Swap the cables, or turn the swap on.
 
 ## Check the latency

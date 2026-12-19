@@ -12,13 +12,13 @@ s’entendre. Ouvrez **Réglages**, **Platines**, jouez le disque, et regardez l
 les quatre indications de son panneau (voir [Lire le signal](/fr/docs/dvs/setup/#lire-le-signal)).
 Cherchez ensuite le symptôme ci-dessous.
 
-## Les boutons REL et ABS n’apparaissent pas sur le deck
+## La liste des modes n’apparaît pas sur le deck
 
-La carte du deck n’affiche les boutons de mode que lorsque Prisme lit des platines. Vérifiez,
+Le deck n’affiche sa liste des modes (**INT**, **REL**, **ABS**, **THRU**) que lorsque Prisme lit des platines. Vérifiez,
 dans **Réglages**, **Platines**, que **Entrée (interface DVS)** indique bien votre interface
 (avec ASIO, que **Platines branchées sur les entrées de ce pilote** est activé) et que vous
-avez appuyé sur **Appliquer**. La barre de titre affiche alors le nombre de canaux d’entrée,
-par exemple **4 entrées**.
+avez appuyé sur **Appliquer**. La liste des entrées affiche chaque périphérique avec son nombre
+de canaux, par exemple **4 canaux**.
 
 Le périphérique doit avoir au moins deux canaux d’entrée. S’il n’en a aucun, les sorties et
 les entrées sont peut-être deux périphériques distincts : avec WASAPI, Core Audio et ALSA,
@@ -117,7 +117,7 @@ signal et sortir la musique. Mesurez-le dans **Réglages**, **Audio**, **Latence
   sur Mac est rapide tel quel.
 - Baissez le **Buffer** dans **Réglages**, **Audio**, un cran à la fois, jusqu’à ce que le
   compteur **Décrochages** de la barre de titre commence à grimper, puis remontez d’un cran.
-  La barre de titre affiche la durée d’une période, par exemple **Buffer 2.7 ms**.
+  La liste des buffers affiche la durée d’une période, par exemple **128 échantillons · 2.7 ms**.
 - Pensez au limiteur du master : il ajoute 1 ms à la table de mixage logicielle. Ne coupez
   **Limiteur du master** dans **Réglages**, **Mixage** que si vous tenez vos niveaux.
 
@@ -129,7 +129,7 @@ buffer fait craquer le son.
 Le diamant a atteint la fin du timecode avec **Continuer seul après la fin du disque**
 activé : le deck continue tout seul et affiche INT. En REL,
 le disque reprend la main dès que vous reposez le diamant avant la fin et que le plateau
-tourne ; en ABS, appuyez sur **REL** ou **ABS** sur la carte du deck. Voir
+tourne ; en ABS, choisissez **REL** ou **ABS** dans la liste des modes du deck. Voir
 [La fin du disque](/fr/docs/dvs/modes/#la-fin-du-disque).
 
 ## Les cues, les boucles ou SYNC ne font rien

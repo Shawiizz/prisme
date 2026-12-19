@@ -20,7 +20,7 @@
 > Each problem [reported](https://github.com/Shawiizz/prisme/issues) helps.
 
 <p align="center">
-  <img src="docs/screenshots/decks.png" alt="Two decks playing in sync, the stems of deck A split into four knobs, the library below">
+  <img src="docs/screenshots/decks.png" alt="Two decks playing in sync, the mixer between them, the library below">
 </p>
 
 ## Play your way
@@ -32,8 +32,9 @@
   scratches included (Serato CV02 and Serato CD; also Traktor Scratch MK1, rekordbox,
   MixVibes and djay, not yet tried on a real record; absolute and relative modes, a decoder
   written from scratch).
-- **A laptop or a phone**: every action from the keyboard, the mouse or the fingers, and
-  all of them in a command palette (Ctrl K), with nothing else plugged in.
+- **A laptop**: every action from the keyboard or the mouse, and all of them in a command
+  palette (Ctrl K), with nothing else plugged in. A phone or a tablet shows the decks beside
+  a controller.
 
 ## Controllers
 
@@ -60,13 +61,13 @@ conversion: report what works and what does not.
 
 ## Features
 
-- **Decks and mixing**: two decks or four, even on a two-channel sound card. Each deck on
-  its own outputs for a DJ mixer, or Prisme's mixer: trim, 3-band EQ with kills, filter,
-  crossfader curves, master limiter, headphone cue (split or solo), booth output,
-  microphone with talkover, aux input. Auto gain plays every track at the same loudness.
+- **Decks and mixing**: two decks or four, even on a two-channel sound card, and the decks
+  on a second screen. Each deck on its own outputs for a DJ mixer, or Prisme's mixer: trim,
+  3-band EQ with kills, filter, crossfader curves, master limiter, headphone cue (solo or mixed with the master), booth
+  output, microphone with talkover, aux input. Auto gain plays every track at the same loudness.
 - **Performance**: tempo and beat sync, quantize, 16 hot cues, beat loops and rolls,
   beat jumps, a slicer, fader cuts, brake and spinback, slip, censor, key lock and key
-  shift, instant doubles. Three beat-synced effects per deck (echo, ping-pong, reverb,
+  shift, instant doubles; eight pad modes on screen, as on a controller. Three beat-synced effects per deck (echo, ping-pong, reverb,
   flanger, phaser, filter, gate, bitcrusher), on the track or on one of its stems; a
   16-slot sampler per deck; mix recording with its tracklist.
 - **Stems**: vocals, drums, bass and melody, separated on the graphics card or the
@@ -76,8 +77,8 @@ conversion: report what works and what does not.
 - **Library**: MP3, AAC, ALAC, FLAC, Ogg Vorbis, WAV and AIFF, from several music folders
   or dropped from the file manager. Tempo, beat grid (on the kicks, bars numbered from where
   the music starts) and key analysed in the background,
-  instant search, crates and smart crates, a prepare list, set history, duplicates,
-  Serato and rekordbox import, Auto DJ. A file renamed, moved or on another drive letter is
+  instant search, crates and smart crates, a prepare list, set history, Serato and
+  rekordbox import, Auto DJ, a pre-listen of every track in the headphones. A file renamed, moved or on another drive letter is
   known again, cues included.
 - **Built for the booth**: the audio thread never waits on anything else; the sound comes
   back by itself after a device loss, the decks after a crash. Updates install themselves,
@@ -90,14 +91,15 @@ conversion: report what works and what does not.
 
 ## On a phone or a tablet
 
-The same engine and library on Android, laid out for the fingers: the decks and the
-mixer sideways like a controller, or stacked upright. A finger on the waveform nudges the
-track; a USB sound card or controller plugged in takes over, timecode included.
+The same engine and library on Android, as a display for the booth: the decks read from a
+step away, sideways or upright, with the remaining time large and the waveforms between
+them. The tracks rise over them when a controller's browse knob turns; a USB sound card or
+controller plugged in takes over, timecode included.
 
 <p align="center">
-  <img src="docs/screenshots/phone-landscape.png" width="62%" alt="The phone layout, sideways: pads on both sides, the mixer in the middle">
+  <img src="docs/screenshots/phone-landscape.png" width="62%" alt="The phone sideways: the remaining time large on both sides, the waveforms in the middle">
   &nbsp;
-  <img src="docs/screenshots/phone-portrait.png" width="22%" alt="The phone layout, upright">
+  <img src="docs/screenshots/phone-portrait.png" width="22%" alt="The phone upright, with the list of tracks pulled up under the decks">
 </p>
 
 <p align="center">

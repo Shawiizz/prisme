@@ -1,34 +1,33 @@
 ---
 title: Tempo, sync and key
-description: The tempo fader and its range, nudging, SYNC and the leader, quantize, the phase strip, key lock, key shift and harmonic mixing.
+description: The tempo and its range, nudging, SYNC and the leader, quantize, key lock, key shift and harmonic mixing.
 sidebar:
   order: 2
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Beatmatching in Prisme works as on turntables: a tempo fader per deck and a way to nudge, with
-the phase strip to show you where the beats are. **SYNC** can do it for you when you want it to,
-and **KEY LOCK** and the key shift keep the mix in tune. All of it relies on the track's beat
+Beatmatching in Prisme works as on turntables: a tempo per deck, a way to nudge, and the two waveforms
+to show you where the beats are. **SYNC** can do it for you when you want it to,
+and **MT** (key lock) and the key shift keep the mix in tune. All of it relies on the track's beat
 grid: check it in [Analysis](/docs/library/analysis/) if a track drifts for no reason.
 
-## The tempo fader
+## The tempo
 
-The **PITCH** fader stands at the right end of each deck, the same way up as on a turntable:
-**faster is down**. Its readout, beside **SYNC** on the rail, shows how far the tempo is from the
-track's own, `+1.20 %`.
+The platter of each deck shows the tempo played in its centre and, under it, the pitch applied to the
+track and the range it can reach, `+1.2 % ±8`. The head of the deck shows the **BPM** you hear (see
+[the head of a deck](/docs/decks/playing/#the-head-of-a-deck)).
+
+Each deck has a **tempo fader** beside its platter, on the outer side: left of deck A's platter, right of deck B's. It lies as a turntable's does: pushed up, the deck slows down; pulled down, it speeds up. Drag it, scroll over it or use the arrow keys; hold <kbd>Shift</kbd> for steps four times finer.
 
 | To | Do this |
 | --- | --- |
-| Change the tempo | Drag the fader, or scroll over it |
-| Change it by 0.1 % | Press **−** above the fader or **+** under it; hold to keep going |
-| Go back to the track's tempo | Double-click the fader, or the pitch readout on the rail |
+| Change the tempo | Move the deck's tempo fader, the pitch fader of your controller, or the pitch of your turntable under a timecode record in relative mode |
+| Change it by 0.1 % | **Tempo up 0.1 %** and **Tempo down 0.1 %**, on a controller's keys, or on keyboard keys you give them; held, they go on stepping |
+| Go back to the track's tempo, `0 %` | Double-click the tempo fader, or use **Tempo back to the track**, on a controller or a key |
+| Match another deck | **SYNC**, below |
 
-The deck's **BPM** readout shows the tempo you hear, and under it the track's own tempo with the
-pitch applied (see [the readouts](/docs/decks/playing/#the-readouts)).
-
-When **SYNC** is locked, or a record drives the deck, the fader no longer sets the tempo: it is
-greyed out and shows the tempo the deck plays at.
+When **SYNC** is locked, or a record drives the deck, the fader is greyed out: the tempo does not follow it, and the platter shows the tempo the deck plays at. Under a record that sync does not lock, two small arrows, one on each side of the fader's rail, mark where to bring the turntable's own pitch to match the other deck.
 
 ### Tempo range
 
@@ -37,10 +36,10 @@ The range is how far the fader goes either way: **±8 %** (the default, as most 
 
 - For every deck: **Settings** › **DJ** › **Tempo fader range**. Choosing it here puts every deck
   back on this range.
-- For one deck: **Tempo fader range** in the deck menu **⋯**. That deck keeps its own range until
+- For one deck: **Tempo fader range** in the deck menu. That deck keeps its own range until
   you choose the general one again.
 
-Both are kept for the next start. On a controller, **Tempo fader range: next** and
+The range shows after the pitch on the platter. Both are kept for the next start. On a controller, **Tempo fader range: next** and
 **Tempo fader range: previous** cycle a deck's range, and **Range of every tempo fader: next**
 cycles them all.
 
@@ -58,33 +57,22 @@ You can also slide the scrolling waveform as the edge of a jog wheel (see
 wheel. Controllers also have **Speed up a little while held** and **Slow down a little while
 held** (1 %), and **Tempo up 0.1 %** / **Tempo down 0.1 %**, which change the tempo and keep it.
 
-The **«** and **»** keys beside **SYNC** push harder, at the pace of Serato's **−** and **+**: held,
-the deck leaves its tempo by 2 % at once, then more and more. **«** slows the deck to a stop in
-ten seconds, then plays it backwards, up to the tempo backwards; **»** speeds it up as much, to
-twice the tempo in ten seconds and on. Let go, the deck is back at its tempo at once. Controllers and keys can have them too: **Faster and faster
-while held** and **Slower and slower while held, then backwards**.
+Two more actions push harder, at the pace of Serato's **−** and **+**: **Faster and faster while
+held** leaves the tempo by 2 % at once, then more and more, up to twice the tempo in ten seconds and on;
+**Slower and slower while held, then backwards** slows the deck to a stop in ten seconds, then plays
+it backwards, up to the tempo backwards. Let go, the deck is back at its tempo at once.
 
-## The phase strip
+## Seeing the beats
 
-Between the first two decks, the phase strip draws the beats of one deck above the line and the
-other's below it, around their playheads; the first beat of each bar is brighter. When the two
-decks are in phase, the beats meet across the line.
-
-Beside **PHASE** it tells you, in words:
-
-- **Matched**: the beats line up.
-- **B ahead by 12 ms** or **B behind by 12 ms**: how far the second deck's beats are from the
-  first's. Nudge it the other way.
-- **Off by 1/16 in 40 s**: at the present tempos, the decks will drift a sixteenth apart (two
-  kicks heard instead of one) in that time. Touch the pitch before then.
-- **Off the beat: adjust the pitch**: they already have.
-
-With four decks, the strip compares the first two decks that play, and names them (**PHASE A·C**).
+The scrolling waveforms of two decks show 10 seconds of real time at the same zoom, so two decks
+beatmatched show their beats at the same spacing: the beat ticks on the top and the bottom of each
+waveform, and the bar lines in red, line up when the decks are in phase. A controller with phase
+lights shows the same: one for the phase being right, and one for each side to nudge towards.
 A track at half or double the other's tempo (70 and 140 BPM) is compared beat for beat.
 
 ## SYNC
 
-**SYNC** matches a deck to the leader's tempo and lines up its beats. It needs a beat grid
+**SYNC**, in the deck's head, matches a deck to the leader's tempo and lines up its beats. It needs a beat grid
 (without one, **SYNC** is greyed out with **No beat grid**).
 
 It lines up the bars too, as Serato's beat sync and Pioneer's bar sync do: the deck jumps by up
@@ -95,7 +83,7 @@ orange dot by its BPM, see [Analysis](/docs/library/analysis/)), only the beats 
 | Gesture | On a deck playing by itself |
 | --- | --- |
 | Tap **SYNC** | The deck locks to the leader: same tempo, beats held in phase, until you tap **SYNC** again. **SYNC** stays lit. |
-| Hold **SYNC** (about half a second) | The deck matches the leader's tempo and beats once, and stays free. Its tempo fader moves to the new tempo. |
+| Hold **SYNC** (about half a second) | The deck matches the leader's tempo and beats once, and stays free. Its pitch moves to the new tempo. |
 
 While a deck is locked, it keeps itself in phase with small speed corrections, and jumps back
 into phase if it gets more than 0.08 of a beat off. Nudging a locked deck therefore
@@ -105,12 +93,12 @@ either, so that a slip of the hand does not throw it out of the mix: pause it, o
 off, to jump there.
 
 Taking **SYNC** off leaves the deck playing at the tempo it was locked to, as in rekordbox and
-Serato: its tempo fader moves to that tempo. A controller's tempo fader takes over once you
+Serato. A controller's pitch fader takes over once you
 bring it to that place (see [Keys, faders and knobs](/docs/controllers/#keys-faders-and-knobs)).
 
 When the leader's track ends, or the leader is stopped, a locked deck that plays on has nothing
 left to follow. After two seconds it takes the lead: its **SYNC** goes off the same way, it
-keeps its tempo, and its tempo fader is yours again. Load the next track on the other deck and
+keeps its tempo, and its pitch is yours again. Load the next track on the other deck and
 press its **SYNC** to follow on. A leader scratched or held a moment keeps the lead.
 
 A track at about half or double the leader's tempo locks to it beat for beat (70 BPM follows
@@ -126,8 +114,8 @@ when it plays forwards on a beat grid and is not locked itself; a deck that stop
 leads, so a follower is never left chasing beats that stand still. A locked deck without a
 leader keeps the last tempo it had.
 
-The **LEADER** tag appears on the rail of the leading deck. To choose the leader yourself, run
-**Lead the other decks** for that deck from the command palette or a controller; run it on the
+The **MASTER** key of the deck's head lights on the leading deck. To choose the leader yourself, press
+**MASTER** on that deck (**Lead the other decks**, from the command palette or a controller, does the same); press it on the
 leading deck to let Prisme choose again. **Match the tempo and beats once** is the same as holding **SYNC**.
 
 ### SYNC with a record
@@ -141,9 +129,7 @@ relative mode or internal play**. In relative mode, **SYNC** follows
 | **One shot: matches once, the pitch fader keeps working** (default) | Matches the tempo and beats once. The turntable's pitch fader keeps working from there, and pressing **SYNC** again matches again after a drift. |
 | **Locked: follows the leader, the pitch fader is ignored** | Locks the deck to the leader: the record's movements are heard around the leader's tempo. Taking **SYNC** off gives the tempo back to the turntable's pitch fader. |
 
-On a record not locked by **SYNC**, the pitch readout shows an arrow to the pitch to set on your
-turntable to match the other deck (`→ +1.40 %`), and the fader has a mark at that place. See
-[Vinyl control modes](/docs/dvs/modes/).
+See [Vinyl control modes](/docs/dvs/modes/) for the pitch to set on your turntable to match the other deck.
 
 ## Quantize
 
@@ -163,50 +149,52 @@ Without a beat grid, nothing is snapped.
 
 ## Key lock
 
-**KEY LOCK**, on the rail under the pitch readout, keeps the key when the tempo changes: a track
+**MT**, under the platter, keeps the key when the tempo changes: a track
 sped up by 6 % stays in its key instead of rising by a semitone. It is set per deck and kept for
-the next start. Controllers have **Key lock**.
+the next start. Its name on controllers is **Key lock**.
 
 While the motor moves the record (a brake, a spinback, a soft start) or your hand does, the key
 lock lets go, so it sounds like a record.
 
 ## Key shift and harmonic mixing
 
-The **KEY** readout shows the key you hear as a Camelot code: a number from 1 to 12 around the
+The key of the head shows the key you hear as a Camelot code: a number from 1 to 12 around the
 wheel, **A** for minor keys and **B** for major ones. Two keys mix well when they are the same,
 one step apart around the wheel with the same letter (`8A` and `9A`), or the same number with the
 other letter (`8A` and `8B`).
 
 The key shift transposes the track by semitones, up to 12 either way, without changing its
-tempo. Click the **BPM** or **KEY** readout to open the editor; under **Key shift**:
+tempo. The head of each deck has the semitone keys: the left arrow lowers the key by a semitone and the right
+arrow raises it, and the key between them, showing the key heard and the shift (`8A +1`), brings it back to the track's. For more, click the **BPM** or **key** of the head to open the editor; under **Key shift**:
 
 | Button | What it does |
 | --- | --- |
-| **♭** / **♯** | Down or up a semitone |
+| The two arrows | Down or up a semitone |
 | **Mix with the other deck** | The smallest shift (from 5 semitones down to 6 up) after which this deck mixes harmonically with the other one |
 | **Reset** | Back to the track's key |
 
 The other deck is the other deck playing, or else the one beside it (A with B, C with D).
 **Mix with the other deck** is greyed out when either key is unknown.
 
-The key shift lasts until you load another track on the deck. The **KEY** readout shows the
-shifted key, its label in amber.
+The key shift lasts until you load another track on the deck. The key of the head shows the
+shifted key, outlined in amber.
 
-Controllers have **Key up a semitone**, **Key down a semitone**, **Key back to the track**,
-**Key matched to the other deck**, and a fader for the key from 12 semitones down to 12 up.
+**KEY SYNC** in the head (**Key matched to the other deck**, as an action) sets the key to the other deck's in one press. Controllers have
+**Key up a semitone**, **Key down a semitone**, **Key back to the track**, and a fader for the key from
+12 semitones down to 12 up.
 
 <Aside type="tip">
-Without **KEY LOCK**, the pitch moves the key too: about 6 % of tempo is a semitone. The **KEY**
-readout follows the pitch, so you can always read the key you hear.
+Without **MT**, the pitch moves the key too: about 6 % of tempo is a semitone. The key of the head
+follows the pitch, so you can always read the key you hear.
 </Aside>
 
 <Steps>
 
 1. Load the next track on the deck that is not playing.
-2. Compare the two **KEY** readouts. If they do not mix, open the editor (click **KEY**) and press
+2. Compare the two keys. If they do not mix, press **KEY SYNC**, or open the editor (click the key) and press
    **Mix with the other deck**.
 3. Tap **SYNC** to lock the tempo and the beats to the playing deck, or match it by ear with the
-   tempo fader, watching the phase strip.
+   pitch fader of your controller, watching the beats of the two waveforms.
 4. Start the deck on the beat and bring it in.
 
 </Steps>

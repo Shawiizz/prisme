@@ -21,6 +21,7 @@ or deletes a file. The same track can sit in as many crates as you like.
    empty.
 
 3. Add tracks to it in any of these ways:
+   - click **+ Add tracks** above the list and pick them in the pop-up (see [Adding tracks to a list](#adding-tracks-to-a-list));
    - drag tracks from any list onto the crate;
    - right-click a track, **Add to a crate**, then the crate;
    - select several tracks and click **Crate** in the bar at the bottom of the list.
@@ -44,6 +45,20 @@ A crate's tracks can come from any folder. Crates imported from
 [Serato or rekordbox](/docs/library/import/) are ordinary crates, and can be changed like
 yours. Your crates, the prepare list and the sets also go to rekordbox, and from there to CDJs:
 see [Exporting to rekordbox and playlists](/docs/library/export/).
+
+## Adding tracks to a list
+
+**+ Add tracks**, above the tracks, shows on the prepare list and on a crate you fill by hand (not a smart crate), as does <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd>. It opens a pop-up over the screen, where you browse the library without leaving the list you are adding to, which stays as it is behind.
+
+![The Add tracks pop-up over the Warm-up crate: the search of the whole library, the lists on the left, the tracks with a box each, three of them ticked, and Done and Add 3 tracks at the foot](../../../../assets/screens/docs/add-tracks.png)
+
+- On the left, the lists to pick from: **Collection**, **Prepare**, your crates, the **Folders** and the **History**. The search at the top looks in the whole library, whatever list is open.
+- Each row has a box, a preview key, the cover, the title, the artist, the BPM, the pitch to match, the key and the duration.
+- Click a row to tick it, <kbd>Shift</kbd>-click to tick a range, or press <kbd>Space</kbd> on the row the arrows are on; <kbd>Ctrl</kbd> <kbd>A</kbd> or **Select all** ticks the list, **Clear the selection** unticks it. The ticks stay from one list to the next.
+- **Add 3 tracks** (the button counts the tracks ticked) puts them at the end of the list, in the order of the pop-up; <kbd>Enter</kbd> does the same, and a double-click adds one row at once. A track already in the list is marked and cannot be ticked.
+- The pop-up stays open for more, and says **Added:** with their number. **Done**, <kbd>Esc</kbd> or a click outside closes it.
+
+The foot of the pop-up names the list the tracks go to, after **Adding to**.
 
 ## Smart crates
 
@@ -90,7 +105,7 @@ Exported, as an M3U playlist or to rekordbox, it gives the tracks it picks at th
 **Prepare**, at the top of the side panel, is your queue for the next minutes of the set: the
 tracks you plan to play, in the order you plan to play them.
 
-- **Add tracks**: <kbd>Ctrl</kbd> <kbd>P</kbd> on the selection, drag tracks onto **Prepare**,
+- **Add tracks**: **+ Add tracks** above the list, <kbd>Ctrl</kbd> <kbd>P</kbd> on the selection, drag tracks onto **Prepare**,
   right-click › **Add to the prepare list**, or **Prepare** in the bar of a multiple
   selection. A track already in the list stays where it is.
 - **Reorder**: open the list and drag rows up or down; a line shows where they will land. Drop
@@ -130,13 +145,13 @@ when you sort by how well tracks follow a deck (see
   [Recording a mix](/docs/mixer/recording/).
 </Aside>
 
-## Duplicates
+## Each song once
 
 Two tracks are the same song when they have the same artist and title tags, or, for tracks
 without both, the same file name; case, spaces and punctuation are ignored. So *Strobe* by
 *deadmau5* in `strobe.mp3` and *strobe!* by *Deadmau5* in `Strobe (copy).flac` are one song.
 
-**Collection**, and the search of the whole **Library**, show a song once. Of its copies, Prisme
+**Collection**, and the search of the whole library, show a song once. Of its copies, Prisme
 keeps in view the one you did the most with (cues, rating, plays, grid or key corrected, colour),
 else the lossless file, else the one with the most data a second. The folders and the crates list
 every file, so you can find the copies there and remove them yourself in your file manager:

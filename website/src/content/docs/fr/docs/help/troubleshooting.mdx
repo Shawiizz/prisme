@@ -15,21 +15,18 @@ disques timecode, voir [Dépannage du timecode](/fr/docs/dvs/troubleshooting/).
 
 ## La barre de titre
 
-À gauche de la barre de titre, une rangée de pastilles indique l’état de l’audio :
+Dans la barre de titre, un voyant vert dit que l’audio tourne (posez le pointeur dessus pour voir le pilote et l’interface), et des pastilles apparaissent quand quelque chose ne va pas :
 
 | Pastille | Signification |
 | --- | --- |
-| Le pilote et le périphérique, par exemple **ASIO · UMC404HD** | L’audio tourne sur ce périphérique. |
-| **Buffer** avec une durée en ms | La durée d’une période audio, au rythme où le pilote appelle le moteur. |
 | **Décrochages** avec un nombre | Les périodes traitées trop tard depuis le démarrage de l’audio : chacune est un clic audible. Survolez-la pour voir la période la plus lente. |
-| **platine simulée**, ou **4 entrées** | D’où sont lues les platines. |
 | **interface audio perdue, reconnexion…** | L’interface a disparu ; Prisme rétablit l’audio. |
 | **audio arrêté** | Aucun audio ne tourne. |
 | **erreur du moteur audio** | Le moteur est tombé en panne et n’a pas pu redémarrer. |
+| **… introuvable**, **Carte son introuvable** | La carte son que vous avez choisie est absente ; le son sort sur une autre interface en attendant son retour. |
+| **… occupé** | Une autre application tient la carte son que vous avez choisie ; le son sort sur une autre sortie. |
 | **bibliothèque non enregistrée** | La bibliothèque n’a pas pu être ouverte : les cues, corrections et crates modifiés maintenant seront perdus en quittant. |
 | **Table externe : 4 sorties nécessaires** | Chaque deck a besoin de sa propre paire de sorties, et le périphérique ne les a pas. |
-
-![La barre de titre, avec le pilote et le périphérique, la durée du buffer et le compteur de décrochages à gauche](../../../../../assets/screens/decks.png)
 
 ## Décrochages audio
 
@@ -89,8 +86,8 @@ pas arriver.
   Avec **Table de mixage logicielle**, le master est sur les sorties 1-2.
 - Sur Android, si Prisme n’a pas été autorisé à écouter les entrées, les réglages indiquent
   **Autorisez Prisme à écouter les entrées de la carte son, puis appliquez à nouveau**.
-- **… est utilisé par un autre logiciel**, en haut de l’écran : un autre logiciel (de DJ,
-  de MAO) tient votre carte son, et le son sort ailleurs en attendant.
+- **… occupé**, dans la barre de titre : un autre logiciel (de DJ, de MAO, un mixeur audio
+  comme VoiceMeeter) tient votre carte son, et le son sort ailleurs en attendant.
   Fermez ce logiciel : Prisme reprend la carte tout seul et vous le dit.
 
 ## Après un plantage
@@ -125,7 +122,7 @@ jouez pas. Voir [Analyse](/fr/docs/library/analysis/).
 ## La séparation des stems est lente
 
 La bibliothèque affiche **Séparation** avec un compteur pendant que les stems se séparent ;
-survolez-le pour voir qui fait le travail, une puce graphique ou le processeur.
+survolez-le pour voir qui fait le travail, une puce graphique ou le processeur, et appuyez sur **Arrêter** pour annuler le reste.
 
 - **Sur une puce graphique**, un morceau prend quelques secondes. Vérifiez que
   **Accélération matérielle** est activé dans **Réglages**, **Bibliothèque**. S’il indique
@@ -135,7 +132,7 @@ survolez-le pour voir qui fait le travail, une puce graphique ou le processeur.
   **Rapide** : un seul petit modèle, plusieurs fois plus rapide. Ses stems sont moins propres.
 - **Batterie et basse** prennent deux à trois fois plus de temps que les voix seules.
 - Séparez avant le set : **Séparer toute la bibliothèque**, ou mettez les morceaux en
-  Préparation avec **Séparer les morceaux dès qu’ils sont chargés ou mis en préparation**
+  Ma sélection avec **Séparer les morceaux dès qu’ils sont chargés ou mis en préparation**
   activé.
 
 Voir [Stems](/fr/docs/sound/stems/).

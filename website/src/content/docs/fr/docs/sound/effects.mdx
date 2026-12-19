@@ -1,6 +1,6 @@
 ---
 title: Effets
-description: La chaîne de trois effets calés sur le tempo de chaque deck, ce que fait chaque effet et chaque potard, comment placer chaque effet sur un stem, les chaînes enregistrées à remettre, et l’unité d’effets sur le master ou sur les decks choisis.
+description: La chaîne de trois effets calés sur le tempo de chaque deck, ce que fait chaque effet et chaque potard, comment placer chaque effet sur un stem, et l’unité d’effets sur le master ou sur les decks choisis.
 sidebar:
   order: 1
 ---
@@ -13,29 +13,28 @@ suivent le tempo du deck, et chacun peut jouer sur tout le morceau ou sur un seu
 [stems](/fr/docs/sound/stems/). [L’unité d’effets](#lunité-deffets) joue les mêmes effets sur le
 master, ou sur plusieurs decks à la fois.
 
+L’écran n’a qu’une porte d’entrée, les pads du mode **FX**, qui placent un effet dans un emplacement et l’en retirent.
+Les potards, la période, les emplacements, les parties du morceau et l’unité d’effets se jouent depuis un contrôleur,
+ou avec des touches : chacun est une action (voir [Depuis un contrôleur](#depuis-un-contrôleur)).
+
 ## Activer un effet
 
 <Steps>
 
-1. Sur le rail du deck, appuyez sur **FX** parmi les modes de pads (**CUES**, **LOOP**, **ROLL**…
-   **FX**, **SMPL**). Les huit pads deviennent les huit effets et les potards des effets apparaissent
-   à côté.
+1. Sur les pads du deck, choisissez le mode **FX** parmi les huit touches de mode à côté d’eux (**CUE**, **LOOP**,
+   **ROLL**, **JUMP**, **SLICE**, **CUT**, **FX**, **SMPL**). Les huit pads deviennent les huit effets.
 
-2. Choisissez un emplacement avec les touches **1**, **2** et **3**. Les pads et les potards agissent
-   sur cet emplacement.
-
-3. Appuyez sur un pad : son effet se place dans l’emplacement et démarre. Appuyez de nouveau pour
-   l’arrêter et vider l’emplacement.
-
-4. Tournez **MIX**, **AMOUNT** et le second potard, et réglez la période avec **½** et **×2**.
+2. Appuyez sur un pad et maintenez-le : son effet se place dans le premier emplacement de la chaîne du deck et joue tant que vous tenez le pad. Relâchez-le et l’effet s’arrête, comme dans rekordbox. Avec plusieurs pads maintenus, le dernier appuyé joue ; relâchez-le et celui tenu avant rejoue.
 
 </Steps>
 
-La touche d’un emplacement est marquée tant que son effet joue : vous voyez d’un coup d’œil quels
-emplacements sont actifs. La barre d’un pad s’atténue quand son effet joue dans un autre emplacement
+Le pad de l’effet qui joue s’allume et affiche sa période en temps. La barre d’un pad marque un effet qui joue dans un autre emplacement
 de la chaîne. Les effets fonctionnent que le deck joue ou non, et avec l’une ou l’autre table.
 
-![La rangée d’un deck en mode FX : les huit pads d’effets sur deux rangs de quatre, ECHO allumé dans le slot 1 et la barre de VERB qui joue dans un autre slot ; les touches de slot 1, 2 et 3, la 1 choisie, la 1 et la 2 marquées allumées ; la touche FX de toute la chaîne et la touche DECK ; les boutons MIX, AMOUNT et TONE, et la période d’un temps avec ½ et ×2](../../../../../assets/screens/docs/pads-fx.png)
+![Les pads d’un deck en mode FX : les huit pads d’effets sur deux rangs de quatre, ECHO allumé avec sa période d’un temps et VERB marqué comme jouant dans un autre emplacement](../../../../../assets/screens/docs/pads-fx.png)
+
+Sur un contrôleur, les effets ont des potards : les pads et les potards agissent sur l’emplacement affiché. Un contrôleur peut choisir
+quel emplacement de la chaîne est affiché : les pads de l’écran le suivent.
 
 ## Les potards
 
@@ -44,14 +43,12 @@ de la chaîne. Les effets fonctionnent que le deck joue ou non, et avec l’une 
 | **MIX** | Le niveau de l’effet. Pour les échos et la réverbération, le volume auquel l’effet s’ajoute au son intact ; pour les autres, à quel point le son passe du son direct (`0 %`) au son entièrement traité (`100 %`). |
 | **AMOUNT** | Le potard principal de l’effet : réinjection, taille de la pièce, profondeur… (voir plus bas). |
 | Second potard | Son nom change avec l’effet : **TONE**, **DAMP**, **WIDTH**, **DEPTH**, **RESO**, **LENGTH** ou **HOLD**. Au milieu, l’effet sonne comme il sonnerait sans lui. |
-| **½**, **×2** | La période, en temps, de 1/8 à 8 : le temps entre deux échos, la durée d’un balayage ou d’un cycle de gate. |
+| Période | La période, en temps, de 1/8 à 8 : le temps entre deux échos, la durée d’un balayage ou d’un cycle de gate. |
 
-Chaque emplacement garde ses propres réglages : l’effet, les potards et la période. Un nouvel
+Chaque emplacement garde ses propres réglages : l’effet, les potards et la période. Un
 emplacement démarre avec un écho à mi-mix, mi-amount, le second potard au milieu et une période d’un
-temps, de même qu’un emplacement dont vous arrêtez l’effet par son pad : les potards et leurs noms
-reviennent aussitôt, tandis qu’un écho ou une réverbération s’éteint comme il jouait. Coupé par sa
-touche sur un contrôleur (**Effet 1 actif / coupé**), un emplacement garde son effet et ses réglages
-pour la fois suivante.
+temps. Coupé, en relâchant son pad ou avec **Effet 1 actif / coupé**, un emplacement garde son effet et ses réglages
+pour la fois suivante, et un écho ou une réverbération s’éteint comme il jouait.
 
 ## Les huit effets
 
@@ -86,14 +83,14 @@ Les trois emplacements jouent dans l’ordre : l’emplacement 1, puis le 2, pu
 que lui donne le précédent. Un écho dans l’emplacement 1 suivi d’un filtre dans l’emplacement 2
 filtre aussi les échos.
 
-La touche **FX** à côté des touches d’emplacement active ou coupe toute la chaîne. Coupée, rien de la
-chaîne ne sonne, mais chaque emplacement garde son propre interrupteur : appuyez de nouveau sur
-**FX** et les mêmes effets reviennent. Servez-vous-en pour couper tous les effets sur un temps et les
+**Effets (toute la chaîne)** active ou coupe toute la chaîne. Coupée, rien de la
+chaîne ne sonne, mais chaque emplacement garde son propre interrupteur : activez-la de nouveau
+et les mêmes effets reviennent. Servez-vous-en pour couper tous les effets sur un temps et les
 faire revenir ensemble.
 
 Où se place un emplacement dans le deck :
 
-- Sur tout le deck, il vient après l’EQ et le filtre de la
+- Sur tout le deck, il vient après l’EQ de la
   [table de mixage logicielle](/fr/docs/mixer/mixer/) et avant le fader de voie. Les sons du
   [sampler](/fr/docs/decks/sampler/) passent aussi par lui. Avec une table externe, il agit sur ce
   que le deck envoie à ses sorties.
@@ -102,11 +99,9 @@ Où se place un emplacement dans le deck :
 ## Sur un stem
 
 Quand le morceau du deck est [séparé en stems](/fr/docs/sound/stems/), chaque emplacement peut
-jouer sur une de ses parties. La touche à côté de **FX** montre où joue l’emplacement choisi :
-**DECK** pour tout le morceau. Appuyez dessus pour passer d’une partie à l’autre : **VOX** et
-**INST** pour un morceau séparé en voix et instru, ou **VOX**, **DRUM**, **BASS** et **MELO** pour
-un morceau séparé en quatre, puis retour à **DECK**. Les touches d’emplacement montrent sous leur
-numéro la partie de chaque emplacement placé sur un stem.
+jouer sur une de ses parties. **Effet affiché sur la partie suivante** place l’emplacement affiché sur la partie suivante : tout le deck, puis
+**VOX** et **INST** pour un morceau séparé en voix et instru, ou **VOX**, **DRUM**, **BASS** et **MELO** pour
+un morceau séparé en quatre, puis retour à tout le deck.
 
 Un écho sur **VOX** donne un vocal throw pendant que le beat continue sans effet ; un gate sur
 **DRUM** hache seulement la batterie. Chaque emplacement a sa propre partie : avec l’écho dans
@@ -118,58 +113,23 @@ Les emplacements sur la même partie jouent dans l’ordre, l’un après l’au
 son propre effet, puis avec la basse et les autres instruments par celui de l’instru. Si vous chargez
 un morceau qui n’a pas la partie d’un emplacement, cet emplacement revient sur tout le deck.
 
-## Chaînes enregistrées
-
-Gardez une chaîne qui vous plaît, et remettez-la d’un coup sur n’importe quel deck ou sur l’unité
-d’effets.
-
-<Steps>
-
-1. Réglez la chaîne : l’effet de chaque emplacement, allumé ou éteint, ses potards et sa période.
-
-2. Appuyez sur **Chaînes**, à côté de la touche des parties (dans l’unité d’effets, à côté de son
-   **FX**). Tapez un nom, puis appuyez sur **Enregistrer** ou sur <kbd>Entrée</kbd>. Enregistrer
-   sous un nom déjà gardé remplace cette chaîne.
-
-3. Pour remettre une chaîne, appuyez de nouveau sur la touche et cliquez sur son nom. Chaque
-   emplacement reprend l’effet, l’interrupteur, les potards et la période enregistrés. Les parties
-   du morceau où jouent les emplacements restent telles quelles.
-
-</Steps>
-
-La touche affiche le nom de la dernière chaîne remise ou enregistrée. La croix à côté d’un nom oublie
-cette chaîne. Les chaînes enregistrées sont communes à tous les decks et à l’unité, et restent d’un
-démarrage à l’autre.
-
 ## L’unité d’effets
 
 En plus des effets propres à chaque deck, la table de mixage logicielle a une unité d’effets, comme
 les effets de beat d’une table de club. Elle joue sur tout le master, ou sur les decks choisis
-ensemble, après leurs propres effets et leurs faders.
+ensemble, après leurs propres effets et leurs faders. Elle fonctionne comme la chaîne d’un deck : trois emplacements, les huit effets, **MIX**,
+**AMOUNT**, le second potard et la période, et une touche pour toute sa chaîne, le tout en actions du groupe
+**Unité d’effets**.
 
-<Steps>
-
-1. Appuyez sur **FX** à côté du crossfader, à gauche de **⋯**. L’unité s’ouvre en dessous. Les decks
-   continuent de jouer pendant qu’elle est ouverte ; appuyez de nouveau sur **FX** ou sur
-   <kbd>Échap</kbd> pour la fermer. Sur un téléphone, elle monte du bas de l’écran.
-
-2. Choisissez où elle joue : **MASTER**, ou les lettres des decks. Plusieurs decks passent
-   ensemble dans l’unité : un écho sur **B** et **C** répète les deux. Choisir **MASTER** retire
-   les decks, et choisir un deck retire **MASTER**.
-
-3. Utilisez-la ensuite comme les effets d’un deck : les touches d’emplacement **1**, **2** et
-   **3**, les huit pads, **MIX**, **AMOUNT**, le second potard, **½** et **×2**, et la touche
-   **FX** en haut pour toute sa chaîne.
-
-</Steps>
-
-La touche **FX** à côté du crossfader montre une barre tant qu’un effet de l’unité joue.
+Choisissez où elle joue avec **Sur le master**, **Sur le deck A**, **Sur le deck B** et ainsi de suite, chacune en version
+**activé** et **désactivé**. Plusieurs decks passent ensemble dans l’unité : un écho sur **B** et **C** répète les deux.
+Choisir le master retire les decks, et choisir un deck retire le master.
 
 Sa place dans le mix :
 
 - Sur des decks, elle vient après leurs faders et le crossfader : baissez le fader d’un deck
   pendant qu’un écho joue dessus, et l’écho continue seul.
-- Sur **MASTER**, elle prend les decks et la ligne aux, avant le niveau du master et le limiteur. Le
+- Sur le master, elle prend les decks et la ligne aux, avant le niveau du master et le limiteur. Le
   micro reste sans effet.
 - Au casque, les decks pré-écoutés s’entendent sans elle ; le master s’entend avec.
 
@@ -181,18 +141,17 @@ externe, elle ne fait rien.
 
 Chaque emplacement répond aux actions **Effet 1 actif / coupé** (et **Effet 1 allumé**, **Effet 1
 éteint**), **Effet 1 tant que c’est appuyé**, **Effet 1 : effet suivant**, **Effet 1 : effet
-précédent**, **Effet 1 : Écho actif / coupé** et ainsi de suite pour chaque effet, **Niveau de
+précédent**, **Effet 1 : Écho tant que c’est appuyé** et ainsi de suite pour chaque effet, **Niveau de
 l’effet 1** (**MIX**), **Intensité de l’effet 1**, **Second bouton de l’effet 1 (timbre, résonance…
 selon l’effet)**, **Période de l’effet 1 (chaque cran la divise par deux ou la double)** pour un
 encodeur, et **Période de l’effet 1, sur la course du bouton** et **Effet 1 : l’effet, sur la course
 du bouton** pour un potard classique. De même pour les effets 2 et 3. Pour toute la chaîne :
-**Effets (toute la chaîne)**, **Chaîne d’effets enregistrée suivante** et **Chaîne d’effets
-enregistrée précédente**, qui font le tour des chaînes enregistrées. **Effet affiché sur la partie
-suivante** place l’emplacement affiché à l’écran sur la partie suivante du morceau.
+**Effets (toute la chaîne)**. **Effet affiché sur la partie
+suivante** place l’emplacement affiché sur la partie suivante du morceau. La palette de commandes
+(<kbd>Ctrl</kbd> <kbd>K</kbd>) lance celles qui sont des touches, et **Réglages** › **Raccourcis clavier** en assigne une à une touche.
 
 L’unité d’effets a les mêmes actions pour ses emplacements et sa chaîne, dans le groupe **Unité
-d’effets**, mais pas de focus. Pour l’endroit où elle joue : **Sur le master**, **Sur le deck A**,
-**Sur le deck B** et ainsi de suite, chacune en version **activé** et **désactivé**.
+d’effets**, mais pas de focus.
 
 ### Focus et les trois potards d’effet
 
@@ -202,8 +161,8 @@ Mixxx :
 - Sans emplacement pris, **Bouton d’effet 1** règle l’intensité de l’effet 1, **Bouton d’effet 2**
   celle de l’effet 2 et **Bouton d’effet 3** celle de l’effet 3.
 - Appuyez sur une touche assignée à **Effet 1 pris par les boutons d’effet / relâché** (ou 2, ou 3) :
-  les trois potards règlent alors l’intensité, le second potard et la période de cet emplacement. À
-  l’écran, cet emplacement est choisi et sa touche est encadrée. Appuyez de nouveau sur la touche pour
+  les trois potards règlent alors l’intensité, le second potard et la période de cet emplacement. Les pads du mode **FX** de l’écran
+  agissent alors sur cet emplacement. Appuyez de nouveau sur la touche pour
   le relâcher.
 
 ### Super bouton
@@ -212,6 +171,5 @@ Mixxx :
 emplacements : montez toute une chaîne d’effets avec un seul potard, puis redescendez-la.
 
 La reprise en douceur s’applique : le potard d’un contrôleur ne prend la main sur un réglage qu’une
-fois arrivé à la valeur affichée à l’écran. Les actions d’effet sont listées avec les autres dans
-[toutes les actions](/fr/docs/controllers/actions/) ; la palette de commandes (<kbd>Ctrl</kbd>
-<kbd>K</kbd>) lance celles qui sont des touches.
+fois arrivé à la valeur du réglage, pour que rien ne saute. Les actions d’effet sont listées avec les autres dans
+[toutes les actions](/fr/docs/controllers/actions/).

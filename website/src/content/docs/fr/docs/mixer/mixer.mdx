@@ -17,7 +17,7 @@ sorties par deck ; la seconde avec un contrôleur tout-en-un, une seule carte s
 |  | Table externe | Table logicielle |
 | --- | --- | --- |
 | Sorties | Deck A sur 1-2, deck B sur 3-4 (C et D sur 5-6 et 7-8 si l’interface les a) | Le master sur 1-2, le casque et le retour cabine sur des paires à eux |
-| À l’écran | Un fin vumètre à côté de la lettre de chaque deck, le niveau envoyé à ses sorties | Une voie au bout de la colonne de chaque deck, un crossfader dans la bande de phase |
+| À l’écran | La colonne entre les decks montre un vumètre par deck, le niveau envoyé à ses sorties, et aucune commande | La colonne porte une voie par deck, le crossfader et les potards du casque |
 | EQ, gain, filtre, faders | Sur votre table | Dans Prisme |
 | Effets, stems, sampler, gain automatique | Dans Prisme, avant les sorties | Dans Prisme |
 | Casque | Sur votre table ; celui de Prisme seulement pour l’[écoute au casque](/fr/docs/mixer/headphones/#écoute-au-casque) | Le [casque](/fr/docs/mixer/headphones/) de Prisme |
@@ -25,11 +25,11 @@ sorties par deck ; la seconde avec un contrôleur tout-en-un, une seule carte s
 
 Sur un ordinateur, Prisme démarre avec la table externe ; sur un téléphone, avec la table logicielle.
 
-Un contrôleur tout-en-un sans table de mixage à lui (une DDJ-SB2, une Inpulse) ne fait qu'envoyer
-ce que font ses faders, son crossfader et ses trims : tant qu'il est branché, Prisme mixe pour lui,
+Un contrôleur tout-en-un sans table de mixage à lui (une DDJ-SB2, une Inpulse) ne fait qu’envoyer
+ce que font ses faders, son crossfader et ses trims : tant qu’il est branché, Prisme mixe pour lui,
 quoi que dise **Mixage**, son profil disant à Prisme quels contrôleurs pilotent ses faders. Si
 vous en branchez un pendant que Prisme tourne, Prisme propose la carte son branchée avec lui
-(**Jouer dessus**) et vous dit qu'il mixe pour lui. Pour garder la
+(**Jouer dessus**) et vous dit qu’il mixe pour lui. Pour garder la
 table externe malgré tout, désactivez **Mixer pour un contrôleur tout-en-un** dans **Réglages**,
 **Mixage**.
 
@@ -48,32 +48,36 @@ table externe malgré tout, désactivez **Mixer pour un contrôleur tout-en-un**
 Une table externe demande une paire de sorties par deck. Si vous la choisissez sur une interface de
 moins de quatre sorties, Prisme passe sur la table logicielle et la barre de titre affiche **Table
 externe : 4 sorties nécessaires**. Avec quatre decks sur une interface à quatre sorties, C joue sur
-les sorties de A et D sur celles de B (voir [quatre decks](/fr/docs/interface/layouts/)).
+les sorties de A et D sur celles de B (voir [quatre decks](#quatre-decks)).
 
 ## La voie
 
-Avec la table logicielle, la colonne de chaque deck se termine par sa voie, juste avant le fader de
-pitch.
+Avec la table logicielle, la colonne entre les deux decks porte une voie pour chacun : celle du deck A à gauche, celle du deck B à droite,
+en miroir. Les potards sont en haut, chacun nommé sous lui, la touche casque et le fader dessous, le vumètre à côté du fader.
 
-![Deux decks sur la table logicielle : chaque colonne se termine par sa voie (HI, MID, LOW, TRIM, FILTER, la touche casque, le vumètre et le fader de voie) ; le crossfader est dans la bande de phase entre les decks](../../../../../assets/screens/decks.png)
+![Deux decks sur la table logicielle : entre eux, une voie par deck (potards TRIM, HIGH, MID, LOW et FILTER, touche CUE, touche STEM, vumètre et fader), puis le crossfader et les potards du casque MIX et LEVEL](../../../../../assets/screens/decks.png)
 
 | Commande | Ce qu’elle fait |
 | --- | --- |
-| **HI**, **MID**, **LOW** | L’égaliseur 3 bandes. Cliquez sur le nom d’une bande pour la couper. |
+| **HIGH**, **MID**, **LOW** | L’égaliseur 3 bandes. Cliquez sur le nom d’une bande pour la couper. |
 | **TRIM** | Le gain avant l’EQ, de −12 dB à +12 dB. |
-| **FILTER** | À gauche du centre un passe-bas, à droite du centre un passe-haut. |
-| Touche casque | Envoie le deck au casque. Voir [Casque](/fr/docs/mixer/headphones/). |
-| Vumètre | Le niveau du deck après l’EQ, le filtre et les effets, avant le fader. |
+| **FILTER** | Un potard, deux filtres : un passe-bas tourné à gauche, un passe-haut tourné à droite, rien au milieu. Voir [Filtre](#filtre). |
+| **CUE** | Envoie le deck au casque. Voir [Casque](/fr/docs/mixer/headphones/). |
+| **STEM** | Remplace les potards de trim et d’EQ par les niveaux des stems du deck, **FILTER** restant. Voir [Stems](/fr/docs/sound/stems/#les-niveaux-des-stems). |
+| Vumètre | Le niveau du deck après l’EQ et les effets, avant le fader. |
 | Fader de voie | Le volume du deck dans le master. |
+
+**Égaliseur des voies**, dans le menu **Affichage**, affiche ou masque les potards et la touche **STEM** ; **Table de mixage** affiche ou masque
+toute la colonne. Masquées, les voies continuent de fonctionner : seul l’écran a moins de choses.
 
 Tous les potards et faders fonctionnent de la même façon : faites-les glisser (vers le haut ou le bas
 pour un potard), maintenez <kbd>Shift</kbd> pour un réglage quatre fois plus fin, utilisez la molette
 de la souris dessus ou les flèches du clavier. Un double-clic les remet à leur position de départ (à
-plat pour l’EQ, le gain et le filtre, à fond pour un fader). Pendant que vous touchez un potard, son
-nom affiche la valeur : `+3.0 dB`, `−∞ dB`, `LPF 40 %`.
+plat pour l’EQ et le gain, coupé pour le filtre, à fond pour un fader). Pendant que vous touchez un potard, son
+nom affiche la valeur : `+3.0 dB`, `−∞ dB`.
 
-Sur un téléphone, la voie n’a pas de potard de gain : utilisez le [gain automatique](#gain-automatique)
-pour égaliser les morceaux.
+Le niveau du master et les autres réglages de la table n’ont pas de potard à l’écran : ils se pilotent depuis un contrôleur,
+ou une touche (voir [Depuis un contrôleur](#depuis-un-contrôleur)). Un potard bougé ainsi s’affiche sur les formes d’onde pendant qu’il bouge, avec sa valeur.
 
 ### Gain
 
@@ -92,7 +96,7 @@ L’EQ découpe le son en trois bandes, séparées à 250 Hz et 3 kHz, comme un 
   disparaît (`−∞ dB`).
 
 Un **kill** coupe une bande d’un coup et la rend telle qu’elle était. Cliquez sur le nom sous le
-potard (**HI**, **MID** ou **LOW**) : il s’allume tant que la bande est coupée, et le potard garde sa
+potard (**HIGH**, **MID** ou **LOW**) : il s’allume tant que la bande est coupée, et le potard garde sa
 position pour le clic suivant. Sur un contrôleur, une touche de kill coupe la bande tant qu’elle est
 maintenue, ou, mappée sur **Couper les basses, ou les rétablir** et ses semblables, la coupe et la
 rend à chaque appui, comme un clic.
@@ -108,22 +112,21 @@ Un potard, deux filtres. Tourné à gauche, un passe-bas se referme du haut jusq
 partent en premier, puis les médiums. Tourné à droite, un passe-haut monte jusqu’à 12 kHz : les basses
 partent en premier. Une petite zone autour du milieu ne fait rien, si bien qu’un potard de filtre
 laissé près du centre ne colore jamais le son. Le filtre a une légère résonance à sa fréquence de
-coupure, comme les filtres des tables DJ.
+coupure, comme les filtres des tables DJ. C’est le potard **FILTER** de chaque voie, sous **LOW**, et le potard **Filtre** d’un contrôleur, avec **Filtre entendu ou non** pour le mettre de côté.
 
 ### Fader de voie
 
 Le fader règle le volume du deck dans le master ; le vumètre à côté montre le niveau avant le fader.
-Deux options du menu du deck (la touche **⋯** du deck) changent son comportement :
+Deux options du menu du deck changent son comportement :
 
 - **Fader start** (table logicielle seulement) : ouvrir le fader depuis la position fermée lance le
   deck, le refermer arrête le deck et le ramène à son point de cue.
 - **Couper la voie** : le deck est muet dans le master mais s’entend toujours au casque. Une touche
-  **MUTE** s’allume sur le deck tant qu’il est coupé ; appuyez dessus pour l’entendre à nouveau.
+  **MUTE** s’allume dans l’en-tête du deck tant qu’il est coupé ; appuyez dessus pour l’entendre à nouveau.
 
 ## Crossfader
 
-Le crossfader se trouve dans la bande de phase entre les decks, **A** à sa gauche et **B** à sa
-droite. Double-cliquez dessus pour le recentrer.
+Le crossfader se trouve sous les voies, **A** à sa gauche et **B** à sa droite. Double-cliquez dessus pour le recentrer.
 
 Les decks A et C sont du côté gauche, B et D du côté droit. Un deck peut aussi être au milieu, entendu
 quelle que soit la position du crossfader, par exemple pour mixer aux seuls faders de voie. Le côté de
@@ -131,31 +134,31 @@ chaque deck se règle depuis un contrôleur ou la palette de commandes (<kbd>Ctr
 avec les actions du deck **À gauche du crossfader**, **Entendu quel que soit le crossfader** et **À
 droite du crossfader**.
 
-La touche **FX** à côté ouvre l’[unité d’effets](/fr/docs/sound/effects/#lunité-deffets), jouée sur
-le master ou sur les decks choisis. Le reste se trouve dans le menu de la table, la touche **⋯** au
-bout à droite du crossfader :
+La courbe se choisit dans **Réglages** > **Mixage** > **Courbe du crossfader** :
 
-| Réglage | Ce qu’il fait |
+| Courbe | Ce qu’elle fait |
 | --- | --- |
 | **DOUCE** | Une courbe à puissance constante : les deux decks sont à environ −3 dB au milieu, sans creux dans le mélange. Pour les longs enchaînements. |
 | **FRANCHE** | Les deux decks à plein volume sur toute la course sauf les derniers 4 % de chaque côté, où le deck d’en face est coupé. Pour le scratch et les cuts. |
-| **REV** | Inverse les côtés : vers la gauche, ce sont les decks de droite qui entrent. Pour le style hamster. |
 
-La courbe se règle aussi dans **Réglages** > **Mixage** > **Courbe du crossfader**.
+Un contrôleur peut aussi inverser les côtés, pour que vers la gauche ce soient les decks de droite qui entrent, pour le style
+hamster : **Côtés du crossfader inversés**.
 
-![Le menu de la table de mixage ouvert par la touche ⋯ près du crossfader : le master et ses boutons LEVEL et BAL, le limiteur, le crossfader avec SMOOTH, SHARP et REV, le casque avec CUE/MST, PHONES et SPLIT](../../../../../assets/screens/docs/mixer-menu.png)
+L’[unité d’effets](/fr/docs/sound/effects/#lunité-deffets), jouée sur le master ou sur les decks choisis, se pilote depuis un
+contrôleur.
+
+### Quatre decks
+
+Avec quatre decks, la colonne en montre deux à la fois. À côté du crossfader, les touches **A B** et **C D** (les lettres des decks) choisissent
+la paire de voies et de decks à l’écran ; la paire du dernier morceau chargé vient d’elle-même.
+Les decks C et D prennent les touches de A et B avec <kbd>Shift</kbd> enfoncée (voir [Clavier](/fr/docs/interface/keyboard/#decks-c-et-d)).
 
 ## Master
 
-La ligne **Master** du menu de la table porte le niveau et la balance du master :
-
-- **LEVEL** règle le niveau général du master, du silence à 0 dB (tout à droite, sa position de
-  départ). Le potard master d’un contrôleur (**Niveau du master**) le fait bouger aussi, et il est
-  gardé pour le prochain démarrage.
-- **BAL** penche le master d’un côté : tout à gauche, il ne joue que sur l’enceinte gauche, tout à
-  droite que sur la droite. Il affiche `L = R` au milieu et `L 40 %` ou `R 40 %` quand vous le tournez.
-- **BOOTH** y apparaît quand un retour cabine est configuré. Voir
-  [Retour cabine](/fr/docs/mixer/inputs/#retour-cabine).
+Le niveau et la balance du master n’ont pas de potard à l’écran. Le potard master d’un contrôleur (**Niveau du master**) règle le niveau général
+du master, du silence à 0 dB (tout à droite, sa position de départ), et **Balance du master** le penche d’un côté : tout à gauche, il ne joue
+que sur l’enceinte gauche, tout à droite que sur la droite. Les deux s’affichent sur les formes d’onde pendant qu’ils bougent, et sont gardés
+pour le prochain démarrage. Les enceintes de cabine ont leur propre niveau : voir [Retour cabine](/fr/docs/mixer/inputs/#retour-cabine).
 
 Le vumètre de la barre de titre montre le niveau du master, et le voyant de saturation d’un
 contrôleur peut signaler quand il dépasse le maximum.
@@ -168,7 +171,7 @@ Il anticipe d’1 ms pour attraper les crêtes avant qu’elles arrivent, ce qui
 la table logicielle. Le casque est retardé de la même milliseconde, pour que la pré-écoute et le
 master restent calés.
 
-Coupez-le dans le menu de la table ou dans **Réglages** > **Mixage** > **Limiteur du master** si vous
+Coupez-le dans **Réglages** > **Mixage** > **Limiteur du master** si vous
 voulez la latence la plus basse et surveillez vos niveaux vous-même.
 
 <Aside type="caution">
@@ -189,13 +192,14 @@ change aussitôt les morceaux déjà chargés.
 
 ## Depuis un contrôleur
 
-La section table de mixage d’un contrôleur pilote les mêmes réglages : **Volume**, **Gain** (le gain
+La section table de mixage d’un contrôleur pilote les mêmes réglages, et ceux pour lesquels l’écran n’a pas de potard : **Volume**, **Gain** (le gain
 d’entrée), **EQ basses**, **EQ médiums**, **EQ aigus**, les kills (**Couper les basses tant que
 maintenu**, **Couper les basses, ou les rétablir** et les autres), **Filtre**, **Filtre entendu ou
 non** (qui met le filtre de côté et le rend là où il était), **Crossfader**, la courbe du crossfader
 (**Courbe du crossfader : douce, puis franche** sur un sélecteur, **Courbe douce du crossfader** et
 **Courbe franche du crossfader** sur deux touches, **L’autre courbe du crossfader** sur une seule),
-**Côtés du crossfader inversés**, **Balance du master** et **Niveau du master**.
+**Côtés du crossfader inversés**, **Balance du master**, **Niveau du master**, **Niveau du casque** et les actions du casque
+(voir [Casque](/fr/docs/mixer/headphones/#depuis-un-contrôleur)).
 
 Quand un potard ou un fader à l’écran a bougé depuis la dernière fois que vous avez touché celui du
 contrôleur, celui du contrôleur ne reprend la main qu’une fois arrivé à la valeur affichée à l’écran :

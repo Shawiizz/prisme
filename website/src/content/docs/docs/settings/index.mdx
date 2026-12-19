@@ -7,8 +7,8 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-Open **Settings** from the button at the right of the title bar, or with <kbd>Ctrl</kbd>
-<kbd>,</kbd> (<kbd>Cmd</kbd> <kbd>,</kbd> on a Mac). The pages are listed on the left;
+Open **Settings** from the button at the right of the title bar, from **File** > **Settings…**,
+or with <kbd>Ctrl</kbd> <kbd>,</kbd> (<kbd>Cmd</kbd> <kbd>,</kbd> on a Mac). The pages are listed on the left;
 **Search the settings** above them finds any option by a word of its name or of its
 description. The [command palette](/docs/interface/keyboard/) (<kbd>Ctrl</kbd>
 <kbd>K</kbd>) finds settings too and opens the window on the right row.
@@ -78,7 +78,7 @@ Your mixer or the one in Prisme, and how it sounds. See [Mixer](/docs/mixer/mixe
 | **Mixing** | **External mixer: deck A on outputs 1-2, deck B on 3-4**, each deck to its own channel of a hardware mixer; or **Software mixer: master on outputs 1-2**. An external mixer takes one output pair per deck. Waits for **Apply**. | External mixer on a computer, software mixer on a phone |
 | **Headphones** | Where the software mixer plays the cued decks: **Automatic**, a pair of outputs (**Outputs 3-4**…), or **No headphones**. Automatic takes outputs 3-4 of a DJ interface, never the surround channels of a computer. With an external mixer, only the track previewed from the library plays there, on a pair no deck uses. The row tells where they are heard now. | Automatic |
 | **Booth** | The booth monitors: the master on a pair of its own, at its own level. The headphones' pair is not offered. Shown when the device has a pair to spare. | **No booth** |
-| **Microphone** | The input of a microphone, among those the turntables leave free, mixed into the master; its key is beside the crossfader. Heard in the headphones only when cued there. | **None** |
+| **Microphone** | The input of a microphone, among those the turntables leave free, mixed into the master; switch it on from a controller, a key or the [command palette](/docs/interface/keyboard/#command-palette). Heard in the headphones only when cued there. | **None** |
 | **Aux line** | A phone, a CD player or a second mixer on a free pair of inputs, mixed into the master. | **None** |
 | **Talkover** | While the microphone is on with **TALK**, the music ducks by **−6 dB**, **−12 dB**, **−18 dB** or **−24 dB**. | −18 dB |
 | **Crossfader curve** | **SMOOTH** for blending, **SHARP** for scratching (the sound cuts only at the very ends). | SMOOTH |
@@ -97,7 +97,7 @@ Sync, tempo fader, quantize and auto gain.
 | **Sync on a record in relative mode** | What SYNC does when a record drives the deck: **One shot: matches once, the pitch fader keeps working**, or **Locked: follows the leader, the pitch fader is ignored**. See [SYNC on a record](/docs/dvs/modes/#sync-on-a-record). | One shot |
 | **Tempo fader range** | The travel of the tempo faders: **±8 %**, **±16 %** or **±50 %**. Sets it for every deck; each deck can then have its own in its options menu. | ±8 % |
 | **Quantize** | Cues, loops and jumps land on the beat; stems are cut and brought back on the bar. | On |
-| **Decks** | **2** or **4**. With four decks on an interface for two, C shares the outputs and the turntable of A, D those of B: the deck put on **REL** or **ABS** takes the turntable, the other plays on by itself at its record's tempo. Changing it restarts the audio at once. See [Layouts](/docs/interface/layouts/). | 2 |
+| **Decks** | **2** or **4**. With four decks on an interface for two, C shares the outputs and the turntable of A, D those of B: the deck put on **REL** or **ABS** takes the turntable, the other plays on by itself at its record's tempo. Changing it restarts the audio at once. See [Layouts and menus](/docs/interface/layouts/#two-decks-or-four). | 2 |
 | **Auto gain** | Every track plays at the same loudness, measured as it loads. | On |
 | **Magnetic knobs** | The knobs with a mark at the top (EQ, filter, balance…) hold at their middle when turned through it. | On |
 | **Headphones on the deck a track is loaded on** | Loading a track puts that deck alone in the headphones, to cue it at once. | Off |
@@ -112,9 +112,9 @@ and [Stems](/docs/sound/stems/).
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Music folder** | Computer only. The main folder where Prisme finds and analyses your tracks, shown under the name; add others from the library's side panel. **Choose…** picks another, scanned at once; the tracks of the one before leave the library, their cues kept for when they come back. **Reset** goes back to the system's. See [Adding your music](/docs/library/adding-music/#choosing-another-folder). | The system's **Music** folder |
+| **Music folder** | Computer only. The main folder where Prisme finds and analyses your tracks, shown under the name; add others with **File** > **Add a music folder…** or from the library panel. **Choose…** picks another, scanned at once; the tracks of the one before leave the library, their cues kept for when they come back. **Reset** goes back to the system's. See [Adding your music](/docs/library/adding-music/#choosing-another-folder). | The system's **Music** folder |
 | **Pause the analysis of the library while a deck plays** | The processor and the disk stay with the sound during a set. A track copied meanwhile is analysed once the decks stop, or as it is loaded. | On |
-| **Separation** | **Quality**: the large models, the cleanest stems. **Fast**: one small model for every stem, several times faster, for a phone or a computer without a graphics card worth it. | Quality on a computer, Fast on a phone |
+| **Separation** | **Quality**: the large models, the cleanest stems. **Fast**: one small model for every stem, several times faster, for a phone or a computer without a graphics card worth it. The first time you separate a track, a dialog offers the same choice. | Quality on a computer, Fast on a phone |
 | **Vocals separation** | Quality only. The vocals model, downloaded once with its **Download** button (its size shown). A track takes a few seconds with a recent graphics card, a few minutes on the processor alone. | Not installed |
 | **Drums and bass separation** | Quality only. Splits the instrumental into drums, bass and melody. Needs the vocals separation first, and takes two to three times as long. | Not installed |
 | **Separation into stems** | Fast only. Vocals, drums, bass and melody from one small model, downloaded once. | Not installed |
@@ -129,7 +129,7 @@ Map the controls of a controller by moving them. See [Controllers](/docs/control
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Controllers** | Each controller seen, **Plugged in** or **not plugged in**, with a switch to use it. A model Prisme knows reads **Mapped as a…**, with a **Verified** or **Not verified** badge (tried on the controller itself or not), and a menu of the other profiles that fit it when it has [variants](/docs/controllers/#variants). **Export as a profile…** writes what it drives now to a profile file, where you choose. A controller whose own profile takes the place of Prisme's says so in yellow. With none: **No MIDI controller plugged in.** and **Refresh**. | Off until switched on |
+| **Controllers** | Each controller seen, **Plugged in** or **not plugged in**, with a switch to use it. A model Prisme knows reads **Mapped as a…**, with a **Verified** or **Not verified** badge (tried on the controller itself or not), and a menu of the other profiles that fit it when it has [variants](/docs/controllers/#variants). **Export as a profile…** writes what it drives now to a profile file, where you choose. A controller whose own profile takes the place of Prisme's says so in yellow. With none: **No controller plugged in.** and **Refresh**. | Off until switched on |
 | **MIDI clock out** | Sends 24 ticks per beat of the sync leader to a MIDI output. | **None** |
 | **Controller profiles** | How many models Prisme knows. **Look for updates** fetches the profiles published since, as Prisme does once a day. | — |
 | **Your own profiles** | Computer only. **Open the folder** where your own profiles go; **Read again** after changing a file. Lists in yellow the files that replace a profile of Prisme's. | — |
@@ -157,6 +157,10 @@ keep the keys Prisme gives them. See
 | **Language** | **English** or **Français**. The whole interface changes at once. | The language of your system: French if it is French, English otherwise |
 | **Theme** | **Dark**, **Light**, **Contrast** or **System**. See [Theme](/docs/interface/layouts/#theme). | Dark |
 | **Start in full screen** | Computer only. Prisme opens without the system's bars, not only filling its screen. | Off |
+| **Decks on a second screen** | Computer only. A map of your screens as your system lays them out, numbered from the top, then from the left: click one and the decks go to it, in a window without borders, full screen. The screen of the main window is greyed. **None** closes the window. See [Decks on a second screen](/docs/interface/layouts/#decks-on-a-second-screen). | None |
+| **Second screen shows** | Computer only. **Waves and decks**, or **Waves only**, the waveforms as large as the screen allows. Greyed while no screen is chosen. | Waves and decks |
+
+![Settings, Interface: the language, the theme and starting in full screen, then Decks on a second screen with the map of the screens, here one screen and None under it, and Second screen shows, greyed while no screen is chosen](../../../../assets/screens/docs/settings-screens.png)
 
 ## About
 
@@ -174,7 +178,8 @@ start as well:
 
 | Where | What | Default |
 | --- | --- | --- |
-| Each deck | **KEY LOCK**; in its options menu, fader start and its own tempo fader range; its size for the jumps and the sized loop | Off, off, the general range, 4 beats |
+| Each deck | **MT** (key lock); in its options menu, fader start and its own tempo fader range; its size for the jumps and the sized loop | Off, off, the general range, 4 beats |
+| The **View** menu | The parts of the screen shown, and the width of the library panel | All shown |
 | The sampler | The sound in each slot, and each deck's **VOL** | Empty, 100 % |
 | The software mixer | Headphone mix and level, split cue, crossfader reverse, master level, balance, booth level, microphone and aux levels, talkover | Cue only, split off, reverse off, talkover off |
 | Auto DJ | The length of a mix | 16 beats, or 10 s between tracks without a beat grid |

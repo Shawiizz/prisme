@@ -1,6 +1,6 @@
 ---
 title: Stems
-description: Separate tracks into vocals, drums, bass and melody, play each part on its own knob, and keep separation fast on your hardware.
+description: Separate tracks into vocals, drums, bass and melody, mute or turn down each part on its own, and keep separation fast on your hardware.
 sidebar:
   order: 2
 ---
@@ -11,9 +11,9 @@ Prisme separates a track into its parts so a deck can play each one at its own l
 **vocals**, the **drums**, the **bass**, and the **melody** (everything else). Mute the vocals for an
 instrumental, keep only the drums to mix over, or bring the bass of the next track in on the bar.
 Separation runs on your graphics card or your processor, in the background, and the stems are kept
-next to each track for the next time.
+in Prisme's data folder for the next time. Prisme never writes into your music files.
 
-![Two decks: deck A's track is separated into four stems, with its VOX, DRUM, BASS and MELO knobs and the drums muted; deck B's track is not separated and shows a SEPARATE key](../../../../assets/screens/decks.png)
+![Two decks: deck A's track is separated into four stems, with the lanes of its parts and its VOCAL, DRUMS, BASS and MELO keys, the drums muted; deck B's track is not separated and shows its Separate this track into stems key](../../../../assets/screens/decks.png)
 
 ## Install the models
 
@@ -41,7 +41,12 @@ split in two (vocals and instrumental); add the drums and bass model to split th
 
 </Steps>
 
-When no model is installed, **Separate this track into stems** on a deck offers the two setups in a window and downloads the one you choose; **Cancel** stops that download and discards what it had fetched.
+When no model is installed, **Separate this track into stems** on a deck, or **Separate the stems…** in a
+track's menu, opens a **Separate into stems** window. It offers the two setups, **Quality** and **Fast**, with
+their size, the one that suits your device tagged **Suits this device**. Press **Download** to fetch the one you choose.
+While it downloads, **Cancel** stops the download and discards what it had fetched, and **Go on in the background**
+closes the window and lets it finish; **Not now** leaves without downloading. Your choice stays in
+**Settings** > **Library**, to change at any time.
 
 If you have both setups installed, Prisme uses the one chosen under **Separation**; with only one, it
 uses that one whatever the choice.
@@ -56,16 +61,16 @@ Mini-BS-RoFormer-V2.5, under the CC BY-NC 4.0 licence: not for commercial use.
 
 There are several ways, all of which put the track in the same background queue:
 
-- **On the deck**: a deck whose track is not separated shows a **SEPARATE** key where the stem knobs
-  go. Press it; its percentage shows how far it is.
+- **On the deck**: a deck whose track is not separated shows **Separate this track into stems** in its stems bar,
+  in the place of the lanes. Press it; its percentage shows how far it is.
 - **As you load it**: with **Separate the tracks as they are loaded or prepared** on, a track loaded on
   a deck is separated at once, starting from where the deck plays, and a track added to the prepare
   list is separated in the background, ready before the set.
-- **In the library**: the **STEMS** column has a **+** on each track that can be separated; right-click
-  tracks for **Separate the stems**, or use **Separate the stems** in the bar of a selection.
+- **In the library**: the **STEMS** column of the large library (**Library**, <kbd>F3</kbd>) has a **+** on
+  each track that can be separated; right-click one or several tracks for **Separate the stems**.
 - **The whole library**: **Settings** > **Library** > **Separate the whole library** > **Separate**.
 
-The library's status bar shows **Separating 3 / 12** with a progress bar while the queue runs; hover
+The library's toolbar shows **Separating 3 / 12** with a progress bar while the queue runs; hover
 it to see whether the graphics card or the processor does the work, and press **Stop** to empty the
 queue. A track loaded on a deck always goes first: a library track being separated gives way and
 starts again afterwards. A track you ask for while another is being separated waits its turn, and a
@@ -79,51 +84,54 @@ with a **✓** adds the drums and bass.
 
 A track separated as it plays gets its stems from where the deck is, first there and then ahead, so
 they come within seconds on a good graphics card. Until a part is separated where the deck plays, its
-knob is greyed out and the track plays whole there. Tracks longer than 20 minutes (a recorded mix,
-say) are not separated as they load; press **SEPARATE** or separate them from the library.
+key is greyed out and the track plays whole there. Tracks longer than 20 minutes (a recorded mix,
+say) are not separated as they load; press **Separate this track into stems** or separate them from the library.
 
 Stopped midway (**Stop** in the library's bar), a separation leaves the deck the stems it made, where
-it made them: their knobs act there, the track plays whole elsewhere, and a **SEPARATE** key beside
-the knobs separates it again.
+it made them: their keys act there, the track plays whole elsewhere, and **Separate this track again: its separation stopped short**
+in the stems bar separates it again.
 
-## The stem knobs
+## The stems bar
 
-Once a track is separated, its deck shows a knob per part on the rail, in place of the **SEPARATE**
-key:
+Under each deck's head, the stems bar shows where each part of the track plays and has a key per part to
+mute it. **Stems bar** in the **View** menu shows or hides it.
 
-| Separated into | Knobs |
+| Separated into | Keys |
 | --- | --- |
-| Vocals | **VOX** (vocals), **INST** (instrumental: everything else) |
-| Four stems | **VOX** (vocals), **DRUM** (drums), **BASS** (bass), **MELO** (melody, the other instruments) |
+| Vocals | **VOCAL** (vocals), **INST** (instrumental: everything else) |
+| Four stems | **VOCAL** (vocals), **DRUMS** (drums), **BASS** (bass), **MELO** (melody, the other instruments) |
 
-- **Turn** a knob to set that part's level, from silent to `100 %`, as it is in the track.
-- **Click its name** to mute the part; click again to bring it back. A muted part keeps its level: its
-  knob dims and its name lights.
+- **Click a key** to mute the part; click again to bring it back. A muted part keeps its level: its
+  key dims.
+- **The lanes**, thin ones along the whole track, show where each part plays: two lanes (vocals and
+  instrumental) or four (vocals, drums, bass and melody). They show at a glance where the vocals come in,
+  where the drums drop out, where the breakdown is, and a line follows the deck's position. They appear once
+  the whole track is separated.
 
-The knobs come back to `100 %` with each track you load.
-
-On a phone, the deck's **STEMS** key opens the same knobs. See [On a phone](/docs/interface/phone/).
+The keys come back as the track has them with each track you load.
 
 ### Cuts on the bar
 
-With **Quantize** on (**Settings** > **DJ** > **Quantize**), muting or bringing back a part waits for
-the next bar: press the name anywhere during a bar and the cut happens as the next one starts. The
-name blinks while it waits. A bar is four beats of the deck's beat grid, so the grid must be right
+With **Q** (quantize) on, muting or bringing back a part waits for
+the next bar: press the key anywhere during a bar and the cut happens as the next one starts. The
+key blinks while it waits. A bar is four beats of the deck's beat grid, so the grid must be right
 (see [Analysis](/docs/library/analysis/)).
 
-Turning a knob always acts at once. A deck that is stopped, or a track without a beat grid, cuts at
-once too.
+A deck that is stopped, or a track without a beat grid, cuts at once.
+
+### The stem levels
+
+The **STEM** key of a channel, in the [mixer](/docs/mixer/mixer/#the-channel), swaps its **TRIM**, **HIGH**,
+**MID** and **LOW** knobs for a knob per part, **VOCAL**, **DRUMS**, **BASS** and **MELO** (or **VOCAL** and
+**INST**). **Turn** a knob to set that part's level, from silent to `100 %`, as it is in the track;
+**click its name** to mute the part, as the keys of the stems bar do. A muted part keeps its level: its knob dims.
+Double-click a knob to bring it back to `100 %`. Turning a knob always acts at once. The **FILTER** knob stays as it is.
+
+The knobs come back to `100 %` with each track you load. **STEM** is greyed out until the track is separated.
 
 From a controller, each deck has a key per part, **Vocals**, **Instrumental**, **Drums**, **Bass**
 and **Melody (the other instruments)**, lit while the part plays, and a fader for each level
 (**Vocals level** and so on). See [all actions](/docs/controllers/actions/).
-
-## The lanes
-
-Under a separated track's overview, thin lanes show where each part plays along the whole track:
-two lanes (vocals and instrumental) or four (vocals, drums, bass and melody). They show at a glance
-where the vocals come in, where the drums drop out, where the breakdown is. Click or drag along them
-to move in the track, as on the overview. The lanes appear once the whole track is separated.
 
 ## Effects on a stem
 

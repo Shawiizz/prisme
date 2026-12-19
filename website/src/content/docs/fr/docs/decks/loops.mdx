@@ -10,9 +10,9 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 Les boucles, les rolls et les sauts de temps se comptent en temps, sur la grille rythmique du
 morceau : un morceau sans grille n’a ni boucles automatiques, ni rolls, ni sauts (vérifiez-la dans
 [Analyse](/fr/docs/library/analysis/)). Tout se trouve sur les pads, dans les modes **LOOP**,
-**ROLL** et **JUMP**, avec les touches propres à chaque mode à droite des pads.
+**ROLL** et **JUMP**, et la boîte de boucle à côté du plateau réunit les touches qui vont avec.
 
-![Un deck qui joue une boucle de 4 temps : la boucle est une bande plus claire sur la forme d’onde ; sur la rangée en mode LOOP, les pads 1/4 à 32 avec 4 allumé, puis IN, OUT, ½, ×2, EXIT allumé, SLIP et CENSOR](../../../../../assets/screens/docs/pads-loops.png)
+![Un deck qui joue une boucle de 4 temps : la boucle est une bande plus claire sur la forme d’onde ; en mode LOOP, les pads 1/4 à 32 avec 4 allumé, et la boîte de boucle avec sa taille, ses touches de division et de doublement, AU et MA](../../../../../assets/screens/docs/pads-loops.png)
 
 Avec un disque en mode absolu, c’est le disque qui décide de la position dans le morceau : les pads
 de ces modes sont grisés. En mode relatif et en lecture interne, tout ce qui suit fonctionne.
@@ -47,40 +47,35 @@ Les touches sont nommées comme sur un clavier QWERTY américain ; sur une autr
 utilisez les touches aux mêmes endroits. Les decks C et D prennent les touches de A et B avec
 <kbd>Shift</kbd> enfoncée.
 
-## Les touches de boucle
+## La boîte de boucle
 
-Dans les modes **LOOP** et **ROLL**, les touches à côté des pads sont :
+La boîte de boucle se trouve à côté du plateau de chaque deck. **Commandes de boucle**, dans le menu **Affichage**, l’affiche ou la masque.
 
-| Touche | Ce qu’elle fait |
+| Commande | Ce qu’elle fait |
 | --- | --- |
-| **IN** | Marque le début de la prochaine boucle. Elle reste allumée jusqu’à ce que vous appuyiez sur **OUT**. |
-| **OUT** | Termine la boucle là où est le deck et la joue, depuis **IN**. Sans **IN**, elle déplace ici la fin de la boucle en mémoire. |
-| **½** / **×2** | Divise la boucle par deux ou la double, en gardant son début. Fonctionne aussi sur une boucle en mémoire. |
-| **RELOOP** | Réactive la boucle en mémoire. Si le deck a dépassé sa fin, il revient à son début. |
-| **EXIT** | Prend la place de **RELOOP** pendant qu’une boucle joue : en sort, et le morceau continue. |
+| Le chiffre | La taille du deck, en temps (voir [La taille de chaque deck](#la-taille-de-chaque-deck)). |
+| Les deux flèches | Celle de gauche divise la taille par deux, celle de droite la double, avec la boucle qui joue, en gardant son début. |
+| **AU** | Une boucle de la taille du deck depuis l’endroit où il joue ; pressée encore pendant qu’elle joue, elle en sort. |
+| **MA** | Une boucle posée à la main : pressez-la là où la boucle commence (elle clignote), pressez-la là où elle finit et la boucle joue ; pressée pendant que la boucle joue, elle en sort. |
 
-Avec le quantize activé, **IN** et **OUT** tombent sur le temps le plus proche. Quand **OUT** tombe
-sur un temps que le deck vient de dépasser, le deck revient dans la boucle au même endroit du
-temps, pour que la boucle démarre en place.
+Avec le quantize activé, **MA** tombe sur le temps le plus proche. Quand la fin tombe sur un temps que le deck vient de
+dépasser, le deck revient dans la boucle au même endroit du temps, pour que la boucle démarre en place.
 
-Dans les autres modes de pads, une touche **EXIT** apparaît dès qu’une boucle joue, pour que vous
-puissiez toujours en sortir.
+Dans tous les modes de pads, **AU** et **MA** restent à portée, pour que vous puissiez toujours sortir d’une boucle.
 
 ### Une boucle manuelle
 
 <Steps>
 
-1. Choisissez le mode **LOOP** sur les pads.
-2. Appuyez sur **IN** là où la boucle doit commencer : la touche s’allume et une ligne marque
-   l’endroit.
-3. Appuyez sur **OUT** là où elle doit finir : la boucle joue aussitôt.
-4. Ajustez-la avec **½** et **×2**, ou appuyez sur **EXIT** pour reprendre le morceau.
-5. Appuyez plus tard sur **RELOOP** pour la rejouer.
+1. Appuyez sur **MA** là où la boucle doit commencer : elle clignote et une ligne marque l’endroit.
+2. Appuyez sur **MA** là où elle doit finir : la boucle joue aussitôt.
+3. Ajustez-la avec les flèches, ou appuyez sur **MA** ou **AU** pour reprendre le morceau.
 
 </Steps>
 
 Pour garder une boucle avec le morceau, posez un hot cue pendant qu’elle joue : voir
-[Boucles enregistrées](/fr/docs/decks/cues/#boucles-enregistrées).
+[Boucles enregistrées](/fr/docs/decks/cues/#boucles-enregistrées). **Reloop**, qui réactive la boucle en mémoire, ainsi que
+**Loop in** et **Loop out** en touches séparées, sont des actions pour un clavier ou un contrôleur (voir plus bas).
 
 ### Déplacer un seul bord
 
@@ -93,7 +88,7 @@ s’arrête avant l’autre.
 
 ## Boucles et slip
 
-Avec **SLIP** activé, le morceau continue en dessous pendant que la boucle joue : quand vous sortez
+Avec **SLIP** (sous le plateau) activé, le morceau continue en dessous pendant que la boucle joue : quand vous sortez
 de la boucle, le deck retombe là où le morceau en serait, comme si la boucle n’avait jamais eu
 lieu. Sans lui, le morceau reprend depuis la fin de la boucle. Voir
 [Slip](/fr/docs/decks/performance/#slip).
@@ -132,33 +127,31 @@ temps suivants.
 ## La taille de chaque deck
 
 Chaque deck garde une taille, en temps, de 1/16 à 64 : 4 au départ, puis celle que vous avez
-laissée, gardée d’un démarrage à l’autre. C’est la longueur
-des sauts et de la boucle qu’utilisent les actions de contrôleur ci-dessous. Dans le mode **JUMP**,
-les touches à côté des pads l’affichent, avec **½** et **×2** pour la diviser par deux ou la
-doubler. Les pads de boucle et de saut de cette taille portent une barre dans la lumière, pour voir
+laissée, gardée d’un démarrage à l’autre. La boîte de boucle l’affiche, avec ses deux flèches pour la diviser par
+deux ou la doubler. C’est la longueur de la boucle d’**AU** et des sauts qu’utilisent les actions ci-dessous. Les pads de boucle et de saut de cette taille portent une barre dans la lumière, pour voir
 lesquels lui correspondent.
 
 | Action | Ce qu’elle fait |
 | --- | --- |
 | **Saut arrière de la taille**, **Saut avant de la taille** | Saute de la taille du deck |
-| **Boucle de la taille / sortie** | Une boucle de la taille du deck, ou sortie de la boucle en cours |
+| **Boucle de la taille / sortie** | Une boucle de la taille du deck, ou sortie de la boucle en cours (**AU**) |
 | **Diviser la taille par deux**, **Doubler la taille** | Change la taille |
 | **Taille des sauts et de la boucle (un cran la divise ou la double)** | La même chose sur un bouton rotatif |
 
-Ces actions sont faites pour un contrôleur (voir [Actions](/fr/docs/controllers/actions/)) ; celles
-qui sont des boutons se trouvent aussi dans la palette de commandes. Les profils de contrôleurs
+**AU** et les flèches de la boîte de boucle font la deuxième et la troisième sur l’écran. Toutes peuvent être assignées sur un contrôleur
+(voir [Actions](/fr/docs/controllers/actions/)) ; celles qui sont des boutons se trouvent aussi dans la palette de commandes. Les profils de contrôleurs
 peuvent aussi désigner directement une boucle, un roll ou un saut de n’importe quel nombre de temps.
 
 ## Autres actions de boucle pour les contrôleurs
 
 | Action | Ce qu’elle fait |
 | --- | --- |
-| **Loop in**, **Loop out**, **Reloop** | Comme **IN**, **OUT** et **RELOOP** |
-| **Diviser la boucle par deux**, **Doubler la boucle** | Comme **½** et **×2** |
+| **Loop in**, **Loop out**, **Reloop** | Marquent le début, marquent la fin et jouent, réactivent la boucle en mémoire (si le deck a dépassé sa fin, il revient à son début) |
+| **Diviser la boucle par deux**, **Doubler la boucle** | Divisent ou doublent la boucle en gardant son début ; fonctionne aussi sur une boucle en mémoire |
 | **Boucle un temps en arrière**, **Boucle un temps en avant**, **Boucle déplacée, un temps par cran** | Déplacent la boucle par temps entiers |
 | **Début de la boucle un peu plus tôt**, **… un peu plus tard**, **Début de la boucle déplacé, finement** | Déplacent le début seul, d’un 32e de temps par cran (10 ms sur un morceau sans grille) |
 | **Fin de la boucle un peu plus tôt**, **… un peu plus tard**, **Fin de la boucle déplacée, finement** | De même pour la fin |
 | **Au début de la boucle**, **À la fin de la boucle** | Placent le deck à l’une ou l’autre extrémité de la boucle en mémoire |
 | **Retour à la boucle, à l’arrêt** | Réactive la boucle en mémoire et s’arrête à son début |
 | **Oublier la boucle** | Supprime la boucle en mémoire |
-| **Boucle de 4 temps / sortie** | Comme <kbd>F</kbd> et <kbd>H</kbd> au clavier |
+| **Boucle de 4 temps / sortie** | Une boucle de 4 temps, ou sortie de la boucle en cours : <kbd>F</kbd> et <kbd>H</kbd> au clavier |

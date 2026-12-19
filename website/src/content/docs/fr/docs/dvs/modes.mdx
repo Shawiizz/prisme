@@ -10,11 +10,11 @@ import { Aside } from '@astrojs/starlight/components';
 Un deck confié à sa platine suit le disque dans l’un de deux modes. En mode absolu (**ABS**),
 le disque est le morceau : là où se trouve le diamant, là joue le morceau. En mode relatif
 (**REL**), le disque ne donne que la vitesse, et le deck garde sa propre idée de l’endroit où
-il en est, si bien que cues, boucles et sync peuvent le déplacer. Deux autres boutons sont à
-côté sur la carte du deck : **INT**, le deck qui joue tout seul, et **THRU**, le deck qui
+il en est, si bien que cues, boucles et sync peuvent le déplacer. Deux autres modes sont à
+côté dans la liste du deck, avec ses touches **CUE** et **PLAY** : **INT**, le deck qui joue tout seul, et **THRU**, le deck qui
 joue ses entrées.
 
-Vous passez de l’un à l’autre à tout moment sur la carte du deck, même en plein morceau, ou
+Vous passez de l’un à l’autre à tout moment dans cette liste, même en plein morceau, ou
 depuis un contrôleur : ses touches peuvent choisir ABS ou REL, ou passer tour à tour par ABS, REL
 et INT (voir les [actions](/fr/docs/controllers/actions/)). Voir
 [Confier un deck à son disque](/fr/docs/dvs/setup/#confier-un-deck-à-son-disque).
@@ -44,16 +44,15 @@ Comme c’est le disque qui décide où en est le morceau, rien d’autre ne peu
 
 - **SYNC** n’est pas disponible ; son bouton indique **La sync demande le mode relatif ou la
   lecture interne**.
-- Les pads sont grisés dans tous les modes sauf FX et SMPL : pas de hot cues, boucles, rolls,
-  sauts, slices ni cuts. Les touches de boucle et **CENSOR** le sont aussi.
+- Les pads **LOOP**, **ROLL**, **JUMP** et **SLICE** sont grisés, ainsi que les touches de boucle
+  (**AU**, **MA**), **SLIP** et **CENSOR**. En **CUE**, un hot cue peut être posé et supprimé, mais
+  un hot cue posé ne fait pas sauter ; **CUT**, **FX** et **SMPL** marchent comme d’habitude.
 - La lecture inversée ne joue pas le morceau à l’envers.
 - La jog wheel d’un contrôleur ne fait rien.
 
-Pour caler les tempos à l’oreille et à l’œil, une flèche à côté de l’affichage du pitch du
-deck indique le pitch à régler sur la platine pour se caler sur l’autre deck, par exemple
-**→ +1.20 %**. La bande de phase entre les formes d’onde signale quand les temps se
-décalent : **Décalé d’1/16 dans 12 s**, puis **Décalé : corrigez le pitch**. Voir
-[Sync et calage](/fr/docs/decks/sync/).
+Pour caler les tempos à l’oreille et à l’œil, deux petites flèches, une de chaque côté du fader de tempo du
+deck, marquent le pitch où amener le fader de la platine pour se caler sur l’autre deck. Surveillez les temps
+des deux formes d’onde pour le reste. Voir [Sync et calage](/fr/docs/decks/sync/).
 
 ### Poser le diamant
 
@@ -121,7 +120,7 @@ souvent sans rien à jouer, et un set sur la face B laisse 15 minutes avant la f
 Activez **Continuer seul après la fin du disque** dans **Réglages**, **Platines**, et quand le
 diamant atteint la fin du timecode pendant que le morceau joue en avant (au moins à
 mi-vitesse), le deck ne s’arrête pas avec la musique : il continue tout seul à la dernière
-vitesse du disque. La carte du deck affiche alors **INT**, et son voyant indique **Le diamant
+vitesse du disque. La liste des modes du deck affiche alors **INT**, et son voyant indique **Le diamant
 a atteint la fin du disque : le deck continue tout seul. Choisissez REL ou ABS pour rendre la
 main au disque.**
 
@@ -130,7 +129,7 @@ La façon dont le disque reprend la main dépend du mode :
 - **REL** : dès que le diamant est revenu avant la fin et que le plateau tourne, le disque
   pilote à nouveau le deck, de lui-même.
 - **ABS** : reprendre la main ferait sauter le morceau là où se trouve le diamant, donc
-  Prisme vous attend. Appuyez sur **REL** ou **ABS** sur la carte du deck, ou chargez un
+  Prisme vous attend. Choisissez **REL** ou **ABS** dans la liste des modes du deck, ou chargez un
   autre morceau.
 
 Le deck s’arrête quand son morceau se termine. Cela ne se produit qu’une fois que le disque a

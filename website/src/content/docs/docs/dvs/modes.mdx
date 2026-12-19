@@ -10,10 +10,11 @@ import { Aside } from '@astrojs/starlight/components';
 A deck handed to its turntable follows the record in one of two modes. In absolute mode
 (**ABS**) the record is the track: where the needle sits is where the track plays. In
 relative mode (**REL**) the record only gives the speed, and the deck keeps its own idea of
-where it is, so cues, loops and sync can move it. Two more buttons sit beside them on the
-deck card: **INT**, the deck playing by itself, and **THRU**, the deck playing its inputs.
+where it is, so cues, loops and sync can move it. Two more modes sit beside them in the list of the
+deck, with its **CUE** and **PLAY** keys: **INT**, the deck playing by itself, and **THRU**, the
+deck playing its inputs.
 
-You switch between them at any time on the deck card, even mid-track, or from a controller:
+You switch between them at any time in that list, even mid-track, or from a controller:
 its keys can choose ABS or REL, or go round ABS, REL and INT (see the
 [actions](/docs/controllers/actions/)). See
 [Hand a deck to its record](/docs/dvs/setup/#hand-a-deck-to-its-record).
@@ -42,15 +43,15 @@ the track jumps.
 Because the record decides where the track is, nothing else can move it:
 
 - **SYNC** is unavailable; its button says **Sync needs relative mode or internal play**.
-- The pads are greyed out in every mode but FX and SMPL: no hot cues, loops, rolls, jumps,
-  slices or cuts. So are the loop keys and **CENSOR**.
+- The **LOOP**, **ROLL**, **JUMP** and **SLICE** pads are greyed out, and so are the loop keys
+  (**AU**, **MA**), **SLIP** and **CENSOR**. In **CUE**, a hot cue can be set and deleted but a
+  set one does not jump; **CUT**, **FX** and **SMPL** work as usual.
 - The reverse does not play the track backwards.
 - A controller's jog wheel does nothing.
 
-To match tempos by ear and by eye, next to the deck's pitch readout an arrow shows the pitch
-to set on the turntable to match the other deck, such as **→ +1.20 %**. The phase strip
-between the waveforms tells when the beats drift apart: **Off by 1/16 in 12 s**, then
-**Off the beat: adjust the pitch**. See [Sync and beatmatching](/docs/decks/sync/).
+To match tempos by ear and by eye, two small arrows, one on each side of the deck's tempo fader,
+mark the pitch to bring the turntable's own fader to, to match the other deck. Watch the beats of
+the two waveforms for the rest. See [Sync and beatmatching](/docs/decks/sync/).
 
 ### Needle drops
 
@@ -118,7 +119,7 @@ with nothing to play, and a set on side B leaves 15 minutes before the end.
 Turn on **Play on past the end of the record** in **Settings**, **Turntables**, and when the
 needle reaches the end of the timecode while the track plays forward (at least at half speed),
 the deck does not stop with the music: it plays on by itself at the speed the record last
-had. The deck card then shows **INT**, and its light says **The needle reached the end of the
+had. The deck's mode list then reads **INT**, and its light says **The needle reached the end of the
 record: the deck plays on by itself. Choose REL or ABS to hand it back to the record.**
 
 How the record takes it back depends on the mode:
@@ -126,7 +127,7 @@ How the record takes it back depends on the mode:
 - **REL**: as soon as the needle is back before the end and the platter turns, the record
   drives the deck again, by itself.
 - **ABS**: taking it back would make the track jump to where the needle is, so it waits for
-  you. Press **REL** or **ABS** on the deck card, or load another track.
+  you. Choose **REL** or **ABS** in the deck's mode list, or load another track.
 
 The deck stops when its track ends. This only happens once the record has been read before
 its end since the track was loaded: a track loaded with the needle already in the run-out

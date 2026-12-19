@@ -12,12 +12,12 @@ Most timecode problems show on the turntable's panel before you hear them. Open
 of its panel (see [Read the signal](/docs/dvs/setup/#read-the-signal)). Then find the symptom
 below.
 
-## The REL and ABS buttons are not on the deck
+## The mode list is not on the deck
 
-The deck card shows the mode buttons only when Prisme reads turntables. Check, in
+The deck shows its mode list (**INT**, **REL**, **ABS**, **THRU**) only when Prisme reads turntables. Check, in
 **Settings**, **Turntables**, that **Input (DVS interface)** names your interface (with
 ASIO, that **Turntables plugged into the inputs of this driver** is on) and that you pressed
-**Apply**. The title bar then shows the number of input channels, such as **4 input ch**.
+**Apply**. The list of inputs shows each device with its number of channels, such as **4 ch**.
 
 The device needs at least two input channels. If it has none, the outputs and the inputs may
 be two separate devices: on WASAPI, Core Audio and ALSA, choose the inputs under
@@ -108,8 +108,8 @@ signal in and send the music out. Measure it in **Settings**, **Audio**, **Laten
   **JACK** on Linux rather than **ALSA** through the sound server. Core Audio on a Mac is fast
   as it is.
 - Lower the **Buffer** in **Settings**, **Audio**, one step at a time, until the
-  **Dropouts** counter in the title bar starts to climb, then go back one step. The title bar
-  shows the length of a period, such as **Buffer 2.7 ms**.
+  **Dropouts** counter in the title bar starts to climb, then go back one step. The list of
+  buffers shows the length of a period, such as **128 samples · 2.7 ms**.
 - Keep the master limiter in mind: it adds 1 ms to the software mixer. Turn off
   **Master limiter** in **Settings**, **Mixing** only if you keep your levels in check.
 
@@ -121,7 +121,7 @@ the sound crackle.
 The needle reached the end of the timecode with **Play on past the end of the record** on:
 the deck plays on by itself and shows INT. In REL
 the record takes it back as soon as you put the needle before the end and the platter turns;
-in ABS press **REL** or **ABS** on the deck card. See
+in ABS choose **REL** or **ABS** in the deck's mode list. See
 [The end of the record](/docs/dvs/modes/#the-end-of-the-record).
 
 ## Cues, loops or SYNC do nothing

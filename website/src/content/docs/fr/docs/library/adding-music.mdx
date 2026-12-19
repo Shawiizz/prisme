@@ -9,9 +9,10 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 
 Prisme lit le dossier **Musique** de votre système, ou un autre que vous choisissez, avec tout
 ce qu’il contient, et tous les autres dossiers que vous ajoutez : une clé USB, un disque externe,
-un dossier de sets. Rien à importer, aucune liste à constituer : copiez des morceaux dans l’un de
+un dossier de sets. Rien à constituer : copiez des morceaux dans l’un de
 ces dossiers et ils apparaissent dans la bibliothèque, puis reçoivent leur tempo, leur grille rythmique et leur
-tonalité en tâche de fond.
+tonalité en tâche de fond. Si vous venez de Serato ou de rekordbox, le premier démarrage propose de
+[reprendre vos crates et vos cues](/fr/docs/library/import/).
 
 ## Où mettre votre musique
 
@@ -37,15 +38,16 @@ La bibliothèque lit autant de dossiers que vous voulez, sur ordinateur comme su
 Android. Chacun est en haut d’un arbre sous **Dossiers** dans le panneau latéral : son nom, où
 il se trouve en dessous, et une étiquette **Principal** sur le dossier principal, le dossier de
 musique des réglages (voir plus bas). La flèche à côté d’un dossier affiche ses dossiers, un
-clic l’ouvre dans la liste des morceaux. Tous leurs morceaux sont dans la vue **Bibliothèque**
-de la recherche, analysés comme ceux de **Musique**.
+clic l’ouvre dans la liste des morceaux. Tous leurs morceaux sont dans la recherche
+dans toute la bibliothèque, analysés comme ceux de **Musique**.
 
-Pour en ajouter un, cliquez sur **+ Ajouter un dossier** en haut de **Dossiers** et choisissez-le
-dans le sélecteur de dossiers du système, ou glissez-le depuis l’explorateur et lâchez-le sur
-**Dossiers** : le panneau latéral indique qu’il va l’ajouter tant que le dossier le survole.
-Prisme l’ouvre, le surveille et analyse ses morceaux.
+Pour en ajouter un, choisissez **Fichier** › **Ajouter un dossier de musique…**, ou cliquez sur
+**+ Ajouter** en haut de **Dossiers**, et choisissez-le dans le sélecteur de dossiers du système.
+Vous pouvez aussi le glisser depuis l’explorateur et le lâcher sur **Dossiers** : le panneau
+latéral indique qu’il va l’ajouter tant que le dossier le survole. Prisme l’ouvre, le surveille et
+analyse ses morceaux.
 
-Sur un téléphone Android, **+ Ajouter un dossier** est en haut des dossiers, dans les listes
+Sur un téléphone Android, **+ Ajouter** est en haut des dossiers, dans les listes
 de la bibliothèque (voir [Téléphone et tablette](/fr/docs/interface/phone/)). Il monte avec les
 emplacements du téléphone : **Téléphone**, sa mémoire, puis chaque carte SD ou clé USB
 branchée. Descendez jusqu’au dossier, la flèche en haut pour remonter, et touchez **Ajouter ce
@@ -65,6 +67,14 @@ Survolez un dossier en haut de son arbre et cliquez sur **…** (sur un téléph
 Un dossier sur une clé USB ou un disque débranché reste dans la liste, grisé et marqué
 **débranché**, ses morceaux gardés : rebranchez le disque et il revient, tel qu’il était.
 
+### Exclure un dossier
+
+Faites un clic droit sur un dossier qui se trouve dans l’un des vôtres, **Exclure de la
+bibliothèque** : il n’est plus analysé ni surveillé, et ses morceaux quittent la bibliothèque,
+avec les dossiers qu’il contient. Les fichiers restent où ils sont, et ce que vous avez réglé sur
+ses morceaux (cues, grilles, crates) les attend. Le dossier reste dans l’arbre, marqué **Exclu** ;
+clic droit dessus, **Réinclure dans la bibliothèque**, et il est de nouveau analysé aussitôt.
+
 Un dossier qui se trouve dans l’un des vôtres est déjà dans la bibliothèque, et un dossier qui en
 contient un ne peut pas être ajouté : Prisme indique quel dossier gêne. Sur un iPhone ou un iPad,
 la bibliothèque ne lit que les documents de Prisme.
@@ -75,8 +85,8 @@ Un fichier glissé depuis l’explorateur sur un deck se joue même s’il n’e
 dossiers : Prisme l’analyse au chargement et le garde dans la bibliothèque, avec ses cues et ses
 corrections. Ces morceaux se regroupent sous **Ailleurs**, après vos dossiers dans le panneau
 latéral, avec leur nombre ; la ligne n’est là que s’il y en a. Un clic les liste, une colonne
-**Dossier** indiquant où se trouve chacun. Dans les autres listes, dont la vue **Bibliothèque**
-de la recherche, un dossier en pointillés devant le titre les distingue : survolez-le pour voir
+**Dossier** indiquant où se trouve chacun. Dans les autres listes, dont la recherche dans toute
+la bibliothèque, une petite icône de dossier devant le titre les distingue : survolez-la pour voir
 leur dossier.
 
 Clic droit sur l’un d’eux (sur un téléphone, touchez-le) :
@@ -170,8 +180,9 @@ Prisme surveille vos dossiers de musique. Quand vous y copiez un album, il atten
 termine (environ une seconde et demie de calme), puis analyse les fichiers nouveaux et modifiés.
 Le dossier ouvert dans la bibliothèque se met à jour tout seul.
 
-Pour en avoir le cœur net, cliquez sur **Réanalyser** dans la barre d’outils de la bibliothèque
-(**Analyser les fichiers nouveaux et modifiés**). Il parcourt tous vos dossiers ; quand il n’y
+Pour en avoir le cœur net, choisissez **Fichier** › **Réanalyser la bibliothèque**, ou **Réanalyser**
+dans le menu **⋯** de la barre d’outils de la bibliothèque (**Analyser les fichiers nouveaux et
+modifiés**). Il parcourt tous vos dossiers ; quand il n’y
 a plus rien à faire, il indique **Bibliothèque à jour**.
 
 Si un dossier de musique est sur un disque ou un NAS qui disparaît, Prisme le cherche de nouveau

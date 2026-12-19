@@ -29,7 +29,7 @@ a new cue point lands on the nearest beat and the deck moves onto it. On the wav
 cue is a line with a flag marked **C**.
 
 The keys are <kbd>A</kbd> for deck A and <kbd>J</kbd> for deck B. While a record drives the deck,
-the **CUE** key is not shown: the turntable is the transport. See
+the **CUE** ring is not shown: the turntable is the transport. See
 [Playing a track](/docs/decks/playing/#play-pause-and-cue).
 
 ### Cue actions for controllers
@@ -45,20 +45,21 @@ on a controller or run from the command palette:
 | **To the cue** | Goes to the cue point, playing or not as it was |
 | **The cue here** | Sets the cue point where the deck is, without stopping it |
 
-A controller's **CUE** light shows where the deck is, as on a CDJ: on while the deck sits on its
-cue point, a different state while it is stopped elsewhere (where a press would set the cue), and
+The **CUE** ring on the screen, like a controller's **CUE** light, shows where the deck is, as on a CDJ: lit while the deck sits on its
+cue point, blinking while it is stopped elsewhere (where a press would set the cue), and
 off while it plays.
 
 ## Hot cues
 
-Hot cues live on the pads, in the **CUES** mode, the one the pads start in. There are 16 per
-track, on two pages of eight: the key after the pads, **1–8** or **9–16**, shows the page you see
-and switches to the other.
+Hot cues live on the pads, in the **CUE** mode, the one the pads start in. The eight keys beside
+the pads choose the mode (**CUE**, **LOOP**, **ROLL**, **JUMP**, **SLICE**, **CUT**, **FX**,
+**SMPL**). There are 16 hot cues per track, on two pages of eight: under the pads, the keys **1** and **2**
+beside **Page** switch between them.
 
-![Close-up of a deck's rail in the CUES mode: the mode keys, hot cues 1 to 4 with their coloured bars, a saved loop on 5 (↻), 6 to 8 empty and dashed, then the page key 1–8, SLIP and CENSOR](../../../../assets/screens/docs/pads-cues.png)
+![A deck's pads in the CUE mode: the mode keys, hot cues 1 to 4 with their coloured bars, a saved loop on 5 (↻), 6 to 8 empty and dashed, the Page keys 1 and 2](../../../../assets/screens/docs/pads-cues.png)
 
 An empty pad is dashed and shows its number. A pad with a hot cue shows its number, or the cue's
-name if it has one, over a bar in its colour.
+name if it has one, with the time of the cue, on a bar in its colour.
 
 | To | Do this |
 | --- | --- |
@@ -119,7 +120,7 @@ Each track can carry four marks: where its intro starts and ends, and where its 
 ends. The [Auto DJ](/docs/mixer/auto-dj/#how-it-mixes) brings the next track in from the start of
 its intro, and mixes over the whole outro of the track playing.
 
-They are in the deck's **⋯** menu, on the **Intro** and **Outro** rows, each with a **START** and
+They are in the deck menu, on the **Intro** and **Outro** rows, each with a **START** and
 an **END** key:
 
 | To | Do this |
@@ -158,7 +159,6 @@ hot cue. Cues you set in Prisme are never replaced, and a cue already at the sam
 added twice. See [Import from other software](/docs/library/import/).
 
 <Aside type="note">
-Hot cues need a track the deck can move: with a record in absolute mode, where the record decides
-the position, the pads of the **CUES** mode are greyed out. Relative mode and internal play have
-them all.
+With a record in absolute mode, where the record decides the position, a hot cue pad sets its cue but
+does not jump to it. Relative mode and internal play have both.
 </Aside>

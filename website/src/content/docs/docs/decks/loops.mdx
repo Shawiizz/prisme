@@ -8,11 +8,11 @@ sidebar:
 import { Steps, Aside } from '@astrojs/starlight/components';
 
 Loops, rolls and beat jumps are counted in beats, on the track's beat grid: a track without a grid
-has no beat loops, rolls or jumps (check it in [Analysis](/docs/library/analysis/)). They all
-live on the pads, in the **LOOP**, **ROLL** and **JUMP** modes, with the keys that go with each
-mode on the right of the pads.
+has no beat loops, rolls or jumps (check it in [Analysis](/docs/library/analysis/)). They live on the
+pads, in the **LOOP**, **ROLL** and **JUMP** modes, and the loop box beside the platter holds the keys
+that go with them.
 
-![A deck playing a 4-beat loop: the loop is a lighter band on the waveform; on the rail in the LOOP mode, the pads 1/4 to 32 with 4 lit, then IN, OUT, ½, ×2, EXIT lit, SLIP and CENSOR](../../../../assets/screens/docs/pads-loops.png)
+![A deck playing a 4-beat loop: the loop is a lighter band on the waveform; in the LOOP mode, the pads 1/4 to 32 with 4 lit, and the loop box with its size, its halving and doubling keys, AU and MA](../../../../assets/screens/docs/pads-loops.png)
 
 With a record in absolute mode, the record decides where the track is: the pads of these modes are
 greyed out. In relative mode and internal play, everything here works.
@@ -44,38 +44,35 @@ stored, shown as two dim lines, until you set another one.
 Keys are named as on a US QWERTY keyboard; on another layout, use the keys in the same places.
 Decks C and D take the keys of A and B with <kbd>Shift</kbd> held.
 
-## The loop keys
+## The loop box
 
-In the **LOOP** and **ROLL** modes, the keys beside the pads are:
+The loop box sits beside each deck's platter. **Loop controls** in the **View** menu shows or hides it.
 
-| Key | What it does |
+| Control | What it does |
 | --- | --- |
-| **IN** | Marks where the next loop starts. It lights until you press **OUT**. |
-| **OUT** | Ends the loop where the deck is and plays it, from **IN**. Without an **IN**, it moves the end of the stored loop here. |
-| **½** / **×2** | Halves or doubles the loop, keeping its start. Works on a stored loop too. |
-| **RELOOP** | Turns the stored loop back on. If the deck is past its end, it goes back to its start. |
-| **EXIT** | Takes the place of **RELOOP** while a loop plays: leaves it, and the track plays on. |
+| The figure | The deck's size, in beats (see [The size of each deck](#the-size-of-each-deck)). |
+| The two arrows | Left halves, right doubles the size, and the loop playing with it, keeping its start. |
+| **AU** | A loop of the deck's size from where it plays; pressed again while it plays, leaves the loop. |
+| **MA** | A loop set by hand: press it where the loop starts (it blinks), press it where it ends and the loop plays; pressed while the loop plays, it leaves it. |
 
-With quantize on, **IN** and **OUT** land on the nearest beat. When **OUT** lands on a beat the
-deck has just passed, the deck goes back into the loop at the same place of the beat, so the loop
-starts in time.
+With quantize on, **MA** lands on the nearest beat. When the end lands on a beat the deck has just
+passed, the deck goes back into the loop at the same place of the beat, so the loop starts in time.
 
-In the other pad modes, an **EXIT** key appears whenever a loop plays, so you can always leave it.
+In every pad mode, **AU** and **MA** stay in reach, so you can always leave a loop.
 
 ### A manual loop
 
 <Steps>
 
-1. Choose the **LOOP** mode on the pads.
-2. Press **IN** where the loop should start: the key lights and a line marks the place.
-3. Press **OUT** where it should end: the loop plays at once.
-4. Adjust it with **½** and **×2**, or press **EXIT** to go on with the track.
-5. Press **RELOOP** later to play it again.
+1. Press **MA** where the loop should start: it blinks and a line marks the place.
+2. Press **MA** where it should end: the loop plays at once.
+3. Adjust it with the arrows, or press **MA** or **AU** to go on with the track.
 
 </Steps>
 
 To keep a loop with the track, set a hot cue while it plays: see
-[Saved loops](/docs/decks/cues/#saved-loops).
+[Saved loops](/docs/decks/cues/#saved-loops). **Reloop**, to turn the stored loop back on, and **Loop in** and **Loop out** as
+separate keys are actions for a keyboard or a controller (see below).
 
 ### Moving one edge
 
@@ -87,7 +84,7 @@ do: an edge stops short of the other one.
 
 ## Loops with slip
 
-With **SLIP** on, the track carries on underneath while the loop plays: when you leave the loop,
+With **SLIP** (under the platter) on, the track carries on underneath while the loop plays: when you leave the loop,
 the deck lands where the track would have been, as if the loop had never happened. Without it,
 the track plays on from the end of the loop. See [Slip](/docs/decks/performance/#slip).
 
@@ -123,32 +120,31 @@ along with the jump: a 4-beat loop jumped 4 beats ahead loops the next 4 beats.
 ## The size of each deck
 
 Each deck keeps a size, in beats, from 1/16 to 64: 4 at first, then the one you left, kept from one
-start to the next. It is the length of the
-jumps and of the loop that the controller actions below use. In the **JUMP** mode, the keys beside
-the pads show it, with **½** and **×2** to halve or double it. The loop and jump pads of that size
+start to the next. The loop box shows it, with its two arrows to halve or double it. It is the length of **AU**'s loop and of the
+jumps that the actions below use. The loop and jump pads of that size
 have a bar in the light, so you see which ones match it.
 
 | Action | What it does |
 | --- | --- |
 | **Jump back by the size**, **Jump ahead by the size** | Jumps by the deck's size |
-| **Loop of the size / exit** | A loop of the deck's size, or out of the loop playing |
+| **Loop of the size / exit** | A loop of the deck's size, or out of the loop playing (**AU**) |
 | **Halve the size**, **Double the size** | Changes the size |
 | **Size of the jumps and the loop (a step halves or doubles it)** | The same on a knob that turns |
 
-These actions are for a controller (see [Actions](/docs/controllers/actions/)); the buttons among
-them are also in the command palette. Controller profiles can also name a loop, a roll or a jump
+**AU** and the arrows of the loop box do the second and third on the screen. All of them can be mapped on a controller (see
+[Actions](/docs/controllers/actions/)), and the buttons among them are in the command palette. Controller profiles can also name a loop, a roll or a jump
 of any number of beats directly.
 
 ## More loop actions for controllers
 
 | Action | What it does |
 | --- | --- |
-| **Loop in**, **Loop out**, **Reloop** | As **IN**, **OUT** and **RELOOP** |
-| **Halve the loop**, **Double the loop** | As **½** and **×2** |
+| **Loop in**, **Loop out**, **Reloop** | Mark the start, mark the end and play, turn the stored loop back on (if the deck is past its end, it goes back to its start) |
+| **Halve the loop**, **Double the loop** | Halve or double the loop, keeping its start; works on a stored loop too |
 | **Loop a beat back**, **Loop a beat forward**, **Loop moved, a beat a step** | Move the loop by whole beats |
 | **Start of the loop a little earlier**, **… a little later**, **Start of the loop moved, finely** | Move the start alone, a 32nd of a beat a step (10 ms on a track without a grid) |
 | **End of the loop a little earlier**, **… a little later**, **End of the loop moved, finely** | The same for the end |
 | **To the start of the loop**, **To the end of the loop** | Put the deck at either end of the stored loop |
 | **Back to the loop, stopped** | Turns the stored loop on and stops at its start |
 | **Forget the loop** | Takes the stored loop away |
-| **Loop 4 beats / exit** | As <kbd>F</kbd> and <kbd>H</kbd> on the keyboard |
+| **Loop 4 beats / exit** | A 4-beat loop, or out of the loop playing: <kbd>F</kbd> and <kbd>H</kbd> on the keyboard |

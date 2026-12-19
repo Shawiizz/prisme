@@ -1,6 +1,6 @@
 ---
 title: Téléphone et tablette
-description: Prisme sur Android, à la verticale ou à l’horizontale, joué aux doigts ou avec un contrôleur, et avec une carte son USB.
+description: Prisme sur Android comme un affichage à lire à un pas de distance près d’un contrôleur ou de platines, sa bibliothèque et ses réglages, et une carte son USB.
 sidebar:
   order: 4
 ---
@@ -9,117 +9,66 @@ import { Steps } from '@astrojs/starlight/components';
 import landscape from '../../../../../assets/screens/phone-landscape.png';
 import portrait from '../../../../../assets/screens/phone-portrait.png';
 
-Sur un téléphone ou une tablette, Prisme fait tourner le même moteur et la même bibliothèque que sur un ordinateur, disposés pour les doigts. Les decks s’adaptent à ce qui est branché : sans rien, vous les jouez comme une petite table de mixage sous les pouces ; avec un contrôleur ou des platines, ils deviennent un écran à lire à un pas de distance. Prisme est pour l’instant disponible sur Android : voir [Installer Prisme](/fr/docs/start/install/).
+Sur un téléphone ou une tablette, Prisme fait tourner le même moteur et la même bibliothèque que sur un ordinateur. L’écran est un affichage, à lire à un pas de distance et qu’on ne touche pas pendant qu’on joue : posé près d’un contrôleur ou de platines, il montre les decks, et la bibliothèque et les réglages se touchent avant le set. Prisme est pour l’instant disponible sur Android : voir [Installer Prisme](/fr/docs/start/install/).
 
 <div style="display: flex; gap: 1rem; align-items: flex-start">
-  <img src={landscape.src} alt="L’interface du téléphone à l’horizontale : les pads de chaque côté, la table de mixage au milieu" style="flex: 1830 1 0; min-width: 0" />
-  <img src={portrait.src} alt="L’interface du téléphone à la verticale" style="flex: 371 1 0; min-width: 0" />
+  <img src={landscape.src} alt="Le téléphone à l’horizontale : un deck de chaque côté avec son temps restant en gros chiffres, les formes d’onde entre eux" style="flex: 1830 1 0; min-width: 0" />
+  <img src={portrait.src} alt="Le téléphone à la verticale : les formes d’onde en haut, les deux decks côte à côte, la liste des morceaux dessous" style="flex: 371 1 0; min-width: 0" />
 </div>
+
+Il n’y a rien à mixer sur l’écran : ni pads, ni faders, ni touches sur les decks. Vous jouez avec un contrôleur ou avec des platines : voir [Contrôleurs](/fr/docs/controllers/) et [Contrôle vinyle](/fr/docs/dvs/).
 
 ## L’écran
 
-**En bas**, trois touches : **Decks** et **Réglages**, un écran chacun, et **Bibliothèque**, qui monte par-dessus l’écran où vous êtes.
+**En haut**, une fine bande avec :
 
-**En haut**, une barre avec :
-
-- l’audio : le pilote, le périphérique et la durée d’une période, avec un voyant vert ; ou **audio arrêté**, ou **interface audio perdue, reconnexion…** ;
-- **Commandes**, sur l’onglet **Decks**, qui passe d’une façon d’afficher les decks à l’autre (voir plus bas) ;
-- le bouton de recherche, qui ouvre la [palette de commandes](/fr/docs/interface/keyboard/#palette-de-commandes) en plein écran ;
-- **Enregistrer**, qui demande quoi enregistrer : le master de la table de mixage logicielle, ou les entrées de la carte son sur lesquelles joue une table de mixage matérielle. Voir [Enregistrer votre mix](/fr/docs/mixer/recording/).
+- l’audio : un voyant, le pilote, l’interface et la durée d’une période, comme `AAudio · DDJ-FLX2 · 5.3 ms` ; ou **audio arrêté**, ou **interface audio perdue, reconnexion…** ;
+- avec quatre decks, une touche par couche, **A B** et **C D**, pour choisir les deux decks affichés ;
+- **Enregistrer**, qui demande quoi enregistrer : le master de la table de mixage logicielle, ou les entrées de la carte son sur lesquelles joue une table matérielle ; pendant l’enregistrement, la touche affiche la durée et l’arrête. Voir [Enregistrer votre mix](/fr/docs/mixer/recording/) ;
+- **⋯**, le menu : **Bibliothèque**, **Réglages** et **Chercher une action, un morceau, un réglage…**, qui ouvre la [palette de commandes](/fr/docs/interface/keyboard/#palette-de-commandes) en plein écran.
 
 Le **geste retour** ferme ce qui a été ouvert en dernier : un panneau, la palette, une page des réglages.
 
-Plusieurs doigts marchent à la fois : vous pouvez appuyer sur les deux touches **PLAY** ensemble, ou tenir un pad tout en bougeant un fader.
+## Les decks
 
-## Les decks sous les pouces
+Chaque deck montre sa lettre, en contour tant qu’il est en pause, avec **En marche** ou **En pause**, la pochette, le titre et l’artiste, puis le temps restant en gros chiffres (ambre dans les 30 dernières secondes, rouge clignotant dans les 10 dernières), le temps joué, le BPM et la tonalité. **SYNC** et **MASTER** s’allument sur le deck qui les a. Les morceaux entiers et les deux formes d’onde défilantes sont dessinés comme sur un ordinateur ; un doigt posé dessus ne scratche rien.
 
-Quand aucun contrôleur n’est utilisé et qu’aucun deck n’est sur un disque, l’onglet **Decks** est une table de mixage, sa touche **Commandes** allumée :
-
-- les formes d’onde des deux decks en haut, chacune avec son titre, son BPM, sa tonalité et son temps restant ;
-- avec la table de mixage logicielle, une voie par deck au milieu : EQ et filtre, le fader avec son niveau, et le bouton de casque. Le crossfader court dessous, entre **A** et **B**, avec **MIC** quand un micro est configuré et **⋯**, le volet de la table de mixage (niveau et balance du master, retour cabine, limiteur, courbe du crossfader, casque, micro, ligne aux) ;
-- sous chaque pouce, les touches de son deck : **CUE**, **PLAY** et **SYNC**, **PLAY** dans le coin. Celles du deck B sont le miroir de celles du deck A.
-
-### À la verticale
-
-Le téléphone tenu à la verticale, chaque côté a quatre touches au-dessus de **CUE**, **PLAY** et **SYNC** de son deck. Chacune ouvre un panneau qui flotte au-dessus de la table, avec la lettre du deck en haut et une touche pour le fermer :
-
-| Touche | Ouvre |
-| --- | --- |
-| **PADS** | Les pads du deck, leurs modes et leurs touches, comme sur un ordinateur. Voir [Hot cues](/fr/docs/decks/cues/). |
-| **PITCH** | Le fader de tempo en travers de l’écran, **−** et **+** pour infléchir le tempo tant qu’on les tient, **0** pour revenir à celui du morceau, et **KEY LOCK**. Sur un disque, le pitch à régler sur la platine. |
-| **STEMS** | Un potard par partie du morceau séparé, son nom pour la couper ; **Séparer** si le morceau n’est pas encore séparé. Voir [Stems](/fr/docs/sound/stems/). |
-| **DECK** | Les réglages du deck (voir [plus bas](#les-réglages-dun-deck)). |
+Quand un contrôleur bouge un réglage que l’écran n’a pas en bouton, son nom et sa position s’affichent un instant sur les formes d’onde.
 
 ### À l’horizontale
 
-Le téléphone tenu à l’horizontale, les pads et les touches de chaque deck descendent le long de son côté de l’écran, A à gauche et B à droite, la table de mixage entre les deux, **SYNC** au-dessus de **CUE** et **PLAY**. **STEMS** reste une touche de chaque côté ; touchez le titre d’un deck pour ouvrir ses réglages.
+Tenu à l’horizontale, un deck se tient de chaque côté, A à gauche et B à droite, avec son temps restant en grand, et les formes d’onde remplissent le centre, aussi hautes que l’écran le permet. Tournez le potard de navigation du contrôleur et la liste des morceaux monte par-dessus les formes d’onde, les morceaux entiers restant au-dessus d’elles ; une fois le potard au repos, elle repart. Une touche sur la poignée sous les formes d’onde fait aussi monter la liste ou la renvoie.
 
-En mode **FX**, touchez la case de l’effet déjà choisie (**1**, **2** ou **3**) pour mettre ses potards à la place des pads : niveau, potard et second potard, la durée (**½**, **×2**), la chaîne et la partie sur laquelle il joue. Touchez-la encore pour revenir aux pads ; une autre case montre ses propres potards.
+### À la verticale
+
+Tenu à la verticale, les formes d’onde sont en haut, les deux decks côte à côte dessous, puis une poignée, puis la liste des morceaux, toujours présente. Tirez la poignée vers le haut et la liste prend l’écran, chaque deck gardant une ligne ; tirez-la vers le bas, ou touchez-la, pour ramener les decks.
 
 ### Quatre decks
 
-Avec quatre decks, A et C se partagent le côté gauche, B et D le côté droit. Une touche à leurs lettres, de chaque côté, choisit le deck que joue ce côté.
-
-## Les decks à lire de loin
-
-Quand un contrôleur est utilisé, ou qu’un deck est piloté par un disque, vos mains sont ailleurs : l’onglet **Decks** devient un écran d’affichage.
-
-- Chaque deck est en grand : sa lettre, sa pochette, son titre et son artiste, sa tonalité, une large forme d’onde, puis le temps restant en gros chiffres, ce qui le pilote (**REL**, **ABS** ou **THRU**, coloré selon le signal timecode), **REV** ou **MUTE** quand ils sont actifs, le BPM et le pitch.
-- La bande de phase se place entre les deux decks.
-- En dessous, la bibliothèque dépasse : sa recherche et les morceaux, prêts à charger.
-
-Sur un écran trop bas, un téléphone tenu à l’horizontale, chaque deck garde sa forme d’onde et une seule ligne au-dessus.
-
-Appuyez sur **Commandes** pour passer quand même à la table de mixage, ou pour en revenir. Votre choix est gardé, au démarrage suivant aussi : Prisme ne choisit plus tout seul.
-
-## Les réglages d’un deck
-
-Touchez le titre d’un deck, ou **DECK**, et ses réglages montent du bas de l’écran :
-
-![Les réglages du deck A montés du bas sur un téléphone tenu droit : ce qui pilote le deck (lui-même, vinyle REL, vinyle ABS ou son entrée), le pitch, KEY LOCK, grille et tonalité, puis moteur, sauts, reverse, coupure de la voie, répétition, la plage du pitch et le fader start](../../../../../assets/screens/docs/phone-deck-sheet.png)
-
-- **Deck A · piloté par** : **Lui-même**, **Vinyle REL**, **Vinyle ABS** ou **Son entrée**, quand des platines sont configurées, avec ce que dit le signal timecode. Voir [Les modes de contrôle vinyle](/fr/docs/dvs/modes/).
-- **Pitch**, le fader de tempo en travers de l’écran.
-- **Table de mixage**, hors de la table avec la table de mixage logicielle : de larges faders pour l’EQ, le filtre et le volume.
-- **Morceau** : **KEY LOCK**, **Grille et tonalité** pour corriger la grille rythmique et la tonalité, et, hors de la table avec la table de mixage logicielle, le bouton de casque.
-- Les options du deck : le moteur, les sauts au début et à la fin, la lecture inversée, la coupure, la répétition, la plage de tempo.
-
-Touchez la barre en haut du volet, touchez à côté, ou faites le geste retour pour le fermer.
-
-## La forme d’onde sous le doigt
-
-La forme d’onde de chaque deck fait office de jog, sous n’importe quel doigt :
-
-| Geste | Effet |
-| --- | --- |
-| Glisser tout de suite le long de la forme d’onde | Pousse le morceau, comme le bord d’un jog : poussé en avant ou retenu pendant la lecture, déplacé à l’arrêt |
-| Appuyer, rester immobile un instant, puis glisser | Votre main sur le disque : le deck suit votre doigt, comme un disque qu’on scratche, et repart quand vous le levez |
-| Appuyer et glisser sur la vue d’ensemble | Saute à cet endroit et se déplace dans le morceau |
-
-Un simple toucher sur la grande forme d’onde ne fait jamais sauter le morceau, car un doigt peut s’y poser par erreur. Pour sauter, passez par la vue d’ensemble.
+Avec quatre decks, les deux affichés sont une couche, **A B** ou **C D** : choisissez-la dans la bande du haut. L’écran suit un morceau chargé sur un deck de l’autre couche.
 
 ## Bibliothèque
 
-La **Bibliothèque** monte par-dessus l’écran où vous êtes, et repart sans le changer : touchez **×** ou de nouveau **Bibliothèque**, tirez-la vers le bas, touchez au-dessus d’elle ou faites le geste retour. Elle repart aussi une fois un morceau chargé depuis elle, et monte d’elle-même quand un contrôleur parcourt les listes. Sur le contrôleur, tournez le potard de navigation d’un cran de plus vers le haut depuis le premier morceau pour la refermer ; tournez-le vers le bas pour la faire revenir.
+La **Bibliothèque**, dans le menu, monte par-dessus l’écran où vous êtes, et repart sans le changer : touchez **×**, tirez-la vers le bas, touchez au-dessus d’elle ou faites le geste retour. Elle repart aussi une fois un morceau chargé depuis elle. Sur le contrôleur, tournez le potard de navigation d’un cran de plus vers le haut depuis le premier morceau pour la refermer ; tournez-le vers le bas pour la faire revenir.
 
-En haut, le nom du dossier ou de la liste où vous êtes : touchez-le pour ouvrir les mêmes listes que le côté de la bibliothèque sur un ordinateur (**Collection**, **Préparation**, dossiers, crates, **Historique**) et **Importer depuis Serato ou rekordbox**. Dessous : la recherche, l’ordre de tri, puis des touches pour chercher dans cette liste ou dans toute la **Bibliothèque**, et pour ouvrir **Préparation**.
+En haut, le nom du dossier ou de la liste où vous êtes : touchez-le pour ouvrir les mêmes listes que le côté de la bibliothèque sur un ordinateur (**Collection**, **Ma sélection**, dossiers, crates, **Historique**) et **Importer depuis Serato ou rekordbox**. Dessous : la recherche, l’ordre de tri, puis des touches pour chercher dans cette liste ou dans toute la **Bibliothèque**, et pour ouvrir **Ma sélection**.
 
-Vos morceaux viennent en grandes lignes : la pochette, le titre et l’artiste, le BPM, et la tonalité, pleine quand elle s’accorde au deck auquel vous comparez. Les sous-dossiers d’un dossier viennent en premier, et **Dossier parent** remonte d’un niveau.
+Vos morceaux viennent en grandes lignes : une touche pour pré-écouter le morceau au casque, la pochette, le titre et l’artiste, le BPM, et la tonalité, pleine quand elle s’accorde au deck qui joue. Les sous-dossiers d’un dossier viennent en premier, et **Dossier parent** remonte d’un niveau.
 
 | Geste | Effet |
 | --- | --- |
-| Glisser un morceau vers la droite | Le charge sur le deck A |
-| Glisser un morceau vers la gauche | Le charge sur le deck B |
+| Glisser un morceau vers la droite | Le charge sur le premier deck affiché |
+| Glisser un morceau vers la gauche | Le charge sur le second deck affiché |
 | Toucher un morceau | Ouvre ce que vous pouvez en faire : le charger sur un deck, l’ajouter à la liste de préparation ou à une crate, couleur, genre, stems |
-| Touche casque d’une ligne | Écoute le morceau au casque ; touchez-la de nouveau pour arrêter |
+| Touche de pré-écoute d’une ligne | Écoute le morceau au casque ; touchez-la de nouveau pour arrêter |
 
-Un morceau glissé seulement à moitié revient sans se charger. La ligne en haut de la liste rappelle les sens : **Glissez un morceau à droite pour A, à gauche pour B**.
+Un morceau glissé seulement à moitié revient sans se charger. Une ligne sous la liste rappelle les sens : **Glissez un morceau à droite pour A, à gauche pour B**. Dans la liste que fait monter le potard du contrôleur, une touche **Charger sur A** et une touche **Charger sur B** chargent le morceau qu’il pointe.
 
 Prisme lit le dossier partagé **Music** du téléphone. Copiez-y vos morceaux depuis un ordinateur, ou avec le gestionnaire de fichiers du téléphone. Voir [Ajouter votre musique](/fr/docs/library/adding-music/).
 
 ## Réglages
 
-L’onglet **Réglages** liste les pages des réglages, chacune avec ce qu’elle contient, sous une recherche parmi tous les réglages. Touchez une page pour l’ouvrir ; la flèche retour ou le geste retour ramène à la liste. Les pages sont celles d’un ordinateur, sauf **Raccourcis clavier**. Voir [Réglages](/fr/docs/settings/).
+Les **Réglages**, dans le menu, ouvrent une liste : une recherche parmi tous les réglages, l’état du son (en marche ou non, latence, décrochages), puis les pages en groupes, chacune avec ce qu’elle est réglée sur : **Audio**, **Platines**, **Mixage** et **DJ** pour le set, **Bibliothèque** et **Contrôleurs** avant lui, puis **Interface** et **À propos**. Touchez une page pour l’ouvrir ; la flèche retour ou le geste retour ramène à la liste. Les pages sont celles d’un ordinateur, sauf **Raccourcis clavier**. Voir [Réglages](/fr/docs/settings/).
 
 ## Le son
 

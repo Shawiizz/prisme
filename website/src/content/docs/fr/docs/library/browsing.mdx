@@ -1,173 +1,144 @@
 ---
 title: Parcourir et chercher
-description: Trouver un morceau, lire ses colonnes, le comparer au deck qui joue, et le charger.
+description: Trouver un morceau, lire ses colonnes, le comparer au deck qui joue, l’écouter au casque, et le charger.
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-La bibliothèque se trouve sous les decks : les listes à gauche (liste de préparation, dossiers,
-crates, historique), les morceaux de la liste ouverte à droite, avec une barre d’outils
-au-dessus. Pour lui donner toute la fenêtre, ouvrez la palette de commandes
-(<kbd>Ctrl</kbd> <kbd>K</kbd>) et lancez **La bibliothèque sur toute la fenêtre** ; lancez-la de
-nouveau pour faire revenir les decks.
+La bibliothèque se trouve sous les decks : les listes à gauche (**Collection**, **Ma sélection**, dossiers, crates, historique), les morceaux de la liste ouverte à droite, avec une barre d’outils au-dessus. Pour lui donner toute la fenêtre, choisissez **Affichage** › **Bibliothèque** ou appuyez sur <kbd>F3</kbd> : chaque deck se réduit à une ligne et les morceaux prennent la place. Appuyez de nouveau sur <kbd>F3</kbd>, ou choisissez **Affichage** › **Decks**, pour faire revenir les decks. **Affichage** › **Panneau de la bibliothèque** masque ou affiche les listes de gauche.
 
-![La bibliothèque sur un ordinateur : à gauche la collection, la préparation, le dossier de musique, les crates et l’historique ; la barre d’outils avec Dossier et Bibliothèque, la recherche, la comparaison avec A ou B, l’import et le rescan ; la liste des morceaux avec leurs tonalités et la colonne Pitch → A](../../../../../assets/screens/docs/library.png)
+![La bibliothèque sur un ordinateur : à gauche Collection, Ma sélection, Dossiers, Crates et Historique ; au-dessus des morceaux le nom de la liste ouverte, Ajouter des morceaux, la recherche, le nombre de morceaux et le menu ⋯ ; la liste des morceaux avec leurs touches de pré-écoute, leurs aperçus, leurs tonalités et la colonne Pitch → A](../../../../../assets/screens/docs/library.png)
 
 ## Le panneau latéral
 
-- **Collection** : toute votre bibliothèque dans une seule liste, chaque morceau une fois : des copies
-  d’un morceau, celle avec laquelle vous avez le plus travaillé (cues, note, lectures) est
-  affichée, sinon le meilleur fichier. C’est là que Prisme s’ouvre quand vous n’avez pas choisi
-  de dossier.
-- **Préparation** : les morceaux prévus pour les prochaines minutes de votre set. Voir
-  [Crates, liste de préparation et historique](/fr/docs/library/crates/#la-liste-de-préparation).
-- **Dossiers** : vos dossiers de musique, chacun en haut d’un arbre. La flèche à côté d’un
-  dossier affiche ses dossiers ; cliquez sur un dossier pour l’ouvrir, avec ses morceaux puis ceux
-  de tous les dossiers qu’il contient, une colonne **Dossier** disant où est chacun. Au-dessus de la liste des
-  morceaux, le chemin de son dossier de musique jusqu’au dossier ouvert : cliquez sur une étape
-  pour y revenir, ou sur la flèche à sa gauche pour remonter d’un dossier. Prisme rouvre au
-  démarrage suivant le dernier dossier où vous étiez. Voir
-  [Plusieurs dossiers](/fr/docs/library/adding-music/#plusieurs-dossiers).
+- **Collection** : toute votre bibliothèque dans une seule liste, chaque morceau une fois : des copies d’un morceau, celle avec laquelle vous avez le plus travaillé (cues, note, lectures) est affichée, sinon le meilleur fichier. Voir [Chaque morceau une fois](/fr/docs/library/crates/#chaque-morceau-une-fois).
+- **Ma sélection** : les morceaux prévus pour les prochaines minutes de votre set, que l’**Auto DJ** peut enchaîner tout seul. Voir [Crates, liste de préparation et historique](/fr/docs/library/crates/#la-liste-de-préparation).
+- **Dossiers** : vos dossiers de musique, chacun en haut d’un arbre. La flèche à côté d’un dossier affiche ses dossiers ; cliquez sur un dossier pour l’ouvrir, avec ses morceaux puis ceux de tous les dossiers qu’il contient, une colonne **Dossier** disant où est chacun. Au-dessus de la liste des morceaux, le chemin de son dossier de musique jusqu’au dossier ouvert : cliquez sur une étape pour y revenir, ou sur la flèche à sa gauche pour remonter d’un dossier. Prisme ouvre au démarrage suivant le dernier dossier où vous étiez, ou **Collection** si vous l’aviez quittée là. Voir [Plusieurs dossiers](/fr/docs/library/adding-music/#plusieurs-dossiers).
+- **Ailleurs** : les morceaux chargés depuis l’extérieur de vos dossiers, après vos dossiers, affichée seulement s’il y en a. Voir [Morceaux d’ailleurs](/fr/docs/library/adding-music/#morceaux-dailleurs).
+- **Crates** et **Historique** : vos crates, et les sets que vous avez joués.
 - **Dossiers**, **Crates** et **Historique** : cliquez sur leur titre pour les replier.
 
-Cliquez sur n’importe quelle liste pour afficher ses morceaux à droite. Les listes ordonnées
-(liste de préparation, un set de l’historique) ont une colonne `#` avec leur propre
-ordre.
+Cliquez sur n’importe quelle liste pour afficher ses morceaux à droite. Les listes ordonnées (liste de préparation, un set de l’historique) ont une colonne `#` avec leur propre ordre.
 
-Faites glisser le bord droit du panneau latéral pour l’élargir, et le trait au-dessus de
-**Crates** ou d’**Historique** pour donner plus de hauteur à cette partie, les dossiers au-dessus
-lui cédant la place. Un double-clic sur un trait le remet comme avant. Prisme garde ces tailles
-au démarrage suivant.
+Faites glisser le bord droit du panneau latéral pour l’élargir, et le trait au-dessus de **Dossiers** ou d’**Historique** pour partager la hauteur entre les parties. Un double-clic sur un trait le remet comme avant. Prisme garde ces tailles au démarrage suivant.
+
+## La barre d’outils
+
+Au-dessus des morceaux, de gauche à droite :
+
+- **Le nom de la liste ouverte**, **Partout** pendant que vous cherchez dans toute la bibliothèque.
+- **+ Ajouter des morceaux**, sur la liste de préparation et sur une crate que vous remplissez à la main : voir [Ajouter des morceaux à une liste](/fr/docs/library/crates/#ajouter-des-morceaux-à-une-liste).
+- **La recherche**, <kbd>Ctrl</kbd> <kbd>F</kbd>.
+- **Le nombre de morceaux** de la liste.
+- **L’avancement** de l’analyse et de la séparation en stems, quand elles tournent. Cliquez sur l’analyse pour la mettre en pause, recliquez pour la reprendre ; **Arrêter** met fin à la séparation. Voir [Ajouter votre musique](/fr/docs/library/adding-music/#la-première-analyse) et [Stems](/fr/docs/sound/stems/).
+- **⋯** : **Importer** depuis Serato ou rekordbox, **Exporter** vers rekordbox, et **Réanalyser**, qui analyse les fichiers nouveaux et modifiés.
 
 ## Chercher
 
-Appuyez sur <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd> sur Mac) ou cliquez dans le
-champ de recherche, et tapez. <kbd>Esc</kbd> quitte le champ.
+Appuyez sur <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd> sur Mac) ou cliquez dans le champ de recherche, et tapez. <kbd>Esc</kbd> quitte le champ.
 
-Les deux boutons à gauche du champ choisissent où vous cherchez :
+La recherche commence dans la liste ouverte : chaque mot tapé doit figurer dans le titre, l’artiste, l’album, le genre ou le nom du fichier, dans n’importe quel ordre, même au milieu d’un mot ; majuscules et accents ne comptent pas. `daft around` trouve *Around the World* de Daft Punk, `unk orld` aussi.
 
-| Bouton | Cherche dans | Comment |
-| --- | --- | --- |
-| La liste ouverte (**Collection**, **Dossier**, **Crate**, **Set** ou **Préparation**) | Les morceaux de cette liste | Chaque mot tapé doit figurer dans le titre, l’artiste, l’album, le genre ou le nom du fichier, dans n’importe quel ordre, même au milieu d’un mot ; majuscules et accents ne comptent pas. `daft around` trouve *Around the World* de Daft Punk, `unk orld` aussi |
-| **Bibliothèque** | Tous les morceaux analysés | De la même façon, tous les résultats affichés |
+Une fois que vous avez tapé, **Chercher partout** apparaît à côté du champ : il cherche dans tous les morceaux analysés de la bibliothèque, de la même façon, et la barre d’outils affiche **Partout**. Cliquez dessus pour revenir à la liste.
 
-Sous les morceaux trouvés tels que vous les avez tapés, après un trait, viennent ceux à une
-faute de frappe près : une lettre fausse, manquante ou en trop, ou deux lettres inversées (une
-faute dans un mot de quatre à six lettres, deux dans un plus long ; un mot plus court doit être
-juste). `lantrens` y trouve *Paper Lanterns*, les plus proches d’abord.
+Sous les morceaux trouvés tels que vous les avez tapés, après un trait, viennent ceux à une faute de frappe près : une lettre fausse, manquante ou en trop, ou deux lettres inversées (une faute dans un mot de quatre à six lettres, deux dans un plus long ; un mot plus court doit être juste). `lantrens` y trouve *Paper Lanterns*, les plus proches d’abord.
 
-Aucune syntaxe particulière : ni guillemets, ni champs, ni opérateurs. Ouvrir une autre liste
-efface la recherche et revient à la recherche dans cette liste.
+Aucune syntaxe particulière : ni guillemets, ni champs, ni opérateurs. Ouvrir une autre liste efface la recherche et revient à la recherche dans cette liste.
 
 <Aside type="note">
-  La recherche dans la **Bibliothèque** ne couvre que les morceaux analysés. Un fichier copié il
-  y a une minute apparaît une fois son analyse terminée, ce qu’indique la barre d’outils ; un
-  fichier qui ne peut pas être décodé n’apparaît jamais.
+  La recherche dans toute la bibliothèque ne couvre que les morceaux analysés. Un fichier copié il y a une minute apparaît une fois son analyse terminée, ce qu’indique la barre d’outils ; un fichier qui ne peut pas être décodé n’apparaît jamais.
 </Aside>
 
 ## Les colonnes
 
-Faites un clic droit sur les en-têtes de colonnes pour choisir celles qui s’affichent ; votre
-choix est gardé. Au départ, toutes s’affichent.
+Faites un clic droit sur les en-têtes de colonnes pour choisir celles qui s’affichent ; votre choix est gardé. Au départ, toutes s’affichent.
 
 | Colonne | Affiche |
 | --- | --- |
+| **Pré-écoute** | La touche qui joue le morceau dans le casque : voir [Écouter un morceau d’abord](#écouter-un-morceau-dabord). Toujours là |
 | **Couleur** | La couleur du morceau ; cliquez sur la pastille pour en choisir une parmi huit, ou **Sans couleur** |
 | **Pochette** | La pochette, tirée des tags du fichier |
-| **Titre** | Le tag de titre, ou le nom du fichier. Une lettre devant indique sur quel deck le morceau est chargé |
+| **Titre** | Le tag de titre, ou le nom du fichier. Une lettre devant indique sur quel deck le morceau est chargé. Toujours là |
 | **Artiste**, **Album**, **Genre**, **Année** | Tirés des tags du fichier |
+| **Dossier** | Où est le morceau, dans les listes qui rassemblent des morceaux de plusieurs dossiers (un dossier avec des sous-dossiers, **Ailleurs**). Absente du menu des colonnes |
 | BPM | Le tempo. `···` tant que le morceau attend son analyse, `—` s’il n’en a pas ou n’a pas pu être décodé |
-| **Pitch → A** | Le pitch qui amène le morceau au tempo du deck auquel vous comparez (voir plus bas). S’appelle **Pitch pour caler** dans le menu des colonnes |
-| **Tonalité** | La tonalité en code Camelot (`8A`) ; survolez-la pour voir son nom. La pastille est pleine quand elle s’accorde avec la tonalité du deck auquel vous comparez |
+| **Pitch → A** | Le pitch qui amène le morceau au tempo du deck auquel il est comparé (voir plus bas). S’appelle **Pitch pour caler** dans le menu des colonnes |
+| **Tonalité** | La tonalité en code Camelot (`8A`) ; survolez-la pour voir son nom. La pastille est pleine quand elle s’accorde avec la tonalité du deck auquel le morceau est comparé |
+| **Durée** | La durée du morceau |
 | **Note** | De zéro à cinq étoiles : cliquez sur une étoile pour noter, recliquez sur la même pour effacer |
 | **Lectures** | Le nombre de fois où le morceau a été joué (voir l’[historique](/fr/docs/library/crates/#historique)) |
 | STEMS | Si les stems sont séparés, avec un **+** pour les séparer. S’appelle **Stems séparés** dans le menu des colonnes. Voir [Stems](/fr/docs/sound/stems/) |
+| **Aperçu** | Le morceau entier en forme d’onde, colorée comme sur les decks. S’appelle **Forme d’onde** dans le menu des colonnes |
 
-La colonne **Titre** est toujours là. La dernière colonne contient la touche d’écoute au casque
-et une touche de chargement par deck.
+**Album**, **Genre**, **Année**, **Lectures** et **Stems séparés** s’affichent quand la bibliothèque a toute la fenêtre (<kbd>F3</kbd>). Dans une bibliothèque étroite, **Année**, **Lectures**, **Stems séparés** et **Aperçu** cèdent leur place aux titres.
 
-Les morceaux déjà joués ce soir sont grisés dans toutes les listes, jamais masqués : vous voyez
-d’un coup d’œil ce qu’il ne faut pas passer deux fois.
+Les morceaux déjà joués ce soir sont grisés dans toutes les listes, jamais masqués : vous voyez d’un coup d’œil ce qu’il ne faut pas passer deux fois.
+
+## Écouter un morceau d’abord
+
+La touche casque au début de chaque ligne joue le morceau dans votre casque seulement, sans le charger. Voir [Casque et pré-écoute](/fr/docs/mixer/headphones/).
+
+- Le premier clic lance le morceau à son premier point repère : son premier temps, ou ses cues et les repères de son intro et de son outro. Chaque clic suivant sur la même ligne passe au point repère suivant, puis revient au premier. Un morceau qui en a peu reçoit des points au quart, à la moitié et aux trois quarts.
+- Un clic droit sur la touche arrête la pré-écoute, et <kbd>Espace</kbd> aussi tant qu’elle joue.
+- Dans la colonne **Aperçu**, un trait avance sur la forme d’onde de la ligne écoutée. Cliquez sur la forme d’onde pour y déplacer la pré-écoute.
+- Une bande sous les morceaux nomme le morceau, indique où il en est et le volume du casque ; sa forme d’onde se clique aussi, et sa touche arrête la pré-écoute.
+- Charger le morceau sur un deck met fin à sa pré-écoute.
+
+Sans casque à part, la touche est grisée : choisissez ses sorties dans **Réglages** › **Mixage** › **Casque**.
 
 ## Trier
 
-Cliquez sur le titre d’une colonne pour trier selon elle, une seconde fois pour inverser
-l’ordre. Un `▲` ou un `▼` signale le tri. Les morceaux sans valeur (pas de tag, pas de tempo)
-passent en dernier. **Note** et **Lectures** commencent par les plus élevées.
+Cliquez sur le titre d’une colonne pour trier selon elle, une seconde fois pour inverser l’ordre. Un `▲` ou un `▼` signale le tri. Les morceaux sans valeur (pas de tag, pas de tempo) passent en dernier. **Note** et **Lectures** commencent par les plus élevées.
 
-Dans une liste ordonnée, cliquez sur `#` pour revenir à l’ordre propre de la liste. Vous ne
-pouvez réordonner la liste de préparation par glisser-déposer que lorsqu’elle est triée par `#`,
-du premier au dernier.
+Dans une liste ordonnée, cliquez sur `#` pour revenir à l’ordre propre de la liste. Vous ne pouvez réordonner la liste de préparation par glisser-déposer que lorsqu’elle est triée par `#`, du premier au dernier.
 
 ## Comparer à un deck
 
-**Comparer à**, dans la barre d’outils, choisit un deck, **A** par défaut. La bibliothèque lit
-alors chaque morceau par rapport à ce que joue ce deck :
+La bibliothèque lit chaque morceau par rapport à ce que joue un deck. C’est le deck qui joue, le premier si plusieurs jouent ; tant qu’aucun ne joue, celui qui l’était en dernier, le deck A au départ. Pour comparer à un autre deck, lancez **Comparer les morceaux au deck B** (et ainsi de suite) depuis la [palette de commandes](/fr/docs/interface/keyboard/#palette-de-commandes).
 
-- **Tonalité** : la pastille d’un morceau est pleine quand sa tonalité s’accorde avec celle du
-  deck telle que vous l’entendez en ce moment (pitch, **KEY LOCK** et transposition compris).
-  Compatible veut dire le même code, un cran sur la roue avec la même lettre (`8A` avec `7A` ou
-  `9A`), ou le même chiffre avec l’autre lettre (`8A` avec `8B`).
-- **Pitch → A** : le changement de tempo qui amènerait le morceau au tempo de ce deck, comme
-  `+2,4 %`. Les tempos moitié et double comptent : un morceau à 87 BPM face à un deck à 174 BPM
-  affiche `+0,0 %`. Le chiffre est grisé quand il dépasse la plage du fader de tempo du deck où
-  irait le morceau (l’autre deck de la paire : B quand vous comparez à A, D avec C).
+- **Tonalité** : la pastille d’un morceau est pleine quand sa tonalité s’accorde avec celle du deck telle que vous l’entendez en ce moment (pitch, **MT** et transposition compris). Compatible veut dire le même code, un cran sur la roue avec la même lettre (`8A` avec `7A` ou `9A`), ou le même chiffre avec l’autre lettre (`8A` avec `8B`).
+- **Pitch → A** : le changement de tempo qui amènerait le morceau au tempo de ce deck, comme `+2,4 %`. Les tempos moitié et double comptent : un morceau à 87 BPM face à un deck à 174 BPM affiche `+0,0 %`. Le chiffre est grisé quand il dépasse la plage du fader de tempo du deck où irait le morceau (l’autre deck de la paire : B quand vous comparez à A, D avec C). La lettre du titre est le deck auquel on compare.
 
-Cliquez sur le titre **Pitch → A** pour trier selon ce qui enchaîne le mieux après ce deck.
-L’ordre suit ces critères, l’un après l’autre :
+Cliquez sur le titre **Pitch → A** pour trier selon ce qui enchaîne le mieux après ce deck. L’ordre suit ces critères, l’un après l’autre :
 
 1. les morceaux pas encore joués ce soir (ni celui qui est sur le deck) ;
-2. l’accord de la tonalité du morceau telle qu’elle sonnera une fois son tempo calé (déplacée par
-   le pitch, sauf si **KEY LOCK** est activé sur l’autre deck) : les tonalités compatibles
-   d’abord, puis un energy boost (deux crans plus haut sur la roue, `8A` vers `10A`), puis les
-   autres, puis les tonalités inconnues ;
+2. l’accord de la tonalité du morceau telle qu’elle sonnera une fois son tempo calé (déplacée par le pitch, sauf si le key lock est activé sur l’autre deck) : les tonalités compatibles d’abord, puis un energy boost (deux crans plus haut sur la roue, `8A` vers `10A`), puis les autres, puis les tonalités inconnues ;
 3. un tempo que votre fader de tempo peut atteindre ;
 4. le plus petit changement de pitch.
 
-L’ordre est établi quand vous choisissez le tri, puis de nouveau quand un nouveau morceau arrive
-sur le deck. Il ne se rebat pas pendant que vous jouez du pitch.
+L’ordre est établi quand vous choisissez le tri, puis de nouveau quand un nouveau morceau arrive sur le deck. Il ne se rebat pas pendant que vous jouez du pitch.
 
 ## Sélectionner des morceaux
 
-- Cliquez sur une ligne pour la sélectionner ; <kbd>↑</kbd> et <kbd>↓</kbd> déplacent la
-  sélection.
-- <kbd>Ctrl</kbd>-clic ajoute ou retire un morceau, <kbd>Shift</kbd>-clic sélectionne une plage,
-  <kbd>Ctrl</kbd> <kbd>A</kbd> les sélectionne tous, <kbd>Esc</kbd> vide la sélection.
-  <kbd>Ctrl</kbd> <kbd>A</kbd>, c’est la touche où est imprimé A, quelle que soit la disposition
-  de votre clavier.
-- Appuyez dans le vide sous les lignes et glissez vers le haut, comme sur le bureau : un cadre
-  sélectionne les lignes qu’il couvre. Au-delà du haut de la liste, elle défile.
+- Cliquez sur une ligne pour la sélectionner ; <kbd>↑</kbd> et <kbd>↓</kbd> déplacent la sélection.
+- <kbd>Ctrl</kbd>-clic ajoute ou retire un morceau, <kbd>Shift</kbd>-clic sélectionne une plage, <kbd>Ctrl</kbd> <kbd>A</kbd> les sélectionne tous, <kbd>Esc</kbd> vide la sélection. <kbd>Ctrl</kbd> <kbd>A</kbd>, c’est la touche où est imprimé A, quelle que soit la disposition de votre clavier.
+- Appuyez dans le vide sous les lignes et glissez vers le haut, comme sur le bureau : un cadre sélectionne les lignes qu’il couvre. Au-delà du haut de la liste, elle défile.
 
-Avec plusieurs morceaux sélectionnés, une barre apparaît en bas de la liste : **Préparation**,
-**Crate**, **Couleur**, **Genre** et **Séparer les stems** s’appliquent à tous.
+Avec plusieurs morceaux sélectionnés, une barre apparaît en bas de la liste : **Ma sélection**, **Crate**, **Couleur**, **Genre** et **Séparer les stems** s’appliquent à tous.
 
 ## Charger un morceau
 
 | Pour | Faites |
 | --- | --- |
-| Charger sur un deck précis | Cliquez sur sa lettre au bout de la ligne, ou glissez la ligne sur le deck |
-| Charger sur le premier deck vide, sinon sur le seul deck à l’arrêt, sinon sur celui que vous choisissez | Double-cliquez sur la ligne ; dans la fenêtre qui s’ouvre, cliquez sur un deck, ou appuyez sur <kbd>A</kbd>, <kbd>B</kbd>, <kbd>C</kbd> ou <kbd>D</kbd> (<kbd>Enter</kbd> charge sur celui qui est allumé, <kbd>Esc</kbd> ferme) |
+| Charger sur un deck précis | Glissez la ligne sur le deck, ou faites un clic droit sur la ligne, **Charger sur le deck A**, **B**… |
+| Charger sur le premier deck vide, sinon sur le seul deck à l’arrêt, sinon sur celui que vous choisissez | Double-cliquez sur la ligne ; dans la fenêtre qui s’ouvre (**Charger sur quel deck ?**), cliquez sur un deck, ou appuyez sur <kbd>A</kbd>, <kbd>B</kbd>, <kbd>C</kbd> ou <kbd>D</kbd> (<kbd>Enter</kbd> charge sur celui qui est allumé, <kbd>Esc</kbd> ferme) |
 | Charger sur le premier deck vide, sinon sur le premier deck à l’arrêt, sinon sur le deck A | <kbd>Enter</kbd> |
 | Charger le morceau sélectionné sur le deck A ou B | <kbd>Shift</kbd> <kbd>←</kbd> ou <kbd>Shift</kbd> <kbd>→</kbd> |
 | Copier le morceau de l’autre deck, là où il joue (double instantané) | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>←</kbd> vers le deck A, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>→</kbd> vers le deck B |
 
-Si le deck joue, Prisme demande avant de remplacer son morceau, ou refuse si vous avez activé
-**Ne jamais remplacer un deck qui joue**. Voir [Lire un morceau](/fr/docs/decks/playing/).
+![La fenêtre Charger sur quel deck ? après un double-clic sur un morceau, les deux decks à l’arrêt : un bouton par deck avec sa pochette, son titre, son artiste et son état](../../../../../assets/screens/docs/deck-chooser.png)
 
-Pour entendre un morceau avant de le charger, cliquez sur la touche casque de sa ligne ou
-appuyez sur <kbd>Espace</kbd> : il joue dans votre casque seulement, à partir du tiers environ.
-Voir [Casque et pré-écoute](/fr/docs/mixer/headphones/).
+Si le deck joue, Prisme demande avant de remplacer son morceau, ou refuse si vous avez activé **Ne jamais remplacer un deck qui joue**. Voir [Lire un morceau](/fr/docs/decks/playing/).
 
 ## Glisser-déposer
 
 Glissez une ligne, ou une sélection, sur :
 
 - un deck, pour le charger (le premier morceau de la sélection) ;
-- **Préparation** dans le panneau latéral, pour ajouter les morceaux à la liste de préparation ;
-- une crate du panneau latéral, pour les y ajouter (pas une crate intelligente, qui choisit
-  elle-même ses morceaux) ;
+- **Ma sélection** dans le panneau latéral, pour ajouter les morceaux à la liste de préparation ;
+- une crate du panneau latéral, pour les y ajouter (pas une crate intelligente, qui choisit elle-même ses morceaux) ;
 - un autre endroit de la liste de préparation, pendant que vous la parcourez, pour la réordonner.
 
 ## Le menu du morceau
@@ -181,13 +152,13 @@ Faites un clic droit sur un morceau (ou sur la sélection) pour ouvrir son menu�
 | **Ajouter à une crate** | Liste vos crates, hors crates intelligentes |
 | **Couleur** | Huit couleurs, ou **Sans couleur** |
 | **Genre** | Tapez un genre, ou choisissez-en un que votre bibliothèque a déjà. Le champ commence par le genre que partagent les morceaux, sinon par le nom de leur dossier. **Appliquer** le garde dans la bibliothèque de Prisme, par-dessus celui des tags du fichier ; **Aucun genre** l’efface |
-| **Séparer les stems** | Ou **Séparer les stems…**, qui ouvre les réglages pour d’abord télécharger les modèles. Pas sur téléphone. Voir [Stems](/fr/docs/sound/stems/) |
+| **Séparer les stems** | Ou **Séparer les stems…**, qui ouvre la fenêtre pour d’abord télécharger les modèles. Pas sur téléphone. Voir [Stems](/fr/docs/sound/stems/) |
+| **Afficher dans l’explorateur** | Pour un morceau d’ailleurs |
+| **Ajouter « Downloads » à vos dossiers** | Pour un morceau d’ailleurs : son dossier, nommé, devient l’un des vôtres |
 | **Retirer de la crate** / **Retirer de la préparation** | Seulement dans une crate ou dans la liste de préparation ; aussi <kbd>Suppr</kbd>. Le fichier n’est jamais touché |
+| **Retirer de Prisme** | Pour un morceau d’ailleurs : il quitte la bibliothèque, le fichier reste. Voir [Morceaux d’ailleurs](/fr/docs/library/adding-music/#morceaux-dailleurs) |
 
-<Aside type="caution">
-  Écrire un genre modifie vos fichiers. Un fichier en cours de chargement sur un deck à ce
-  moment précis est sauté : réessayez un instant plus tard.
-</Aside>
+La couleur, le genre, la note et les autres marques restent dans la bibliothèque de Prisme : vos fichiers ne sont jamais écrits.
 
 ## Raccourcis clavier
 
@@ -200,20 +171,14 @@ Faites un clic droit sur un morceau (ou sur la sélection) pour ouvrir son menu�
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>←</kbd> / <kbd>→</kbd> | Double instantané sur le deck A / le deck B |
 | <kbd>Espace</kbd> | Écouter au casque / arrêter |
 | <kbd>Ctrl</kbd> <kbd>P</kbd> | Ajouter à la préparation |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd> | Ajouter des morceaux à la liste affichée |
 | <kbd>Suppr</kbd> | Retirer de la crate ou de la préparation |
 | <kbd>Ctrl</kbd> <kbd>A</kbd> | Sélectionner tous les morceaux |
 | <kbd>Esc</kbd> | Vider la sélection |
+| <kbd>F3</kbd> | La bibliothèque sur toute la fenêtre, ou retour |
 
-Ce sont les touches de départ de Prisme ; vous pouvez [les changer](/fr/docs/interface/keyboard/#changer-les-raccourcis).
-Sur Mac, <kbd>⌘</kbd> remplace <kbd>Ctrl</kbd>. La liste complète est dans
-[Clavier et palette de commandes](/fr/docs/interface/keyboard/). Le potard de navigation d’un
-contrôleur, ses boutons de chargement et ses boutons de liste marchent de la même façon : voir
-la [référence des actions](/fr/docs/controllers/actions/).
+Ce sont les touches de départ de Prisme ; vous pouvez [les changer](/fr/docs/interface/keyboard/#changer-les-raccourcis). Sur Mac, <kbd>⌘</kbd> remplace <kbd>Ctrl</kbd>. La liste complète est dans [Clavier et palette de commandes](/fr/docs/interface/keyboard/). Le potard de navigation d’un contrôleur, ses boutons de chargement et ses boutons de liste marchent de la même façon : voir la [référence des actions](/fr/docs/controllers/actions/).
 
-Sur un contrôleur, **Ouvrir la liste suivante** et **Ouvrir la liste précédente** parcourent le
-panneau latéral dans son ordre : **Collection**, **Préparation**, chaque dossier de musique suivi des
-dossiers juste en dessous qui contiennent des morceaux, les crates, puis les sets de l’historique.
-Elles s’arrêtent à chaque bout.
+Sur un contrôleur, **Ouvrir la liste suivante** et **Ouvrir la liste précédente** parcourent le panneau latéral dans son ordre : **Collection**, **Ma sélection**, chaque dossier de musique suivi des dossiers juste en dessous qui contiennent des morceaux, les crates, puis les sets de l’historique. Elles s’arrêtent à chaque bout.
 
-Sur un téléphone, la bibliothèque a sa propre disposition, faite pour le doigt : voir
-[Téléphone et tablette](/fr/docs/interface/phone/).
+Sur un téléphone, la bibliothèque a sa propre disposition, faite pour le doigt : voir [Téléphone et tablette](/fr/docs/interface/phone/).

@@ -34,7 +34,7 @@ platine à mesure qu’il arrive : vous pouvez donc vérifier chaque étape au 
 
 </Steps>
 
-![Branchement de deux platines : la platine A dans les entrées 1-2 de la carte son, la B dans les entrées 3-4, l’ordinateur en USB, les sorties 1-2 dans la voie A de la table de mixage et les sorties 3-4 dans la voie B](../../../../../assets/screens/docs/dvs-wiring.svg)
+![Branchement de deux platines : la platine A dans les entrées 1-2 de la carte son, la B dans les entrées 3-4, l’ordinateur en USB, les sorties 1-2 dans la voie A de la table de mixage et les sorties 3-4 dans la voie B](../../../../../assets/screens/docs/dvs-wiring.svg)
 
 ## Phono ou ligne
 
@@ -138,7 +138,7 @@ change, apprend comment le signal de votre cellule grandit avec la vitesse, et s
 pendant que vous jouez.
 
 <Aside type="tip">
-Sur la carte d’un deck, le petit voyant avant les boutons de mode montre la même chose d’un
+Sur un deck, le petit voyant avant la liste des modes montre la même chose d’un
 coup d’œil quand le disque pilote le deck : un point plein quand le timecode est verrouillé,
 un anneau couleur avertissement quand il est instable, un anneau couleur alerte quand il n’y
 en a pas. Survolez-le pour lire le détail.
@@ -146,20 +146,19 @@ en a pas. Survolez-le pour lire le détail.
 
 ## Confier un deck à son disque
 
-Un deck joue tout seul (INT) tant que vous ne le confiez pas à sa platine. Sur chaque carte
-de deck, à côté du titre du morceau, quatre boutons choisissent qui pilote le deck :
+Un deck joue tout seul (INT) tant que vous ne le confiez pas à sa platine. Dans la bande de
+lecture de chaque deck, près de ses touches **CUE** et **PLAY**, une liste choisit qui pilote le deck :
 
-| Bouton | Le deck |
+| Choix | Le deck |
 | --- | --- |
 | **INT** | joue tout seul, avec son bouton PLAY et son fader de tempo. |
 | **REL** | suit la vitesse du disque. |
 | **ABS** | suit la vitesse et la position du disque. |
 | **THRU** | joue ses entrées telles quelles : un vrai disque, une platine CD. |
 
-Les boutons apparaissent dès que Prisme lit des platines (ou en simule une). Appuyez sur
-**REL** ou **ABS** et le deck suit aussitôt le disque ; appuyez sur **INT** pour le
-reprendre, et il continue au tempo du disque, dans son sens. Sur un téléphone, le même choix se trouve en haut du panneau du deck, sous
-**Deck A · piloté par** : **Lui-même**, **Vinyle REL**, **Vinyle ABS**, **Son entrée**.
+La liste apparaît dès que Prisme lit des platines (ou en simule une). Choisissez
+**REL** ou **ABS** et le deck suit aussitôt le disque ; choisissez **INT** pour le
+reprendre, et il continue au tempo du disque, dans son sens.
 
 Depuis un contrôleur ou le clavier, l’action **Contrôle vinyle** active ou coupe le disque
 pour un deck, dans le dernier mode utilisé, et **Passthrough : le deck joue son entrée**
@@ -177,7 +176,7 @@ deck. Ils sont conservés pour le prochain démarrage.
 | --- | --- | --- |
 | **Timecode** | Le disque sur la platine, par marque puis par disque : **Serato** › **Control vinyl CV02** ou **Control CD**, **Native Instruments** › **Traktor Scratch MK1**, **Pioneer DJ** › **rekordbox DVS control vinyl**, **MixVibes** › **Control vinyl V2** ou **Control vinyl 7"**, **Algoriddim** › **djay control vinyl**. Tous sauf ceux de Serato portent **(non vérifié)** : pas encore essayés sur un vrai disque. | Control vinyl CV02 |
 | **Face** | **A** ou **B**, pour un disque dont les faces portent des timecodes différents. Absent pour le CD et les disques MixVibes. | A |
-| **Contrôle vinyle** | Le deck suit son disque. Comme REL ou ABS sur la carte du deck. | Désactivé |
+| **Contrôle vinyle** | Le deck suit son disque. Comme REL ou ABS dans la liste des modes du deck. | Désactivé |
 | **REL** / **ABS** | Le mode dans lequel le disque pilote le deck. | ABS |
 | **Vitesse du disque** | **33** ou **45** : la vitesse à laquelle tourne le disque quand le morceau joue à son tempo d’origine. | 33 |
 | **Amorce (s)** | Où commence le morceau sur le disque, en mode absolu. Vide : celle du disque. | Celle du disque |
@@ -209,7 +208,7 @@ donne à chacune.
 ### Vitesse du disque : 33 ou 45
 
 Choisissez **45** si vous jouez le disque à 45 tours. Le morceau joue alors à son tempo
-d’origine avec le plateau à 45, et s’étale sur 35 % de sillon en plus : un contrôle plus fin
+d’origine avec le plateau à 45, et s’étale sur 35 % de sillon en plus : un contrôle plus fin
 sous la main, moins de musique par face (environ 7 minutes sur la face A au lieu de 10). Quand
 vous le changez, Prisme réapprend le tempo du plateau.
 
@@ -232,7 +231,7 @@ Si le disque est lu à l’envers alors que le plateau tourne à l’endroit, se
 droit sont croisés. Prisme s’en aperçoit après environ cinq secondes de lecture continue à
 l’envers : le panneau affiche **Le disque est lu à l’envers depuis un moment : si le plateau
 tourne à l’endroit, les câbles gauche et droit sont inversés.** avec un bouton **Inverser
-gauche / droite**, et le voyant de la carte du deck prévient **Câbles gauche et droit
+gauche / droite**, et le voyant du deck prévient **Câbles gauche et droit
 inversés ? Voir Réglages, Platines**. Croisez les câbles, ou activez l’inversion.
 
 ## Vérifier la latence

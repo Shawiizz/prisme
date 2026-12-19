@@ -70,7 +70,7 @@ Sous Linux, Prisme doit pouvoir lire et écrire le périphérique `/dev/hidraw` 
 Sous Windows, un seul logiciel à la fois peut ouvrir un port MIDI. Si un autre logiciel DJ a ouvert le contrôleur, Prisme l’attend : une notification indique que le contrôleur **est utilisé par un autre logiciel**, et dès que vous fermez ce logiciel, Prisme prend le contrôleur et indique qu’il est **connecté**.
 </Aside>
 
-![Réglages, Contrôleurs, ici sans contrôleur branché : la partie des contrôleurs avec l’actualisation et l’horloge MIDI, puis les profils de contrôleurs, les modèles connus et vos propres profils](../../../../../assets/screens/docs/controllers-settings.png)
+![Réglages, Contrôleurs, ici sans contrôleur branché : la partie des contrôleurs avec l’actualisation et l’horloge MIDI, puis les profils de contrôleurs, les modèles connus et vos propres profils](../../../../../assets/screens/docs/controllers-settings.png)
 
 ## Comment Prisme reconnaît un modèle
 
@@ -98,7 +98,7 @@ Chaque commande pilote une des actions de Prisme : les mêmes que celles du cla
 
 Les faders et les potards des contrôleurs reprennent le réglage en douceur. Si vous avez bougé le volume à l’écran, le fader du contrôleur ne fait rien tant qu’il n’a pas atteint la valeur affichée, puis prend la main à partir de là : le son ne saute jamais. Si un fader semble mort, faites-le passer par la valeur affichée à l’écran.
 
-Beaucoup de profils donnent aux commandes une seconde fonction tant que la touche Shift du contrôleur est maintenue, et donnent aux pads plusieurs pages (hot cues, boucles, rolls, sampler…) choisies avec les touches de mode du contrôleur, comme elles y sont sérigraphiées.
+Beaucoup de profils donnent aux commandes une seconde fonction tant que la touche Shift du contrôleur est maintenue, et donnent aux pads plusieurs pages (hot cues, boucles, rolls, sampler…) choisies avec les touches de mode du contrôleur, comme elles y sont sérigraphiées. Les pads de l’écran gardent un mode et une page à eux : les touches de mode du contrôleur ne les changent pas, ni les leurs celles du contrôleur.
 
 Quand une touche du contrôleur demande ce que Prisme vous fait confirmer (un morceau chargé sur un deck qui joue, les platines à allumer), la même touche pressée de nouveau répond oui, comme le bouton principal de la question. Une touche visant `general.close` (sur le Behringer CMD DV-1, ERASE pressée et relâchée seule) répond non, et ferme ce qui est ouvert comme Échap au clavier. La question montre ces touches, sous leur nom quand le profil le donne : **STORE : Charger · ERASE : Annuler**.
 
@@ -134,7 +134,7 @@ Certains modèles affichent des valeurs sur leurs écrans : le tempo, le temps 
 
 ### Quatre decks
 
-Un contrôleur à quatre decks (ou avec un sélecteur de deck) ne pilote les decks C et D que quand Prisme affiche quatre decks. Avec deux decks affichés, les commandes des decks C et D ne font rien.
+Un contrôleur à quatre decks (ou avec un sélecteur de deck) ne pilote les decks C et D que quand Prisme joue sur quatre decks (**Réglages** › **DJ** › **Decks**). Avec deux decks, les commandes des decks C et D ne font rien.
 
 ## Des profils toujours à jour
 
@@ -175,7 +175,7 @@ Votre propre profil l’emporte toujours sur celui de Prisme pour le même modè
 
 ### La liste des actions
 
-En dessous, toutes les actions qu’une commande peut piloter, par groupe, avec l’endroit où elles sont mappées en ce moment (le contrôleur, puis la commande : `DDJ-SB2 · Note 11 · ch 1`). **Apprendre** y mappe une commande, et le **×** après un contrôleur la retire de ce contrôleur seul. Pour un encodeur, un menu choisit comment il envoie ses pas. **Chercher n’importe quelle action, pour l’associer**, au-dessus de la liste, ne garde que les actions dont le nom, le groupe ou l’id contient chaque mot tapé, y compris celles des decks C et D quand deux decks sont affichés ; <kbd>Esc</kbd> la vide. Tout cela est expliqué dans [MIDI learn et votre propre profil](/fr/docs/controllers/learn/).
+En dessous, toutes les actions qu’une commande peut piloter, par groupe, avec l’endroit où elles sont mappées en ce moment (le contrôleur, puis la commande : `DDJ-SB2 · Note 11 · ch 1`). **Apprendre** y mappe une commande, et le **×** après un contrôleur la retire de ce contrôleur seul. Pour un encodeur, un menu choisit comment il envoie ses pas. **Chercher n’importe quelle action, pour l’associer**, au-dessus de la liste, ne garde que les actions dont le nom, le groupe ou l’id contient chaque mot tapé, y compris celles des decks C et D quand deux decks sont utilisés ; <kbd>Esc</kbd> la vide. Tout cela est expliqué dans [MIDI learn et votre propre profil](/fr/docs/controllers/learn/).
 
 ## Pour continuer
 

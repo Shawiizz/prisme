@@ -75,7 +75,7 @@ The **Buffer** row offers **Driver default** and the sizes the device accepts, f
 - **Smaller is more responsive.** Scratching on timecode vinyl wants a small buffer.
 - **Raise it if the sound crackles.** A buffer too small for the computer makes dropouts: short gaps heard as clicks.
 
-To find yours, start from **Driver default**, play two decks with stems and effects for a few minutes, and watch the **Dropouts** counter in the title bar. Lower the buffer one step at a time while it stays at zero; go back up one step when it moves.
+To find yours, start from **Driver default**, play two decks with stems and effects for a few minutes, and watch the **Dropouts** chip of the title bar, which appears from the first dropout. Lower the buffer one step at a time while it stays at zero; go back up one step when it moves.
 
 With JACK, the buffer is the JACK server's: change it in your JACK or PipeWire settings.
 
@@ -105,12 +105,12 @@ The master limiter of the software mixer adds 1 ms to what you measure. You can 
 
 | Choice | What comes out |
 | --- | --- |
-| **External mixer: deck A on outputs 1-2, deck B on 3-4** | Each deck on its own pair, to the channels of a hardware mixer. The screen shows no mixer, only the level sent to each deck's outputs, a thin meter beside its letter. The default on a computer. |
-| **Software mixer: master on outputs 1-2** | Prisme mixes: a channel per deck with gain, EQ, filter and fader, a crossfader, the master on outputs 1-2 and the headphones on another pair. The default on a phone. |
+| **External mixer: deck A on outputs 1-2, deck B on 3-4** | Each deck on its own pair, to the channels of a hardware mixer. The mixer column shows no mixer, only the level sent to each deck's outputs. The default on a computer. |
+| **Software mixer: master on outputs 1-2** | Prisme mixes: a channel per deck with trim, EQ and fader, a crossfader, the master on outputs 1-2 and the headphones on another pair. The default on a phone. |
 
 If you choose the external mixer but the device has too few outputs, the software mixer runs instead, and the title bar says **External mixer needs 4 outputs** when turntables are set up. Changing the mixing mode waits for **Apply**.
 
-With four decks, an interface with a pair of outputs per deck gives each deck its own (C on 5-6, D on 7-8). On an interface with four outputs, C shares the outputs and the turntable of A, and D those of B. See [Layouts and decks](/docs/interface/layouts/#four-decks).
+With four decks, an interface with a pair of outputs per deck gives each deck its own (C on 5-6, D on 7-8). On an interface with four outputs, C shares the outputs and the turntable of A, and D those of B. See [Layouts and menus](/docs/interface/layouts/#four-decks).
 
 The software mixer itself is described in [The mixer](/docs/mixer/mixer/).
 
@@ -130,24 +130,25 @@ On an interface with four outputs or more, **Booth** sends the master to the boo
 
 ## The title bar
 
-The left of the title bar tells how the audio is doing, at a glance:
+The title bar tells how the audio is doing, at a glance:
 
 | Chip | Meaning |
 | --- | --- |
-| Driver · device, green light | The audio runs on this driver and device. |
-| **Buffer** 5.3 ms | The length of an audio period, as the driver really runs it. |
-| *n* **input ch** | The inputs open for turntables. |
-| **simulated turntable** | The simulated turntable plays deck A. |
-| **Dropouts** *n* | Periods the engine could not finish in time since the audio started. Amber from the first. |
+| Green light | The audio runs. Rest the pointer on it for the driver and the device. |
+| **Dropouts** *n* | Periods the engine could not finish in time since the audio started. Shown, amber, from the first. Rest the pointer on it for the slowest period. |
 | **audio stopped** | No audio is running: open **Settings** > **Audio**. |
 | **audio device lost, reconnecting…** | The device went away. Prisme starts the audio again as soon as it is back. |
 | **audio engine error** | The audio engine failed. Apply the settings again to restart it. |
+| **… not found**, **Sound card not found** | The sound card you chose is missing: the sound plays on another device until it is back. |
+| **… busy** | Another application, an audio mixer such as VoiceMeeter, holds the device you chose: the sound plays on another output. |
+| **External mixer needs 4 outputs** | With turntables set up, each deck needs its own pair of outputs and the device does not have them. |
+| **library not saved** | The library could not be opened: see [Troubleshooting](/docs/help/troubleshooting/#the-library-is-not-saved). |
 
 Next to them, the master level meter: grey up to −6 dB, amber above, its last segment red at full scale.
 
 ## Dropouts
 
-A dropout is a period of audio the engine took longer to compute than the period lasts: the sound card got nothing in time, and you may hear a click. Hover the **Dropouts** chip to read the slowest period, in microseconds.
+A dropout is a period of audio the engine took longer to compute than the period lasts: the sound card got nothing in time, and you may hear a click. The **Dropouts** chip appears with the first one; hover it to read the slowest period, in microseconds.
 
 When the counter moves:
 
@@ -171,4 +172,4 @@ Prisme also remembers the audio you set up on each sound card: its driver, its o
 
 ## Simulated turntable
 
-To try vinyl control without turntables, turn on **Settings** > **Turntables** > **Simulated turntable**: Prisme plays a turntable on deck A, timecode included, and the title bar says **simulated turntable**. The turntable input is disabled meanwhile. See [Setting up vinyl control](/docs/dvs/setup/).
+To try vinyl control without turntables, turn on **Settings** > **Turntables** > **Simulated turntable**: Prisme plays a turntable on deck A, timecode included. The turntable input is disabled meanwhile. See [Setting up vinyl control](/docs/dvs/setup/).

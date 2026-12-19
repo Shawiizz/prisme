@@ -10,19 +10,19 @@ const en = {
 	hero: {
 		badge: 'Alpha · Free and open source · Windows · macOS · Linux · Android',
 		title: ['DJ software that', 'plays your way.'],
-		lead: 'Plug in a controller, put on your timecode records or just open your laptop: mix on two decks or four, and split any track into vocals, drums, bass and melody, on your computer or your phone.',
+		lead: 'Plug in a controller, put on your timecode records or just open your laptop: mix on two decks or four, and split any track into vocals, drums, bass and melody, on your computer.',
 		download: 'Download',
 		docs: 'Read the docs',
 		version: 'Version',
 	},
-	shot: 'Two decks in sync, the stems of deck A on four knobs, the library below',
+	shot: 'Two decks in sync, the mixer between them, the library below',
 	ways: {
 		kicker: 'Play your way',
 		title: 'A controller, turntables, or just your laptop.',
 		items: [
 			['Controller', 'Plug in one of {n} controllers and play: pads, jog wheels, lights and screens are ready.', 'controllers'],
 			['Turntables', 'Timecode records on your turntables drive the tracks, scratches and needle drops included.', 'vinyl'],
-			['Laptop or phone', 'Every action from the keyboard, the mouse or your fingers, with nothing else plugged in.', 'touch'],
+			['Laptop', 'Every action from the keyboard or the mouse, with nothing else plugged in.', 'touch'],
 		],
 	},
 	zoom: 'Open the image in full',
@@ -36,15 +36,15 @@ const en = {
 	stems: {
 		kicker: 'Stems',
 		title: 'Four parts, cut on the bar.',
-		body: 'Vocals, drums, bass and melody, separated as soon as a track is loaded. Turn a knob to drop the vocals or the kick: it goes and comes back right on the bar. Lanes on the waveform show where each part plays.',
+		body: 'Vocals, drums, bass and melody, separated as soon as a track is loaded. Turn a knob to drop the vocals or the kick: it goes and comes back right on the bar. Lanes under the waveforms show where each part plays.',
 		lanes: ['VOX', 'DRUM', 'BASS', 'MELO'],
 	},
 	perf: {
 		kicker: 'Performance',
 		title: 'Everything at hand, nothing in the way.',
 		body: 'The pads, the loops and the effects a set calls for, every one of them on the keyboard, on a controller and in the command palette.',
-		deckAlt: 'A deck: its track, time, tempo and key, the waveform with its hot cues and beat grid, CUE, PLAY, the stem knobs, SYNC and the hot cue pads',
-		fxAlt: 'The effect pads of a deck: eight effects, three slots, the chain switch and the MIX, AMOUNT and TONE knobs',
+		deckAlt: 'A deck: its track, remaining time, tempo and key, SYNC, the pad modes and the hot cue pads, the loop keys, CUE, PLAY, the platter and its tempo fader',
+		fxAlt: 'The effect pads of a deck: eight effects on pads, held to sound',
 		items: [
 			['16 hot cues', 'on two pages of pads, coloured'],
 			['Loops and rolls', 'a size per deck, in and out by hand'],
@@ -77,12 +77,12 @@ const en = {
 	phone: {
 		kicker: 'Phone and tablet',
 		title: 'The same set, in your hand.',
-		body: 'Your library and your decks on Android, laid out for your fingers: sideways like a controller, or upright. Touch the waveform to nudge the track, and plug in a USB sound card to cue in your headphones.',
+		body: 'Your library and your decks on Android, as a display to read from a step away: sideways, with the remaining time large on both sides, or upright, with the list of tracks pulled up under the decks. Plug in a controller or a USB sound card and play.',
 	},
 	library: {
 		kicker: 'Library',
 		title: 'Your music, known for good.',
-		body: 'MP3, AAC, ALAC, FLAC, Ogg, WAV and AIFF. Tempo, beat grid and key are found for you in the background. Crates and smart crates, a list to prepare your set, the history of every set, and your Serato or rekordbox library brought over in one go. Move or rename a file: Prisme still knows it, cues included.',
+		body: 'MP3, AAC, ALAC, FLAC, Ogg, WAV and AIFF. Tempo, beat grid and key are found for you in the background. Pre-listen any track in your headphones. Crates and smart crates, a list to prepare your set, the history of every set, and your Serato or rekordbox library brought over in one go. Move or rename a file: Prisme still knows it, cues included.',
 		palette: 'Every action from the keyboard, and all of them in one search:',
 		alt: 'The command palette, searching for loop actions',
 	},
@@ -131,19 +131,19 @@ const fr: typeof en = {
 	hero: {
 		badge: 'Alpha · Libre et gratuit · Windows · macOS · Linux · Android',
 		title: ['Le logiciel de DJ', 'qui joue à votre façon.'],
-		lead: 'Branchez un contrôleur, posez vos disques timecode ou ouvrez simplement votre ordinateur : mixez sur deux decks ou quatre, et séparez n’importe quel morceau en voix, batterie, basse et mélodie, sur ordinateur comme sur téléphone.',
+		lead: 'Branchez un contrôleur, posez vos disques timecode ou ouvrez simplement votre ordinateur : mixez sur deux decks ou quatre, et séparez n’importe quel morceau en voix, batterie, basse et mélodie, sur votre ordinateur.',
 		download: 'Télécharger',
 		docs: 'Lire la documentation',
 		version: 'Version',
 	},
-	shot: 'Deux decks synchronisés, les stems du deck A sur quatre boutons, la bibliothèque dessous',
+	shot: 'Deux decks synchronisés, la table de mixage entre eux, la bibliothèque dessous',
 	ways: {
 		kicker: 'À votre façon',
 		title: 'Un contrôleur, des platines, ou juste votre ordinateur.',
 		items: [
 			['Contrôleur', 'Branchez l’un des {n} contrôleurs et jouez : pads, jog wheels, lumières et écrans sont prêts.', 'controllers'],
 			['Platines', 'Des disques timecode sur vos platines pilotent les morceaux, scratchs et diamant posé compris.', 'vinyl'],
-			['Ordinateur ou téléphone', 'Chaque action au clavier, à la souris ou au doigt, sans rien brancher d’autre.', 'touch'],
+			['Ordinateur', 'Chaque action au clavier ou à la souris, sans rien brancher d’autre.', 'touch'],
 		],
 	},
 	zoom: 'Ouvrir l’image en grand',
@@ -157,15 +157,15 @@ const fr: typeof en = {
 	stems: {
 		kicker: 'Stems',
 		title: 'Quatre parties, coupées sur la mesure.',
-		body: 'Voix, batterie, basse et mélodie, séparées dès qu’un morceau est chargé. Tournez un bouton pour couper la voix ou le kick : elle part et revient pile sur la mesure. Sur la forme d’onde, des pistes montrent où joue chaque partie.',
+		body: 'Voix, batterie, basse et mélodie, séparées dès qu’un morceau est chargé. Tournez un bouton pour couper la voix ou le kick : elle part et revient pile sur la mesure. Sous les formes d’onde, des pistes montrent où joue chaque partie.',
 		lanes: ['VOX', 'DRUM', 'BASS', 'MELO'],
 	},
 	perf: {
 		kicker: 'Performance',
 		title: 'Tout sous la main, rien dans les pattes.',
 		body: 'Les pads, les boucles et les effets qu’un set demande, chacun au clavier, sur un contrôleur et dans la palette de commandes.',
-		deckAlt: 'Un deck : son morceau, le temps, le tempo et la tonalité, la forme d’onde avec ses hot cues et sa grille, CUE, PLAY, les boutons des stems, SYNC et les pads de hot cues',
-		fxAlt: 'Les pads d’effets d’un deck : huit effets, trois slots, l’interrupteur de la chaîne et les boutons MIX, AMOUNT et TONE',
+		deckAlt: 'Un deck : son morceau, le temps restant, le tempo et la tonalité, SYNC, les modes de pads et les pads de hot cues, les touches de boucle, CUE, PLAY, le plateau et son fader de tempo',
+		fxAlt: 'Les pads d’effets d’un deck : huit effets sur des pads, qui sonnent tant qu’on les tient',
 		items: [
 			['16 hot cues', 'sur deux pages de pads, en couleur'],
 			['Boucles et rolls', 'une taille par deck, entrée et sortie à la main'],
@@ -198,12 +198,12 @@ const fr: typeof en = {
 	phone: {
 		kicker: 'Téléphone et tablette',
 		title: 'Le même set, dans la main.',
-		body: 'Votre bibliothèque et vos decks sur Android, disposés pour les doigts : à l’horizontale comme un contrôleur, ou à la verticale. Touchez la forme d’onde pour recaler le morceau, et branchez une carte son USB pour la pré-écoute au casque.',
+		body: 'Votre bibliothèque et vos decks sur Android, en afficheur à lire à distance : à l’horizontale, avec le temps restant en grand de chaque côté, ou à la verticale, avec la liste des morceaux tirée sous les decks. Branchez un contrôleur ou une carte son USB et jouez.',
 	},
 	library: {
 		kicker: 'Bibliothèque',
 		title: 'Votre musique, reconnue pour de bon.',
-		body: 'MP3, AAC, ALAC, FLAC, Ogg, WAV et AIFF. Tempo, grille et tonalité trouvés pour vous en tâche de fond. Crates et crates intelligentes, une liste pour préparer le set, l’historique de chaque set, et votre bibliothèque Serato ou rekordbox reprise d’un coup. Déplacez ou renommez un fichier : Prisme le reconnaît, cues compris.',
+		body: 'MP3, AAC, ALAC, FLAC, Ogg, WAV et AIFF. Tempo, grille et tonalité trouvés pour vous en tâche de fond. Pré-écoutez n’importe quel morceau au casque. Crates et crates intelligentes, une liste pour préparer le set, l’historique de chaque set, et votre bibliothèque Serato ou rekordbox reprise d’un coup. Déplacez ou renommez un fichier : Prisme le reconnaît, cues compris.',
 		palette: 'Chaque action au clavier, et toutes dans une seule recherche :',
 		alt: 'La palette de commandes, à la recherche des actions de boucle',
 	},

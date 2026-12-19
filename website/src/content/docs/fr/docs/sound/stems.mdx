@@ -1,6 +1,6 @@
 ---
 title: Stems
-description: Séparer les morceaux en voix, batterie, basse et mélodie, jouer chaque partie sur son propre potard, et garder une séparation rapide sur votre matériel.
+description: Séparer les morceaux en voix, batterie, basse et mélodie, couper ou baisser chaque partie à part, et garder une séparation rapide sur votre matériel.
 sidebar:
   order: 2
 ---
@@ -11,9 +11,9 @@ Prisme sépare un morceau en ses parties pour qu’un deck puisse jouer chacune 
 **voix**, la **batterie**, la **basse** et la **mélodie** (tout le reste). Coupez la voix pour avoir
 un instru, gardez seulement la batterie pour mixer dessus, ou faites entrer la basse du morceau
 suivant sur la mesure. La séparation tourne sur votre carte graphique ou votre processeur, en arrière-plan,
-et les stems sont gardés à côté de chaque morceau pour la fois suivante.
+et les stems sont gardés dans le dossier de données de Prisme pour la fois suivante. Prisme n’écrit jamais dans vos fichiers de musique.
 
-![Deux decks : le morceau du deck A est séparé en quatre stems, avec ses potards VOX, DRUM, BASS et MELO et la batterie coupée ; le morceau du deck B n’est pas séparé et affiche une touche SEPARATE](../../../../../assets/screens/decks.png)
+![Deux decks : le morceau du deck A est séparé en quatre stems, avec les bandes de ses parties et ses touches VOCAL, DRUMS, BASS et MELO, la batterie coupée ; le morceau du deck B n’est pas séparé et affiche sa touche Séparer ce morceau en stems](../../../../../assets/screens/decks.png)
 
 ## Installer les modèles
 
@@ -43,7 +43,11 @@ ajoutez le modèle batterie / basse pour les séparer en quatre.
 
 </Steps>
 
-Quand aucun modèle n’est installé, **Séparer ce morceau en stems** sur un deck propose les deux configurations dans une fenêtre et télécharge celle que vous choisissez ; **Annuler** arrête ce téléchargement et efface ce qui avait été récupéré.
+Quand aucun modèle n’est installé, **Séparer ce morceau en stems** sur un deck, ou **Séparer les stems…** dans le menu
+d’un morceau, ouvre une fenêtre **Séparer en stems**. Elle propose les deux configurations, **Qualité** et **Rapide**, avec leur taille, celle qui convient à
+votre appareil étant marquée **Adapté à cet appareil**. Appuyez sur **Télécharger** pour récupérer celle que vous choisissez.
+Pendant le téléchargement, **Annuler** l’arrête et efface ce qui avait été récupéré, et **Continuer en arrière-plan** ferme la fenêtre
+et le laisse finir ; **Pas maintenant** quitte sans télécharger. Votre choix reste dans **Réglages** > **Bibliothèque**, pour le changer à tout moment.
 
 Si les deux configurations sont installées, Prisme utilise celle choisie sous **Séparation** ; s’il
 n’y en a qu’une, il l’utilise quel que soit le choix.
@@ -59,18 +63,17 @@ Mini-BS-RoFormer-V2.5 de HiDolen, sous licence CC BY-NC 4.0 : pas d’usage com
 Il y a plusieurs façons de faire, qui mettent toutes le morceau dans la même file d’attente en
 arrière-plan :
 
-- **Sur le deck** : un deck dont le morceau n’est pas séparé affiche une touche **SEPARATE** à la
-  place des potards de stems. Appuyez dessus ; son pourcentage montre où en est la séparation.
+- **Sur le deck** : un deck dont le morceau n’est pas séparé affiche **Séparer ce morceau en stems** dans sa
+  barre des stems, à la place des bandes. Appuyez dessus ; son pourcentage montre où en est la séparation.
 - **Au chargement** : avec **Séparer les morceaux dès qu’ils sont chargés ou mis en préparation**
   activé, un morceau chargé sur un deck est séparé aussitôt, à partir de l’endroit où joue le deck, et
   un morceau ajouté à la liste de préparation est séparé en arrière-plan, prêt avant le set.
-- **Dans la bibliothèque** : la colonne **STEMS** a un **+** sur chaque morceau qui peut être séparé ;
-  faites un clic droit sur des morceaux pour **Séparer les stems**, ou utilisez **Séparer les
-  stems** dans la barre d’une sélection.
+- **Dans la bibliothèque** : la colonne **STEMS** de la grande bibliothèque (**Bibliothèque**, <kbd>F3</kbd>) a un **+** sur
+  chaque morceau qui peut être séparé ; faites un clic droit sur un ou plusieurs morceaux pour **Séparer les stems**.
 - **Toute la bibliothèque** : **Réglages** > **Bibliothèque** > **Séparer toute la bibliothèque** >
   **Séparer**.
 
-La barre d’état de la bibliothèque affiche **Séparation 3 / 12** avec une barre de progression tant
+La barre d’outils de la bibliothèque affiche **Séparation 3 / 12** avec une barre de progression tant
 que la file tourne ; survolez-la pour voir si c’est la carte graphique ou le processeur qui travaille,
 et appuyez sur **Arrêter** pour vider la file. Un morceau chargé sur un deck passe toujours en
 premier : un morceau de la bibliothèque en cours de séparation lui cède la place et reprend ensuite.
@@ -85,55 +88,54 @@ morceau marqué **✓** ajoute la batterie et la basse.
 
 Un morceau séparé pendant qu’il joue reçoit ses stems à partir de l’endroit où se trouve le deck,
 d’abord là puis plus loin : ils arrivent en quelques secondes sur une bonne carte graphique. Tant
-qu’une partie n’est pas séparée là où joue le deck, son potard est grisé et le morceau y joue en
+qu’une partie n’est pas séparée là où joue le deck, sa touche est grisée et le morceau y joue en
 entier. Les morceaux de plus de 20 minutes (un mix enregistré, par exemple) ne sont pas séparés au
-chargement ; appuyez sur **SEPARATE** ou séparez-les depuis la bibliothèque.
+chargement ; appuyez sur **Séparer ce morceau en stems** ou séparez-les depuis la bibliothèque.
 
 Arrêtée en chemin (**Arrêter** dans la barre de la bibliothèque), une séparation laisse au deck les
-stems qu’elle a faits, là où elle les a faits : leurs potards y agissent, le morceau joue en entier
-ailleurs, et une touche **SEPARATE** à côté des potards le sépare de nouveau.
+stems qu’elle a faits, là où elle les a faits : leurs touches y agissent, le morceau joue en entier
+ailleurs, et **Séparer ce morceau à nouveau : sa séparation s’est arrêtée en route** dans la barre des stems le sépare de nouveau.
 
-## Les potards de stems
+## La barre des stems
 
-Une fois un morceau séparé, son deck affiche un potard par partie sur le rail, à la place de la touche
-**SEPARATE** :
+Sous l’en-tête de chaque deck, la barre des stems montre où joue chaque partie du morceau et a une touche par partie pour la
+couper. **Barre des stems**, dans le menu **Affichage**, l’affiche ou la masque.
 
-| Séparé en | Potards |
+| Séparé en | Touches |
 | --- | --- |
-| Voix | **VOX** (voix), **INST** (instru : tout le reste) |
-| Quatre stems | **VOX** (voix), **DRUM** (batterie), **BASS** (basse), **MELO** (mélodie, les autres instruments) |
+| Voix | **VOCAL** (voix), **INST** (instru : tout le reste) |
+| Quatre stems | **VOCAL** (voix), **DRUMS** (batterie), **BASS** (basse), **MELO** (mélodie, les autres instruments) |
 
-- **Tournez** un potard pour régler le niveau de cette partie, du silence à `100 %`, tel qu’elle est
-  dans le morceau.
-- **Cliquez sur son nom** pour couper la partie ; cliquez de nouveau pour la faire revenir. Une partie
-  coupée garde son niveau : son potard s’atténue et son nom s’allume.
+- **Cliquez sur une touche** pour couper la partie ; cliquez de nouveau pour la faire revenir. Une partie
+  coupée garde son niveau : sa touche s’atténue.
+- **Les bandes**, de fines bandes sur tout le morceau, montrent où joue chaque partie : deux bandes (voix et instru) ou quatre (voix,
+  batterie, basse et mélodie). Elles montrent d’un coup d’œil où entre la voix, où la batterie s’arrête, où se trouve le break, et un trait
+  suit la position du deck. Elles apparaissent une fois le morceau entier séparé.
 
-Les potards reviennent à `100 %` à chaque morceau que vous chargez.
-
-Sur un téléphone, la touche **STEMS** du deck ouvre les mêmes potards. Voir
-[Sur un téléphone](/fr/docs/interface/phone/).
+Les touches reviennent comme le morceau les a à chaque morceau que vous chargez.
 
 ### Coupes sur la mesure
 
-Avec **Quantize** activé (**Réglages** > **DJ** > **Quantize**), couper une partie ou la faire revenir
-attend la mesure suivante : appuyez sur le nom n’importe quand pendant une mesure, et la coupe tombe
-au début de la suivante. Le nom clignote pendant l’attente. Une mesure fait quatre temps de la grille
+Avec **Q** (quantize) activé, couper une partie ou la faire revenir
+attend la mesure suivante : appuyez sur la touche n’importe quand pendant une mesure, et la coupe tombe
+au début de la suivante. La touche clignote pendant l’attente. Une mesure fait quatre temps de la grille
 rythmique du deck : la grille doit donc être juste (voir [Analyse](/fr/docs/library/analysis/)).
 
-Tourner un potard agit toujours aussitôt. Un deck à l’arrêt, ou un morceau sans grille rythmique,
-coupe aussi aussitôt.
+Un deck à l’arrêt, ou un morceau sans grille rythmique, coupe aussitôt.
+
+### Les niveaux des stems
+
+La touche **STEM** d’une voie, dans la [table de mixage](/fr/docs/mixer/mixer/#la-voie), remplace ses potards **TRIM**, **HIGH**,
+**MID** et **LOW** par un potard par partie, **VOCAL**, **DRUMS**, **BASS** et **MELO** (ou **VOCAL** et
+**INST**). **Tournez** un potard pour régler le niveau de cette partie, du silence à `100 %`, tel qu’elle est dans le morceau ;
+**cliquez sur son nom** pour couper la partie, comme les touches de la barre des stems. Une partie coupée garde son niveau : son potard s’atténue.
+Double-cliquez sur un potard pour le ramener à `100 %`. Tourner un potard agit toujours aussitôt. Le potard **FILTER** reste tel quel.
+
+Les potards reviennent à `100 %` à chaque morceau que vous chargez. **STEM** est grisée tant que le morceau n’est pas séparé.
 
 Depuis un contrôleur, chaque deck a une touche par partie, **Voix**, **Instru**, **Batterie**,
 **Basse** et **Mélodie (les autres instruments)**, allumée tant que la partie joue, et un fader pour
 chaque niveau (**Niveau de la voix** et les autres). Voir [toutes les actions](/fr/docs/controllers/actions/).
-
-## Les bandes
-
-Sous l’aperçu d’un morceau séparé, de fines bandes montrent où joue chaque partie sur tout le
-morceau : deux bandes (voix et instru) ou quatre (voix, batterie, basse et mélodie). Elles montrent
-d’un coup d’œil où entre la voix, où la batterie s’arrête, où se trouve le break. Cliquez ou glissez
-le long de ces bandes pour vous déplacer dans le morceau, comme sur l’aperçu. Les bandes apparaissent
-une fois le morceau entier séparé.
 
 ## Effets sur un stem
 

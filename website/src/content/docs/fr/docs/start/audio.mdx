@@ -17,7 +17,7 @@ La plupart des réglages s’appliquent aussitôt. Ceux qui redémarrent l’aud
 Appliquer redémarre l’audio : le son se coupe un instant. Faites-le avant votre set, pas pendant.
 </Aside>
 
-![Réglages, Audio avec le type de pilote ASIO : le pilote ASIO, le buffer par défaut du pilote et la ligne de latence avec sa sortie, son entrée et la mesure](../../../../../assets/screens/docs/audio-asio.png)
+![Réglages, Audio avec le type de pilote ASIO : le pilote ASIO, le buffer par défaut du pilote et la ligne de latence avec sa sortie, son entrée et la mesure](../../../../../assets/screens/docs/audio-asio.png)
 
 ## Type de pilote
 
@@ -76,7 +76,7 @@ La ligne **Buffer** propose **Valeur du pilote** et les tailles que l’interfac
 - **Plus petit, c’est plus réactif.** Scratcher en vinyle timecode demande un petit buffer.
 - **Augmentez-le si le son craque.** Un buffer trop petit pour l’ordinateur provoque des décrochages : de courts trous qu’on entend comme des clics.
 
-Pour trouver le vôtre, partez de **Valeur du pilote**, jouez deux decks avec stems et effets pendant quelques minutes, et surveillez le compteur **Décrochages** dans la barre de titre. Baissez le buffer d’un cran à la fois tant qu’il reste à zéro ; remontez d’un cran dès qu’il bouge.
+Pour trouver le vôtre, partez de **Valeur du pilote**, jouez deux decks avec stems et effets pendant quelques minutes, et surveillez la pastille **Décrochages** de la barre de titre, qui apparaît dès le premier décrochage. Baissez le buffer d’un cran à la fois tant qu’il reste à zéro ; remontez d’un cran dès qu’il bouge.
 
 Avec JACK, le buffer est celui du serveur JACK : changez-le dans vos réglages JACK ou PipeWire.
 
@@ -106,12 +106,12 @@ Le limiteur du master de la table de mixage logicielle ajoute 1 ms à ce que vou
 
 | Choix | Ce qui sort |
 | --- | --- |
-| **Table de mixage externe : deck A sur les sorties 1-2, deck B sur 3-4** | Chaque deck sur sa propre paire, vers les voies d’une table de mixage. L’écran n’affiche pas de table, seulement le niveau envoyé aux sorties de chaque deck, un fin vumètre à côté de sa lettre. Le choix par défaut sur un ordinateur. |
-| **Table de mixage logicielle : master sur les sorties 1-2** | Prisme mixe : une voie par deck avec gain, égaliseur, filtre et fader, un crossfader, le master sur les sorties 1-2 et le casque sur une autre paire. Le choix par défaut sur un téléphone. |
+| **Table de mixage externe : deck A sur les sorties 1-2, deck B sur 3-4** | Chaque deck sur sa propre paire, vers les voies d’une table de mixage. La colonne de mixage n’affiche pas de table, seulement le niveau envoyé aux sorties de chaque deck. Le choix par défaut sur un ordinateur. |
+| **Table de mixage logicielle : master sur les sorties 1-2** | Prisme mixe : une voie par deck avec trim, égaliseur et fader, un crossfader, le master sur les sorties 1-2 et le casque sur une autre paire. Le choix par défaut sur un téléphone. |
 
 Si vous choisissez la table externe mais que l’interface n’a pas assez de sorties, c’est la table de mixage logicielle qui tourne, et la barre de titre indique **Table externe : 4 sorties nécessaires** quand des platines sont configurées. Changer le mode de mixage attend **Appliquer**.
 
-Avec quatre decks, une interface qui a une paire de sorties par deck donne la sienne à chacun (C sur 5-6, D sur 7-8). Sur une interface à quatre sorties, C partage les sorties et la platine de A, et D celles de B. Voir [Dispositions et decks](/fr/docs/interface/layouts/#quatre-decks).
+Avec quatre decks, une interface qui a une paire de sorties par deck donne la sienne à chacun (C sur 5-6, D sur 7-8). Sur une interface à quatre sorties, C partage les sorties et la platine de A, et D celles de B. Voir [Dispositions et menus](/fr/docs/interface/layouts/#quatre-decks).
 
 La table de mixage logicielle elle-même est décrite dans [La table de mixage](/fr/docs/mixer/mixer/).
 
@@ -131,24 +131,25 @@ Sur une interface à quatre sorties ou plus, **Retour cabine** envoie le master 
 
 ## La barre de titre
 
-La gauche de la barre de titre montre d’un coup d’œil l’état de l’audio :
+La barre de titre montre d’un coup d’œil l’état de l’audio :
 
 | Pastille | Signification |
 | --- | --- |
-| Pilote · interface, voyant vert | L’audio tourne sur ce pilote et cette interface. |
-| **Buffer** 5,3 ms | La durée d’une période audio, telle que le pilote la fait vraiment tourner. |
-| *n* **entrées** | Les entrées ouvertes pour les platines. |
-| **platine simulée** | La platine simulée joue le deck A. |
-| **Décrochages** *n* | Les périodes que le moteur n’a pas pu finir à temps depuis le démarrage de l’audio. En ambre dès le premier. |
+| Voyant vert | L’audio tourne. Posez le pointeur dessus pour voir le pilote et l’interface. |
+| **Décrochages** *n* | Les périodes que le moteur n’a pas pu finir à temps depuis le démarrage de l’audio. Affichée, en ambre, dès le premier. Posez le pointeur dessus pour la période la plus lente. |
 | **audio arrêté** | Aucun audio ne tourne : ouvrez **Réglages** > **Audio**. |
 | **interface audio perdue, reconnexion…** | L’interface a disparu. Prisme relance l’audio dès qu’elle revient. |
 | **erreur du moteur audio** | Le moteur audio a échoué. Appliquez à nouveau les réglages pour le relancer. |
+| **… introuvable**, **Carte son introuvable** | La carte son que vous avez choisie est absente : le son sort sur une autre interface en attendant son retour. |
+| **… occupé** | Une autre application, un mixeur audio comme VoiceMeeter, tient l’interface que vous avez choisie : le son sort sur une autre sortie. |
+| **Table externe : 4 sorties nécessaires** | Avec des platines configurées, chaque deck a besoin de sa propre paire de sorties et l’interface ne les a pas. |
+| **bibliothèque non enregistrée** | La bibliothèque n’a pas pu être ouverte : voir [Dépannage](/fr/docs/help/troubleshooting/). |
 
 À côté, le vumètre du master : gris jusqu’à −6 dB, ambre au-dessus, son dernier segment rouge au maximum.
 
 ## Décrochages
 
-Un décrochage, c’est une période audio que le moteur a mis plus de temps à calculer qu’elle ne dure : la carte son n’a rien reçu à temps, et vous pouvez entendre un clic. Survolez la pastille **Décrochages** pour lire la période la plus lente, en microsecondes.
+Un décrochage, c’est une période audio que le moteur a mis plus de temps à calculer qu’elle ne dure : la carte son n’a rien reçu à temps, et vous pouvez entendre un clic. La pastille **Décrochages** apparaît avec le premier ; survolez-la pour lire la période la plus lente, en microsecondes.
 
 Quand le compteur bouge :
 
@@ -172,4 +173,4 @@ Prisme retient aussi l’audio réglé sur chaque carte son : son pilote, ses s
 
 ## Platine simulée
 
-Pour essayer le contrôle vinyle sans platines, activez **Réglages** > **Platines** > **Platine simulée** : Prisme joue une platine sur le deck A, timecode compris, et la barre de titre indique **platine simulée**. L’entrée des platines est désactivée pendant ce temps. Voir [Configurer le contrôle vinyle](/fr/docs/dvs/setup/).
+Pour essayer le contrôle vinyle sans platines, activez **Réglages** > **Platines** > **Platine simulée** : Prisme joue une platine sur le deck A, timecode compris. L’entrée des platines est désactivée pendant ce temps. Voir [Configurer le contrôle vinyle](/fr/docs/dvs/setup/).

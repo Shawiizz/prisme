@@ -7,13 +7,14 @@ sidebar:
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Each deck is one band across the window: its panel on the left, the waveform in the middle, the
-tempo fader at the end where a turntable has it. Under them, a rail holds the transport, the
-stems, **SYNC**, the pitch and the pads. This page covers what a deck does when you play it by
-itself, without a record. With a timecode record, the turntable drives the deck instead: see
+The decks screen reads from top to bottom: the waveforms of the two decks, then a console with deck A on
+the left, the mixer in the middle and deck B on the right, then the library. Each deck of the console
+has three bands: its head (cover, title, artist, tempo, key and the time left), its stems bar, and its
+pads with its transport. This page covers what a deck does when you play it by itself, without a record.
+With a timecode record, the turntable drives the deck instead: see
 [Vinyl control modes](/docs/dvs/modes/).
 
-![Two decks: the panel with the remaining time, BPM and key on the left, the waveforms, and under each the CUE and PLAY keys, the stems, SYNC and the pads](../../../../assets/screens/decks.png)
+![Two decks: the waveforms on top, then under them deck A, the mixer and deck B, each deck with its head, its stems bar, its pads, its CUE and PLAY rings and its platter](../../../../assets/screens/decks.png)
 
 ## Load a track
 
@@ -23,21 +24,20 @@ You can put a track on a deck in several ways:
 | --- | --- |
 | Drag a track from the library onto a deck | That deck (the deck is outlined while you drag over it) |
 | Drag an audio file from the file manager onto a deck (computer) | That deck: each deck says **Load on A**, and what it replaces, the one under the pointer lit |
-| Click **A** or **B** in the **LOAD** column of a track | That deck |
 | **Load on deck A** in a track's menu (right click) | That deck |
-| Double-click a track | The first empty deck; else the only deck that is stopped; else the deck you choose in a window listing the decks, those that play marked with a **!** |
+| Double-click a track | The first empty deck; else the only deck that is stopped; else the deck you choose in a window titled **Load on which deck?**, listing the decks with their track, those that play marked with a **!** |
 | <kbd>Shift</kbd> <kbd>←</kbd> / <kbd>Shift</kbd> <kbd>→</kbd> | The selected track on deck A / deck B |
 | <kbd>Enter</kbd> | The selected track on the first empty deck, else the first stopped deck, else deck A |
 | In the [command palette](/docs/interface/keyboard/), <kbd>Alt</kbd> <kbd>A</kbd> / <kbd>Alt</kbd> <kbd>B</kbd> on a track | Deck A / deck B |
 
 A file dropped from the file manager loads even if it is in none of your folders, and is
-analysed at once; it then waits under **Elsewhere** in the side panel of the library (see
+analysed at once; it then waits under **Elsewhere** in the library panel (see
 [Tracks from elsewhere](/docs/library/adding-music/#tracks-from-elsewhere)). Several files dropped on a deck load the first; dropped on **Prepare** or on a
-crate in the side panel, they are all added to it.
+crate in the library panel, they are all added to it.
 
 The deck shows **Loading…** while the file is read, then its cover, title and artist. A new
 track always starts at its beginning, stopped, and the deck forgets the previous track's loop and
-**SYNC**. Its tempo fader, **KEY LOCK** and **SLIP** stay as you set them.
+**SYNC**. Its tempo range, **MT** (key lock) and **SLIP** stay as you set them.
 
 The waveform of a track loaded before is there at once. A track loaded for the first time draws
 its waveform from its start as the file is read, the rest filling in within about a second,
@@ -56,10 +56,14 @@ loaded alone in the headphones, ready to cue. See [Headphones](/docs/mixer/headp
 The BPM and key appear once the track is analysed. A track analysed for the first time when you
 load it shows **—** for a moment; see [Analysis](/docs/library/analysis/).
 
+With four decks, the screen shows two at a time: the keys beside the crossfader, **A B** and **C D**,
+choose the pair. Loading a track on a deck of the other pair brings that pair up. See
+[Decks C and D](/docs/mixer/mixer/#four-decks).
+
 ## Play, pause and cue
 
-The rail starts with **CUE** and **PLAY**. **PLAY** starts the deck and becomes **PAUSE** while
-it plays. **CUE** works as on a CDJ:
+Beside each deck's platter, two rings carry the transport: **CUE** and **PLAY** (the
+latter shows a pause symbol while the deck plays). **CUE** works as on a CDJ:
 
 | When you press CUE | What happens |
 | --- | --- |
@@ -67,19 +71,23 @@ it plays. **CUE** works as on a CDJ:
 | The deck is stopped on the cue point | It plays while you hold **CUE**, and goes back to the cue point when you let go, unless you pressed **PLAY** meanwhile |
 | The deck is stopped anywhere else | The cue point moves there |
 
+The **CUE** ring lights while the deck sits on its cue point and blinks while it is stopped
+elsewhere, where a press would set the cue. The **PLAY** ring lights while the deck plays. A deck on a
+record has neither ring: the record plays it.
+
 To set a cue point and start the track from it:
 
 <Steps>
 
-1. Press **PLAY** and let the track run to the bar you want to start from, then press **PAUSE**.
-   You can also get there along the overview.
+1. Press **PLAY** and let the track run to the bar you want to start from, then press **PLAY** again
+   to pause. You can also get there along the overview.
 2. Press **CUE**: the cue point is set there.
 3. Hold **CUE** to hear the start; let go and the deck goes back to the cue point.
 4. When it is time, press **PLAY**.
 
 </Steps>
 
-With quantize on, the cue point lands on the nearest beat and the deck moves onto it. A track
+With quantize (the **Q** key) on, the cue point lands on the nearest beat and the deck moves onto it. A track
 without a cue point cues from its very start. The cue point is saved with the track in your
 library, and shows on the waveform as a flag marked **C**. More in
 [Cues and hot cues](/docs/decks/cues/).
@@ -87,7 +95,7 @@ library, and shows on the waveform as a flag marked **C**. More in
 | Key | Deck A | Deck B |
 | --- | --- | --- |
 | **CUE** (hold to preview) | <kbd>A</kbd> | <kbd>J</kbd> |
-| **PLAY** / **PAUSE** | <kbd>S</kbd> | <kbd>K</kbd> |
+| **PLAY** / pause | <kbd>S</kbd> | <kbd>K</kbd> |
 
 Keys are named as on a US QWERTY keyboard; Prisme reads their position, so on another layout use
 the key in the same place. Decks C and D take the keys of A and B with <kbd>Shift</kbd> held. The
@@ -100,8 +108,9 @@ it, then let go of **CUE**: the deck carries on playing, as on a CDJ.
 
 ## Move around the track
 
-The waveform has two parts: the scrolling view around the playhead, and the overview of the
-whole track under it.
+The waveforms have two parts: the scrolling view around the playhead, and the overview of the
+whole track. The overview of deck A sits above its scrolling view, that of deck B under its own;
+**Overviews** in the **View** menu hides them.
 
 - **Click or drag along the overview** to go anywhere in the track: the deck follows your
   pointer as a record under a hand.
@@ -119,61 +128,74 @@ three steps each way, from about 3.5 to 28 seconds; **Waveforms: zoom back to 10
 the command palette, brings it back. A controller can zoom too (see the
 [actions](/docs/controllers/actions/)), and Prisme keeps the zoom for the next start.
 
-## The readouts
+## The head of a deck
 
-Three readouts sit in each deck's panel, big enough to read from a step back.
+The head of each deck shows, from left to right:
 
-**REMAINING** is the time left, `−2:15.7`, with the elapsed time and the length under it
-(`1:23.4 of 3:39.1`). While the deck plays, it turns amber for the last 30 seconds, then red and
-blinking for the last 10.
+- **The cover** of the track. Click it to open the deck menu.
+- **The letter** of the deck, filled while it plays and outlined while it is stopped, then **the title**
+  and **the artist**, or **No track loaded**. **REV** and **MUTE** keys appear beside the menu key while the
+  track plays backwards or the channel is muted: press one to turn it off.
+- **The BPM and the key** of the track. Click them to open **Beat grid, key and key shift**: correct
+  the tempo and the grid, choose the key by hand, or transpose the track. The grid and key corrections
+  are explained in [Analysis](/docs/library/analysis/), the key shift in
+  [Tempo, sync and key](/docs/decks/sync/#key-shift-and-harmonic-mixing).
+- **The time left**, large, with the time elapsed under it. While the deck plays, the time left turns
+  amber for the last 30 seconds, then red and blinking for the last 10.
+- **KEY SYNC**, **SYNC**, the key shift and **MASTER**. See [Tempo, sync and key](/docs/decks/sync/).
 
-**BPM** is the tempo you hear: the track's tempo times the pitch. Under it, the track's own tempo
-and the pitch applied to it (`124.00 +1.20 %`). A dot after the **BPM** label (**BPM •**) tells
-you the beat grid was corrected by hand.
-
-**KEY** is the key you hear, as a Camelot code in the colour of its place on the wheel, with its
-name under it (`8A`, `A minor`). Without **KEY LOCK**, the pitch moves the key with the tempo,
-and the readout follows: the **KEY** label turns amber when the pitch or a key shift moved the
-key away from the track's. A dot after it means the key was chosen by hand. See
+The **BPM** is the tempo you hear: the track's tempo times the pitch. A dot on it means the beat grid was corrected by hand, an amber one that its
+bars are to be checked. The key is a Camelot code in the colour of its place on the wheel; without
+**MT** (key lock), the pitch moves the key with the tempo and the key shown follows. When the pitch or a
+key shift moved the key away from the track's, the key is outlined in amber. See
 [Tempo, sync and key](/docs/decks/sync/).
 
-With four decks, the panels are on one line and the readouts lose their labels.
+Under the stems bar, the **platter** shows the tempo played in its centre, the pitch applied and the range of the tempo
+fader (`+1.2 % ±8`); a ring around it follows the position in the track. A deck on a record has a selector
+beside it for who drives the deck, with a light for the timecode signal. See
+[Vinyl control modes](/docs/dvs/modes/).
 
-Click the **BPM** or **KEY** readout to open **Beat grid, key and key shift**: correct the
-tempo and the grid, choose the key by hand, or transpose the track. The grid and key corrections
-are explained in [Analysis](/docs/library/analysis/), the key shift in
-[Tempo, sync and key](/docs/decks/sync/#key-shift-and-harmonic-mixing).
+The deck's **tempo fader** is the slim vertical fader on the outer side of the platter: see [The tempo](/docs/decks/sync/#the-tempo).
 
 ## The deck menu
 
-The **⋯** button at the top right of the panel opens what a deck does now and then; a right
-click on the deck's header opens it where you click. Each row acts at once.
+The dots key under the platter opens what a deck does now and then. Clicking the cover or right-clicking the
+deck's head opens it too, where you click. Each row acts at once.
 
 | Row | What it does |
 | --- | --- |
 | **Motor**: **BRAKE**, **SPINBACK** | Stops the deck as a turntable switched off, or spins the record back while held. See [Brake and spinback](/docs/decks/performance/#brake-and-spinback). |
 | **Jump to**: **START**, **END** | **START** goes to the start of the track, playing or not as it was. **END** goes to the very end: a playing deck stops there, or starts again with **Repeat the track**. |
+| **Intro**, **Outro** | The marks of the intro and the outro, each with a **START** and an **END**. See [Intro and outro](/docs/decks/cues/#intro-and-outro). |
 | **Reverse** | The track plays backwards. See [Reverse](/docs/decks/performance/#reverse). |
 | **Mute the channel** | The deck is silent in the master but still heard in the headphones. |
 | **Repeat the track** | At the end, the track goes on from its start without a gap. |
-| **Tempo fader range** | **±8**, **±16** or **±50**: the travel of this deck's tempo fader. See [Tempo range](/docs/decks/sync/#tempo-range). |
+| **Tempo fader range** | **±8**, **±16** or **±50**: how far this deck's pitch goes either way. See [Tempo range](/docs/decks/sync/#tempo-range). |
 | **Fader start** | With the software mixer only: raising the channel fader plays the deck, closing it stops it on its cue point. See [Fader start](/docs/decks/performance/#fader-start). |
 | **Eject the track** | Takes the track off the deck. See [Eject a track](#eject-a-track). |
-
-While the track plays backwards or the channel is muted, a **REV** or **MUTE** key lights beside
-**⋯**, so you cannot forget it: press it to turn it off.
 
 **BRAKE** and **SPINBACK** are greyed out while a record drives the deck. **START** and **END**
 are greyed out in absolute mode, where the record decides where the track is.
 
-**Reverse**, **Mute the channel** and **Repeat the track** last until you quit. **KEY LOCK**, the
-tempo fader range and **Fader start** are kept for the next start.
+**Reverse**, **Mute the channel** and **Repeat the track** last until you quit. The tempo range and **Fader start**
+are kept for the next start.
+
+## The switches of the platter
+
+Four keys sit under the platter:
+
+| Key | What it does |
+| --- | --- |
+| The dots | Open the deck menu. |
+| **SLIP** | The track carries on underneath loops, rolls, slices and reverse, and the deck lands where it would have been when they end. See [Slip](/docs/decks/performance/#slip). |
+| **Q** | Quantize, for every deck: cues, loops and jumps land on the beat; stems are cut and brought back on the bar. See [Quantize](/docs/decks/sync/#quantize). |
+| **MT** | Key lock, per deck: the pitch stays when the tempo changes. See [Key lock](/docs/decks/sync/#key-lock). |
 
 ## Instant doubles
 
 An instant double puts the track of the other deck of a pair on this one, at the same place:
-same position, playing or not, the same loop. Decks pair as A with B, and C with D. During a roll
-or a censor, the double takes the place the track will come back to.
+same position, playing or not, the same loop. Decks pair as A with B, and C with D. During a roll,
+the double takes the place the track will come back to.
 
 | Key | What it does |
 | --- | --- |
@@ -186,9 +208,7 @@ Prisme asks first if the deck you double onto is playing.
 
 ## Eject a track
 
-To take a track off a deck, press **EJECT** at the bottom of the deck's **⋯** menu, which a right
-click on the deck's header also opens where you click; on a phone, it ends the sheet the deck opens
-when touched. **Eject the track** is in the command palette too (<kbd>Ctrl</kbd> <kbd>K</kbd>, then
+To take a track off a deck, press **EJECT** at the bottom of the deck menu. **Eject the track** is in the command palette too (<kbd>Ctrl</kbd> <kbd>K</kbd>, then
 type "eject"), and can be mapped on a controller. A playing deck asks first, or keeps its track
 with **Never replace a playing deck** on. Loading another track also replaces the current one, so
 you rarely need to eject.

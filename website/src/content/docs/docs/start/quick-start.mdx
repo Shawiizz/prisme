@@ -11,11 +11,11 @@ This page takes you from the first launch to a first blend between two tracks, p
 
 ## 1. Set up the audio
 
-Prisme starts on your system's default sound output. The title bar shows the driver and the device it plays on, next to a green light.
+Prisme starts on your system's default sound output. A green light in the title bar says the audio runs; rest the pointer on it for the driver and the device it plays on.
 
 <Steps>
 
-1. Open **Settings** with the button of the title bar, or <kbd>Ctrl</kbd> <kbd>,</kbd> (<kbd>⌘</kbd> <kbd>,</kbd> on a Mac). It opens on the **Audio** page.
+1. Open **Settings** with the button of the title bar, <kbd>Ctrl</kbd> <kbd>,</kbd> (<kbd>⌘</kbd> <kbd>,</kbd> on a Mac), or **File** > **Settings…**. It opens on the **Audio** page.
 
 2. In **Driver type**, choose the driver for your sound card: **ASIO** for a DJ interface on Windows if it has one, otherwise the system's (**WASAPI**, **Core Audio**, **ALSA**).
 
@@ -41,24 +41,24 @@ On a sound card with only two outputs, Prisme mixes by itself whatever you choos
 
 Prisme reads your system's music folder: **Music** on Windows and macOS, your music folder on Linux (another one can be chosen under **Settings** › **Library**). Copy your tracks there, in as many sub-folders as you like.
 
-The library shows that folder on the left, under **Music**, with its sub-folders. Click one to list its tracks. In the meantime, Prisme analyses every new file in the background: the toolbar says **Analysing 12 / 340** and the tempo (BPM) and key fill in as it goes. A track you load before its turn is analysed as it loads.
+The library shows that folder on the left, under **Folders**, with its sub-folders; **Collection** lists every track of your folders at once. To add another folder, choose **File** > **Add a music folder…**. If you come from Serato or rekordbox, the first start offers to import your crates, cues and grids: see [Import](/docs/library/import/). In the meantime, Prisme analyses every new file in the background: the toolbar says **Analysing 12 / 340** and the tempo (BPM) and key fill in as it goes. A track you load before its turn is analysed as it loads.
 
 Prisme reads MP3, AAC, ALAC, FLAC, Ogg Vorbis, WAV and AIFF. More in [Adding your music](/docs/library/adding-music/) and [Analysis](/docs/library/analysis/).
 
 ## 3. Load a track on deck A
 
-Deck A is the top lane, deck B the one under it. Any of these loads a track:
+Deck A is on the left of the mixer, deck B on its right. Any of these loads a track:
 
-- **Drag** the track from the library onto the deck's lane.
-- Press the **A** or **B** button at the end of the track's row.
-- **Double-click** the track: it goes on the first deck with nothing loaded; if every deck has one, on the only stopped deck, or on the one you choose.
+- **Drag** the track from the library onto the deck's waveform.
+- **Right-click** the track and choose **Load on deck A** or **Load on deck B**.
+- **Double-click** the track: it goes on the first deck with nothing loaded; if every deck has one, on the only stopped deck, or on the one you choose in the list that opens.
 - Select it with <kbd>↑</kbd> <kbd>↓</kbd> and press <kbd>Shift</kbd> <kbd>←</kbd> for deck A or <kbd>Shift</kbd> <kbd>→</kbd> for deck B.
 
-The deck shows the title, the time remaining in large figures, the BPM and the key, and the waveform scrolls around a white playhead. See [The main screen](/docs/interface/tour/).
+The deck shows the cover, the title, the time remaining in large figures, the BPM and the key, and the waveform scrolls around a white playhead. See [The main screen](/docs/interface/tour/).
 
 ## 4. Play it
 
-Press **PLAY** on deck A's rail, or <kbd>S</kbd>. The level meter of the title bar moves; with the software mixer, raise deck A's fader at the end of its lane if it is down.
+Press the **PLAY** ring of deck A, or <kbd>S</kbd>. The master meter of the title bar moves; with the software mixer, raise deck A's fader in the mixer column if it is down.
 
 **CUE** works as on a CDJ: stopped, it sets the cue point where the deck is; while playing, it goes back to the cue point and stops; held on the cue point, it plays until you let go, then goes back there, unless you press **PLAY** meanwhile. Its key on the keyboard is <kbd>A</kbd>. More in [Playing a track](/docs/decks/playing/).
 
@@ -66,15 +66,17 @@ Press **PLAY** on deck A's rail, or <kbd>S</kbd>. The level meter of the title b
 
 <Steps>
 
-1. Choose the next track. With **Compare with** set to **A** over the library, the keys that fit deck A's are filled in, and the **Pitch → A** column gives the pitch that brings each track to deck A's tempo.
+1. Choose the next track. The library compares its tracks with the deck that plays: the keys that fit deck A's are filled in, and the **Pitch → A** column gives the pitch that brings each track to deck A's tempo.
 
 2. Load it on deck B.
 
 3. Listen to it in the headphones:
-   - with the software mixer, press the headphones button of deck B's channel. **Settings** > **Mixing** > **Headphones** sets where they play;
+   - with the software mixer, press the **CUE** key of deck B's channel. **Settings** > **Mixing** > **Headphones** sets where they play;
    - with an external mixer, press the cue key of deck B's channel on your mixer.
 
-4. Place deck B where you want to start it: click or drag the overview under its waveform. Press **CUE** while it is stopped to keep that place.
+   Without loading it, the headphones key of a track's row previews it there.
+
+4. Place deck B where you want to start it: click or drag its overview, the thin waveform of the whole track. Press **CUE** while it is stopped to keep that place.
 
 </Steps>
 
@@ -84,9 +86,9 @@ Press **PLAY** on deck A's rail, or <kbd>S</kbd>. The level meter of the title b
 
 1. Press **SYNC** on deck B. It takes the tempo of the leader, here deck A, and stays locked to its beats: the BPM readouts now match. Hold **SYNC** instead to match the tempo and the beats once, leaving deck B free.
 
-2. Press **PLAY** on deck B, or <kbd>K</kbd>.
+2. Press the **PLAY** ring of deck B, or <kbd>K</kbd>.
 
-3. Watch the phase strip between the lanes: the beats of A along the top, those of B along the bottom. In phase, they meet and the strip says **Matched**; otherwise it tells by how many milliseconds B is ahead or behind.
+3. Watch the two scrolling waveforms, one against the other: when the decks are in phase, the beat lines of A and B meet.
 
 </Steps>
 
@@ -100,7 +102,7 @@ With the **software mixer**:
 
 1. On deck B's channel, turn the **LOW** knob down so the two bass lines do not pile up. Click a knob's label to kill that band at once, click again to bring it back.
 
-2. Move the crossfader, under deck A's lane, from **A** towards **B**. Or bring up deck B's fader, at the end of its lane.
+2. Move the crossfader, in the mixer column, from deck A's side towards deck B's. Or bring up deck B's fader.
 
 3. When B carries the mix, bring B's **LOW** back up as you take A's down, then finish the crossfader's travel.
 

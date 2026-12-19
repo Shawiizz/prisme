@@ -1,154 +1,136 @@
 ---
 title: Browsing and searching
-description: Find a track, read its columns, compare it with the deck playing, and load it.
+description: Find a track, read its columns, compare it with the deck playing, hear it in the headphones, and load it.
 sidebar:
   order: 2
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-The library sits under the decks: the lists on the left (prepare list, folders, crates,
-history), the tracks of the open list on the right, with a toolbar above them. To give it the
-whole window, open the command palette (<kbd>Ctrl</kbd> <kbd>K</kbd>) and run **The library
-over the whole window**; run it again to bring the decks back.
+The library sits under the decks: the lists on the left (**Collection**, **Prepare**, folders, crates, history), the tracks of the open list on the right, with a toolbar above them. To give it the whole window, choose **View** › **Library** or press <kbd>F3</kbd>: each deck shrinks to one line and the tracks take the room. Press <kbd>F3</kbd> again, or choose **View** › **Decks**, to bring the decks back. **View** › **Library panel** hides or shows the lists on the left.
 
-![The library on a computer: on the left Collection, Prepare, the music folder, Crates and History; the toolbar with Folder and Library, the search, Compare with A or B, Import and Rescan; the track list with its keys and the Pitch → A column](../../../../assets/screens/docs/library.png)
+![The library on a computer: on the left Collection, Prepare, Folders, Crates and History; above the tracks the name of the open list, Add tracks, the search, the number of tracks and the ⋯ menu; the track list with its preview keys, overviews, keys and the Pitch → A column](../../../../assets/screens/docs/library.png)
 
 ## The side panel
 
-- **Collection**: your whole library in one list, each song once: of the copies of a song, the
-  one you did the most with (cues, rating, plays) is shown, else the better file. It is where
-  Prisme opens when you have not chosen a folder.
-- **Prepare**: the tracks lined up for the next minutes of your set. See
-  [Crates, prepare list and history](/docs/library/crates/#the-prepare-list).
-- **Folders**: your music folders, each the top of a tree. The arrow beside a folder shows the
-  folders in it; click a folder to open it, with its tracks then those of every folder within it,
-  a **Folder** column saying where each one is. Above the track list, the path from its music folder
-  to the open folder: click a step to go back to it, or the arrow on its left to go up a folder.
-  Prisme reopens the last folder you were in at the next start. See
-  [Several folders](/docs/library/adding-music/#several-folders).
+- **Collection**: your whole library in one list, each song once: of the copies of a song, the one you did the most with (cues, rating, plays) is shown, else the better file. See [Each song once](/docs/library/crates/#each-song-once).
+- **Prepare**: the tracks lined up for the next minutes of your set, with **Auto DJ** to mix them by itself. See [Crates, prepare list and history](/docs/library/crates/#the-prepare-list).
+- **Folders**: your music folders, each the top of a tree. The arrow beside a folder shows the folders in it; click a folder to open it, with its tracks then those of every folder within it, a **Folder** column saying where each one is. Above the track list, the path from its music folder to the open folder: click a step to go back to it, or the arrow on its left to go up a folder. Prisme opens the last folder you were in at the next start, or **Collection** if you left it there. See [Several folders](/docs/library/adding-music/#several-folders).
+- **Elsewhere**: the tracks you loaded from outside your folders, after your folders, there only while there are some. See [Tracks from elsewhere](/docs/library/adding-music/#tracks-from-elsewhere).
+- **Crates** and **History**: your crates, and the sets you played.
 - **Folders**, **Crates** and **History**: click their title to fold them away.
 
-Click any list to show its tracks on the right. Ordered lists (prepare list, a set of the
-history) get a `#` column with their own order.
+Click any list to show its tracks on the right. Ordered lists (prepare list, a set of the history) get a `#` column with their own order.
 
-Drag the right edge of the side panel to widen it, and the line above **Crates** or
-**History** to give that section more height, the folders above giving way. Double-click a line
-to put it back as it was. Prisme keeps these sizes for the next start.
+Drag the right edge of the side panel to widen it, and the line above **Folders** or **History** to share the height between the sections. Double-click a line to put it back as it was. Prisme keeps these sizes for the next start.
+
+## The toolbar
+
+Above the tracks, from left to right:
+
+- **The name of the open list**, **Everywhere** while you search the whole library.
+- **+ Add tracks**, on the prepare list and on a crate you fill by hand: see [Adding tracks to a list](/docs/library/crates/#adding-tracks-to-a-list).
+- **The search**, <kbd>Ctrl</kbd> <kbd>F</kbd>.
+- **The number of tracks** of the list.
+- **The progress** of the analysis and of the separation into stems, when they run. Click the analysis to pause it, and again to resume it; **Stop** ends the separation. See [Adding your music](/docs/library/adding-music/#the-first-analysis) and [Stems](/docs/sound/stems/).
+- **⋯**: **Import** from Serato or rekordbox, **Export** to rekordbox, and **Rescan**, which analyses the new and changed files.
 
 ## Searching
 
-Press <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd> on a Mac) or click the search
-field, and type. <kbd>Esc</kbd> leaves the field.
+Press <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd> on a Mac) or click the search field, and type. <kbd>Esc</kbd> leaves the field.
 
-The two buttons left of the field choose where you search:
+The search starts in the open list: each word you type must appear in the title, artist, album, genre or file name, in any order, even inside a word; capitals and accents do not count. `daft around` finds *Around the World* by Daft Punk, and so does `unk orld`.
 
-| Button | Searches | How |
-| --- | --- | --- |
-| The open list (**Collection**, **Folder**, **Crate**, **Set** or **Prepare**) | The tracks of that list | Each word you type must appear in the title, artist, album, genre or file name, in any order, even inside a word; capitals and accents do not count. `daft around` finds *Around the World* by Daft Punk, and so does `unk orld` |
-| **Library** | Every analysed track | The same way, every match shown |
+Once you have typed, **Search everywhere** appears beside the field: it searches every analysed track of the library instead, the same way, and the toolbar says **Everywhere**. Click it again to go back to the list.
 
-Below the tracks found as you typed, after a line, come those a slip of the finger away: a
-letter wrong, missing or too many, or two letters swapped (one slip in a word of four to six
-letters, two in a longer one; a shorter word must be typed right). `lantrens` finds *Paper
-Lanterns* there, the closest first.
+Below the tracks found as you typed, after a line, come those a slip of the finger away: a letter wrong, missing or too many, or two letters swapped (one slip in a word of four to six letters, two in a longer one; a shorter word must be typed right). `lantrens` finds *Paper Lanterns* there, the closest first.
 
-There is no special syntax: no quotes, fields or operators. Opening another list clears the
-search and goes back to searching that list.
+There is no special syntax: no quotes, fields or operators. Opening another list clears the search and goes back to searching that list.
 
 <Aside type="note">
-  The **Library** search covers analysed tracks only. A file copied a minute ago appears once
-  its analysis is done, which the toolbar shows; a file that cannot be decoded never does.
+  The search of the whole library covers analysed tracks only. A file copied a minute ago appears once its analysis is done, which the toolbar shows; a file that cannot be decoded never does.
 </Aside>
 
 ## The columns
 
-Right-click the column headers to choose which ones show; your choice is kept. All of them show
-at first.
+Right-click the column headers to choose which ones show; your choice is kept. All of them show at first.
 
 | Column | Shows |
 | --- | --- |
+| **Preview** | The key that plays the track in the headphones: see [Hearing a track first](#hearing-a-track-first). Always there |
 | **Colour** | The track's colour; click the swatch to pick one of eight, or **No colour** |
 | **Cover** | The cover art from the file's tags |
-| **Title** | The title tag, or the file name. A letter before it says which deck the track is loaded on |
+| **Title** | The title tag, or the file name. A letter before it says which deck the track is loaded on. Always there |
 | **Artist**, **Album**, **Genre**, **Year** | From the file's tags |
+| **Folder** | Where the track is, in the lists that gather tracks of several folders (a folder with sub-folders, **Elsewhere**). Not in the column menu |
 | BPM | The tempo. `···` while the track waits for its analysis, `—` if it has none or could not be decoded |
-| **Pitch → A** | The pitch that brings the track to the tempo of the deck you compare with (see below). Called **Pitch to match** in the column menu |
-| **Key** | The key as a Camelot code (`8A`); hover it for its name. The chip is filled when it mixes with the key of the deck you compare with |
+| **Pitch → A** | The pitch that brings the track to the tempo of the deck it is compared with (see below). Called **Pitch to match** in the column menu |
+| **Key** | The key as a Camelot code (`8A`); hover it for its name. The chip is filled when it mixes with the key of the deck it is compared with |
+| **Duration** | The length of the track |
 | **Rating** | Zero to five stars: click a star to rate, click the same star again to clear |
 | **Plays** | How many times the track was played (see [history](/docs/library/crates/#history)) |
 | STEMS | Whether the stems are separated, with a **+** to separate them. Called **Separated stems** in the column menu. See [Stems](/docs/sound/stems/) |
+| **Overview** | The whole track as its waveform, coloured as on the decks. Called **Waveform** in the column menu |
 
-The **Title** column is always there. The last column holds the preview key and a load key per
-deck.
+**Album**, **Genre**, **Year**, **Plays** and **Separated stems** show while the library has the whole window (<kbd>F3</kbd>). In a narrow library, **Year**, **Plays**, **Separated stems** and **Overview** give their room to the titles.
 
-Tracks you already played tonight are dimmed in every list, never hidden: you see at a glance
-what you should not play twice.
+Tracks you already played tonight are dimmed in every list, never hidden: you see at a glance what you should not play twice.
+
+## Hearing a track first
+
+The headphones key at the start of each row plays the track in your headphones only, without loading it. See [Headphones and preview](/docs/mixer/headphones/).
+
+- The first click starts the track at its first key point: its first beat, or its cues and the marks of its intro and outro. Each further click on the same row goes on to the next key point, then round to the first. A track with few of them gets points a quarter, a half and three quarters in.
+- A right click on the key stops the preview, and so does <kbd>Space</kbd> while it plays.
+- In the **Overview** column, a line moves along the waveform of the row heard. Click the waveform to move the preview there.
+- A strip under the tracks names the track, its place, and the volume of the headphones; its waveform is clickable too, and its key stops the preview.
+- A track loaded on a deck ends its preview.
+
+With no headphones of their own, the key is dimmed: choose their outputs in **Settings** › **Mixing** › **Headphones**.
 
 ## Sorting
 
-Click a column title to sort by it, again to reverse the order. A `▲` or `▼` marks the sort.
-Tracks without a value (no tag, no tempo) go last. **Rating** and **Plays** start with the
-highest.
+Click a column title to sort by it, again to reverse the order. A `▲` or `▼` marks the sort. Tracks without a value (no tag, no tempo) go last. **Rating** and **Plays** start with the highest.
 
-In an ordered list, click `#` to go back to the list's own order. You can only reorder the
-prepare list by dragging when it is sorted by `#`, first to last.
+In an ordered list, click `#` to go back to the list's own order. You can only reorder the prepare list by dragging when it is sorted by `#`, first to last.
 
 ## Compare with a deck
 
-**Compare with** in the toolbar picks a deck, **A** by default. The library then reads every
-track against what that deck plays:
+The library reads every track against what a deck plays. That is the deck that plays, the first one if several do; while none plays, the one it was last, deck A at the start. To compare with another deck, run **Compare the tracks with deck B** (and so on) from the [command palette](/docs/interface/keyboard/#command-palette).
 
-- **Key**: the chip of a track is filled when its key mixes with the deck's key as you hear it
-  now (the pitch, **KEY LOCK** and key shift taken into account). Compatible means the same
-  code, one step around the wheel with the same letter (`8A` with `7A` or `9A`), or the same
-  number with the other letter (`8A` with `8B`).
-- **Pitch → A**: the change of tempo that would bring the track to that deck's tempo, like
-  `+2.4 %`. Half and double tempos count: an 87 BPM track against a 174 BPM deck reads `+0.0 %`.
-  The figure is dimmed when it is beyond the tempo fader range of the deck the track would go on
-  (the other deck of the pair: B when you compare with A, D with C).
+- **Key**: the chip of a track is filled when its key mixes with the deck's key as you hear it now (the pitch, **MT** and key shift taken into account). Compatible means the same code, one step around the wheel with the same letter (`8A` with `7A` or `9A`), or the same number with the other letter (`8A` with `8B`).
+- **Pitch → A**: the change of tempo that would bring the track to that deck's tempo, like `+2.4 %`. Half and double tempos count: an 87 BPM track against a 174 BPM deck reads `+0.0 %`. The figure is dimmed when it is beyond the tempo fader range of the deck the track would go on (the other deck of the pair: B when you compare with A, D with C). The letter in the title is the deck compared with.
 
-Click the **Pitch → A** title to sort by how well each track follows that deck. The order is,
-one criterion after the other:
+Click the **Pitch → A** title to sort by how well each track follows that deck. The order is, one criterion after the other:
 
 1. tracks not yet played tonight (nor the one on the deck);
-2. the harmony of the track's key as it will sound once its tempo is matched (moved by the
-   pitch, unless **KEY LOCK** is on the other deck): compatible keys first, then an energy boost
-   (two steps up the wheel, `8A` to `10A`), then the others, then unknown keys;
+2. the harmony of the track's key as it will sound once its tempo is matched (moved by the pitch, unless key lock is on the other deck): compatible keys first, then an energy boost (two steps up the wheel, `8A` to `10A`), then the others, then unknown keys;
 3. a tempo your tempo fader reaches;
 4. the smallest pitch change.
 
-The order is taken when you choose the sort, and again when a new track comes on the deck. It
-does not reshuffle while you ride the pitch.
+The order is taken when you choose the sort, and again when a new track comes on the deck. It does not reshuffle while you ride the pitch.
 
 ## Selecting tracks
 
 - Click a row to select it; <kbd>↑</kbd> and <kbd>↓</kbd> move the selection.
-- <kbd>Ctrl</kbd>-click adds or removes a track, <kbd>Shift</kbd>-click selects a range,
-  <kbd>Ctrl</kbd> <kbd>A</kbd> selects them all, <kbd>Esc</kbd> clears the selection.
-  <kbd>Ctrl</kbd> <kbd>A</kbd> is the key printed A, whatever your keyboard layout.
-- Press in the empty space under the rows and drag up, as on the desktop: a frame selects the
-  rows it covers. Past the top of the list, it scrolls.
+- <kbd>Ctrl</kbd>-click adds or removes a track, <kbd>Shift</kbd>-click selects a range, <kbd>Ctrl</kbd> <kbd>A</kbd> selects them all, <kbd>Esc</kbd> clears the selection. <kbd>Ctrl</kbd> <kbd>A</kbd> is the key printed A, whatever your keyboard layout.
+- Press in the empty space under the rows and drag up, as on the desktop: a frame selects the rows it covers. Past the top of the list, it scrolls.
 
-With several tracks selected, a bar appears at the bottom of the list: **Prepare**, **Crate**,
-**Colour**, **Genre** and **Separate the stems** apply to all of them.
+With several tracks selected, a bar appears at the bottom of the list: **Prepare**, **Crate**, **Colour**, **Genre** and **Separate the stems** apply to all of them.
 
 ## Loading a track
 
 | To | Do |
 | --- | --- |
-| Load on a given deck | Click its letter at the end of the row, or drag the row onto the deck |
-| Load on the first empty deck, else the only stopped deck, else the one you choose | Double-click the row; in the window that opens, click a deck, or press <kbd>A</kbd>, <kbd>B</kbd>, <kbd>C</kbd> or <kbd>D</kbd> (<kbd>Enter</kbd> loads on the one lit, <kbd>Esc</kbd> closes) |
+| Load on a given deck | Drag the row onto the deck, or right-click the row, **Load on deck A**, **B**… |
+| Load on the first empty deck, else the only stopped deck, else the one you choose | Double-click the row; in the window that opens (**Load on which deck?**), click a deck, or press <kbd>A</kbd>, <kbd>B</kbd>, <kbd>C</kbd> or <kbd>D</kbd> (<kbd>Enter</kbd> loads on the one lit, <kbd>Esc</kbd> closes) |
 | Load on the first empty deck, else the first stopped deck, else deck A | <kbd>Enter</kbd> |
 | Load the selected track on deck A or B | <kbd>Shift</kbd> <kbd>←</kbd> or <kbd>Shift</kbd> <kbd>→</kbd> |
 | Copy the other deck's track, where it plays (instant double) | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>←</kbd> onto deck A, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>→</kbd> onto deck B |
 
-If the deck is playing, Prisme asks before replacing its track, or refuses if you turned on
-**Never replace a playing deck**. See [Playing a track](/docs/decks/playing/).
+![The Load on which deck? window after a double-click on a track while both decks are stopped: one button per deck with its cover, title, artist and Stopped](../../../../assets/screens/docs/deck-chooser.png)
 
-To hear a track before loading it, click the headphones key on its row or press
-<kbd>Space</kbd>: it plays in your headphones only, from about a third in. See
-[Headphones and preview](/docs/mixer/headphones/).
+If the deck is playing, Prisme asks before replacing its track, or refuses if you turned on **Never replace a playing deck**. See [Playing a track](/docs/decks/playing/).
 
 ## Drag and drop
 
@@ -170,13 +152,13 @@ Right-click a track (or the selection) for its menu:
 | **Add to a crate** | Lists your crates, smart crates aside |
 | **Colour** | Eight colours, or **No colour** |
 | **Genre** | Type a genre, or pick one your library already has. The field starts with the genre the tracks share, else with the name of their folder. **Apply** keeps it in Prisme's library, over the one the file's tags hold; **No genre** removes it |
-| **Separate the stems** | Or **Separate the stems…**, which opens the settings to download the models first. Not on a phone. See [Stems](/docs/sound/stems/) |
+| **Separate the stems** | Or **Separate the stems…**, which opens the dialog to download the models first. Not on a phone. See [Stems](/docs/sound/stems/) |
+| **Show in the file manager** | For a track from elsewhere |
+| **Add “Downloads” to your folders** | For a track from elsewhere: its folder, named, becomes one of yours |
 | **Remove from the crate** / **Remove from the prepare list** | Only in a crate or the prepare list; also <kbd>Delete</kbd>. The file is never touched |
+| **Remove from Prisme** | For a track from elsewhere: it leaves the library, the file stays. See [Tracks from elsewhere](/docs/library/adding-music/#tracks-from-elsewhere) |
 
-<Aside type="caution">
-  Writing a genre changes your files. A file being loaded on a deck at that very moment is
-  skipped: try again a moment later.
-</Aside>
+The colour, the genre, the rating and the other marks stay in Prisme's library: your files are never written to.
 
 ## Keyboard shortcuts
 
@@ -189,18 +171,14 @@ Right-click a track (or the selection) for its menu:
 | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>←</kbd> / <kbd>→</kbd> | Instant double on deck A / deck B |
 | <kbd>Space</kbd> | Preview in the headphones / stop |
 | <kbd>Ctrl</kbd> <kbd>P</kbd> | Add to the prepare list |
+| <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd> | Add tracks to the list shown |
 | <kbd>Delete</kbd> | Remove from the crate or prepare list |
 | <kbd>Ctrl</kbd> <kbd>A</kbd> | Select all the tracks |
 | <kbd>Esc</kbd> | Clear the selection |
+| <kbd>F3</kbd> | The library over the whole window, or back |
 
-These are the keys Prisme starts with; you can [change them](/docs/interface/keyboard/#changing-the-shortcuts).
-On a Mac, <kbd>⌘</kbd> takes the place of <kbd>Ctrl</kbd>. The full list is in
-[Keyboard and command palette](/docs/interface/keyboard/). A controller's browse knob, load
-buttons and list buttons work the same way: see the [Actions reference](/docs/controllers/actions/).
+These are the keys Prisme starts with; you can [change them](/docs/interface/keyboard/#changing-the-shortcuts). On a Mac, <kbd>⌘</kbd> takes the place of <kbd>Ctrl</kbd>. The full list is in [Keyboard and command palette](/docs/interface/keyboard/). A controller's browse knob, load buttons and list buttons work the same way: see the [Actions reference](/docs/controllers/actions/).
 
-On a controller, **Open the next list** and **Open the previous list** go through the side panel
-in its order: **Collection**, **Prepare**, each music folder followed by the folders right under it
-that hold tracks, the crates, then the sets of the history. They stop at either end.
+On a controller, **Open the next list** and **Open the previous list** go through the side panel in its order: **Collection**, **Prepare**, each music folder followed by the folders right under it that hold tracks, the crates, then the sets of the history. They stop at either end.
 
-On a phone, the library has its own layout, made for a finger: see
-[Phone and tablet](/docs/interface/phone/).
+On a phone, the library has its own layout, made for a finger: see [Phone and tablet](/docs/interface/phone/).

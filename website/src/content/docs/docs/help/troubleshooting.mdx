@@ -15,21 +15,18 @@ to do. For problems with timecode records, see
 
 ## The title bar
 
-At the left of the title bar, a row of chips tells how the audio is doing:
+In the title bar, a green light says the audio runs (rest the pointer on it for the driver and the device), and chips appear when something is wrong:
 
 | Chip | Meaning |
 | --- | --- |
-| The driver and the device, such as **ASIO · UMC404HD** | The audio runs on that device. |
-| **Buffer** with a length in ms | The length of an audio period, as the driver calls the engine. |
 | **Dropouts** with a number | Periods processed too late since the audio started: each one is an audible click. Hover it for the slowest period. |
-| **simulated turntable**, or **4 input ch** | Where the turntables are read from. |
 | **audio device lost, reconnecting…** | The device went away; Prisme is bringing the audio back. |
 | **audio stopped** | No audio is running. |
 | **audio engine error** | The engine failed and could not be restarted. |
+| **… not found**, **Sound card not found** | The sound card you chose is missing; the sound plays on another device until it is back. |
+| **… busy** | Another application holds the sound card you chose; the sound plays on another output. |
 | **library not saved** | The library could not be opened: cues, corrections and crates changed now are lost at exit. |
 | **External mixer needs 4 outputs** | Each deck needs its own pair of outputs, and the device does not have them. |
-
-![The title bar, with the driver and device, the buffer length and the Dropouts counter at the left](../../../../assets/screens/decks.png)
 
 ## Audio dropouts
 
@@ -87,8 +84,8 @@ happen.
   master is on outputs 1-2.
 - On Android, if Prisme was not allowed to listen to the inputs, the settings say **allow
   Prisme to listen to the inputs of the sound card, then apply again**.
-- **… is used by another program**, at the top of the screen: another program (a DJ
-  program, a DAW) holds your sound card, so the sound plays on another output meanwhile. Close
+- **… busy**, in the title bar: another program (a DJ program, a DAW, an audio mixer such as
+  VoiceMeeter) holds your sound card, so the sound plays on another output meanwhile. Close
   that program: Prisme takes the card back by itself and says so.
 
 ## After a crash
@@ -120,7 +117,7 @@ See [Analysis](/docs/library/analysis/).
 ## Stem separation is slow
 
 The library shows **Separating** with a count while stems are separated; hover it to see
-what does the work, a graphics chip or the processor.
+what does the work, a graphics chip or the processor, and press **Stop** to cancel the rest.
 
 - **On a graphics chip**, a track takes seconds. Check that **Hardware acceleration** is on
   in **Settings**, **Library**. If it reads **No graphics chip worth it here: the processor

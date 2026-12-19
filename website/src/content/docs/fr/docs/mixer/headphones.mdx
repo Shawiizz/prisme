@@ -1,6 +1,6 @@
 ---
 title: Casque et écoute au casque
-description: Pré-écouter un deck au casque, mélanger ou séparer la pré-écoute et le master, choisir où joue le casque et écouter un morceau de la bibliothèque.
+description: Pré-écouter un deck au casque, mélanger la pré-écoute et le master, choisir où joue le casque et écouter un morceau de la bibliothèque.
 sidebar:
   order: 2
 ---
@@ -44,14 +44,14 @@ prend la paire qui suit celles des decks sur une interface ASIO ; sinon, choisi
 
 ## Pré-écouter un deck
 
-Chaque voie de la table logicielle a une touche casque, à côté des potards de gain et de filtre.
+Chaque voie de la table logicielle a une touche **CUE**, entre ses potards et son fader.
 
 - Cliquez dessus pour entendre le deck au casque. Elle reste allumée tant que le deck est en
   pré-écoute. Vous pouvez pré-écouter plusieurs decks à la fois.
 - Double-cliquez dessus pour entendre ce deck **seul** : tous les autres decks quittent le casque.
 
 Le fader de voie et le crossfader ne changent pas ce que vous entendez au casque : un deck en
-pré-écoute y est entendu à plein niveau, après son EQ, son filtre et ses effets, même fader fermé. Une
+pré-écoute y est entendu à plein niveau, après son EQ et ses effets, même fader fermé. Une
 voie coupée (**Couper la voie** dans le menu du deck) s’entend toujours au casque.
 
 <Aside type="tip">
@@ -59,32 +59,33 @@ voie coupée (**Couper la voie** dans le menu du deck) s’entend toujours au ca
 deck sur lequel vous chargez un morceau, prêt à être calé.
 </Aside>
 
-## Mélange cue/master, split et volume
+## Mélange cue/master et volume
 
-Les réglages du casque sont dans le menu de la table, la touche **⋯** au bout du crossfader, sur la
-ligne **Casque**.
+Deux potards se trouvent au pied de la colonne de la table, à côté du crossfader, sous un symbole de casque :
 
 | Commande | Ce qu’elle fait |
 | --- | --- |
-| **CUE/MST** | Ce que joue le casque : seulement les decks en pré-écoute tout à gauche (`0 %`), seulement le master tout à droite (`100 %`), un mélange des deux entre les deux. |
-| **PHONES** | Le volume du casque, du silence à +3,5 dB. Double-cliquez dessus pour 0 dB. |
-| **SPLIT** | Sépare le casque : les decks en pré-écoute dans l’oreille gauche, le master dans la droite, chacun en mono. **CUE/MST** n’a plus d’effet tant qu’il est activé. |
-
-**SPLIT** permet de mixer sans retour cabine : une oreille sur le morceau suivant, l’autre sur ce
-qu’entend la salle. Désactivez-le pour revenir au mélange.
+| **MIX** | Ce que joue le casque : seulement les decks en pré-écoute tout à gauche (`0 %`), seulement le master tout à droite (`100 %`), un mélange des deux entre les deux. |
+| **LEVEL** | Le volume du casque, du silence à +3,5 dB. Double-cliquez dessus pour 0 dB. |
 
 Le master que vous entendez au casque ne contient pas le micro : vous n’entendez pas votre propre
 voix, en retard, dans vos oreilles. Pour contrôler le micro ou la ligne aux au casque, pré-écoutez-les
-avec leur propre touche casque (voir [Micro, aux et retour cabine](/fr/docs/mixer/inputs/)).
+depuis un contrôleur (voir [Micro, aux et retour cabine](/fr/docs/mixer/inputs/)).
+
+**Casque séparé : cue à gauche, master à droite**, une action pour un contrôleur ou une touche, sépare le casque : les decks en pré-écoute
+dans l’oreille gauche, le master dans la droite, chacun en mono, **MIX** n’ayant plus d’effet tant qu’elle est activée. C’est
+la façon de mixer sans retour cabine : une oreille sur le morceau suivant, l’autre sur ce qu’entend la salle.
 
 <Aside type="caution">
-Avec **CUE/MST** tout à gauche et aucun deck en pré-écoute, le casque est muet. Si vous n’entendez
-rien, vérifiez que la touche casque d’un deck est allumée ou tournez **CUE/MST** vers le master.
+Avec **MIX** tout à gauche et aucun deck en pré-écoute, le casque est muet. Si vous n’entendez
+rien, vérifiez que la touche **CUE** d’un deck est allumée ou tournez **MIX** vers le master.
 </Aside>
 
-Depuis un contrôleur, les actions sont **Casque (pré-écoute)**, **Ce deck seul dans le
-casque**, **Casque : decks pré-écoutés ou master**, **Casque séparé : cue à gauche, master à droite**
-et **Niveau du casque**.
+## Depuis un contrôleur
+
+Les actions sont **Casque (pré-écoute)**, **Ce deck seul dans le
+casque**, **Casque : decks pré-écoutés ou master** (**MIX**), **Casque séparé : cue à gauche, master à droite**
+et **Niveau du casque** (**LEVEL**).
 
 ## Écoute au casque
 
@@ -94,20 +95,24 @@ ou l’énergie d’un morceau avant de le charger.
 
 <Steps>
 
-1. Dans la liste des morceaux, cliquez sur la touche casque au bout de la ligne d’un morceau, à côté
-   de ses touches de chargement **A** et **B** (**Écouter au casque**), ou sélectionnez le morceau et
-   appuyez sur <kbd>Space</kbd>.
+1. Dans la liste des morceaux, cliquez sur la touche casque de la ligne d’un morceau (**Écouter au casque**), ou
+   sélectionnez le morceau et appuyez sur <kbd>Space</kbd>.
 
-2. Le morceau démarre vers le premier tiers, là où se trouve en général la musique. Une bande s’ouvre
-   sous la bibliothèque avec le titre, le temps, le morceau entier et un potard **PHONES**.
+2. Le morceau démarre à son premier point repère. Une bande s’ouvre sous la bibliothèque avec le titre, le temps, le
+   morceau entier, un potard **PHONES** et une touche stop. Un repère se déplace sur la forme d’onde de la
+   ligne elle-même, dans la colonne **Aperçu**.
 
-3. Cliquez ou glissez le long de la forme d’onde de la bande pour écouter à partir de là (**Cliquer
-   pour écouter à partir d’ici**).
+3. Cliquez de nouveau sur la touche de la ligne pour passer au point repère suivant du morceau, et ainsi de suite en revenant au premier après le dernier.
+   Cliquez ou glissez le long de la forme d’onde de la bande, ou de celle de la ligne, pour écouter à partir de là (**Cliquer pour écouter à partir d’ici**).
 
-4. Arrêtez l’écoute avec la touche stop de la bande, de nouveau la touche de la ligne, ou
+4. Arrêtez l’écoute par un clic droit sur la touche de la ligne, avec la touche stop de la bande, ou
    <kbd>Space</kbd>.
 
 </Steps>
+
+Les points repères d’un morceau sont son premier temps, son cue principal et ses premiers hot cues, et les repères de son
+intro et de son outro ; s’il y en a moins de quatre, des points au quart, à la moitié et aux trois quarts
+du morceau s’y ajoutent. Un morceau en a six au plus, à huit secondes au moins l’un de l’autre.
 
 L’écoute s’arrête d’elle-même à la fin du morceau, quand vous chargez ce morceau sur un deck et quand
 l’audio redémarre. Écouter un autre morceau la remplace. Un contrôleur peut la lancer et l’arrêter

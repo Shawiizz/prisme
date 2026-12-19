@@ -1,6 +1,6 @@
 ---
 title: Effects
-description: Each deck's chain of three beat-synced effects, what every effect and knob does, how to put each effect on a stem, chains saved to put back, and the effect unit on the master or on the decks chosen.
+description: Each deck's chain of three beat-synced effects, what every effect and knob does, how to put each effect on a stem, and the effect unit on the master or on the decks chosen.
 sidebar:
   order: 1
 ---
@@ -13,28 +13,28 @@ the deck's tempo, and each can play on the whole track or on one of its [stems](
 The [effect unit](#the-effect-unit) plays the same effects on the master, or on several decks at
 once.
 
+The screen has one way in, the pads of the **FX** mode, which put an effect in a slot and take it off.
+The knobs, the period, the slots, the parts of the track and the effect unit are played from a controller,
+or from keys: every one is an action (see [From a controller](#from-a-controller)).
+
 ## Turn an effect on
 
 <Steps>
 
-1. On the deck's rail, press **FX** among the pad modes (**CUES**, **LOOP**, **ROLL**… **FX**,
-   **SMPL**). The eight pads become the eight effects and the knobs of the effects appear beside
-   them.
+1. On the deck's pads, choose the **FX** mode among the eight mode keys beside them (**CUE**, **LOOP**,
+   **ROLL**, **JUMP**, **SLICE**, **CUT**, **FX**, **SMPL**). The eight pads become the eight effects.
 
-2. Choose a slot with the keys **1**, **2** and **3**. The pads and knobs act on that slot.
-
-3. Press a pad: its effect goes into the slot and starts. Press it again to stop it and empty the
-   slot.
-
-4. Turn **MIX**, **AMOUNT** and the second knob, and set the period with **½** and **×2**.
+2. Press a pad and hold it: its effect goes into the first slot of the deck's chain and plays as long as you hold the pad. Let go and it stops, as in rekordbox. With several pads held, the last one pressed plays; let it go and the one held before plays again.
 
 </Steps>
 
-A slot key is marked while its effect plays, so you can see at a glance which slots are on. A pad's
-bar dims when its effect plays in another slot of the chain. Effects work whether or not the deck is
-playing, and with either mixer.
+The pad of the effect playing lights, and shows its period in beats. A pad's bar marks an effect that plays in another slot
+of the chain. Effects work whether or not the deck is playing, and with either mixer.
 
-![A deck's rail in the FX mode: the eight effect pads on two rows of four, ECHO lit in slot 1 and VERB's bar showing it plays in another slot; the slot keys 1, 2 and 3, 1 chosen and 1 and 2 marked as on; the FX key of the whole chain and the DECK key; the MIX, AMOUNT and TONE knobs, and the period of 1 beat with ½ and ×2](../../../../assets/screens/docs/pads-fx.png)
+![A deck's pads in the FX mode: the eight effect pads on two rows of four, ECHO lit with its period of 1 beat and VERB marked as playing in another slot](../../../../assets/screens/docs/pads-fx.png)
+
+On a controller, the effects have knobs: the pads and the knobs act on the slot that is shown. A controller can
+choose which slot of the chain is shown: the pads of the screen follow it.
 
 ## The knobs
 
@@ -43,13 +43,12 @@ playing, and with either mixer.
 | **MIX** | The level of the effect. For the echoes and the reverb, how loud the effect is added to the untouched sound; for the others, how far the sound moves from dry (`0 %`) to fully processed (`100 %`). |
 | **AMOUNT** | The effect's main knob: feedback, room size, depth… (see below). |
 | Second knob | Its name changes with the effect: **TONE**, **DAMP**, **WIDTH**, **DEPTH**, **RESO**, **LENGTH** or **HOLD**. In the middle, the effect sounds as it would without it. |
-| **½**, **×2** | The period, in beats, from 1/8 to 8: the time between echoes, the length of a sweep or of a gate's cycle. |
+| Period | The period, in beats, from 1/8 to 8: the time between echoes, the length of a sweep or of a gate's cycle. |
 
-Each slot keeps its own settings: the effect, the knobs and the period. A new slot starts with an
-echo at half mix, half amount, the second knob in the middle and a period of one beat, and so does
-a slot whose effect you stop from its pad: the knobs and their names go back at once, while an echo
-or a reverb rings out as it was. Switched off by its key on a controller (**Effect 1 on / off**), a
-slot keeps its effect and settings for the next time.
+Each slot keeps its own settings: the effect, the knobs and the period. A slot starts with an
+echo at half mix, half amount, the second knob in the middle and a period of one beat. Switched off,
+by letting go of its pad or with **Effect 1 on / off**, a slot keeps its effect and settings for the next
+time, and an echo or a reverb rings out as it was.
 
 ## The eight effects
 
@@ -82,13 +81,13 @@ the beat. A track without a beat grid runs its effects at 120 BPM. See
 The three slots play in order: slot 1, then 2, then 3, each taking what the one before gives. An echo
 in slot 1 followed by a filter in slot 2 filters the echoes too.
 
-The **FX** key beside the slot keys switches the whole chain. Off, nothing of the chain sounds, but
-each slot keeps its own switch: press **FX** again and the same effects come back. Use it to drop all
+**Effects (the whole chain)** switches the whole chain. Off, nothing of the chain sounds, but
+each slot keeps its own switch: switch it on again and the same effects come back. Use it to drop all
 the effects on a beat and bring them back together.
 
 Where a slot sits in the deck:
 
-- On the whole deck, it comes after the EQ and filter of the [software mixer](/docs/mixer/mixer/)
+- On the whole deck, it comes after the EQ of the [software mixer](/docs/mixer/mixer/)
   and before the channel fader. The [sampler](/docs/decks/sampler/)'s sounds go through it too.
   With an external mixer, it acts on what the deck sends to its outputs.
 - On a stem, it acts on that part of the track alone, before the EQ.
@@ -96,10 +95,9 @@ Where a slot sits in the deck:
 ## On a stem
 
 When the deck's track is [separated into stems](/docs/sound/stems/), each slot can play on a part
-of it. The key beside **FX** shows where the slot chosen plays: **DECK** for the whole track. Press it
-to go through the parts: **VOX** and **INST** for a track separated into vocals and instrumental, or
-**VOX**, **DRUM**, **BASS** and **MELO** for a track separated into four, then back to **DECK**. The
-slot keys show the part of each slot on a stem under its number.
+of it. **Effect shown on the next part** puts the slot shown on the next part: the whole deck, then
+**VOX** and **INST** for a track separated into vocals and instrumental, or **VOX**, **DRUM**, **BASS**
+and **MELO** for a track separated into four, then back to the whole deck.
 
 An echo on **VOX** gives a vocal throw while the beat goes on dry; a gate on **DRUM** chops the drums
 only. Each slot has its own part, so both play at once with the echo in slot 1 and the gate in
@@ -110,55 +108,23 @@ slot on **DRUM** leaves them: the drums go through their own effect, then with t
 instruments through the instrumental's. If you load a track without the part of a slot, that slot
 goes back to the whole deck.
 
-## Saved chains
-
-Keep a chain you like, and put it back in one go on any deck or on the effect unit.
-
-<Steps>
-
-1. Set the chain up: the effect of each slot, on or off, its knobs and its period.
-
-2. Press **Chains**, beside the key of the parts (in the effect unit, beside its **FX**). Type a
-   name, then press **Save** or <kbd>Enter</kbd>. Saving under a name already kept replaces that
-   chain.
-
-3. To put a chain back, press the key again and click its name. Each slot takes the effect, the
-   switch, the knobs and the period saved. The parts of the track the slots are on stay as they were.
-
-</Steps>
-
-The key shows the name of the chain put back or saved last. The cross beside a name forgets that
-chain. The chains saved are shared by all the decks and the unit, and stay from one start to the
-next.
-
 ## The effect unit
 
 Beside the decks' own effects, the software mixer has an effect unit, like the beat effects of a
 club mixer. It plays on the whole master, or on the decks you choose together, after their own
-effects and their channel faders.
+effects and their channel faders. It works like a deck's chain: three slots, the eight effects, **MIX**,
+**AMOUNT**, the second knob and the period, and a key for its whole chain, all as actions in the
+**Effect unit** group.
 
-<Steps>
-
-1. Press **FX** beside the crossfader, left of **⋯**. The unit opens under it. The decks keep
-   playing while it is open; press **FX** again or <kbd>Esc</kbd> to close it. On a phone, it rises
-   from the bottom of the screen.
-
-2. Choose where it plays: **MASTER**, or the letters of the decks. Several decks play through it
-   together: an echo on **B** and **C** repeats both. Choosing **MASTER** takes the decks off, and
-   choosing a deck takes **MASTER** off.
-
-3. Then use it as a deck's effects: the slot keys **1**, **2** and **3**, the eight pads, **MIX**,
-   **AMOUNT**, the second knob, **½** and **×2**, and the **FX** key at its top for its whole chain.
-
-</Steps>
-
-The **FX** key beside the crossfader shows a bar while an effect of the unit plays.
+Choose where it plays with **On the master**, **On deck A**, **On deck B** and so on, each with
+**on** and **off**. Several decks play through it together: an echo on **B** and **C** repeats both.
+Choosing the master takes the decks off, and choosing a deck takes the master off.
 
 Where it sits in the mix:
 
 - On decks, it comes after their faders and the crossfader: pull a deck's fader down while an echo
   plays on it, and the echo rings out on its own.
-- On **MASTER**, it takes the decks and the aux line, before the master level and the limiter. The
+- On the master, it takes the decks and the aux line, before the master level and the limiter. The
   microphone stays dry.
 - In the headphones, the cued decks are heard without it; the master is heard with it.
 
@@ -169,17 +135,16 @@ nothing.
 ## From a controller
 
 Each slot answers to the actions **Effect 1 on / off** (and **on**, **off**), **Effect 1 on while
-held**, **Effect 1: next effect**, **Effect 1: previous effect**, **Effect 1: Echo on / off** and so
+held**, **Effect 1: next effect**, **Effect 1: previous effect**, **Effect 1: Echo while held** and so
 on for each effect, **Effect 1 level** (**MIX**), **Effect 1 amount**, **Effect 1 second knob (tone,
 resonance… as the effect has)**, **Effect 1 period (a step halves or doubles it)** for an encoder,
 and **Effect 1 period, along the knob** and **Effect 1: the effect, along the knob** for a plain knob.
-The same for effects 2 and 3. For the whole chain: **Effects (the whole chain)**, **Next saved chain
-of effects** and **Previous saved chain of effects**, which go round the chains saved. **Effect shown
-on the next part** puts the slot shown on the screen on the next part of the track.
+The same for effects 2 and 3. For the whole chain: **Effects (the whole chain)**. **Effect shown
+on the next part** puts the slot shown on the next part of the track. The command palette
+(<kbd>Ctrl</kbd> <kbd>K</kbd>) runs the ones that are keys, and **Settings** › **Keyboard shortcuts** gives one a key.
 
 The effect unit has the same actions for its slots and its chain, in the **Effect unit** group, but
-no focus. Where it plays: **On the master**, **On deck A**, **On deck B** and so on, each with
-**on** and **off**.
+no focus.
 
 ### Focus and the three effect knobs
 
@@ -188,14 +153,13 @@ Many controllers have three knobs per effect unit. Prisme gives them two uses, a
 - With no slot focused, **Effect knob 1** is effect 1's amount, **Effect knob 2** effect 2's, and
   **Effect knob 3** effect 3's.
 - Press a key mapped to **Effect 1 focused on the effect knobs / let go** (or 2, or 3): the three
-  knobs now set that slot's amount, second knob and period. On the screen, that slot is chosen and
-  its key is framed. Press the key again to let it go.
+  knobs now set that slot's amount, second knob and period. The pads of the **FX** mode on the screen then
+  act on that slot. Press the key again to let it go.
 
 ### Super knob
 
 **Effect amounts together (super knob)** turns the amounts of the three slots at once: build a
 whole chain of effects up with one knob, and bring it down again.
 
-Soft takeover applies: a controller's knob only takes a setting over once it reaches the value on the
-screen. The effect actions are listed with the others in [all actions](/docs/controllers/actions/);
-the command palette (<kbd>Ctrl</kbd> <kbd>K</kbd>) runs the ones that are keys.
+Soft takeover applies: a controller's knob only takes a setting over once it reaches the setting's
+value, so nothing jumps. The effect actions are listed with the others in [all actions](/docs/controllers/actions/).

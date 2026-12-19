@@ -8,8 +8,8 @@ sidebar:
 import { Steps, Aside } from '@astrojs/starlight/components';
 
 Au-delà des cues et des boucles, chaque deck offre les effets de jeu d’une performance : les modes
-**SLICE** et **CUT** des pads, **SLIP** et **CENSOR** sur le rail, et dans le menu du deck **⋯** le
-moteur d’une platine, la lecture inversée, le fader start et la répétition. La plupart déplacent le
+**SLICE** et **CUT** des pads, **SLIP** sous le plateau, **Censor** sur une touche ou un contrôleur, et dans le menu du deck (les points
+sous le plateau) le moteur d’une platine, la lecture inversée, le fader start et la répétition. La plupart déplacent le
 morceau, ils sont donc grisés avec un disque en mode absolu, où c’est le disque qui décide de la
 position dans le morceau.
 
@@ -22,7 +22,7 @@ direct.
 
 <Steps>
 
-1. Lancez le deck et choisissez le mode **SLICE** sur les pads. Le slicer se pose sur la mesure où
+1. Lancez le deck et choisissez le mode **SLICE** parmi les touches des pads. Le slicer se pose sur la mesure où
    se trouve le deck : ses huit temps, à partir de là, sont les pads **1** à **8**.
 2. Regardez les pads : celui qui est dans la lumière est la slice que joue le deck en ce moment.
 3. Maintenez un pad pour répéter son temps. Avec le [quantize](/fr/docs/decks/sync/#quantize)
@@ -48,13 +48,13 @@ dessous. Dans le mode **CUT** :
 | --- | --- | --- | --- | --- |
 | Temps | 1/16 | 1/8 | 1/4 | 1/2 |
 
-Le pad qui coupe s’allume. Si plusieurs pads sont tenus, c’est le dernier pressé qui coupe. Les
+Le mode a quatre pads. Le pad qui coupe s’allume. Si plusieurs pads sont tenus, c’est le dernier pressé qui coupe. Les
 coupures au fader ont besoin d’une grille rythmique. Les contrôleurs ont
 **Coupure au fader sur 1/16 (maintenu)** et les autres.
 
 ## Frein et spinback
 
-Sous **Moteur** dans le menu du deck **⋯**, le deck se comporte comme le moteur d’une platine :
+Sous **Moteur** dans le menu du deck, le deck se comporte comme le moteur d’une platine :
 
 | Touche | Ce qu’elle fait |
 | --- | --- |
@@ -67,30 +67,28 @@ contrôleur : **Frein (à l’arrêt : démarrage doux)** et **Spinback (maint
 
 ## Slip
 
-**SLIP**, sur le rail à côté des pads, fait continuer le morceau en dessous pendant que vous jouez
+**SLIP**, sous le plateau, fait continuer le morceau en dessous pendant que vous jouez
 avec. Avec **SLIP** activé :
 
 - sortir d’une boucle place le deck là où le morceau en serait, au lieu de reprendre depuis la fin
   de la boucle ;
 - désactiver la [lecture inversée](#lecture-inversée) fait de même.
 
-Le deck retombe en place, comme si de rien n’était. Les rolls, les slices et **CENSOR** fonctionnent
+Le deck retombe en place, comme si de rien n’était. Les rolls, les slices et le censor fonctionnent
 toujours ainsi, **SLIP** activé ou non. **SLIP** reste activé quand vous chargez un autre morceau.
 Sur un contrôleur : **Slip** et **Slip tant que c’est appuyé**.
 
-**SLIP** est à côté des pads dans tous les modes sauf **FX** et **SMPL**.
-
 ## Censor
 
-Maintenez **CENSOR** et le morceau joue à l’envers ; relâchez, et il retombe là où il en serait,
+Maintenez **Censor (maintenu)** et le morceau joue à l’envers ; relâchez, et il retombe là où il en serait,
 quoi que dise **SLIP**. Servez-vous-en pour masquer un mot, ou pour un effet d’inversion rapide qui
-reste en place. Dans une boucle, il retombe dans la boucle, là où elle l’aurait mené. **CENSOR** est
-à côté des pads dans tous les modes sauf **FX** et **SMPL** ; sur un contrôleur, **Censor (maintenu)**.
+reste en place. Dans une boucle, il retombe dans la boucle, là où elle l’aurait mené. Il n’a pas de touche
+à l’écran : donnez-lui une touche (voir [Changer les raccourcis](/fr/docs/interface/keyboard/#changer-les-raccourcis)) ou un bouton de contrôleur.
 
 ## Lecture inversée
 
-**Lecture inversée** dans le menu du deck **⋯** joue le morceau à l’envers au tempo du deck jusqu’à
-ce que vous la désactiviez. Tant qu’elle est active, une touche **REV** s’allume dans le panneau du
+**Lecture inversée** dans le menu du deck joue le morceau à l’envers au tempo du deck jusqu’à
+ce que vous la désactiviez. Tant qu’elle est active, une touche **REV** s’allume dans l’en-tête du
 deck : appuyez dessus pour revenir à la lecture normale.
 
 - Avec **SLIP** activé, le morceau continue en dessous, et désactiver la lecture inversée ramène le
@@ -104,7 +102,7 @@ Prisme.
 
 ## Fader start
 
-Avec la table de mixage logicielle, **Fader start** dans le menu du deck **⋯** laisse le fader de
+Avec la table de mixage logicielle, **Fader start** dans le menu du deck laisse le fader de
 voie lancer et arrêter le deck :
 
 - montez le fader depuis la position fermée, et le deck joue ;
@@ -118,14 +116,14 @@ démarrage. Sur un contrôleur : **Fader start**.
 
 1. Posez le point de cue là où le morceau doit démarrer (voir
    [Cues](/fr/docs/decks/cues/#le-cue-principal)).
-2. Activez **Fader start** dans le menu du deck **⋯**.
+2. Activez **Fader start** dans le menu du deck.
 3. Fermez le fader de voie. Le moment venu, montez-le : le deck démarre avec lui.
 
 </Steps>
 
 ## Répétition
 
-**Répéter le morceau** dans le menu du deck **⋯** rejoue le morceau depuis son début quand il arrive
+**Répéter le morceau** dans le menu du deck rejoue le morceau depuis son début quand il arrive
 à la fin, sans blanc : pratique pour une longue intro ou un fond d’ambiance pendant que vous vous
 éloignez des platines. Elle dure jusqu’à ce que vous quittiez Prisme. Sur un contrôleur :
 **Répéter le morceau**.

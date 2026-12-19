@@ -23,6 +23,7 @@ même morceau peut se trouver dans autant de crates que vous voulez.
    crate s’ouvre, vide.
 
 3. Ajoutez-y des morceaux, au choix :
+   - cliquez sur **+ Ajouter des morceaux** au-dessus de la liste et choisissez-les dans la fenêtre (voir [Ajouter des morceaux à une liste](#ajouter-des-morceaux-à-une-liste)) ;
    - glissez des morceaux depuis n’importe quelle liste sur la crate ;
    - faites un clic droit sur un morceau, **Ajouter à une crate**, puis choisissez la crate ;
    - sélectionnez plusieurs morceaux et cliquez sur **Crate** dans la barre en bas de la liste.
@@ -46,6 +47,20 @@ Les morceaux d’une crate peuvent venir de n’importe quel dossier. Les crates
 [Serato ou rekordbox](/fr/docs/library/import/) sont des crates ordinaires, modifiables comme
 les vôtres. Vos crates, la préparation et les sets partent aussi vers rekordbox, et de là sur les
 CDJ : voir [Exporter vers rekordbox et en playlists](/fr/docs/library/export/).
+
+## Ajouter des morceaux à une liste
+
+**+ Ajouter des morceaux**, au-dessus des morceaux, s’affiche sur la liste de préparation et sur une crate que vous remplissez à la main (pas une crate intelligente), comme <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd>. Il ouvre une fenêtre par-dessus l’écran, où vous parcourez la bibliothèque sans quitter la liste à laquelle vous ajoutez, qui reste telle quelle derrière.
+
+![La fenêtre Ajouter des morceaux au-dessus de la crate Warm-up : la recherche dans toute la bibliothèque, les listes à gauche, les morceaux avec une case chacun dont trois cochés, et Terminer et Ajouter 3 morceaux en bas](../../../../../assets/screens/docs/add-tracks.png)
+
+- À gauche, les listes où choisir : **Collection**, **Ma sélection**, vos crates, les **Dossiers** et l’**Historique**. La recherche en haut cherche dans toute la bibliothèque, quelle que soit la liste ouverte.
+- Chaque ligne a une case, une touche de pré-écoute, la pochette, le titre, l’artiste, le BPM, le pitch pour caler, la tonalité et la durée.
+- Cliquez sur une ligne pour la cocher, <kbd>Shift</kbd>-clic pour cocher une plage, ou appuyez sur <kbd>Espace</kbd> sur la ligne où sont les flèches ; <kbd>Ctrl</kbd> <kbd>A</kbd> ou **Tout sélectionner** coche la liste, **Vider la sélection** la décoche. Les cases cochées restent d’une liste à l’autre.
+- **Ajouter 3 morceaux** (le bouton compte les morceaux cochés) les met à la fin de la liste, dans l’ordre de la fenêtre ; <kbd>Enter</kbd> fait de même, et un double-clic ajoute une ligne tout de suite. Un morceau déjà dans la liste est marqué et ne peut pas être coché.
+- La fenêtre reste ouverte pour en ajouter d’autres, et indique **Ajoutés :** avec leur nombre. **Terminer**, <kbd>Esc</kbd> ou un clic à l’extérieur la ferme.
+
+Le bas de la fenêtre nomme la liste où vont les morceaux, après **Ajout à**.
 
 ## Crates intelligentes
 
@@ -94,11 +109,11 @@ qu’elle choisit à ce moment-là.
 
 ## La liste de préparation
 
-**Préparation**, en haut du panneau latéral, est votre file d’attente pour les prochaines minutes
+**Ma sélection**, en haut du panneau latéral, est votre file d’attente pour les prochaines minutes
 du set : les morceaux que vous comptez jouer, dans l’ordre où vous comptez les jouer.
 
-- **Ajouter des morceaux** : <kbd>Ctrl</kbd> <kbd>P</kbd> sur la sélection, glissez des morceaux
-  sur **Préparation**, clic droit › **Ajouter à la préparation**, ou **Préparation** dans la
+- **Ajouter des morceaux** : **+ Ajouter des morceaux** au-dessus de la liste, <kbd>Ctrl</kbd> <kbd>P</kbd> sur la sélection, glissez des morceaux
+  sur **Ma sélection**, clic droit › **Ajouter à la préparation**, ou **Ma sélection** dans la
   barre d’une sélection multiple. Un morceau déjà dans la liste reste à sa place.
 - **Réordonner** : ouvrez la liste et glissez les lignes vers le haut ou le bas ; un trait
   montre où elles vont atterrir. Déposez-les sous la dernière ligne pour les mettre à la fin.
@@ -142,14 +157,14 @@ après un deck (voir
   [Enregistrer un mix](/fr/docs/mixer/recording/).
 </Aside>
 
-## Doublons
+## Chaque morceau une fois
 
 Deux morceaux sont le même titre quand ils ont les mêmes tags d’artiste et de titre, ou, pour les
 morceaux qui n’ont pas les deux, le même nom de fichier ; la casse, les espaces et la ponctuation
 sont ignorés. Ainsi *Strobe* de *deadmau5* dans `strobe.mp3` et *strobe!* de *Deadmau5* dans
 `Strobe (copy).flac` sont un seul titre.
 
-**Collection**, et la recherche dans toute la **Bibliothèque**, n’affichent un titre qu’une fois.
+**Collection**, et la recherche dans toute la bibliothèque, n’affichent un titre qu’une fois.
 Parmi ses copies, Prisme garde en vue celle avec laquelle vous avez le plus travaillé (cues, note,
 lectures, grille ou tonalité corrigée, couleur), sinon le fichier sans perte, sinon celui qui a le
 plus de données par seconde. Les dossiers et les crates listent chaque fichier : vous y retrouvez

@@ -39,7 +39,7 @@ The tables on this page give the keys Prisme starts with. **Settings** > **Keybo
 
 ### Decks C and D
 
-Decks C and D take the keys of decks A and B with <kbd>Shift</kbd> held, as the second layer of a four-deck controller: <kbd>Shift</kbd> <kbd>S</kbd> plays or pauses deck C, <kbd>Shift</kbd> <kbd>K</kbd> deck D, <kbd>Shift</kbd> <kbd>1</kbd> is deck C's first hot cue. They act only while Prisme shows four decks.
+Decks C and D take the keys of decks A and B with <kbd>Shift</kbd> held, as the second layer of a four-deck controller: <kbd>Shift</kbd> <kbd>S</kbd> plays or pauses deck C, <kbd>Shift</kbd> <kbd>K</kbd> deck D, <kbd>Shift</kbd> <kbd>1</kbd> is deck C's first hot cue. They act only with four decks in use: see [Layouts and menus](/docs/interface/layouts/#four-decks).
 
 ## Library
 
@@ -58,8 +58,13 @@ Decks C and D take the keys of decks A and B with <kbd>Shift</kbd> held, as the 
 | Select all the tracks | <kbd>Ctrl</kbd> <kbd>A</kbd> |
 | Clear the selection | <kbd>Esc</kbd> |
 | Search | <kbd>Ctrl</kbd> <kbd>F</kbd> |
+| Add tracks to the list shown | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd> |
+| Undo the last change to a list | <kbd>Ctrl</kbd> <kbd>Z</kbd> |
+| Redo it | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> or <kbd>Ctrl</kbd> <kbd>Y</kbd> |
 
-- **Load on a free deck** takes the first deck with no track, else the first deck that is stopped, or deck A if every deck plays.
+- **Load on a free deck** takes the first deck with no track, else the first deck that is stopped, or deck A if every deck plays. A double-click on a track does the same, but asks which deck when several are stopped: see [Browsing and searching](/docs/library/browsing/).
+- **Add tracks** opens the pop-up that adds tracks to the crate or the prepare list shown.
+- **Undo** and **Redo** act on the changes to the lists: tracks added, removed or moved in a crate or in the prepare list.
 - **Instant double** loads on the deck the track of the other deck of its pair, at the same place, playing if it plays.
 - **Remove** takes the selected tracks out of the crate or the prepare list you are in. It never deletes a file.
 - On a Mac keyboard, <kbd>Del</kbd> is <kbd>fn</kbd> <kbd>Delete</kbd>.
@@ -73,7 +78,7 @@ See [Browsing and searching](/docs/library/browsing/).
 | Zoom in | <kbd>=</kbd> |
 | Zoom out | <kbd>-</kbd> |
 
-The zoom is the same on every deck. See [Move around the track](/docs/decks/playing/#move-around-the-track).
+The zoom is the same on every deck; **Waveforms: zoom back to 10 seconds** has no key until you give it one. See [Move around the track](/docs/decks/playing/#move-around-the-track).
 
 ## General
 
@@ -87,9 +92,11 @@ These work everywhere, even while you type in a field or with the settings open.
 | Full screen | <kbd>F11</kbd> |
 | The library large, or back | <kbd>F3</kbd> |
 
+**Decks on the second screen** has no key until you give it one: it opens the decks' window, or brings it in front of what covers it. See [Decks on a second screen](/docs/interface/layouts/#decks-on-a-second-screen).
+
 ## How the keys behave
 
-- **A key held does not repeat**, but for **Tempo up 0.1 %**, **Tempo down 0.1 %** and their 0.5 % steps if you give them a key: held, they go on stepping, as the **−** and **+** of the tempo fader do. Keys that act while held (cue, the bends) stop when you let go, or when the window loses the focus.
+- **A key held does not repeat**, but for **Tempo up 0.1 %**, **Tempo down 0.1 %** and their 0.5 % steps if you give them a key: held, they go on stepping. Keys that act while held (cue, the bends) stop when you let go, or when the window loses the focus.
 - **While you type** in a search box or any field, the deck and library keys type instead.
 - **While the settings or the palette are open**, the deck and library keys wait. Close them with <kbd>Esc</kbd>.
 - **In the library's search box**, <kbd>Esc</kbd> leaves the box, so the keys play again.
@@ -101,7 +108,7 @@ The palette finds any action, setting, crate or track by a few words, and runs i
 
 ![The command palette, searching for loop actions](../../../../assets/screens/palette.png)
 
-Open it with <kbd>Ctrl</kbd> <kbd>K</kbd>, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd>, or the search box in the middle of the title bar. Then type. It finds:
+Open it with <kbd>Ctrl</kbd> <kbd>K</kbd>, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd>, or the search button of the title bar. Then type. It finds:
 
 | Section | What it holds | Running it |
 | --- | --- | --- |
@@ -127,7 +134,7 @@ Each track line also has a button per deck, to load it there with the mouse.
 The palette reaches what has no key: a brake, a spinback, a roll, an effect on deck C, **The other view**, **Analyse new and changed files**, or **Compare the tracks with deck B**.
 </Aside>
 
-On a phone, the search button of the top bar opens the palette over the whole screen. See [Phone and tablet](/docs/interface/phone/).
+On a phone, the search entry of the menu opens the palette over the whole screen. See [Phone and tablet](/docs/interface/phone/).
 
 ## Assign from the buttons
 
@@ -135,7 +142,7 @@ On a phone, the search button of the top bar opens the palette over the whole sc
 
 <Steps>
 
-1. Choose **File** > **Assign keys and controls**. A light bar opens under the title bar. Every button that can take a key is outlined, with its key shown on its corner; the waveforms and the library are dimmed, and no press plays anything while the bar is open.
+1. Choose **File** > **Assign keys and controls**. A light bar opens under the title bar, with **Keyboard** and **Controller** to choose what to give. Every button that can take a key is outlined; the waveforms and the library are dimmed, and no press plays anything while the bar is open.
 
 2. Click the button, such as **PLAY** of deck B or a pad. A bubble opens beside it and reads **Press a key…**, with the keys the action has now.
 
@@ -145,9 +152,9 @@ On a phone, the search button of the top bar opens the palette over the whole sc
 
 If the key belongs to another action, the bubble says whose it is and that action's button is outlined in amber: **Take it** moves the key, **Another** waits for another one. In the bubble, **×** takes a key off and **↺ Prisme's key** gives back the key Prisme gives the action.
 
-<kbd>Esc</kbd> closes the bubble, then the mode; **Done** ends it too.
+<kbd>Esc</kbd> closes the bubble, then the mode; **Done** ends it too. With the decks on a second screen, both windows are in the mode together: click a button on either.
 
-A key can only press, so a knob's key switches what the knob sets: the band's kill for **HI**, **MID** and **LOW**, the filter on or off for **FILTER**, the stem heard or not for a stem's knob. The other knobs and the faders are outlined only with **Controller** (below), where the control turns them.
+A key can only press, so a knob's key switches what the knob sets: the band's kill for **HIGH**, **MID** and **LOW**, the stem heard or not for a stem's knob, the filter heard or not for **FILTER**. The other knobs and the faders are outlined only with **Controller** (below), where the control turns them.
 
 The deck's **⋯** menu opens while assigning: brake, spinback, start and end, reverse, mute, repeat, fader start and eject take keys there. Click beside the menu to close it.
 
@@ -178,6 +185,6 @@ If the key already belongs to another action, nothing changes yet: the row says 
 | **↺** | Shown where an action's key is not Prisme's: gives it its key from Prisme again. If another action has that key now, you are asked as when changing a key. |
 | **Reset all** | At the top of the page: every action gets its key from Prisme again. Press **Reset every key** to confirm, or **Cancel**. |
 
-Your keys are kept with your settings and only for the actions you changed: the others follow Prisme, keys added in a later version included. If such a new key is one you gave another action, yours wins. The command palette, the title bar and the library's search box show the keys in use.
+Your keys are kept with your settings and only for the actions you changed: the others follow Prisme, keys added in a later version included. If such a new key is one you gave another action, yours wins. The command palette, the menus and the library's search box show the keys in use.
 
 For keys on hardware, map a MIDI controller instead: see [MIDI learn](/docs/controllers/learn/).

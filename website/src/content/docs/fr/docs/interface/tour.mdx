@@ -1,148 +1,165 @@
 ---
 title: L’écran principal
-description: La barre de titre, les couloirs des decks, les formes d’onde, la bande de phase, la table de mixage, le rail des pads et la bibliothèque, élément par élément.
+description: La barre de titre, les formes d’onde, un deck de chaque côté de la table de mixage, les pads, la colonne de mixage et la bibliothèque, élément par élément.
 sidebar:
   order: 1
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-L’écran principal se lit de haut en bas : la barre de titre, un couloir par deck avec la bande de phase après le premier, puis la bibliothèque. Le deck A est toujours en haut ou à gauche, le deck B en dessous ou à sa droite.
+L’écran principal se lit de haut en bas : la barre de titre et ses menus, les formes d’onde des deux decks affichés, la console, puis la bibliothèque. La console met la table de mixage au milieu et un deck de chaque côté : le deck A à gauche, le deck B à droite, en miroir, comme en cabine.
 
-![Deux decks synchronisés, les stems du deck A sur quatre boutons, la bibliothèque dessous](../../../../../assets/screens/decks.png)
+![L’écran principal : les formes d’onde de deux decks, un deck de chaque côté de la table de mixage, la bibliothèque dessous](../../../../../assets/screens/decks.png)
+
+Tout sauf les formes d’onde et la bibliothèque peut être masqué depuis le menu **Affichage**, pour laisser sa place au reste. Voir [Dispositions et menus](/fr/docs/interface/layouts/#montrer-et-masquer-des-parties).
+
+Avec un second écran, les decks peuvent avoir une fenêtre à eux, avec les formes d’onde et les decks seuls : voir [Decks sur un second écran](/fr/docs/interface/layouts/#decks-sur-un-second-écran).
 
 ## Barre de titre
 
-![La barre de titre : le logo, l’audio sur une interface ASIO avec son buffer, 8 canaux d’entrée et le compteur Dropouts à 0, le vumètre du master, la recherche, Rec et les réglages](../../../../../assets/screens/docs/title-bar.png)
+![La barre de titre : le logo, les menus Fichier, Affichage et Aide, le voyant audio, le vumètre du master, le bouton de recherche, Enregistrer et Réglages](../../../../../assets/screens/docs/title-bar.png)
 
 De gauche à droite :
 
-- **L’état de l’audio** : le pilote et l’interface sur lesquels joue l’audio, la durée du **Buffer**, les entrées ouvertes pour les platines, et le compteur **Décrochages**, en ambre dès le premier décrochage. Quand quelque chose ne va pas, une pastille le signale : **audio arrêté**, **interface audio perdue, reconnexion…**, **bibliothèque non enregistrée**. Chacune est expliquée dans [Carte son et latence](/fr/docs/start/audio/#la-barre-de-titre).
+- **Les menus** : **Fichier**, **Affichage** et **Aide**. Voir [Barre de menus](/fr/docs/interface/layouts/#barre-de-menus).
+- **Le voyant audio** : vert tant que l’audio tourne. Posez le pointeur dessus pour voir le pilote et l’interface. Quand quelque chose ne va pas, une pastille le dit : **audio arrêté**, **interface audio perdue, reconnexion…**, **erreur du moteur audio**, **bibliothèque non enregistrée**, une carte absente ou prise par une autre application. Le compteur **Décrochages** apparaît, en ambre, dès le premier décrochage. Chaque pastille est expliquée dans [Carte son et latence](/fr/docs/start/audio/#la-barre-de-titre).
 - **Le vumètre du master** : le niveau de ce que Prisme envoie en sortie.
-- **Le champ de recherche**, **Chercher une action, un morceau, un réglage…** : il ouvre la [palette de commandes](/fr/docs/interface/keyboard/#palette-de-commandes), comme <kbd>Ctrl</kbd> <kbd>K</kbd>.
-- **Redémarrer pour mettre à jour**, une fois une nouvelle version en place, ou **Mise à jour** si vous avez désactivé les mises à jour automatiques : voir [Mises à jour](/fr/docs/start/install/#mises-à-jour).
+- **Redémarrer pour mettre à jour**, une fois une nouvelle version en place, ou **Mise à jour** suivi du numéro de version si vous avez désactivé les mises à jour automatiques : voir [Mises à jour](/fr/docs/start/install/#mises-à-jour).
+- **Le bouton de recherche**, **Chercher une action, un morceau, un réglage…** : il ouvre la [palette de commandes](/fr/docs/interface/keyboard/#palette-de-commandes), comme <kbd>Ctrl</kbd> <kbd>K</kbd>.
 - **Enregistrer** : enregistre le mix, ou une entrée. Voir [Enregistrer votre mix](/fr/docs/mixer/recording/).
 - **Réglages**, ou <kbd>Ctrl</kbd> <kbd>,</kbd> : la carte son, les platines, la table de mixage, les contrôleurs, les raccourcis clavier et le reste. Voir [Réglages](/fr/docs/settings/).
 - Sous Windows et Linux, le bouton plein écran (ou <kbd>F11</kbd>), puis les boutons réduire, agrandir et fermer de la fenêtre. Sur Mac, les trois pastilles habituelles en haut à gauche.
 
 Faites glisser les parties vides de la barre de titre pour déplacer la fenêtre.
 
-## Le couloir d’un deck
+## Les formes d’onde
 
-Chaque deck a un couloir, qui se lit de gauche à droite : son panneau, sa forme d’onde, sa voie quand la table de mixage logicielle tourne, et son fader de pitch au bout. En dessous, un rail regroupe ce qui fait jouer le deck et ses pads.
+Au-dessus de la console, quatre bandes se partagent la largeur : la vue d’ensemble du deck A, les formes d’onde défilantes du deck A et du deck B l’une contre l’autre, et la vue d’ensemble du deck B.
 
-Un morceau glissé depuis la bibliothèque sur un couloir se charge sur ce deck.
-
-### Le panneau du deck
-
-- **La lettre** du deck, pleine pendant la lecture, en contour à l’arrêt. Avec une table de mixage externe, un fin vumètre à côté montre le niveau envoyé aux sorties du deck.
-- **La pochette, le titre et l’artiste** du morceau, ou **Aucun morceau**.
-- **Ce qui pilote le deck**, quand des platines sont configurées : un voyant pour le signal timecode (vert quand il est verrouillé, ambre creux quand il est instable, rouge creux quand il est perdu), et **INT** (le deck joue tout seul), **REL** (le disque pilote la vitesse), **ABS** (le disque pilote la vitesse et la position) et **THRU** (le deck joue son entrée telle quelle, un vrai disque ou un lecteur CD). Voir [Modes du contrôle vinyle](/fr/docs/dvs/modes/).
-- **REV** et **MUTE**, seulement quand le morceau joue à l’envers ou que la voie est coupée : appuyez pour annuler.
-- **⋯**, les options du deck : le moteur (**BRAKE**, **SPINBACK**), les sauts au **DÉBUT** ou à la **FIN**, la lecture inversée, la coupure, la répétition, la plage de son fader de tempo, et le fader start avec la table de mixage logicielle. Voir [Outils de performance](/fr/docs/decks/performance/).
-
-En dessous, trois afficheurs faits pour être lus à un pas de distance :
-
-| Afficheur | En grand | En petit |
-| --- | --- | --- |
-| **Reste** | Le temps restant | Le temps joué, sur la durée |
-| **BPM** | Le tempo joué | Le tempo d’origine du morceau et le pitch appliqué |
-| **Tonalité** | La tonalité entendue, en notation Camelot, colorée selon la roue | Son nom |
-
-Le temps restant passe à l’ambre dans les 30 dernières secondes du morceau et clignote en rouge dans les 10 dernières, le seul clignotement de l’écran. Un point à côté de **BPM** ou de **Tonalité** signale que vous avez corrigé la grille ou la tonalité ; l’étiquette **Tonalité** passe à l’ambre quand le pitch ou une transposition a éloigné la tonalité entendue de celle du morceau.
-
-Cliquez sur les afficheurs BPM et tonalité pour ouvrir l’éditeur **Grille rythmique, tonalité et transposition**. Voir [Analyse](/fr/docs/library/analysis/).
-
-### La forme d’onde
-
-La grande vue défile autour de la tête de lecture, la seule ligne blanche de l’écran, et montre dix secondes de temps réel quel que soit le tempo. Sa hauteur, c’est l’intensité, rapportée à celle du morceau pour que les kicks d’un master fort et limité dépassent encore du reste ; sa couleur, c’est l’équilibre des bandes mélangées comme de la lumière : les basses l’éclairent en rouge, les médiums en vert, les aigus en bleu, si bien qu’un kick se lit en rouge, une voix en vert-jaune, des charleys en bleu. Ce qui a déjà joué est assombri.
+La **vue défilante** se déplace autour de la tête de lecture, l’unique ligne blanche de l’écran, et montre dix secondes de temps réel quel que soit le tempo. Sa hauteur est le volume, réglé par rapport à celui du morceau lui-même pour que les kicks d’un master fort et limité dépassent encore le reste ; ses couleurs sont les bandes du son en trois couches : les basses en bleu derrière, les médiums en orange par-dessus, les aigus et la voix en blanc au cœur. Ce qui a joué est estompé.
 
 Par-dessus :
 
-- la grille rythmique, discrète pour que la musique se lise d’abord : à chaque temps un repère aux bords du haut et du bas, reliés par un trait léger ; sur le premier temps de chaque mesure, un trait rouge fin, désigné par une petite flèche depuis les bords du haut et du bas ;
-- les hot cues, un trait et un drapeau numéroté de la couleur du cue ; le cue principal, marqué **C** ;
-- une boucle, une bande éclairée entre deux traits ; une boucle enregistrée qui ne joue pas, deux traits gris.
+- la grille rythmique, discrète pour que la musique se lise d’abord : sur chaque temps un trait en haut et en bas, reliés par une ligne pâle ; sur le premier temps de chaque mesure, une fine ligne rouge, numérotée là où le zoom laisse la place ;
+- les hot cues, une ligne et un drapeau numéroté de la couleur du cue ; le cue principal, marqué **C** ;
+- une boucle, une bande lumineuse entre deux lignes ; une boucle enregistrée qui ne joue pas, deux lignes grises ;
+- les repères d’intro et d’outro, quand vous en posez (le menu **⋯** du deck).
 
-En dessous, la **vue d’ensemble** montre tout le morceau : la partie jouée assombrie, les cues en repères, la position éclairée. Une fois le morceau séparé en stems, une bande par partie montre où jouent la voix, la batterie, la basse et la mélodie.
+La **vue d’ensemble** montre tout le morceau : la partie jouée estompée, les cues en traits, la position allumée. Une fois le morceau séparé en stems, une piste par partie, dessous, montre où jouent la voix, la batterie, la basse et la mélodie.
+
+Les vues défilantes des deux decks se font face : leurs temps se rejoignent au milieu quand les decks sont en phase.
 
 À la souris ou au doigt :
 
-| Geste | Où | Effet |
+| Geste | Où | Ce qu’il fait |
 | --- | --- | --- |
-| Glisser aussitôt | Grande vue | Pousse le morceau, comme le bord d’un jog : un morceau en lecture est accéléré ou retenu un instant, un morceau à l’arrêt est déplacé |
-| Appuyer, rester immobile un instant, puis glisser | Grande vue | Pose votre main sur le disque : le deck suit votre main, comme un disque qu’on scratche, et reprend la lecture quand vous lâchez |
-| Appuyer et glisser | Vue d’ensemble | Saute à cet endroit, puis parcourt le morceau avec votre main |
+| Glisser tout de suite | Vue défilante | Pousse le morceau, comme le bord d’un jog : un morceau qui joue est avancé ou retenu un instant, un morceau à l’arrêt est déplacé. Pas sur un deck verrouillé par **SYNC**. |
+| Appuyer, rester immobile un instant, puis glisser | Vue défilante | Pose votre main sur le disque : le deck suit votre main, comme un disque scratché, et reprend sa lecture quand vous lâchez |
+| Appuyer et glisser | Vue d’ensemble | Saute à cet endroit, puis se déplace dans le morceau avec votre main. Pas sur un deck qui joue verrouillé par **SYNC**. |
+| Faire glisser le drapeau d’un cue ou le bord d’une boucle | Vue défilante | Le déplace, sur le temps si **Q** est activé |
 
-Sur la grande vue, un clic ou un appui qui reste immobile ne fait rien : seul un glissement déplace le morceau, si bien qu’une main posée là ne peut pas le bouger. Pour sauter, passez par la vue d’ensemble.
+Sur la vue défilante, un clic ou un appui qui reste immobile ne fait rien : seul un glissement déplace le morceau, si bien qu’une main posée là ne peut pas le bouger. Pour sauter, utilisez la vue d’ensemble.
 
-Un deck en **THRU** indique quelles entrées il joue telles quelles. Un deck vide affiche **Chargez un morceau depuis la bibliothèque**.
+<kbd>=</kbd> et <kbd>-</kbd> zooment les vues défilantes avant et arrière, sur tous les decks à la fois. Voir [Se déplacer dans le morceau](/fr/docs/decks/playing/#se-déplacer-dans-le-morceau).
 
-### La voie
+Un deck en **THRU** dit quelles entrées il joue telles quelles. Un deck vide dit **Chargez un morceau depuis la bibliothèque**.
 
-Avec la table de mixage logicielle, chaque couloir a une voie entre la forme d’onde et le fader de pitch :
+Un morceau glissé depuis la bibliothèque sur la forme d’onde d’un deck, ou depuis votre explorateur de fichiers sur le deck, se charge sur ce deck.
 
-- **HI**, **MID** et **LOW**, les trois bandes de l’égaliseur. Cliquez sur le nom d’un bouton pour couper sa bande, cliquez à nouveau pour la rétablir.
-- **TRIM**, le gain avant l’égaliseur, ±12 dB.
-- **FILTER** : à gauche un passe-bas, à droite un passe-haut.
-- **Le bouton casque** : allumé quand le deck s’entend au casque. Double-cliquez dessus pour n’entendre que ce deck.
-- **Le vumètre** et **le fader** de la voie.
+Quand un contrôleur bouge un réglage que l’écran n’a pas en bouton (un bouton d’effet, le niveau du master, le micro…), son nom et sa position s’affichent un instant sur les formes d’onde.
 
-Double-cliquez sur un bouton pour le remettre à sa valeur par défaut. Voir [La table de mixage](/fr/docs/mixer/mixer/).
+## Un deck
 
-### Le fader de pitch
+Chaque deck tient en trois bandes : sa tête, sa barre des stems et ses mains. Les deux decks ont les mêmes commandes, celles du deck B en miroir.
 
-Au bout du couloir, là où une platine a le sien et dans le même sens : **plus rapide vers le bas**. Les touches **−** et **+** changent le tempo de 0,1 %, et continuent tant qu’on les tient.
+### La tête
 
-Quand un disque ou la sync tient le tempo, le fader ne peut pas bouger : il montre le pitch joué. Sur un disque, la plage du fader remplace **−** et **+**, et un cran marque où amener le pitch de la platine elle-même pour caler l’autre deck.
+- **La pochette** : cliquez dessus pour les options du deck (voir plus bas).
+- **La lettre** du deck, pleine pendant qu’il joue, en contour quand il est à l’arrêt.
+- **Le titre et l’artiste** du morceau, ou **Aucun morceau**.
+- **REV** et **MUTE**, seulement quand le morceau joue à l’envers ou que la voie est coupée : appuyez pour annuler.
+- **Le tempo et la tonalité** du morceau, en pastilles : le BPM, et la tonalité en notation Camelot, colorée sur la roue. Cliquez dessus pour ouvrir l’éditeur de la **grille rythmique, de la tonalité et de la transposition**. Voir [Analyse](/fr/docs/library/analysis/). Un point clair après le BPM signifie que vous avez modifié la grille ; un point ambre, que ses mesures sont à vérifier (le kick ne revient pas sur la mesure 1). La tonalité est cerclée d’ambre quand le pitch ou une transposition l’a éloignée de celle du morceau.
+- **Le temps restant**, en gros chiffres, avec le temps joué en petit dessous. Il passe à l’ambre dans les 30 dernières secondes du morceau et clignote en rouge dans les 10 dernières, le seul clignotement de l’écran.
+- **KEY SYNC** : amène la tonalité sur celle de l’autre deck. Une flèche de demi-ton de chaque côté de l’affichage de la tonalité la monte ou la descend d’un demi-ton, et un clic sur l’affichage la ramène à celle du morceau.
+- **SYNC** : appui court pour se verrouiller sur le leader, appui d’une demi-seconde environ pour caler une fois son tempo et ses temps. Voir [Sync et tempo](/fr/docs/decks/sync/).
+- **MASTER** : fait de ce deck le leader, celui que les autres suivent.
 
-### Le rail
+Les **options du deck** s’ouvrent depuis la pochette ou depuis la touche **⋯** près du plateau : le moteur (**BRAKE**, **SPINBACK**), les sauts au **DÉBUT** ou à la **FIN**, les repères d’intro et d’outro, la lecture inversée, la coupure de la voie, la répétition, la plage de son fader de tempo, le fader start sur la table logicielle, et **ÉJECTER**. Voir [Outils de performance](/fr/docs/decks/performance/).
 
-Sous le panneau et la forme d’onde, de gauche à droite :
+### La barre des stems
 
-- **CUE** et **PLAY** (**PAUSE** pendant la lecture). Un deck sur un disque n’a pas ces touches : c’est le disque qui le fait jouer.
-- **Séparer**, qui sépare le morceau en stems ; une fois séparé, un bouton par partie, son nom la coupant. Voir [Stems](/fr/docs/sound/stems/).
-- **SYNC** : un appui pour suivre le leader, un appui long pour caler son tempo et ses temps une fois. Voir [Sync et tempo](/fr/docs/decks/sync/).
-- **Le pitch** joué (double-clic pour le remettre à zéro), sur un disque le pitch à régler sur la platine (**→ +1,2 %**), **KEY LOCK**, et **LEADER** sur le deck que les autres suivent.
+Tant que le morceau n’est pas séparé, une touche, **Séparer ce morceau en stems**, remplit la barre, avec l’avancement une fois lancée. Une fois séparé, la barre montre une piste par partie le long du morceau, allumée là où elle joue, et une touche par partie sous **MUTE** : **VOCAL**, **DRUMS**, **BASS** et **MELO** (ou **VOCAL** et **INST** pour un morceau séparé en voix et instru). Cliquez sur l’une pour couper la partie. Voir [Stems](/fr/docs/sound/stems/).
 
-Quand la fenêtre fait moins de 1400 pixels de large, le rail se resserre : touches plus étroites et boutons de stems plus petits.
+### Les mains
 
-## Bande de phase
+À gauche de la bande, les pads ; à droite, le plateau et ses touches. Sur le deck B, c’est inversé.
 
-Entre les deux premiers couloirs, la bande de phase montre les temps du deck A en haut et ceux du deck B en bas, autour des têtes de lecture et à l’échelle des formes d’onde. Quand les temps se rejoignent, la bande indique **Calés** ; sinon, elle dit de combien de millisecondes B est **en avance** ou **en retard**. Quand les deux jouent, elle prévient quand B sera décalé d’une double croche sur le temps de A aux tempos actuels, et affiche **Décalé : corrigez le pitch** une fois que c’est le cas. Avec quatre decks, elle compare les deux premiers decks qui jouent, et les nomme.
+**Les pads.** Un rail de huit touches choisit le mode des pads, puis huit pads, puis le nom du mode et, quand il y en a deux, ses pages :
 
-Avec la table de mixage logicielle, la bande contient aussi :
+| Touche | Mode | Pads |
+| --- | --- | --- |
+| **CUE** | Hot cues | 16 hot cues, sur deux pages |
+| **LOOP** | Boucles | Des boucles d’un quart de temps à 32 temps |
+| **ROLL** | Rolls | Des boucles qui s’arrêtent quand vous lâchez, le morceau continuant dessous |
+| **JUMP** | Sauts de temps | Des sauts de −32 à +32 temps |
+| **SLICE** | Slicer | Les huit temps de la mesure, rejoués en boucle tant que c’est maintenu |
+| **CUT** | Coupures au fader | Le son coupé sur le temps, tant que c’est maintenu |
+| **FX** | Effets | Un pad par effet, qui agit tant qu’il est maintenu |
+| **SMPL** | Sampler | 16 sons, sur deux pages |
 
-- **le crossfader**, entre **A** et **B** ;
-- **MIC**, la touche du micro, quand un micro est configuré ;
-- **⋯**, le menu de ce qu’on règle une fois par soirée : le master et sa balance, le retour cabine, le limiteur, la courbe du crossfader, le casque, le micro et la ligne aux.
+Cliquez sur un pad pour le jouer. Un hot cue pas encore posé se pose là où est le deck ; Maj-clic ou clic droit en supprime un. Un emplacement de sampler pas encore rempli demande un son ; le clic droit arrête un son, puis le retire. Les modes et les pages sont ceux de l’écran : un contrôleur garde les siens. Voir [Hot cues](/fr/docs/decks/cues/), [Boucles](/fr/docs/decks/loops/), [Outils de performance](/fr/docs/decks/performance/), [Effets](/fr/docs/sound/effects/) et [Sampler](/fr/docs/decks/sampler/).
 
-Voir [La table de mixage](/fr/docs/mixer/mixer/) et [Micro et entrées aux](/fr/docs/mixer/inputs/).
+**La boîte de boucle.** La taille des sauts et de la boucle de taille, en temps, avec **◀** et **▶** pour la diviser par deux et la doubler ; **AU** boucle cette taille, ou sort de la boucle ; **MA** pose un loop in, puis un loop out. Voir [Boucles](/fr/docs/decks/loops/).
+
+**Le plateau.** Un anneau autour de lui montre où en est la lecture du morceau, le BPM est en son centre, et le pitch appliqué dessous avec la plage du fader de tempo. Il tourne à la vitesse à laquelle le deck joue.
+
+**Le fader de tempo.** Un fader vertical mince sur le côté extérieur du plateau, à gauche pour le deck A et à droite pour le deck B, disposé comme celui d’une platine : poussé vers le haut, le deck ralentit ; tiré vers le bas, il accélère. Le pitch et la plage, `+1,2 % ±8`, se lisent sur le plateau. Faites glisser le fader, utilisez la molette dessus ou les flèches du clavier ; maintenez <kbd>Shift</kbd> pour des pas quatre fois plus fins, et double-cliquez pour le ramener à 0 %. Il est grisé tant que **SYNC** verrouille le deck et tant qu’un disque le pilote : il ne fait alors que montrer le tempo joué. Voir [Tempo, sync et tonalité](/fr/docs/decks/sync/#le-tempo).
+
+**CUE et PLAY.** Deux touches rondes, **CUE** et **PLAY** (**PAUSE** pendant la lecture). **CUE** est allumée sur le point de cue et clignote à l’arrêt ailleurs, comme sur un CDJ. Un deck sur un disque n’a pas ces touches : le disque le joue. À leur place se trouvent le mode du deck, le voyant du signal timecode et **INT**, **REL**, **ABS** ou **THRU** quand des platines sont configurées. Voir [Les modes du contrôle vinyle](/fr/docs/dvs/modes/).
+
+**SLIP, Q et MT.** **SLIP** : les boucles, rolls et le censor laissent le morceau continuer en dessous. **Q** : quantize, cues, boucles et sauts tombent sur le temps. **MT** : key lock, la tonalité reste quand le tempo change. Voir [Outils de performance](/fr/docs/decks/performance/) et [Sync et tempo](/fr/docs/decks/sync/).
+
+## La colonne de mixage
+
+Entre les deux decks, avec la table de mixage logicielle, une colonne contient :
+
+- une **voie** par deck : **TRIM** (gain avant l’égaliseur, ±12 dB), les potards **HIGH**, **MID** et **LOW** de l’égaliseur, où un clic sur le nom d’une bande la coupe et un nouveau clic la rétablit, et **FILTER** (tourné à gauche, un passe-bas ; tourné à droite, un passe-haut ; neutre au milieu), chaque potard nommé sous lui ; la touche **CUE**, allumée tant que le deck s’entend au casque (double-clic pour ce deck seul) ; le **fader** de la voie ; un vumètre ; et **STEM**, qui change les potards de trim et d’égaliseur en un potard par stem d’un morceau séparé, **FILTER** restant ;
+- avec quatre decks, les **tuiles de couche** (voir plus bas) ;
+- le **crossfader** ;
+- le casque, avec **MIX** (decks pré-écoutés ou master) et **LEVEL**.
+
+Double-cliquez sur un potard ou un fader pour le ramener à sa valeur par défaut. Avec une table de mixage externe, la colonne montre seulement le niveau envoyé à chaque deck. Voir [La table de mixage](/fr/docs/mixer/mixer/) et [Casque et pré-écoute](/fr/docs/mixer/headphones/).
+
+### Les couches
+
+Avec quatre decks, l’écran en montre deux à la fois : une tuile par couche au-dessus du crossfader, **A B** et **C D**. Cliquez sur l’une pour amener ses decks. L’écran suit un morceau que vous chargez sur un deck de l’autre couche. Voir [Dispositions et menus](/fr/docs/interface/layouts/#quatre-decks).
 
 ## Bibliothèque
 
-La bibliothèque occupe le reste de la fenêtre.
+La bibliothèque remplit le reste de la fenêtre, sous la console.
 
-**À gauche**, les listes :
+**À gauche**, le panneau de la bibliothèque :
 
-- **Collection**, toute la bibliothèque dans une seule liste, chaque morceau une fois ;
-- **Préparation**, les morceaux préparés pour le set, que l’**Auto DJ** peut enchaîner tout seul ;
-- vos dossiers de musique, sous **Musique** ;
+- **Collection**, toute la bibliothèque dans une seule liste, chaque titre une fois ;
+- **Ma sélection**, les morceaux préparés pour le set, que l’**Auto DJ** peut mixer tout seul ;
 - **Crates**, avec **+ Intelligente** pour une crate intelligente et **+** pour une crate ;
+- **Dossiers**, vos dossiers de musique, avec **+ Ajouter** ;
 - **Historique**, les morceaux joués 30 secondes ou plus, set par set.
 
-**Au-dessus des morceaux**, la barre d’outils : chercher dans la liste ouverte ou dans toute la **Bibliothèque**, le champ de recherche (<kbd>Ctrl</kbd> <kbd>F</kbd>), **Comparer à**, le deck auquel les tonalités et la colonne de pitch sont comparées, le nombre de morceaux, l’avancement de l’analyse et de la séparation, **Importer** depuis Serato ou rekordbox, et **Réanalyser**.
+**Au-dessus des morceaux**, la barre d’outils : le nom de la liste ouverte, **+ Ajouter des morceaux** (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd>) pour ajouter des morceaux à une crate ou à la liste de préparation, le champ de recherche (<kbd>Ctrl</kbd> <kbd>F</kbd>) avec **Chercher partout** pour chercher dans toute la bibliothèque, le nombre de morceaux, l’avancement de la séparation et de l’analyse (un clic sur l’analyse la met en pause), et **⋯** pour **Importer**, **Exporter** et **Réanalyser**. Dans un dossier, un chemin au-dessus des morceaux remonte au dossier parent.
 
-**Les morceaux**, un par ligne. Faites un clic droit sur les en-têtes de colonnes pour choisir les colonnes. Au bout de chaque ligne, le bouton casque fait écouter le morceau au casque sans le charger, et un bouton par deck l’y charge. Les morceaux joués ce soir sont assombris, jamais masqués.
+**Les morceaux**, un par ligne. Faites un clic droit sur les en-têtes de colonnes pour choisir les colonnes, dont un **Aperçu** de chaque morceau. La touche casque au début d’une ligne pré-écoute le morceau. Un morceau chargé sur un deck affiche la lettre du deck. Les morceaux joués ce soir sont estompés, jamais masqués.
 
 Voir [Parcourir et chercher](/fr/docs/library/browsing/), [Crates](/fr/docs/library/crates/) et [Auto DJ](/fr/docs/mixer/auto-dj/).
 
 <Aside type="tip">
-Chaque bouton dit ce qu’il fait dans une infobulle : laissez le pointeur dessus un instant.
+Chaque bouton dit ce qu’il fait dans une infobulle : posez le pointeur dessus un instant.
 </Aside>
 
 ## Par-dessus l’écran
 
-- Les **Réglages** s’ouvrent dans une fenêtre par-dessus l’écran principal, avec une barre latérale de pages et une recherche sur tous les réglages. Voir [Réglages](/fr/docs/settings/).
+- Les **Réglages** s’ouvrent dans une fenêtre par-dessus l’écran principal, avec une barre latérale de pages et une recherche dans tous les réglages. Voir [Réglages](/fr/docs/settings/).
 - **La palette de commandes**, <kbd>Ctrl</kbd> <kbd>K</kbd>, trouve n’importe quelle action, réglage, crate ou morceau. Voir [Clavier et palette de commandes](/fr/docs/interface/keyboard/).
+- **Ajouter des morceaux** et le choix d’un deck pour un morceau s’ouvrent en fenêtres : voir [Parcourir et chercher](/fr/docs/library/browsing/).
 
-Tant que l’une ou l’autre est ouverte, les raccourcis clavier des decks et de la bibliothèque attendent.
+Tant que l’une d’elles est ouverte, les raccourcis clavier des decks et de la bibliothèque attendent.

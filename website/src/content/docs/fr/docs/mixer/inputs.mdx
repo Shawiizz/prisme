@@ -36,22 +36,21 @@ de ce périphérique.** et le choix est grisé.
 2. Dans **Réglages** > **Mixage** > **Micro**, choisissez son entrée : une entrée seule
    (**Entrée 5**), placée au milieu de la stéréo, ou une paire (**Entrées 5-6**).
 
-3. Fermez les réglages. Une touche **MIC** apparaît au bout du crossfader, et le menu de la table (la
-   touche **⋯** à côté) a une ligne **Micro**.
+3. Fermez les réglages. Le micro est fermé tant que vous ne l’ouvrez pas, depuis la palette de commandes
+   (<kbd>Ctrl</kbd> <kbd>K</kbd>, puis tapez « micro »), une touche que vous avez donnée à **Micro ouvert / fermé** (voir
+   [Changer les raccourcis](/fr/docs/interface/keyboard/#changer-les-raccourcis)) ou un contrôleur.
 
-4. Appuyez sur **MIC** pour ouvrir le micro dans le master. Appuyez de nouveau pour le fermer.
+4. Appuyez sur **Micro ouvert / fermé** pour ouvrir le micro dans le master. Appuyez de nouveau pour le fermer.
 
 </Steps>
 
-La ligne **Micro** du menu de la table contient :
+Les autres commandes du micro sont aussi des actions :
 
-| Commande | Ce qu’elle fait |
+| Action | Ce qu’elle fait |
 | --- | --- |
-| Vumètre | Le niveau du micro, après son potard **LEVEL**, même quand il est fermé. |
-| **ON** | Ouvre le micro dans le master, comme la touche **MIC**. |
-| **TALK** | Active ou coupe le talkover (voir plus bas). |
-| Touche casque | Fait entendre le micro au casque, ouvert ou non, pour le vérifier avant de parler. |
-| **LEVEL** | Muet tout à gauche, 0 dB aux trois quarts de la course, +12 dB tout à droite. |
+| **Niveau du micro** | Muet tout à gauche, 0 dB aux trois quarts de la course, +12 dB tout à droite. |
+| **Micro au casque** | Fait entendre le micro au casque, ouvert ou non, pour le vérifier avant de parler. |
+| **Talkover : la musique baisse sous le micro** | Active ou coupe le talkover (voir plus bas). |
 
 Le micro est fermé et retiré du casque à chaque démarrage de Prisme, pour qu’il ne s’ouvre jamais par
 surprise. Son entrée et son niveau sont conservés.
@@ -66,8 +65,7 @@ seulement quand vous le pré-écoutez.
 Le talkover baisse la musique tant que le micro est ouvert et la remonte quand vous le fermez : vous
 parlez par-dessus la musique sans aller chercher un fader.
 
-1. Dans le menu de la table, appuyez sur **TALK** sur la ligne **Micro**. L’info-bulle de la touche
-   **MIC** devient alors **Micro ouvert / fermé : la musique baisse tant qu’il est ouvert**.
+1. Activez **Talkover : la musique baisse sous le micro**, avec une touche ou un bouton de contrôleur.
 2. Choisissez de combien la musique baisse dans **Réglages** > **Mixage** > **Talkover** : **−6 dB**,
    **−12 dB**, **−18 dB** (par défaut) ou **−24 dB**.
 
@@ -83,18 +81,16 @@ un lecteur CD, la sortie d’une autre table.
 1. Branchez la source sur une paire d’entrées libre.
 2. Dans **Réglages** > **Mixage** > **Ligne aux**, choisissez la paire (**Entrées 5-6**…). La ligne
    aux ne prend que des paires.
-3. Ouvrez le menu de la table : la ligne **Ligne aux** a son vumètre, **ON**, une touche casque et
-   **LEVEL**, comme celle du micro.
+3. Servez-vous de **Ligne aux ouverte / fermée**, **Ligne aux au casque** et **Niveau de la ligne aux**, qui fonctionnent comme
+   celles du micro.
 
-Appuyez sur **ON** pour la faire entrer dans le master. La ligne aux rejoint le master comme un deck :
+**Ligne aux ouverte / fermée** la fait entrer dans le master. La ligne aux rejoint le master comme un deck :
 elle passe par le limiteur avec lui, est enregistrée avec lui, s’entend dans le retour cabine et baisse
 sous le micro quand le talkover est activé. Elle n’est pas sur le crossfader.
 
 Si le micro et la ligne aux ont besoin des mêmes entrées, chaque liste ne propose que ce que l’autre
 laisse. Une source réglée sur des entrées que l’interface actuelle n’a pas affiche **Pas sur ce
 périphérique.** et revient quand vous rebranchez cette interface.
-
-![Le menu de la table de mixage avec, sous le master (LEVEL et BAL), le crossfader et le casque, la ligne du micro (vumètre, ON, TALK, casque et LEVEL) et la ligne aux (vumètre, ON, casque et LEVEL) ; une touche MIC près du crossfader](../../../../../assets/screens/docs/mixer-inputs.png)
 
 ## Retour cabine
 
@@ -112,18 +108,18 @@ part de celui de la salle.
    le casque est sur les sorties 3-4.** Choisissez une autre paire pour le retour cabine. Une paire que
    l’interface actuelle n’a pas affiche **Pas sur ce périphérique.**
 
-3. Réglez le niveau avec le potard **BOOTH**, sur la ligne **Master** du menu de la table. Il va du
+3. Réglez le niveau avec le potard **Niveau du retour cabine** d’un contrôleur. Il va du
    silence à 0 dB, le niveau du master lui-même.
 
 </Steps>
 
-Le retour cabine reçoit le master après le limiteur du master, sans la balance **BAL** : vous pouvez
+Le retour cabine reçoit le master après le limiteur du master, sans la balance du master : vous pouvez
 pencher les enceintes de la salle d’un côté et garder la cabine centrée. Le réglage **Retour cabine**
 n’apparaît que si l’interface a une paire de sorties en plus de celle du master.
 
 ## Depuis un contrôleur
 
-Les actions de la table pour ces sources sont **Niveau du micro**, **Micro ouvert / fermé**, **Micro
+Toutes les actions pour ces sources sont **Niveau du micro**, **Micro ouvert / fermé**, **Micro
 au casque**, **Niveau de la ligne aux**, **Ligne aux ouverte / fermée**, **Ligne aux au casque**,
 **Talkover : la musique baisse sous le micro** et **Niveau du retour cabine**. Voir
 [toutes les actions](/fr/docs/controllers/actions/).

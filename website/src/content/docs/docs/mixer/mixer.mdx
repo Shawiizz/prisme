@@ -1,6 +1,6 @@
 ---
 title: The mixer
-description: Play through your hardware mixer or Prisme's own, and what each knob, fader and switch of the software mixer does.
+description: Play through your hardware mixer or Prisme's own, and what each knob, fader and key of the software mixer does.
 sidebar:
   order: 1
 ---
@@ -17,7 +17,7 @@ all-in-one controller, a single sound card, or a phone.
 |  | External mixer | Software mixer |
 | --- | --- | --- |
 | Outputs | Deck A on 1-2, deck B on 3-4 (C and D on 5-6 and 7-8 if the device has them) | The master on 1-2, the headphones and the booth on pairs of their own |
-| On the screen | A thin meter by each deck's letter, the level sent to its outputs | A channel at the end of each deck's lane, a crossfader in the phase strip |
+| On the screen | The column between the decks shows a meter per deck, the level sent to its outputs, and no control | The column holds a channel per deck, the crossfader and the headphones knobs |
 | EQ, trim, filter, faders | On your mixer | In Prisme |
 | Effects, stems, sampler, auto gain | In Prisme, before the outputs | In Prisme |
 | Headphones | On your mixer; Prisme's own only for the [preview](/docs/mixer/headphones/#the-preview-player) | Prisme's [headphones](/docs/mixer/headphones/) |
@@ -47,29 +47,36 @@ mixes for it. To keep the external mixer even then, turn off
 An external mixer needs a pair of outputs per deck. If you ask for it on a device with fewer than
 four outputs, Prisme runs the software mixer instead and the title bar says **External mixer needs 4
 outputs**. With four decks on a four-output interface, C plays on the outputs of A and D on those of
-B (see [four decks](/docs/interface/layouts/)).
+B (see [four decks](#four-decks)).
 
 ## The channel
 
-With the software mixer, each deck's lane ends with its channel, just before the pitch fader.
+With the software mixer, the column between the two decks holds a channel for each: deck A's on the left, deck B's on the right,
+mirrored. The knobs sit at the top, each named under it, the headphones key and the fader under them, the level meter beside the fader.
 
-![Two decks on the software mixer: each lane ends with its channel (HI, MID, LOW, TRIM, FILTER, the headphones key, the level meter and the channel fader); the crossfader sits in the phase strip between the decks](../../../../assets/screens/decks.png)
+![Two decks on the software mixer: between them, a channel per deck (TRIM, HIGH, MID, LOW and FILTER knobs, the CUE key, the STEM key, the level meter and the fader), then the crossfader and the headphones knobs MIX and LEVEL](../../../../assets/screens/decks.png)
 
 | Control | What it does |
 | --- | --- |
-| **HI**, **MID**, **LOW** | The 3-band EQ. Click a band's name to kill it. |
+| **HIGH**, **MID**, **LOW** | The 3-band EQ. Click a band's name to kill it. |
 | **TRIM** | Gain before the EQ, from −12 dB to +12 dB. |
-| **FILTER** | Left of centre a low-pass, right of centre a high-pass. |
-| Headphones key | Sends the deck to the headphones. See [Headphones](/docs/mixer/headphones/). |
-| Meter | The deck's level after the EQ, filter and effects, before the fader. |
+| **FILTER** | One knob, two filters: a low-pass turned left, a high-pass turned right, nothing in the middle. See [Filter](#filter). |
+| **CUE** | Sends the deck to the headphones. See [Headphones](/docs/mixer/headphones/). |
+| **STEM** | Swaps the trim and EQ knobs for the levels of the deck's stems, **FILTER** staying. See [Stems](/docs/sound/stems/#the-stem-levels). |
+| Meter | The deck's level after the EQ and effects, before the fader. |
 | Channel fader | The deck's volume in the master. |
+
+**View** > **Channel EQ** shows or hides the knobs and the **STEM** key; **Mixer** shows or hides the whole
+column. Hidden, the channels keep working: only the screen has less in it.
 
 Every knob and fader works the same way: drag it (up or down for a knob), hold <kbd>Shift</kbd> to
 move four times finer, scroll over it, or use the arrow keys. A double-click puts it back where it
-started (flat for EQ, trim and filter, full for a fader). While you touch a knob, its name shows the
-value: `+3.0 dB`, `−∞ dB`, `LPF 40 %`.
+started (flat for EQ and trim, off for the filter, full for a fader). While you touch a knob, its name shows the
+value: `+3.0 dB`, `−∞ dB`.
 
-On a phone, the channel has no trim knob: use [auto gain](#auto-gain) to even out the tracks.
+The master level and the other settings of the mixer have no knob on the screen: they
+are driven from a controller, or a key (see [From a controller](#from-a-controller)). A knob moved
+that way shows over the waveforms while it moves, with its value.
 
 ### Trim
 
@@ -87,7 +94,7 @@ The EQ splits the sound into three bands, crossing at 250 Hz and 3 kHz, like an 
   (`−∞ dB`).
 
 A **kill** removes a band at once and brings it back as it was. Click the name under the knob
-(**HI**, **MID** or **LOW**): it lights while the band is killed, and the knob keeps its position for
+(**HIGH**, **MID** or **LOW**): it lights while the band is killed, and the knob keeps its position for
 when you click again. On a controller, a kill key cuts the band while held, or, mapped to **Kill the
 bass, or bring it back** and its like, kills and brings it back at each press, as a click does.
 
@@ -101,22 +108,22 @@ hold at their middle when you turn through it, so you can find flat again withou
 One knob, two filters. Turned left, a low-pass closes from the top down to 40 Hz: the highs go
 first, then the mids. Turned right, a high-pass rises up to 12 kHz: the bass goes first. A small
 zone around the middle does nothing, so a filter knob left near the centre never colours the sound.
-The filter has a slight resonant peak at its cutoff, as DJ mixer filters do.
+The filter has a slight resonant peak at its cutoff, as DJ mixer filters do. It is the **FILTER** knob of each channel, under **LOW**, and a controller's
+**Filter** knob, with **Filter heard or not** to set it aside.
 
 ### Channel fader
 
 The fader sets how loud the deck plays in the master; its meter beside it shows the level before
-the fader. Two options in the deck's menu (the **⋯** key on the deck) change what it does:
+the fader. Two options in the deck menu change what it does:
 
 - **Fader start** (software mixer only): raising the fader from closed plays the deck, closing it
   stops the deck and takes it back to its cue point.
 - **Mute the channel**: the deck is silent in the master but still heard in the headphones. A
-  **MUTE** key lights on the deck while it is muted; press it to hear the deck again.
+  **MUTE** key lights in the deck's head while it is muted; press it to hear the deck again.
 
 ## Crossfader
 
-The crossfader sits in the phase strip between the decks, **A** on its left and **B** on its right.
-Double-click it to centre it.
+The crossfader sits under the channels, **A** on its left and **B** on its right. Double-click it to centre it.
 
 Decks A and C are on the left side, B and D on the right. A deck can also sit in the middle, heard
 whatever the crossfader does, for instance to mix with the channel faders alone. The side of each
@@ -124,30 +131,32 @@ deck is set from a controller or the command palette (<kbd>Ctrl</kbd> <kbd>K</kb
 actions **On the left of the crossfader**, **Heard whatever the crossfader** and **On the right of
 the crossfader**.
 
-The **FX** key beside it opens the [effect unit](/docs/sound/effects/#the-effect-unit), played on
-the master or on the decks chosen. The rest is in the mixer's menu, the **⋯** key at the right end
-of the crossfader:
+The curve is chosen in **Settings** > **Mixing** > **Crossfader curve**:
 
-| Setting | What it does |
+| Curve | What it does |
 | --- | --- |
 | **SMOOTH** | An equal-power curve: both decks are at about −3 dB in the middle, with no dip in the blend. For long mixes. |
 | **SHARP** | Both decks at full volume over the whole travel but the last 4 % at each end, where the deck of the other side cuts. For scratching and cuts. |
-| **REV** | Swaps the sides: towards the left, the decks on the right come in. For hamster style. |
 
-The curve is also in **Settings** > **Mixing** > **Crossfader curve**.
+A controller can also swap the sides, so that towards the left the decks on the right come in, for
+hamster style: **Crossfader sides swapped**.
 
-![The mixer menu open from the ⋯ key beside the crossfader: Master with its LEVEL and BAL knobs, the Master limiter switch, Crossfader with SMOOTH, SHARP and REV, Headphones with CUE/MST, PHONES and SPLIT](../../../../assets/screens/docs/mixer-menu.png)
+The [effect unit](/docs/sound/effects/#the-effect-unit), played on the master or on the decks chosen, is run from a
+controller.
+
+### Four decks
+
+With four decks, the column shows two at a time. Beside the crossfader, the keys **A B** and **C D** (the letters of the decks) choose
+the pair of channels and decks on the screen; the pair of the last track loaded comes up by itself.
+Decks C and D take the keys of A and B with <kbd>Shift</kbd> held (see [Keyboard](/docs/interface/keyboard/#decks-c-and-d)).
+
 
 ## Master
 
-The **Master** row of the mixer's menu holds the master's level and balance:
-
-- **LEVEL** sets the master's overall level, from silence to 0 dB (full right, where it starts).
-  A controller's master knob (**Master level**) moves it too, and it is kept for the next start.
-- **BAL** leans the master to one side: full left plays it on the left speaker only, full right on
-  the right only. It reads `L = R` in the middle and `L 40 %` or `R 40 %` as you turn it.
-- **BOOTH** appears there when booth monitors are set up. See
-  [Booth output](/docs/mixer/inputs/#booth-output).
+The master's level and balance have no knob on the screen. A controller's master knob (**Master level**) sets the master's
+overall level, from silence to 0 dB (full right, where it starts), and **Master balance** leans it to one side: full
+left plays it on the left speaker only, full right on the right only. Both show over the waveforms while they move, and are kept for the next
+start. Booth monitors have their own level: see [Booth output](/docs/mixer/inputs/#booth-output).
 
 The meter in the title bar shows the master's level, and a controller's clip light can show when
 it goes past full scale.
@@ -159,7 +168,7 @@ and EQ add up to, the master never goes past just under full scale. It looks 1 m
 peaks before they happen, which adds 1 ms of latency to the software mixer. The headphones are held
 back by the same millisecond, so the cue and the master stay in time.
 
-Turn it off in the mixer's menu or in **Settings** > **Mixing** > **Master limiter** if you want the
+Turn it off in **Settings** > **Mixing** > **Master limiter** if you want the
 lowest latency and watch your levels yourself.
 
 <Aside type="caution">
@@ -180,12 +189,13 @@ already loaded at once.
 
 ## From a controller
 
-A controller's mixer section drives the same settings: **Volume**, **Gain** (the trim), **EQ low**,
+A controller's mixer section drives the same settings, and those the screen has no knob for: **Volume**, **Gain** (the trim), **EQ low**,
 **EQ mid**, **EQ high**, the kills (**Kill the bass while held**, **Kill the bass, or bring it back**
 and so on), **Filter**, **Filter heard or not** (which sets the filter aside and brings it back where
 it was), **Crossfader**, the crossfader curve (**Crossfader curve: smooth, then sharp** on a switch,
 **Smooth crossfader curve** and **Sharp crossfader curve** on two keys, **The other crossfader
-curve** on one), **Crossfader sides swapped**, **Master balance** and **Master level**.
+curve** on one), **Crossfader sides swapped**, **Master balance**, **Master level**, **Headphones level**
+and the headphones actions (see [Headphones](/docs/mixer/headphones/#from-a-controller)).
 
 When a knob or fader on the screen has moved since you last touched the controller's, the
 controller's takes over only once it reaches the value on the screen: nothing jumps. See
