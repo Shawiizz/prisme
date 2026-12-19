@@ -62,7 +62,8 @@ Mini-BS-RoFormer-V2.5, under the CC BY-NC 4.0 licence: not for commercial use.
 There are several ways, all of which put the track in the same background queue:
 
 - **On the deck**: a deck whose track is not separated shows **Separate this track into stems** in its stems bar,
-  in the place of the lanes. Press it; its percentage shows how far it is.
+  in the place of the lanes. Press it; the lanes fill along the track as it is separated, with the percentage
+  beside them.
 - **As you load it**: with **Separate the tracks as they are loaded or prepared** on, a track loaded on
   a deck is separated at once, starting from where the deck plays, and a track added to the prepare
   list is separated in the background, ready before the set.
@@ -105,8 +106,11 @@ mute it. **Stems bar** in the **View** menu shows or hides it.
   key dims.
 - **The lanes**, thin ones along the whole track, show where each part plays: two lanes (vocals and
   instrumental) or four (vocals, drums, bass and melody). They show at a glance where the vocals come in,
-  where the drums drop out, where the breakdown is, and a line follows the deck's position. They appear once
-  the whole track is separated.
+  where the drums drop out, where the breakdown is, and a line follows the deck's position. They fill along the
+  track as it is separated, with how far it is beside them.
+- **The waveforms** draw a separated stretch by its parts, in the colours of the keys: the vocals white, the
+  drums blue, the bass a paler blue, the melody orange. The rest of the track keeps the usual bands, and the
+  two give way to each other over a few pixels. A muted part turns dark grey where it plays.
 
 The keys come back as the track has them with each track you load.
 
