@@ -2,6 +2,8 @@ import { Component, Directive, booleanAttribute, input, signal } from '@angular/
 import { TestBed } from '@angular/core/testing';
 import type { DecksContent } from '../../../core/models/backend';
 import { LayerService } from '../../../core/services/layer.service';
+import { PreferencesService } from '../../../core/services/preferences.service';
+import { ScreensService } from '../../../core/services/screens.service';
 import { ViewPart, ViewService } from '../../../core/services/view.service';
 
 @Directive({ selector: '[appDeckDropTarget]' })
@@ -63,7 +65,10 @@ describe('DecksScreen', () => {
     vi.unstubAllGlobals();
   });
 
-  async function shown(apart: DecksContent | null = null) {
+  async function shown(
+    apart: DecksContent | null = null,
+    screen: { open: boolean; content: DecksContent } = { open: false, content: 'wavesAndDecks' },
+  ) {
     const { DecksScreen } = await import('./decks-screen');
     TestBed.overrideComponent(DecksScreen, {
       set: {
@@ -80,7 +85,14 @@ describe('DecksScreen', () => {
       },
     });
     TestBed.configureTestingModule({
-      providers: [{ provide: LayerService, useValue: { decks: signal([0, 1]) } }],
+      providers: [
+        { provide: LayerService, useValue: { decks: signal([0, 1]) } },
+        { provide: ScreensService, useValue: { open: signal(screen.open) } },
+        {
+          provide: PreferencesService,
+          useValue: { ui: signal({ decksContent: screen.content }) },
+        },
+      ],
     });
     const fixture = TestBed.createComponent(DecksScreen);
     fixture.componentRef.setInput('apart', apart);
@@ -150,6 +162,23 @@ describe('DecksScreen', () => {
     expect(count('.console')).toBe(0);
     expect(count('app-deck-head')).toBe(0);
     expect(count('app-console-mixer')).toBe(0);
+  });
+
+  it('leaves the waves to a screen of their own that shows them alone', async () => {
+    const { count } = await shown(null, { open: true, content: 'waves' });
+    expect(count('app-deck-waveform')).toBe(0);
+    expect(count('app-deck-head')).toBe(2);
+    expect(count('app-console-mixer')).toBe(1);
+  });
+
+  it('keeps its waves when that screen shows the decks as well', async () => {
+    const { count } = await shown(null, { open: true, content: 'wavesAndDecks' });
+    expect(count('app-deck-waveform')).toBe(4);
+  });
+
+  it('keeps its waves when that screen is closed', async () => {
+    const { count } = await shown(null, { open: false, content: 'waves' });
+    expect(count('app-deck-waveform')).toBe(4);
   });
 
   it('mirrors the controls of the deck on the right', async () => {

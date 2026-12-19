@@ -1,6 +1,8 @@
 import { Component, computed, inject, input } from '@angular/core';
 import type { DecksContent } from '../../../core/models/backend';
 import { LayerService } from '../../../core/services/layer.service';
+import { PreferencesService } from '../../../core/services/preferences.service';
+import { ScreensService } from '../../../core/services/screens.service';
 import { ViewService } from '../../../core/services/view.service';
 import { deckLetter } from '../../../shared/time';
 import { DeckDropTarget } from '../../deck/deck-drop/deck-drop-target';
@@ -19,7 +21,8 @@ import { DeckStems } from '../deck-stems/deck-stems';
  * moved on a controller shows over the waves a moment.
  *
  * In the decks' window on a screen of their own (`apart`) it is all there is: the waves take
- * what the console leaves, or the whole screen when it shows the waves alone.
+ * what the console leaves, or the whole screen when it shows the waves alone. The main window
+ * then leaves its waves to that screen: the console has the room.
  */
 @Component({
   selector: 'app-decks-screen',
@@ -42,8 +45,17 @@ export class DecksScreen {
   readonly apart = input<DecksContent | null>(null);
   protected readonly layer = inject(LayerService);
   protected readonly view = inject(ViewService);
+  private readonly screens = inject(ScreensService);
+  private readonly preferences = inject(PreferencesService);
   protected readonly decks = this.layer.decks;
   protected readonly first = computed(() => this.decks()[0]);
   protected readonly second = computed(() => this.decks()[1]);
   protected readonly letter = deckLetter;
+  /** The waves are on a screen of their own, alone: not shown twice. */
+  protected readonly wavesElsewhere = computed(
+    () =>
+      this.apart() === null &&
+      this.screens.open() &&
+      this.preferences.ui().decksContent === 'waves',
+  );
 }

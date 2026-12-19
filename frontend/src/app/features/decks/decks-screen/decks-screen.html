@@ -1,30 +1,32 @@
 @let a = first();
 @let b = second();
-<section class="waves" [class.flat]="!view.overviews()">
-  @if (a !== undefined) {
-    @if (view.overviews()) {
-      <div class="lane over" [appDeckDropTarget]="a">
-        <span class="pr-tile">{{ letter(a) }}</span>
-        <app-deck-waveform [deck]="a" part="overview" />
+@if (!wavesElsewhere()) {
+  <section class="waves" [class.flat]="!view.overviews()">
+    @if (a !== undefined) {
+      @if (view.overviews()) {
+        <div class="lane over" [appDeckDropTarget]="a">
+          <span class="pr-tile">{{ letter(a) }}</span>
+          <app-deck-waveform [deck]="a" part="overview" />
+        </div>
+      }
+      <div class="lane" [appDeckDropTarget]="a">
+        <app-deck-waveform [deck]="a" part="zoom" />
       </div>
     }
-    <div class="lane" [appDeckDropTarget]="a">
-      <app-deck-waveform [deck]="a" part="zoom" />
-    </div>
-  }
-  @if (b !== undefined) {
-    <div class="lane" [appDeckDropTarget]="b">
-      <app-deck-waveform [deck]="b" part="zoom" />
-    </div>
-    @if (view.overviews()) {
-      <div class="lane over" [appDeckDropTarget]="b">
-        <span class="pr-tile">{{ letter(b) }}</span>
-        <app-deck-waveform [deck]="b" part="overview" />
+    @if (b !== undefined) {
+      <div class="lane" [appDeckDropTarget]="b">
+        <app-deck-waveform [deck]="b" part="zoom" />
       </div>
+      @if (view.overviews()) {
+        <div class="lane over" [appDeckDropTarget]="b">
+          <span class="pr-tile">{{ letter(b) }}</span>
+          <app-deck-waveform [deck]="b" part="overview" />
+        </div>
+      }
     }
-  }
-  <div class="moved"><app-setting-moved /></div>
-</section>
+    <div class="moved"><app-setting-moved /></div>
+  </section>
+}
 
 @if (apart() !== 'waves') {
   <section class="console" [class.no-mixer]="!view.mixer()">
