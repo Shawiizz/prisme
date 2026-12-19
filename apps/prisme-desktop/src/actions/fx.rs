@@ -3,7 +3,7 @@
 //! its three knobs are focused on and the one the screen shows; what the unit is played on.
 
 use super::Performing;
-use crate::dto::{FxDto, SavedFxChain, SeparationDto};
+use crate::dto::{FxChainName, FxDto, SavedFxChain, SeparationDto};
 use crate::error::{AppError, AppResult};
 use crate::state::{fx_commands, lock, AppState};
 use prisme_actions::engine_effect;
@@ -189,6 +189,13 @@ pub fn step_fx_chain(state: &AppState, chain: Chain, step: isize) -> AppResult<(
         None => count - 1,
     };
     load_fx_chain(state, chain, ids[next as usize])
+}
+
+/// The saved chains, by the names they are chosen by.
+pub fn saved_chains(state: &AppState) -> Vec<FxChainName> {
+    state
+        .preferences
+        .read(|p| p.fx_chains.iter().map(|c| FxChainName { id: c.id, name: c.name.clone() }).collect())
 }
 
 /// The saved chain `id` forgotten.
@@ -462,10 +469,9 @@ mod tests {
         hold(&bench, "deck1.fx3.gate", true);
         let gate = super::save_fx_chain(&bench.state, Chain::Deck(0), "Gate").unwrap();
         assert_eq!(super::save_fx_chain(&bench.state, Chain::Deck(0), "Build").unwrap(), build, "over it");
-        let names = || {
-            bench.state.preferences.read(|p| p.fx_chains.iter().map(|c| c.name.clone()).collect::<Vec<_>>())
-        };
+        let names = || super::saved_chains(&bench.state).into_iter().map(|c| c.name).collect::<Vec<_>>();
         assert_eq!(names(), ["Build", "Gate"]);
+        assert_eq!(super::saved_chains(&bench.state).iter().map(|c| c.id).collect::<Vec<_>>(), [build, gate]);
 
         super::load_fx_chain(&bench.state, Chain::Deck(1), gate).unwrap();
         assert_eq!((deck(1).slots, deck(1).saved), (deck(0).slots, Some(gate)));

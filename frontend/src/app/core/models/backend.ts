@@ -1052,6 +1052,11 @@ export type FxChain = {
 };
 
 /**
+ * A saved chain of effects as the page lists it: the name it is chosen by.
+ */
+export type FxChainName = { id: number; name: string };
+
+/**
  * A slot of a chain of effects.
  */
 export type FxSettings = {
@@ -1656,6 +1661,10 @@ export type MixerState = {
    */
   lastRecording: Recording | null;
   unit: FxUnit;
+  /**
+   * The chains of effects saved, to put back on a deck's or the unit's.
+   */
+  fxChains: Array<FxChainName>;
 };
 
 /**

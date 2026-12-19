@@ -1,8 +1,8 @@
 //! The mixer: its knobs and switches, the routing, the live sources, the recording.
 
-use crate::actions::general;
+use crate::actions::{fx, general};
 use crate::choices::{self, BoothChoice, LiveNote, OutputNote};
-use crate::dto::FxUnitDto;
+use crate::dto::{FxChainName, FxUnitDto};
 use crate::state::{free_inputs, live_channels, live_preferences, lock, AppState, EXTERNAL_MIXER_OUTPUTS};
 use prisme_actions::knobs::{self, MixerKnobs};
 use prisme_actions::switch::LiveSource;
@@ -131,6 +131,8 @@ pub struct MixerStateDto {
     /// The last recording ended.
     pub last_recording: Option<RecordingDto>,
     pub unit: FxUnitDto,
+    /// The chains of effects saved, to put back on a deck's or the unit's.
+    pub fx_chains: Vec<FxChainName>,
 }
 
 impl MixerStateDto {
@@ -147,6 +149,7 @@ impl MixerStateDto {
             talkover_depth_db: mixer.talkover_depth_db,
             last_recording: lock(&state.recorded).clone(),
             unit: *lock(&state.unit),
+            fx_chains: fx::saved_chains(state),
         }
     }
 }

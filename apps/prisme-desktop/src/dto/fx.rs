@@ -67,6 +67,15 @@ pub struct SavedFxChain {
     pub slots: [FxDto; FX_SLOTS],
 }
 
+/// A saved chain of effects as the page lists it: the name it is chosen by.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "FxChainName"))]
+pub struct FxChainName {
+    pub id: u32,
+    pub name: String,
+}
+
 /// The unit of effects of the software mixer: its chain, played on the master's music or on the
 /// decks chosen together, after their own effects and faders.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
