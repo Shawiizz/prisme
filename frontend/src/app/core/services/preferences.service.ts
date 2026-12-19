@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
 import { showLanguage } from '../i18n/i18n';
-import { showTheme } from '../theme';
+import { showTheme, showWaveformLook } from '../theme';
 import { EngineService } from './engine.service';
 import type { Key, Preferences, Setting, TakenKey } from '../models/backend';
 
@@ -20,6 +20,7 @@ export function tellPreferences(preferences: Preferences) {
 export async function loadPreferences(): Promise<void> {
   tellPreferences(await invoke<Preferences>('get_preferences'));
   showTheme(told()!.ui.theme);
+  showWaveformLook(told()!.ui.waveform);
   await showLanguage(told()!.ui.language);
 }
 
@@ -54,6 +55,8 @@ export class PreferencesService {
       if (language !== undefined) untracked(() => void showLanguage(language));
       const theme = ui?.theme;
       if (theme !== undefined) untracked(() => showTheme(theme));
+      const waveform = ui?.waveform;
+      if (waveform !== undefined) untracked(() => showWaveformLook(waveform));
     });
   }
 

@@ -1,8 +1,9 @@
 import { Component, ElementRef, computed, effect, inject, input, viewChild } from '@angular/core';
 import { OVERVIEW_POINTS, OverviewService } from '../../core/services/overview.service';
 import { fitToDevicePixels, forgetCanvas } from '../device-pixels';
-import { palette } from '../palette';
-import { BandEnvelopes, OVERVIEW_PEAK } from '../wave-bands';
+import { palette, paletteVersion } from '../palette';
+import { OVERVIEW_PEAK } from '../wave-bands';
+import { Silhouettes } from '../wave-blend';
 
 /** The overview waveform of a track of the library, small, in the colours of the decks'. */
 @Component({
@@ -31,6 +32,7 @@ export class MiniWave {
     effect((onCleanup) => {
       const canvas = this.canvas().nativeElement;
       const overview = this.overview();
+      paletteVersion();
       this.draw(canvas, overview);
       onCleanup(() => forgetCanvas(canvas));
     });
@@ -46,7 +48,8 @@ export class MiniWave {
     if (!ctx || width === 0 || height === 0) return;
     ctx.clearRect(0, 0, width, height);
     if (!overview) return;
-    const envelopes = new BandEnvelopes(width, 0);
+    const colours = palette();
+    const envelopes = new Silhouettes(width, 0, null, colours.style);
     for (let x = 0; x < width; x++) {
       const first = Math.floor((x / width) * OVERVIEW_POINTS);
       const last = Math.max(first + 1, Math.floor(((x + 1) / width) * OVERVIEW_POINTS));
@@ -58,6 +61,6 @@ export class MiniWave {
     envelopes.settle(window.devicePixelRatio || 1, width / OVERVIEW_POINTS, OVERVIEW_PEAK);
     const loudest = envelopes.stackedLevel();
     if (loudest === 0) return;
-    envelopes.drawStack(ctx, palette(), 0, height, height - 0.5, 1 / loudest);
+    envelopes.drawStack(ctx, colours, height, height - 0.5, 1 / loudest);
   }
 }

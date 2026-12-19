@@ -1,0 +1,44 @@
+import { palette } from '../shared/palette';
+import { showWaveformLook } from './theme';
+import type { WaveformLook } from './models/backend';
+
+const NONE = { low: null, mid: null, high: null };
+
+function look(over: Partial<WaveformLook> = {}): WaveformLook {
+  return { style: 'rekordbox', rekordbox: NONE, prisme: NONE, ...over };
+}
+
+describe('showWaveformLook', () => {
+  afterEach(() => showWaveformLook(look()));
+
+  it('shows the style and gives the colours the DJ chose over the theme’s', () => {
+    showWaveformLook(
+      look({
+        style: 'prisme',
+        rekordbox: { ...NONE, low: '#112233' },
+        prisme: { ...NONE, high: '#445566' },
+      }),
+    );
+    const root = document.documentElement;
+    expect(root.dataset['waveStyle']).toBe('prisme');
+    expect(root.style.getPropertyValue('--pr-wave-low')).toBe('#112233');
+    expect(root.style.getPropertyValue('--pr-spectrum-high')).toBe('#445566');
+    expect(root.style.getPropertyValue('--pr-wave-mid')).toBe('');
+  });
+
+  it('gives a colour back to the theme once it is none', () => {
+    showWaveformLook(look({ rekordbox: { ...NONE, mid: '#abcdef' } }));
+    expect(document.documentElement.style.getPropertyValue('--pr-wave-mid')).toBe('#abcdef');
+    showWaveformLook(look());
+    expect(document.documentElement.style.getPropertyValue('--pr-wave-mid')).toBe('');
+  });
+
+  it('has the palette read again, with the style', () => {
+    showWaveformLook(look());
+    const before = palette();
+    expect(before.style).toBe('rekordbox');
+    showWaveformLook(look({ style: 'prisme' }));
+    expect(palette()).not.toBe(before);
+    expect(palette().style).toBe('prisme');
+  });
+});

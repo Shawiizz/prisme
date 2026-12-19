@@ -1,5 +1,6 @@
 import { STEM_TOKENS } from './stem-parts';
-import type { StemPart } from '../core/models/backend';
+import { signal } from '@angular/core';
+import type { StemPart, WaveStyle } from '../core/models/backend';
 
 /** The tokens of the design system (tokens.css) a canvas paints with. */
 export interface Palette {
@@ -7,6 +8,9 @@ export interface Palette {
   low: string;
   mid: string;
   high: string;
+  /** How the waveforms are drawn, and the three colours of the spectrum of the Prisme style. */
+  style: WaveStyle;
+  spectrum: { low: string; mid: string; high: string };
   /** The parts of a separated track, as the waveforms draw them. */
   stems: Record<StemPart, string>;
   light: string;
@@ -38,6 +42,12 @@ export function palette(): Palette {
     low: token('--pr-wave-low'),
     mid: token('--pr-wave-mid'),
     high: token('--pr-wave-high'),
+    style: document.documentElement.dataset['waveStyle'] === 'prisme' ? 'prisme' : 'rekordbox',
+    spectrum: {
+      low: token('--pr-spectrum-low'),
+      mid: token('--pr-spectrum-mid'),
+      high: token('--pr-spectrum-high'),
+    },
     stems: Object.fromEntries(
       Object.entries(STEM_TOKENS).map(([part, name]) => [part, token(name)]),
     ) as Record<StemPart, string>,
@@ -58,7 +68,12 @@ export function palette(): Palette {
   return read;
 }
 
-/** The theme changed: the palette is read again at the next paint. */
+/** Counts the palettes forgotten: what is drawn once, not as it plays, is drawn again. */
+export const paletteVersion = signal(0);
+
+/** The theme or the look of the waveforms changed: the palette is read again at the next
+ * paint. */
 export function forgetPalette() {
   read = null;
+  paletteVersion.update((n) => n + 1);
 }

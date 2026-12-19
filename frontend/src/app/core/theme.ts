@@ -1,5 +1,5 @@
 import { forgetPalette } from '../shared/palette';
-import type { Theme } from './models/backend';
+import type { Theme, WaveColours, WaveformLook } from './models/backend';
 
 const SYSTEM_LIGHT = '(prefers-color-scheme: light)';
 
@@ -22,5 +22,27 @@ export function showTheme(theme: Theme) {
 function apply() {
   const shown = chosen === 'system' ? (following?.matches ? 'light' : 'dark') : chosen;
   document.documentElement.dataset['theme'] = shown ?? 'dark';
+  forgetPalette();
+}
+
+/** The tokens of the colours the DJ chose for the bands of a waveform, in the style's order. */
+const WAVE_TOKENS = {
+  rekordbox: ['--pr-wave-low', '--pr-wave-mid', '--pr-wave-high'],
+  prisme: ['--pr-spectrum-low', '--pr-spectrum-mid', '--pr-spectrum-high'],
+} as const;
+
+/** Shows the waveforms in `look`: its style, and the colours chosen for the bands over the
+ * theme's; the canvases at their next paint. */
+export function showWaveformLook(look: WaveformLook) {
+  const root = document.documentElement;
+  root.dataset['waveStyle'] = look.style;
+  for (const style of ['rekordbox', 'prisme'] as const) {
+    const chosen: WaveColours = look[style];
+    [chosen.low, chosen.mid, chosen.high].forEach((colour, band) => {
+      const token = WAVE_TOKENS[style][band];
+      if (colour) root.style.setProperty(token, colour);
+      else root.style.removeProperty(token);
+    });
+  }
   forgetPalette();
 }

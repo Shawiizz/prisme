@@ -68,7 +68,7 @@ const PAGES: readonly SettingsPage[] = [
     id: 'interface',
     label: () => t('Interface'),
     description: () => t('Language, screens and window of Prisme.'),
-    keywords: 'language french english',
+    keywords: 'language french english waveform colour color rekordbox spectrum',
   },
   {
     id: 'about',
@@ -389,6 +389,21 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
       t(
         'Dark for a booth, light for daylight, contrast when the greys are hard to read; or as the system is.',
       ),
+  },
+  {
+    id: 'interface.waveStyle',
+    page: 'interface',
+    label: () => t('Waveform style'),
+    description: () =>
+      t(
+        'Rekordbox nests the bass, the mids and the highs; Prisme draws one outline in the colour of what plays.',
+      ),
+  },
+  {
+    id: 'interface.waveColours',
+    page: 'interface',
+    label: () => t('Waveform colours'),
+    description: () => t('One colour for the bass, the mids and the highs of the style shown.'),
   },
   {
     id: 'interface.startFullscreen',

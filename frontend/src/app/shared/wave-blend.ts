@@ -1,13 +1,20 @@
 import { BandEnvelopes } from './wave-bands';
+import { SpectrumEnvelopes } from './wave-spectrum';
 import { StemEnvelopes, type StemWave } from './wave-stems';
 import type { Palette } from './palette';
 import type { Waveform } from '../core/models/engine';
+import type { WaveStyle } from '../core/models/backend';
 
 /** The width (CSS px) over which the bands give way to the parts where a separation ends. */
 const RAMP_PX = 14;
 
 type Canvas = OffscreenCanvas;
-type Colours = Pick<Palette, 'low' | 'mid' | 'high' | 'stems' | 'line2'>;
+type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+type Colours = Pick<Palette, 'low' | 'mid' | 'high' | 'spectrum' | 'stems' | 'line2'>;
+
+/** What draws the bands of a track: three nested silhouettes, or one outline in the colour of
+ * what plays. */
+type Bands = BandEnvelopes | SpectrumEnvelopes;
 
 /** How much of each of `columns` columns shows the parts, 0 to 255, from the `coverage` of the
  * columns (from `-pad`, the share of their slices that are separated): the parts where they
@@ -37,7 +44,7 @@ export function columnMask(
  * the one giving way to the other over a few pixels.
  */
 export class Silhouettes {
-  private readonly bands: BandEnvelopes | null;
+  private readonly bands: Bands | null;
   private readonly parts: StemEnvelopes | null;
   private ratio = 1;
 
@@ -45,15 +52,27 @@ export class Silhouettes {
     private readonly columns: number,
     private readonly pad: number,
     stems: StemWave | null,
+    style: WaveStyle = 'rekordbox',
   ) {
     this.parts = stems ? new StemEnvelopes(columns, pad, stems) : null;
-    this.bands = !stems || stems.covered ? new BandEnvelopes(columns, pad) : null;
+    this.bands =
+      stems && !stems.covered
+        ? null
+        : style === 'prisme'
+          ? new SpectrumEnvelopes(columns, pad)
+          : new BandEnvelopes(columns, pad);
   }
 
   /** The slice `i` of `w` falls under `column`, from `-pad` to `columns + pad - 1`. */
   addSlice(column: number, w: Waveform, i: number) {
     this.bands?.addSlice(column, w, i);
     this.parts?.addSlice(column, w, i);
+  }
+
+  /** The slice (`height`, `red`, `green`, `blue`) of a track's overview falls under `column`:
+   * its bands only, an overview knowing nothing of the parts. */
+  add(column: number, height: number, red: number, green: number, blue: number) {
+    this.bands?.add(column, height, red, green, blue);
   }
 
   /** The columns made of their slices and smoothed (see `Envelopes.settle`). */
@@ -69,7 +88,7 @@ export class Silhouettes {
   }
 
   /** The silhouettes mirrored about `mid`, `reach` high at most. */
-  draw(ctx: OffscreenCanvasRenderingContext2D, colours: Colours, mid: number, reach: number) {
+  draw(ctx: Context, colours: Colours, mid: number, reach: number) {
     this.render(
       ctx,
       (target) => this.bands?.draw(target, colours, 0, mid, reach),
@@ -79,13 +98,7 @@ export class Silhouettes {
 
   /** The silhouettes stacked on the line `baseline`, `height` high for the highest, `scale`
    * times their shares. */
-  drawStack(
-    ctx: OffscreenCanvasRenderingContext2D,
-    colours: Colours,
-    baseline: number,
-    height: number,
-    scale: number,
-  ) {
+  drawStack(ctx: Context, colours: Colours, baseline: number, height: number, scale: number) {
     this.render(
       ctx,
       (target) => this.bands?.drawStack(target, colours, 0, baseline, height, scale),
@@ -93,11 +106,7 @@ export class Silhouettes {
     );
   }
 
-  private render(
-    ctx: OffscreenCanvasRenderingContext2D,
-    bands: (ctx: OffscreenCanvasRenderingContext2D) => void,
-    parts: (ctx: OffscreenCanvasRenderingContext2D) => void,
-  ) {
+  private render(ctx: Context, bands: (ctx: Context) => void, parts: (ctx: Context) => void) {
     if (!this.bands || !this.parts) {
       bands(ctx);
       parts(ctx);
@@ -105,7 +114,7 @@ export class Silhouettes {
     }
     const { width, height } = ctx.canvas;
     const mask = columnMask(this.parts!.coverage(), this.pad, this.columns, this.ratio);
-    const layer = (draw: (ctx: OffscreenCanvasRenderingContext2D) => void, alpha: Uint8Array) => {
+    const layer = (draw: (ctx: Context) => void, alpha: Uint8Array) => {
       const image: Canvas = new OffscreenCanvas(width, height);
       const target = image.getContext('2d')!;
       draw(target);

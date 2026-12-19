@@ -252,7 +252,7 @@ export class WaveformPainter {
     const slicesPerPx = (view.spanS * sps) / view.width;
     const known = w.height.length;
     const pad = Math.ceil(EDGE_PAD * view.ratio);
-    const envelopes = new Silhouettes(view.width, pad, stems);
+    const envelopes = new Silhouettes(view.width, pad, stems, this.palette.style);
     const first = view.fromS * sps;
     for (let x = -pad; x < view.width + pad; x++) {
       const from = Math.max(Math.floor(first + x * slicesPerPx), 0);
@@ -304,7 +304,7 @@ export class WaveformPainter {
   ) {
     const n = w.slices;
     const known = w.height.length;
-    const envelopes = new Silhouettes(view.width, 0, stems);
+    const envelopes = new Silhouettes(view.width, 0, stems, this.palette.style);
     for (let x = 0; x < view.width; x++) {
       const first = Math.floor((x / view.width) * n);
       const last = Math.min(Math.max(first + 1, Math.floor(((x + 1) / view.width) * n)), known);

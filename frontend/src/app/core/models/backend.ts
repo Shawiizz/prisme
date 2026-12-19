@@ -2237,6 +2237,11 @@ export type Setting =
   | { "setting": "theme"; "value": Theme }
   | { "setting": "startFullscreen"; "value": boolean }
   | { "setting": "decksContent"; "value": DecksContent }
+  | { "setting": "waveStyle"; "value": WaveStyle }
+  | {
+    "setting": "waveColour";
+    "value": { style: WaveStyle; band: WaveBand; colour: string | null };
+  }
   | { "setting": "allInOneMixes"; "value": boolean }
   | { "setting": "automaticUpdates"; "value": boolean };
 
@@ -2661,6 +2666,10 @@ export type UiPreferences = {
    * them, 0 their own 10 seconds (see [`UiPreferences::WAVEFORM_ZOOMS`]).
    */
   waveformZoom: number;
+  /**
+   * How the waveforms are drawn, and in which colours.
+   */
+  waveform: WaveformLook;
 };
 
 /**
@@ -2730,6 +2739,40 @@ export type VinylStatus = {
  * What SYNC does on a record in relative mode.
  */
 export type VinylSyncMode = "once" | "locked";
+
+/**
+ * The three bands of the music.
+ */
+export type WaveBand = "low" | "mid" | "high";
+
+/**
+ * The colours chosen for the bands of a waveform (`#rrggbb`), the theme's where there is none.
+ */
+export type WaveColours = {
+  low: string | null;
+  mid: string | null;
+  high: string | null;
+};
+
+/**
+ * The way a waveform is drawn.
+ */
+export type WaveStyle = "rekordbox" | "prisme";
+
+/**
+ * How the waveforms are drawn.
+ */
+export type WaveformLook = {
+  style: WaveStyle;
+  /**
+   * The colours of the nested bands of the `Rekordbox` style.
+   */
+  rekordbox: WaveColours;
+  /**
+   * The colours of the spectrum of the `Prisme` style.
+   */
+  prisme: WaveColours;
+};
 
 /**
  * A mode of a controller: `mode` of its group `group`.

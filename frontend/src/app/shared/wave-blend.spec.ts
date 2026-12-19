@@ -9,7 +9,8 @@ const COLOURS = {
   high: 'high',
   stems: { vocals: 'v', drums: 'd', bass: 'b', melody: 'm', instrumental: 'i' },
   line2: 'grey',
-} as Pick<Palette, 'low' | 'mid' | 'high' | 'stems' | 'line2'>;
+  spectrum: { low: '#f00', mid: '#0f0', high: '#00f' },
+} as Pick<Palette, 'low' | 'mid' | 'high' | 'spectrum' | 'stems' | 'line2'>;
 
 function waveOf(slices: number): Waveform {
   const flat = new Uint8Array(slices).fill(200);

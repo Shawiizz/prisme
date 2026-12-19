@@ -1138,5 +1138,14 @@
   "Left: low-pass, right: high-pass": "À gauche : passe-bas, à droite : passe-haut",
   "Where to bring the turntable’s pitch": "Où amener le pitch de la platine",
   "Click: put these effects on the deck · Right click: forget them": "Clic : mettre ces effets sur le deck · Clic droit : les oublier",
-  "Save the current effects…": "Enregistrer les effets actuels…"
+  "Save the current effects…": "Enregistrer les effets actuels…",
+  "Waveform style": "Style des waveforms",
+  "Rekordbox nests the bass, the mids and the highs; Prisme draws one outline in the colour of what plays.": "Rekordbox emboîte les graves, les médiums et les aigus ; Prisme dessine un seul contour, de la couleur de ce qui joue.",
+  "Waveform colours": "Couleurs des waveforms",
+  "One colour for the bass, the mids and the highs of the style shown.": "Une couleur pour les graves, les médiums et les aigus du style affiché.",
+  "Rekordbox": "Rekordbox",
+  "Prisme": "Prisme",
+  "Lows": "Graves",
+  "Mids": "Médiums",
+  "Highs": "Aigus"
 }

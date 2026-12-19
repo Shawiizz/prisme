@@ -3,7 +3,7 @@ import type { Palette } from './palette';
 
 /** The green of a slice whose mid band is the strongest (see the backend's envelope): its full
  * scale is this, not 255. */
-const MID_FULL = 230;
+export const MID_FULL = 230;
 /** The backend's loudness grows as the amplitude to this power, its energy counting the low
  * band twice: a band's share of a slice's height is worked back from them. */
 const LOUDNESS_EXPONENT = 0.6;
@@ -22,8 +22,8 @@ const CURVE = { low: 0.6, mid: 0.9, high: 0.9 };
 /** How far a column is its slices' highest rather than their mean: the peaks of the kicks stay
  * sharp. A column of many slices (a long view) leans on their mean, or every column would show
  * the highest hit of its second and the track would read as a block. */
-const PEAK = 0.6;
-const PEAK_FALLS_PER_SLICES = 4;
+export const PEAK = 0.6;
+export const PEAK_FALLS_PER_SLICES = 4;
 /** The same for a whole track's overview, drawn the same wherever it is: the mean of its
  * slices, with only a trace of their highest. */
 export const OVERVIEW_PEAK = 0.1;
@@ -271,7 +271,7 @@ export class BandEnvelopes extends Envelopes {
 
 /** `values` smoothed in place to `radius` pixels: the highest of the pixels around, the mean of
  * those twice over (a triangle), so that a peak widens as little as the outline allows. */
-function smooth(values: Float32Array, scratch: Float32Array, radius: number) {
+export function smooth(values: Float32Array, scratch: Float32Array, radius: number) {
   if (radius <= 0) return;
   const n = values.length;
   const grown = Math.floor(radius / 2);

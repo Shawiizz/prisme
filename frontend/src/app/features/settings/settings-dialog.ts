@@ -38,6 +38,7 @@ import { megabytes, percent } from '../../shared/readout';
 import { errorText } from '../../core/errors';
 import { Dismiss, overlay } from '../../shared/overlay';
 import { Serial } from '../../shared/serial';
+import { WaveColoursPicker, WaveStylePicker } from './wave-look/wave-look';
 import type {
   AudioBackend,
   AudioChange,
@@ -86,6 +87,8 @@ function inputKey(input: InputChannels | null): string {
     SettingRow,
     SettingControl,
     ScreensMap,
+    WaveColoursPicker,
+    WaveStylePicker,
   ],
   providers: [SettingsSearch],
 })

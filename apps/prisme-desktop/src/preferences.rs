@@ -88,11 +88,74 @@ pub struct UiPreferences {
     /// How close the scrolling waveforms show the tracks: each step in shows √2 times less of
     /// them, 0 their own 10 seconds (see [`UiPreferences::WAVEFORM_ZOOMS`]).
     pub waveform_zoom: i8,
+    /// How the waveforms are drawn, and in which colours.
+    pub waveform: WaveformLook,
 }
 
 impl UiPreferences {
     /// The steps the waveforms zoom by, out and in.
     pub const WAVEFORM_ZOOMS: RangeInclusive<i8> = -3..=3;
+}
+
+/// How the waveforms are drawn.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct WaveformLook {
+    pub style: WaveStyle,
+    /// The colours of the nested bands of the `Rekordbox` style.
+    pub rekordbox: WaveColours,
+    /// The colours of the spectrum of the `Prisme` style.
+    pub prisme: WaveColours,
+}
+
+/// The way a waveform is drawn.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum WaveStyle {
+    /// Three bands nested, as rekordbox draws them: the bass behind, the mids over it, the
+    /// highs at the core.
+    #[default]
+    Rekordbox,
+    /// One outline, in the colour of what plays: the bass, the mids and the highs mixed as
+    /// light through a prism.
+    Prisme,
+}
+
+/// The three bands of the music.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum WaveBand {
+    Low,
+    Mid,
+    High,
+}
+
+/// The colours chosen for the bands of a waveform (`#rrggbb`), the theme's where there is none.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct WaveColours {
+    pub low: Option<String>,
+    pub mid: Option<String>,
+    pub high: Option<String>,
+}
+
+impl WaveColours {
+    pub fn set(&mut self, band: WaveBand, colour: Option<String>) {
+        *match band {
+            WaveBand::Low => &mut self.low,
+            WaveBand::Mid => &mut self.mid,
+            WaveBand::High => &mut self.high,
+        } = colour;
+    }
+}
+
+/// Whether `colour` is written `#rrggbb`.
+pub fn is_hex_colour(colour: &str) -> bool {
+    colour.len() == 7 && colour.starts_with('#') && colour[1..].bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 /// What the decks' window of their own shows.

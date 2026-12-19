@@ -5,7 +5,16 @@ import type { Preferences } from '../models/backend';
 
 const preferences = (ui: Partial<Preferences['ui']>) =>
   ({
-    ui: { language: null, startFullscreen: false, ...ui },
+    ui: {
+      language: null,
+      startFullscreen: false,
+      waveform: {
+        style: 'rekordbox',
+        rekordbox: { low: null, mid: null, high: null },
+        prisme: { low: null, mid: null, high: null },
+      },
+      ...ui,
+    },
   }) as Preferences;
 
 describe('loadPreferences', () => {

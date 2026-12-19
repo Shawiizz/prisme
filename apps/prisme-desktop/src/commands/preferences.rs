@@ -3,8 +3,8 @@ use crate::commands::blocking;
 use crate::dto::{PreferencesDto, TakenKeyDto, TargetDto};
 use crate::error::{AppError, AppResult};
 use crate::preferences::{
-    DeckCount, DecksContent, KeyPreference, Language, Preferences, QuantizeStep, RecordFormat, Theme,
-    VinylSync,
+    is_hex_colour, DeckCount, DecksContent, KeyPreference, Language, Preferences, QuantizeStep, RecordFormat,
+    Theme, VinylSync, WaveBand, WaveStyle,
 };
 use crate::shortcuts;
 use crate::state::{lock, AppState};
@@ -53,6 +53,14 @@ pub enum Setting {
     StartFullscreen(bool),
     /// What the decks' window of their own shows.
     DecksContent(DecksContent),
+    /// How the waveforms are drawn.
+    WaveStyle(WaveStyle),
+    /// A band of the waveforms' `style` in `colour` (`#rrggbb`), the theme's if there is none.
+    WaveColour {
+        style: WaveStyle,
+        band: WaveBand,
+        colour: Option<String>,
+    },
     /// Prisme mixes on the sound card of a controller with no mixer of its own.
     AllInOneMixes(bool),
     /// New versions downloaded and put in place by themselves (a computer's).
@@ -126,6 +134,17 @@ impl Setting {
             Setting::Theme(theme) => p.ui.theme = theme,
             Setting::StartFullscreen(on) => p.ui.start_fullscreen = on,
             Setting::DecksContent(content) => p.ui.decks_content = content,
+            Setting::WaveStyle(style) => p.ui.waveform.style = style,
+            Setting::WaveColour { style, band, colour } => {
+                if colour.as_deref().is_some_and(|c| !is_hex_colour(c)) {
+                    return Err(AppError::Other("a colour is written #rrggbb".into()));
+                }
+                let colours = match style {
+                    WaveStyle::Rekordbox => &mut p.ui.waveform.rekordbox,
+                    WaveStyle::Prisme => &mut p.ui.waveform.prisme,
+                };
+                colours.set(band, colour.map(|c| c.to_ascii_lowercase()));
+            }
             Setting::AllInOneMixes(on) => {
                 p.mixer.all_in_one_mixes = on;
                 return Ok(Then::Route);
@@ -313,6 +332,40 @@ mod tests {
         assert_eq!(hidden(), ["album", "year"]);
         change(&state, column("album", true)).unwrap();
         assert_eq!(hidden(), ["year"]);
+    }
+
+    #[test]
+    fn a_waveform_colour_is_kept_by_style_and_band_or_given_back_to_the_theme() {
+        let state = state();
+        let colour = |style, band, colour: Option<&str>| Setting::WaveColour {
+            style,
+            band,
+            colour: colour.map(Into::into),
+        };
+        let look = || state.preferences.read(|p| p.ui.waveform.clone());
+        change(&state, colour(WaveStyle::Prisme, WaveBand::Mid, Some("#A6E25C"))).unwrap();
+        change(&state, colour(WaveStyle::Rekordbox, WaveBand::Low, Some("#112233"))).unwrap();
+        assert_eq!(look().prisme.mid.as_deref(), Some("#a6e25c"));
+        assert_eq!(look().rekordbox.low.as_deref(), Some("#112233"));
+        assert_eq!(look().prisme.low, None);
+        change(&state, colour(WaveStyle::Prisme, WaveBand::Mid, None)).unwrap();
+        assert_eq!(look().prisme.mid, None);
+        change(&state, Setting::WaveStyle(WaveStyle::Prisme)).unwrap();
+        assert_eq!(look().style, WaveStyle::Prisme);
+    }
+
+    #[test]
+    fn a_waveform_colour_that_is_not_a_hex_colour_is_refused() {
+        let state = state();
+        for bad in ["red", "#12345", "#12345g", "112233", "url(x)"] {
+            let colour = Setting::WaveColour {
+                style: WaveStyle::Prisme,
+                band: WaveBand::Low,
+                colour: Some(bad.into()),
+            };
+            assert!(change(&state, colour).is_err(), "{bad}");
+        }
+        assert_eq!(state.preferences.read(|p| p.ui.waveform.clone()), Default::default());
     }
 
     #[test]

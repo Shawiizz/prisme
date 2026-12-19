@@ -52,6 +52,11 @@
   --pr-wave-low: #2f6bff;
   --pr-wave-mid: #ff9d2e;
   --pr-wave-high: #ffffff;
+  /* The colours of the spectrum, for the Prisme style of the waveforms: low frequencies red,
+     high ones violet, as light through a prism */
+  --pr-spectrum-low: #ff5442;
+  --pr-spectrum-mid: #a6e25c;
+  --pr-spectrum-high: #8f7bff;
 
   /* Keys: one hue per Camelot number, in the order of the wheel, so that compatible
      keys have neighbouring colours. Minor keys deep, major keys pale (see .pr-key). */
@@ -93,7 +98,7 @@
   --pr-play: #6fd37f;
   --pr-stem-vocals: var(--pr-wave-high);
   --pr-stem-drums: var(--pr-wave-low);
-  --pr-stem-bass: #8db4ff;
+  --pr-stem-bass: color-mix(in srgb, var(--pr-wave-low) 55%, white);
   --pr-stem-melody: var(--pr-wave-mid);
 
   /* Type: Instrument Sans to read, Martian Mono for every number that changes */
@@ -162,11 +167,14 @@
   --pr-wave-low: #2457e6;
   --pr-wave-mid: #f08a00;
   --pr-wave-high: #2b2f36;
+  --pr-spectrum-low: #e2311f;
+  --pr-spectrum-mid: #4f9a12;
+  --pr-spectrum-high: #5f46f0;
   --pr-cue: #b88a00;
   --pr-play: #1f9d3f;
   --pr-stem-vocals: var(--pr-wave-high);
   --pr-stem-drums: var(--pr-wave-low);
-  --pr-stem-bass: #6f97f0;
+  --pr-stem-bass: color-mix(in srgb, var(--pr-wave-low) 55%, white);
   --pr-stem-melody: var(--pr-wave-mid);
   --pr-key-l: 0.55;
   --pr-key-c: 0.14;
