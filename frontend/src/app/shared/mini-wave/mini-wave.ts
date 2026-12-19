@@ -56,9 +56,8 @@ export class MiniWave {
       }
     }
     envelopes.settle(window.devicePixelRatio || 1, width / OVERVIEW_POINTS, 0.1);
-    const loudest = envelopes.level();
+    const loudest = envelopes.stackedLevel();
     if (loudest === 0) return;
-    const mid = height / 2;
-    envelopes.draw(ctx, palette(), 0, mid, mid - 0.5, 1 / loudest);
+    envelopes.drawStack(ctx, palette(), 0, height, height - 0.5, 1 / loudest);
   }
 }

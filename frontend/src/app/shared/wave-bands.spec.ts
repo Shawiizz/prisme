@@ -27,6 +27,32 @@ function drawn(envelopes: BandEnvelopes, scale = 1, mid = 100, reach = 100) {
   return shapes;
 }
 
+/** What `BandEnvelopes.drawStack` fills, in order: its colour and the heights above the
+ * baseline. */
+function stacked(envelopes: BandEnvelopes, scale = 1, height = 100) {
+  const shapes: { colour: string; tops: number[] }[] = [];
+  let colour = '';
+  let tops: number[] = [];
+  envelopes.drawStack(
+    {
+      set fillStyle(value: string | CanvasGradient | CanvasPattern) {
+        colour = String(value);
+      },
+      beginPath: () => (tops = []),
+      moveTo: () => undefined,
+      lineTo: (_x: number, y: number) => tops.push(height - y),
+      closePath: () => undefined,
+      fill: () => shapes.push({ colour, tops: tops.slice(0, -1) }),
+    } as unknown as CanvasRenderingContext2D,
+    COLOURS,
+    0,
+    height,
+    height,
+    scale,
+  );
+  return shapes;
+}
+
 /** `columns` columns of slices all alike. */
 function steady(slice: [number, number, number, number], columns = 24) {
   const envelopes = new BandEnvelopes(columns, 0);
@@ -121,14 +147,39 @@ describe('BandEnvelopes', () => {
     for (let x = 8; x < 32; x++) expect(left.low[x + 8]).toBeCloseTo(whole.low[x], 5);
     for (let x = 0; x < 24; x++) expect(right.low[x + 8]).toBeCloseTo(whole.low[32 + x], 5);
   });
+});
 
-  it('scales the loud columns to the full reach, no further', () => {
+describe('BandEnvelopes stacked', () => {
+  it('stacks the highs over the mids over the bass, from the line up', () => {
+    const shapes = stacked(steady([200, 255, 140, 90]));
+    expect(shapes.map((s) => s.colour)).toEqual(['white', 'orange', 'blue']);
+    const [high, mid, low] = shapes.map((s) => s.tops[12]);
+    expect(low).toBeGreaterThan(0);
+    expect(mid).toBeGreaterThan(low);
+    expect(high).toBeGreaterThan(mid);
+  });
+
+  it('scales the loud columns to the full height, no further, the bands in proportion', () => {
     const envelopes = steady([120, 255, 120, 40]);
-    const level = envelopes.level();
+    const level = envelopes.stackedLevel();
     expect(level).toBeGreaterThan(0);
-    const [low] = drawn(envelopes, 1 / level).map((s) => Math.max(...s.tops));
-    expect(low).toBeCloseTo(100, 3);
-    const [more] = drawn(envelopes, 3 / level).map((s) => Math.max(...s.tops));
-    expect(more).toBeCloseTo(100, 3);
+    const exactly = stacked(envelopes, 1 / level).map((s) => Math.max(...s.tops));
+    expect(exactly[0]).toBeCloseTo(100, 3);
+    const more = stacked(envelopes, 3 / level);
+    expect(Math.max(...more[0].tops)).toBeCloseTo(100, 3);
+    const share = (scale: number) => {
+      const [, mid, low] = stacked(envelopes, scale).map((s) => s.tops[12]);
+      return mid / low;
+    };
+    expect(share(3 / level)).toBeCloseTo(share(10 / level), 3);
+  });
+
+  it('keeps a line of the bass where the track is quiet, and nothing past its end', () => {
+    const envelopes = new BandEnvelopes(10, 0);
+    for (let x = 0; x < 5; x++) envelopes.add(x, 0, 0, 0, 0);
+    envelopes.settle(1, 1);
+    const low = stacked(envelopes).at(-1)!;
+    expect(low.tops[1]).toBeCloseTo(1, 5);
+    expect(low.tops[9]).toBe(0);
   });
 });

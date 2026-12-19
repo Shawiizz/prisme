@@ -24,8 +24,9 @@ const EDGE_PAD = 8;
  * Draws the waveforms (design/DESIGN.md, Waveform): the envelope the backend made of each slice,
  * its bands in three layers (the bass in blue behind, the mids in orange over it, the highs and
  * the voice in white at the core), or, for a separated track, its parts in the colour of their
- * keys; the beat grid over it, discreet (the bars in red, marked at both edges); cues as flags
- * in their tag colour, the loop as a band of light and the playhead, dispersed on its edges.
+ * keys (the whole track's strip stacks them on its bottom edge instead, the bass at the bottom);
+ * the beat grid over it, discreet (the bars in red, marked at both edges); cues as flags in
+ * their tag colour, the loop as a band of light and the playhead, dispersed on its edges.
  */
 export class WaveformPainter {
   private palette = palette();
@@ -287,8 +288,8 @@ export class WaveformPainter {
     return this.overview;
   }
 
-  /** The silhouettes of the bands (the parts of a separated track), each column the blend of its
-   * slices' highest and their mean, the loudest across the whole height. */
+  /** The bands (the parts of a separated track) stacked on the bottom edge, each column the
+   * blend of its slices' highest and their mean, the loudest to the whole height. */
   private drawOverviewAudio(
     ctx: OffscreenCanvasRenderingContext2D,
     w: Waveform,
@@ -308,10 +309,9 @@ export class WaveformPainter {
       }
     }
     envelopes.settle(view.ratio, view.width / n);
-    const loudest = envelopes.level();
+    const loudest = envelopes.stackedLevel();
     if (loudest === 0) return;
-    const mid = view.height / 2;
-    envelopes.draw(ctx, this.palette, 0, mid, mid - 1, 1 / loudest);
+    envelopes.drawStack(ctx, this.palette, 0, view.height, view.height - 1, 1 / loudest);
   }
 
   /** Another theme shown: its palette taken, what was drawn in the one before drawn again. */

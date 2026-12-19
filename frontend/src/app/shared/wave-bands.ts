@@ -27,6 +27,9 @@ const PEAK_FALLS_PER_SLICES = 4;
 /** The radius (px at the ratio of 1) the envelope of each band is smoothed over, before and
  * after: the bass a swell, the highs keep their transients. */
 const SMOOTHING = { low: 0.7, mid: 0.4, high: 0 };
+/** What each band adds to a stack, of the share it holds: the bass the body, the mids over it,
+ * the highs a thin crest. */
+const STACKED = { low: 1, mid: 0.9, high: 0.6 };
 
 /** A slice's three bands as shares (0 to 1) of the full height: its `height` (0 to 255) and
  * the balance of its colour. The backend's colour is each band against the strongest, so the
@@ -73,6 +76,7 @@ export class Envelopes {
   private readonly peaks: Float32Array[];
   private readonly sums: Float32Array[];
   private readonly counts: Uint16Array;
+  private readonly scratch: Float32Array;
 
   constructor(
     readonly columns: number,
@@ -85,6 +89,7 @@ export class Envelopes {
     this.peaks = radii.map(layer);
     this.sums = radii.map(layer);
     this.counts = new Uint16Array(size);
+    this.scratch = new Float32Array(radii.length);
   }
 
   /** A slice with `shares` of the full height for each layer falls under `column`, from `-pad`
@@ -121,18 +126,61 @@ export class Envelopes {
     }
   }
 
-  /** The level `share` of the columns stay under, of the strongest of the layers in each: what a
-   * long view is scaled by, so that a few peaks do not flatten the rest. */
-  level(share = 0.995): number {
-    const outer = new Float32Array(this.columns);
-    for (let i = 0; i < this.columns; i++) {
-      const at = i + this.pad;
+  /** How much each layer adds to a stack at column `i` (from `-pad`), the first at the bottom:
+   * what it holds of its own. */
+  protected thickness(i: number, out: Float32Array) {
+    for (let k = 0; k < this.layers.length; k++) out[k] = this.layers[k][i];
+  }
+
+  /** The height of the whole stack at column `i`. */
+  private stackHeight(i: number): number {
+    this.thickness(i, this.scratch);
+    return this.scratch.reduce((total, part) => total + part, 0);
+  }
+
+  /** The height `share` of the columns' stacks stay under: what a whole track is scaled by, so
+   * that a few peaks do not flatten the rest. */
+  stackedLevel(share = 0.995): number {
+    const heights = new Float32Array(this.columns);
+    for (let i = 0; i < this.columns; i++) heights[i] = this.stackHeight(i + this.pad);
+    heights.sort();
+    return heights[Math.min(Math.floor(share * this.columns), this.columns - 1)] ?? 0;
+  }
+
+  /** The layers stacked on the line `baseline`, the first at the bottom, `height` high for a
+   * share of 1, `scale` times their shares: a column whose stack would pass the height is
+   * brought to it, the layers in proportion. Every column with slices keeps a line, the first
+   * layer's. The first column of the envelopes at `x0 - pad`. */
+  protected drawStacked(
+    ctx: Pick<
+      OffscreenCanvasRenderingContext2D,
+      'fillStyle' | 'beginPath' | 'moveTo' | 'lineTo' | 'closePath' | 'fill'
+    >,
+    colours: readonly string[],
+    x0: number,
+    baseline: number,
+    height: number,
+    scale: number,
+  ) {
+    const count = this.layers.length;
+    const size = this.counts.length;
+    const tops = this.layers.map(() => new Float32Array(size));
+    const parts = this.scratch;
+    for (let i = 0; i < size; i++) {
+      this.thickness(i, parts);
+      const total = parts.reduce((sum, part) => sum + part, 0);
+      const fit = total * scale > 1 ? 1 / total : scale;
+      const line = this.counts[i] > 0 ? 1 / height : 0;
       let top = 0;
-      for (const layer of this.layers) top = Math.max(top, layer[at]);
-      outer[i] = top;
+      for (let k = 0; k < count; k++) {
+        top += parts[k] * fit;
+        tops[k][i] = Math.max(top, line);
+      }
     }
-    outer.sort();
-    return outer[Math.min(Math.floor(share * this.columns), this.columns - 1)] ?? 0;
+    for (let k = count - 1; k >= 0; k--) {
+      ctx.fillStyle = colours[k];
+      stackShape(ctx, tops[k], x0 - this.pad, baseline, height);
+    }
   }
 
   /** The silhouettes, the first layer behind, `reach` high above and below `mid` for a share
@@ -169,6 +217,12 @@ export class BandEnvelopes extends Envelopes {
     return this.layers[0];
   }
 
+  protected override thickness(i: number, out: Float32Array) {
+    out[0] = this.layers[0][i] * STACKED.low;
+    out[1] = this.layers[1][i] * STACKED.mid;
+    out[2] = this.layers[2][i] * STACKED.high;
+  }
+
   get mid(): Float32Array {
     return this.layers[1];
   }
@@ -197,6 +251,19 @@ export class BandEnvelopes extends Envelopes {
   ) {
     this.drawLayers(ctx, [colours.low, colours.mid, colours.high], x0, mid, reach, scale);
   }
+
+  /** The bands as a stack on the line `baseline`, as a whole track is shown: the bass at the
+   * bottom, the mids over it, the highs at the top. */
+  drawStack(
+    ctx: Parameters<Envelopes['drawStacked']>[0],
+    colours: Pick<Palette, 'low' | 'mid' | 'high'>,
+    x0: number,
+    baseline: number,
+    height: number,
+    scale = 1,
+  ) {
+    this.drawStacked(ctx, [colours.low, colours.mid, colours.high], x0, baseline, height, scale);
+  }
 }
 
 /** `values` smoothed in place to `radius` pixels: the highest of the pixels around, the mean of
@@ -223,6 +290,25 @@ function smooth(values: Float32Array, scratch: Float32Array, radius: number) {
     }
   }
   values.set(scratch);
+}
+
+/** One filled shape, `values[i] * height` above `baseline` at the column `x + i`. */
+function stackShape(
+  ctx: Pick<
+    OffscreenCanvasRenderingContext2D,
+    'beginPath' | 'moveTo' | 'lineTo' | 'closePath' | 'fill'
+  >,
+  values: Float32Array,
+  x: number,
+  baseline: number,
+  height: number,
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + 0.5, baseline);
+  for (let i = 0; i < values.length; i++) ctx.lineTo(x + i + 0.5, baseline - values[i] * height);
+  ctx.lineTo(x + values.length - 0.5, baseline);
+  ctx.closePath();
+  ctx.fill();
 }
 
 /** One filled shape, `values[i] * reach` above and below `mid` at the column `x + i`. */

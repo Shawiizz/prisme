@@ -96,7 +96,61 @@ describe('StemEnvelopes', () => {
   it('keeps the track outline whatever is muted', () => {
     const open = { rows, muted: [false, false, false, false] };
     const shut = { rows, muted: [true, true, true, true] };
-    expect(drawn(open).level()).toBeCloseTo(drawn(shut).level(), 6);
+    expect(drawn(open).stackedLevel()).toBeCloseTo(drawn(shut).stackedLevel(), 6);
+  });
+});
+
+describe('StemEnvelopes stacked', () => {
+  const rows = [
+    new Uint8Array(8).fill(40),
+    new Uint8Array(8).fill(80),
+    new Uint8Array(8).fill(100),
+    new Uint8Array(8).fill(60),
+  ];
+
+  /** The colours `drawStack` fills, in order, and the height of the first. */
+  function stack(envelopes: StemEnvelopes) {
+    const shapes: { colour: string; top: number }[] = [];
+    let colour = '';
+    let top = 0;
+    envelopes.drawStack(
+      {
+        set fillStyle(value: string | CanvasGradient | CanvasPattern) {
+          colour = String(value);
+        },
+        beginPath: () => undefined,
+        moveTo: () => undefined,
+        lineTo: (_x: number, y: number) => (top = Math.max(top, 100 - y)),
+        closePath: () => undefined,
+        fill: () => {
+          shapes.push({ colour, top });
+          top = 0;
+        },
+      } as unknown as CanvasRenderingContext2D,
+      COLOURS,
+      0,
+      100,
+      100,
+    );
+    return shapes;
+  }
+
+  it('stacks the vocals over the melody over the drums over the bass', () => {
+    const wave = { rows, muted: [false, false, false, false] };
+    const shapes = stack(drawn(wave));
+    expect(shapes.map((s) => s.colour)).toEqual(['green', 'pink', 'blue', 'orange']);
+    expect(shapes[0].top).toBeGreaterThan(shapes[1].top);
+    expect(shapes[2].top).toBeGreaterThan(shapes[3].top);
+  });
+
+  it('draws a muted part grey, in its place in the stack', () => {
+    const wave = { rows, muted: [false, true, false, true] };
+    expect(stack(drawn(wave)).map((s) => s.colour)).toEqual(['green', 'grey', 'grey', 'orange']);
+  });
+
+  it('stacks the vocals over the instrumental of a track separated in two', () => {
+    const wave = { rows: rows.slice(0, 2), muted: [false, false] };
+    expect(stack(drawn(wave)).map((s) => s.colour)).toEqual(['green', 'pink']);
   });
 });
 
