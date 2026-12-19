@@ -7,7 +7,8 @@
 //!   start ([`sections`]), pinned on the kicks of a track whose tempo drifts ([`drift`]).
 //! * [`key`]: musical key, with its Camelot code.
 //! * [`loudness`]: loudness (LUFS), to play tracks at the same level.
-//! * [`stem_activity`]: where each part of a separated track plays.
+//! * [`stem_activity`]: where each part of a separated track plays; [`stem_waveform`]: the
+//!   waveform of each.
 //!
 //! Tempo and key work on a mono copy decimated to ~11 kHz ([`dsp`]), and the tempo on
 //! onset envelopes ([`onset`]).
@@ -23,6 +24,7 @@ pub mod onset;
 mod priority;
 pub mod sections;
 pub mod stem_activity;
+pub mod stem_waveform;
 pub mod tempo;
 pub mod waveform;
 
@@ -32,6 +34,7 @@ pub use priority::{
     analysis_priority, background_priority, for_a_deck, full_speed, normal_priority, set_full_speed,
 };
 pub use stem_activity::{stem_activity, ACTIVITY_SLICES_PER_S};
+pub use stem_waveform::stem_waveform;
 pub use tempo::{octave_ratio, Tempo, DEFAULT_MIN_BPM};
 pub use waveform::{compute_waveform, Waveform, WaveformBuilder, WAVEFORM_SLICES_PER_S};
 

@@ -514,6 +514,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::stems::separate_library,
         commands::targets::list_targets,
         commands::tracks::stem_activity,
+        commands::tracks::stem_waveform,
         commands::tracks::watch_waveform,
         commands::website::open_website,
         scope_stream::subscribe_scope,

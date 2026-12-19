@@ -16,12 +16,24 @@ const FULL_ABOVE: f64 = 150.0;
 /// (silent) to 255 (full scale) per part, [`ACTIVITY_SLICES_PER_S`] a second. `None` unless
 /// every stem has the track's rate and length and is all there.
 pub fn stem_activity(track: &TrackAudio, stems: &[&TrackAudio]) -> Option<Vec<Vec<u8>>> {
+    let rows = mean_squares(track, stems, ACTIVITY_SLICES_PER_S)?;
+    Some(rows.iter().map(|row| row.iter().map(|&power| level(power)).collect()).collect())
+}
+
+/// The mean square of each of `stems` along `track`, then of the rest (the track minus the
+/// stems), `slices_per_s` slices a second. `None` unless every stem has the track's rate and
+/// length and is all there.
+pub(crate) fn mean_squares(
+    track: &TrackAudio,
+    stems: &[&TrackAudio],
+    slices_per_s: f64,
+) -> Option<Vec<Vec<f64>>> {
     let frames = track.frames();
     let fits = |s: &&TrackAudio| s.sample_rate() == track.sample_rate() && s.frames() == frames;
     if !track.is_complete() || !stems.iter().all(|s| fits(s) && s.is_complete()) {
         return None;
     }
-    let slice = (f64::from(track.sample_rate()) / ACTIVITY_SLICES_PER_S).round() as usize;
+    let slice = (f64::from(track.sample_rate()) / slices_per_s).round() as usize;
     let slices = frames.div_ceil(slice);
     // complete: their views hold every frame
     let (track, stems): (_, Vec<_>) = (track.view(), stems.iter().map(|s| s.view()).collect());
@@ -41,7 +53,7 @@ pub fn stem_activity(track: &TrackAudio, stems: &[&TrackAudio]) -> Option<Vec<Ve
             power[stems.len()] += f64::from(rest_l * rest_l + rest_r * rest_r);
         }
         for (row, sum) in rows.iter_mut().zip(&power) {
-            row.push(level(sum / (2 * (end - start)) as f64));
+            row.push(sum / (2 * (end - start)) as f64);
         }
     }
     Some(rows)
