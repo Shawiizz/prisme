@@ -6,11 +6,6 @@
     (click)="separate()"
   >
     <span>{{ 'Separate this track into stems' | t }}</span>
-    @let done = separating();
-    @if (done !== null) {
-      <span class="pr-num">{{ percent(done) }}</span>
-      <i [style.--done]="done"></i>
-    }
   </button>
 } @else {
   <div class="lanes" role="img" [attr.aria-label]="lanesTitle()" [title]="lanesTitle()">
@@ -18,6 +13,9 @@
       <canvas #lanes></canvas>
     }
   </div>
+  @if (separating(); as done) {
+    <span class="pr-num progress">{{ percent(done) }}</span>
+  }
 }
 
 @if (parts().length) {

@@ -56,7 +56,19 @@ describe('stemShares', () => {
     const [outer, ...inner] = Array.from(stemShares(200, [60, 30, 90, 40], new Float32Array(4)));
     expect(outer).toBeCloseTo(200 / 255, 5);
     expect([outer, ...inner].every((share, i, all) => i === 0 || share < all[i - 1])).toBe(true);
-    expect(inner.at(-1)).toBeCloseTo((200 / 255) * (60 / Math.hypot(60, 30, 90, 40)), 5);
+    const weights = [60, 30, 90, 40].map((level) => (level / 255) ** 0.6);
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    expect(inner.at(-1)).toBeCloseTo((200 / 255) * (weights[0] / total), 5);
+  });
+
+  it('keeps a loud part from drowning those that play softly', () => {
+    // the vocals, the drums, the bass, the melody: the drums fifty times the vocals' power
+    const [outer, ...inner] = Array.from(stemShares(255, [10, 200, 30, 30], new Float32Array(4)));
+    const ring = (layer: number) =>
+      layer === inner.length ? inner[layer - 1] : [outer, ...inner][layer] - inner[layer];
+    const rings = [0, 1, 2].map(ring);
+    expect(Math.max(...rings, inner[inner.length - 1])).toBeLessThan(0.6);
+    expect(inner[inner.length - 1]).toBeGreaterThan(0.08);
   });
 
   it('gives a part nothing of its own a layer as wide as the one outside it', () => {
@@ -79,23 +91,30 @@ describe('StemEnvelopes', () => {
   ];
 
   it('draws the melody behind to the vocals at the core, each in its colour', () => {
-    const wave = { rows, muted: [false, false, false, false] };
+    const wave = { rows, covered: null, revision: 1, muted: [false, false, false, false] };
     expect(filled(drawn(wave))).toEqual(['pink', 'orange', 'blue', 'green']);
   });
 
   it('draws a muted part grey, in its place', () => {
-    const wave = { rows, muted: [false, true, false, true] };
+    const wave = { rows, covered: null, revision: 1, muted: [false, true, false, true] };
     expect(filled(drawn(wave))).toEqual(['grey', 'orange', 'grey', 'green']);
   });
 
   it('draws the vocals and the instrumental of a track separated in two', () => {
-    const wave = { rows: rows.slice(0, 2), muted: [false, false] };
+    const wave = { rows: rows.slice(0, 2), covered: null, revision: 1, muted: [false, false] };
     expect(filled(drawn(wave))).toEqual(['pink', 'green']);
   });
 
+  it('knows which columns are separated, a part not read adding nothing to them', () => {
+    const covered = Uint8Array.from([1, 1, 1, 1, 0, 0, 0, 0]);
+    const envelopes = drawn({ rows, covered, revision: 1, muted: [false, false, false, false] });
+    expect([...envelopes.coverage()]).toEqual([1, 1, 1, 1, 0, 0, 0, 0]);
+    expect(envelopes.stackedLevel()).toBeGreaterThan(0);
+  });
+
   it('keeps the track outline whatever is muted', () => {
-    const open = { rows, muted: [false, false, false, false] };
-    const shut = { rows, muted: [true, true, true, true] };
+    const open = { rows, covered: null, revision: 1, muted: [false, false, false, false] };
+    const shut = { rows, covered: null, revision: 1, muted: [true, true, true, true] };
     expect(drawn(open).stackedLevel()).toBeCloseTo(drawn(shut).stackedLevel(), 6);
   });
 });
@@ -136,7 +155,7 @@ describe('StemEnvelopes stacked', () => {
   }
 
   it('stacks the vocals over the melody over the drums over the bass', () => {
-    const wave = { rows, muted: [false, false, false, false] };
+    const wave = { rows, covered: null, revision: 1, muted: [false, false, false, false] };
     const shapes = stack(drawn(wave));
     expect(shapes.map((s) => s.colour)).toEqual(['green', 'pink', 'blue', 'orange']);
     expect(shapes[0].top).toBeGreaterThan(shapes[1].top);
@@ -144,12 +163,12 @@ describe('StemEnvelopes stacked', () => {
   });
 
   it('draws a muted part grey, in its place in the stack', () => {
-    const wave = { rows, muted: [false, true, false, true] };
+    const wave = { rows, covered: null, revision: 1, muted: [false, true, false, true] };
     expect(stack(drawn(wave)).map((s) => s.colour)).toEqual(['green', 'grey', 'grey', 'orange']);
   });
 
   it('stacks the vocals over the instrumental of a track separated in two', () => {
-    const wave = { rows: rows.slice(0, 2), muted: [false, false] };
+    const wave = { rows: rows.slice(0, 2), covered: null, revision: 1, muted: [false, false] };
     expect(stack(drawn(wave)).map((s) => s.colour)).toEqual(['green', 'pink']);
   });
 });
@@ -158,10 +177,31 @@ describe('sameStemWave', () => {
   const rows = [new Uint8Array(1)];
 
   it('tells waves alike by their levels and the parts muted', () => {
-    expect(sameStemWave({ rows, muted: [false] }, { rows, muted: [false] })).toBe(true);
-    expect(sameStemWave({ rows, muted: [false] }, { rows, muted: [true] })).toBe(false);
-    expect(sameStemWave({ rows, muted: [false] }, { rows: [...rows], muted: [false] })).toBe(false);
+    expect(
+      sameStemWave(
+        { rows, covered: null, revision: 1, muted: [false] },
+        { rows, covered: null, revision: 1, muted: [false] },
+      ),
+    ).toBe(true);
+    expect(
+      sameStemWave(
+        { rows, covered: null, revision: 1, muted: [false] },
+        { rows, covered: null, revision: 1, muted: [true] },
+      ),
+    ).toBe(false);
+    expect(
+      sameStemWave(
+        { rows, covered: null, revision: 1, muted: [false] },
+        { rows, covered: null, revision: 2, muted: [false] },
+      ),
+    ).toBe(false);
+    expect(
+      sameStemWave(
+        { rows, covered: null, revision: 1, muted: [false] },
+        { rows: [...rows], covered: null, revision: 1, muted: [false] },
+      ),
+    ).toBe(false);
     expect(sameStemWave(null, null)).toBe(true);
-    expect(sameStemWave(null, { rows, muted: [false] })).toBe(false);
+    expect(sameStemWave(null, { rows, covered: null, revision: 1, muted: [false] })).toBe(false);
   });
 });

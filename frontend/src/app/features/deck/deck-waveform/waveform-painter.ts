@@ -1,7 +1,8 @@
 import { Waveform } from '../../../core/models/engine';
+import type { StemRows } from '../../../core/services/deck-stem-rows';
 import { palette } from '../../../shared/palette';
-import { BandEnvelopes } from '../../../shared/wave-bands';
-import { StemEnvelopes, StemWave } from '../../../shared/wave-stems';
+import { Silhouettes } from '../../../shared/wave-blend';
+import type { StemWave } from '../../../shared/wave-stems';
 import { HEADROOM, OverlayPainter, View, xOf } from './waveform-overlay';
 import type { Cue, LoopStatus, Tempo } from '../../../core/models/backend';
 
@@ -53,7 +54,7 @@ export class WaveformPainter {
 
   /** The stem lanes, drawn again only for other levels or another size. */
   private lanes: {
-    activity: Uint8Array[];
+    activity: StemRows;
     width: number;
     height: number;
     image: OffscreenCanvas;
@@ -63,7 +64,7 @@ export class WaveformPainter {
    * the played part veiled as in the overview. */
   drawStemLanes(
     ctx: CanvasRenderingContext2D,
-    activity: Uint8Array[],
+    activity: StemRows,
     positionS: number,
     durationS: number,
     size: { width: number; height: number; ratio: number },
@@ -79,7 +80,7 @@ export class WaveformPainter {
   }
 
   private lanesImage(
-    activity: Uint8Array[],
+    activity: StemRows,
     size: { width: number; height: number; ratio: number },
   ): OffscreenCanvas {
     const cached = this.lanes;
@@ -93,18 +94,23 @@ export class WaveformPainter {
     }
     const image = new OffscreenCanvas(size.width, size.height);
     const ctx = image.getContext('2d')!;
-    const lane = size.height / activity.length;
+    const { parts, covered } = activity;
+    const lane = size.height / parts.length;
     ctx.fillStyle = this.palette.light;
-    activity.forEach((levels, i) => {
+    parts.forEach((levels, i) => {
       const n = levels.length;
       const top = Math.round(i * lane);
       const height = Math.max(1, Math.round((i + 1) * lane) - top - size.ratio);
       for (let x = 0; x < size.width; x++) {
         const first = Math.floor((x / size.width) * n);
-        const last = Math.max(first + 1, Math.floor(((x + 1) / size.width) * n));
+        const last = Math.min(Math.max(first + 1, Math.floor(((x + 1) / size.width) * n)), n);
         let shown = 0;
-        for (let k = first; k < Math.min(last, n); k++) shown = Math.max(shown, levels[k]);
-        if (shown === 0) continue;
+        let read = covered === null;
+        for (let k = first; k < last; k++) {
+          shown = Math.max(shown, levels[k]);
+          read ||= covered?.[k] === 1;
+        }
+        if (!read) continue;
         ctx.globalAlpha = shown / 255;
         ctx.fillRect(x, top, 1, height);
       }
@@ -244,9 +250,7 @@ export class WaveformPainter {
     const slicesPerPx = (view.spanS * sps) / view.width;
     const known = w.height.length;
     const pad = Math.ceil(EDGE_PAD * view.ratio);
-    const envelopes = stems
-      ? new StemEnvelopes(view.width, pad, stems)
-      : new BandEnvelopes(view.width, pad);
+    const envelopes = new Silhouettes(view.width, pad, stems);
     const first = view.fromS * sps;
     for (let x = -pad; x < view.width + pad; x++) {
       const from = Math.max(Math.floor(first + x * slicesPerPx), 0);
@@ -262,7 +266,7 @@ export class WaveformPainter {
       }
     }
     envelopes.settle(view.ratio, 1 / slicesPerPx);
-    envelopes.draw(ctx, this.palette, 0, view.height / 2, reach);
+    envelopes.draw(ctx, this.palette, view.height / 2, reach);
   }
 
   /** The overview's audio, drawn again only for another waveform or another size, on the
@@ -298,9 +302,7 @@ export class WaveformPainter {
   ) {
     const n = w.slices;
     const known = w.height.length;
-    const envelopes = stems
-      ? new StemEnvelopes(view.width, 0, stems)
-      : new BandEnvelopes(view.width, 0);
+    const envelopes = new Silhouettes(view.width, 0, stems);
     for (let x = 0; x < view.width; x++) {
       const first = Math.floor((x / view.width) * n);
       const last = Math.min(Math.max(first + 1, Math.floor(((x + 1) / view.width) * n)), known);
@@ -311,7 +313,7 @@ export class WaveformPainter {
     envelopes.settle(view.ratio, view.width / n);
     const loudest = envelopes.stackedLevel();
     if (loudest === 0) return;
-    envelopes.drawStack(ctx, this.palette, 0, view.height, view.height - 1, 1 / loudest);
+    envelopes.drawStack(ctx, this.palette, view.height, view.height - 1, 1 / loudest);
   }
 
   /** Another theme shown: its palette taken, what was drawn in the one before drawn again. */

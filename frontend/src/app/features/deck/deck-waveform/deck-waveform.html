@@ -30,7 +30,7 @@
   @if (part() === 'both' && activity(); as activity) {
     <div
       class="lanes"
-      [style.--lanes]="activity.length"
+      [style.--lanes]="activity.parts.length"
       [title]="lanesTitle()"
       (pointerdown)="press($event, 'overview')"
       (pointermove)="move($event)"

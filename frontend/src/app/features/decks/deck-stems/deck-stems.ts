@@ -72,10 +72,10 @@ export class DeckStems {
     })),
   );
   protected readonly activity = computed(() => this.stemActivity.of(this.deck()));
-  /** The key to separate the track, in the place of the lanes: before its separation, while it
-   * goes, and once it stopped short. */
+  /** The key to separate the track, in the place of the lanes: before its separation and once
+   * it stopped short. While it goes, the lanes fill as it does. */
   protected readonly separable = computed(
-    () => this.separation() === 'none' || this.resumable() || this.separating() !== null,
+    () => (this.separation() === 'none' && this.separating() === null) || this.resumable(),
   );
   protected readonly separateTitle = computed(() =>
     this.resumable()
@@ -83,7 +83,7 @@ export class DeckStems {
       : t('Separate this track into stems'),
   );
   protected readonly lanesTitle = computed(() =>
-    this.activity()?.length === 4
+    this.activity()?.parts.length === 4
       ? t('Vocals, drums, bass and melody along the track')
       : t('Vocals and instrumental along the track'),
   );

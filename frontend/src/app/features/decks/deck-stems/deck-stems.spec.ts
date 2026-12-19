@@ -63,15 +63,28 @@ describe('DeckStems', () => {
     expect(separate).toHaveBeenCalledWith(['/a.mp3']);
   });
 
-  it('cannot separate without a track, nor while it is being separated', async () => {
+  it('cannot separate without a track', async () => {
     const empty = await shown('none', [], null);
     expect(empty.element.querySelector<HTMLButtonElement>('.separate')!.disabled).toBe(true);
+  });
 
-    TestBed.resetTestingModule();
-    const going = await shown('none', [], { path: '/a.mp3' }, 0.42);
-    const bar = going.element.querySelector<HTMLButtonElement>('.separate')!;
-    expect(bar.disabled).toBe(true);
-    expect(bar.textContent).toContain('42 %');
+  it('fills the lanes as the separation goes, with how far it is beside them, and no key', async () => {
+    const { element } = await shown('full', [knob('vocals')], { path: '/a.mp3' }, 0.42);
+    expect(element.querySelector('.separate')).toBeNull();
+    expect(element.querySelector('.lanes')).not.toBeNull();
+    expect(element.querySelector('.progress')?.textContent).toContain('42 %');
+  });
+
+  it('shows the lanes of a track not separated yet with how far its models are', async () => {
+    const { element } = await shown('none', [], { path: '/a.mp3' }, 0.1);
+    expect(element.querySelector('.separate')).toBeNull();
+    expect(element.querySelector('.lanes')).not.toBeNull();
+    expect(element.querySelector('.progress')?.textContent).toContain('10 %');
+  });
+
+  it('shows no progress once the track is separated', async () => {
+    const { element } = await shown('full', [knob('vocals')]);
+    expect(element.querySelector('.progress')).toBeNull();
   });
 
   it('gives a key per part to mute it, filled while it is muted', async () => {

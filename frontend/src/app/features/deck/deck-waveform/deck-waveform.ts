@@ -149,18 +149,18 @@ export class DeckWaveform {
   private readonly stemWaves = inject(StemWaveService);
   private readonly stemWave = computed<StemWave | null>(
     () => {
-      const rows = this.stemWaves.of(this.deck());
-      if (!rows) return null;
+      const wave = this.stemWaves.of(this.deck());
+      if (!wave) return null;
       const knobs = this.engine.deckStatus(this.deck())?.stems ?? [];
-      const muted = partsOfLanes(rows.length).map(
+      const muted = partsOfLanes(wave.parts.length).map(
         (part) => knobs.find((knob) => knob.part === part)?.on === false,
       );
-      return { rows, muted };
+      return { rows: wave.parts, covered: wave.covered, revision: wave.revision, muted };
     },
     { equal: sameStemWave },
   );
   protected readonly lanesTitle = computed(() =>
-    this.activity()?.length === 4
+    this.activity()?.parts.length === 4
       ? t('Vocals, drums, bass and melody along the track')
       : t('Vocals and instrumental along the track'),
   );

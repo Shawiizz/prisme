@@ -49,15 +49,15 @@
   &:disabled {
     cursor: default;
   }
-  // how far the separation is
-  i {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 2px;
-    width: calc(var(--done) * 100%);
-    background: var(--pr-light);
-  }
+}
+
+// how far the separation is, beside the lanes filling as it goes
+.progress {
+  flex: none;
+  min-width: 4ch;
+  color: var(--pr-text-3);
+  font-size: 10px;
+  text-align: right;
 }
 
 .mute {

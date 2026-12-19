@@ -1,5 +1,10 @@
 import { palette, type Palette } from '../../../shared/palette';
 import { partsOfLanes, STEM_TOKENS } from '../../../shared/stem-parts';
+import type { StemRows } from '../../../core/services/deck-stem-rows';
+
+/** How faintly the lane of a part is drawn where it is separated but silent: the progress of
+ * a separation shows along the lanes. */
+const SEPARATED = 0.1;
 
 /** How much of the played part is veiled. */
 const PLAYED_VEIL = 0.6;
@@ -11,7 +16,7 @@ const PLAYED_VEIL = 0.6;
 export class StemLanesPainter {
   /** The lanes themselves, drawn again only for other levels, colours or another size. */
   private lanes: {
-    activity: Uint8Array[];
+    activity: StemRows;
     palette: Palette;
     width: number;
     height: number;
@@ -21,7 +26,7 @@ export class StemLanesPainter {
   /** Draws the lanes of `activity` with the share `played` (0 to 1) of the track veiled. */
   draw(
     ctx: CanvasRenderingContext2D,
-    activity: Uint8Array[],
+    activity: StemRows,
     played: number,
     size: { width: number; height: number; ratio: number },
   ) {
@@ -39,7 +44,7 @@ export class StemLanesPainter {
   }
 
   private image(
-    activity: Uint8Array[],
+    activity: StemRows,
     colours: Palette,
     size: { width: number; height: number; ratio: number },
   ): OffscreenCanvas {
@@ -56,20 +61,25 @@ export class StemLanesPainter {
     const image = new OffscreenCanvas(size.width, size.height);
     const ctx = image.getContext('2d')!;
     const style = getComputedStyle(document.documentElement);
-    const parts = partsOfLanes(activity.length);
-    const lane = size.height / activity.length;
-    activity.forEach((levels, i) => {
+    const { parts: rows, covered } = activity;
+    const parts = partsOfLanes(rows.length);
+    const lane = size.height / rows.length;
+    rows.forEach((levels, i) => {
       ctx.fillStyle = style.getPropertyValue(STEM_TOKENS[parts[i]]).trim();
       const n = levels.length;
       const top = Math.round(i * lane);
       const height = Math.max(1, Math.round((i + 1) * lane) - top - size.ratio);
       for (let x = 0; x < size.width; x++) {
         const first = Math.floor((x / size.width) * n);
-        const last = Math.max(first + 1, Math.floor(((x + 1) / size.width) * n));
+        const last = Math.min(Math.max(first + 1, Math.floor(((x + 1) / size.width) * n)), n);
         let shown = 0;
-        for (let k = first; k < Math.min(last, n); k++) shown = Math.max(shown, levels[k]);
-        if (shown === 0) continue;
-        ctx.globalAlpha = shown / 255;
+        let read = covered === null;
+        for (let k = first; k < last; k++) {
+          shown = Math.max(shown, levels[k]);
+          read ||= covered?.[k] === 1;
+        }
+        if (!read) continue;
+        ctx.globalAlpha = Math.max(shown / 255, SEPARATED);
         ctx.fillRect(x, top, 1, height);
       }
     });
