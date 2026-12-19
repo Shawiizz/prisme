@@ -37,6 +37,8 @@
   z-index: var(--pr-z-sticky);
   height: 28px;
   background: var(--pr-void);
+  // the row under a header on a fraction of a pixel does not show above it
+  box-shadow: 0 -2px 0 var(--pr-void);
   border-bottom: 1px solid var(--pr-line);
   font: 600 var(--pr-size-label) / 1 var(--pr-font);
   letter-spacing: 0.08em;
