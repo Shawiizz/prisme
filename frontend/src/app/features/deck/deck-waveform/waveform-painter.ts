@@ -1,6 +1,8 @@
+import { OVERVIEW_POINTS } from '../../../core/services/overview.service';
 import { Waveform } from '../../../core/models/engine';
 import type { StemRows } from '../../../core/services/deck-stem-rows';
 import { palette } from '../../../shared/palette';
+import { OVERVIEW_PEAK } from '../../../shared/wave-bands';
 import { Silhouettes } from '../../../shared/wave-blend';
 import type { StemWave } from '../../../shared/wave-stems';
 import { HEADROOM, OverlayPainter, View, xOf } from './waveform-overlay';
@@ -310,7 +312,13 @@ export class WaveformPainter {
         envelopes.addSlice(x, w, i);
       }
     }
-    envelopes.settle(view.ratio, view.width / n);
+    // drawn as the library's overview is, whatever the width: its slices as wide as the ones of
+    // that overview, so that the kicks do not show as teeth along a wide strip
+    envelopes.settle(
+      view.ratio,
+      Math.max(view.width / n, view.width / (2 * OVERVIEW_POINTS)),
+      OVERVIEW_PEAK,
+    );
     const loudest = envelopes.stackedLevel();
     if (loudest === 0) return;
     envelopes.drawStack(ctx, this.palette, view.height, view.height - 1, 1 / loudest);

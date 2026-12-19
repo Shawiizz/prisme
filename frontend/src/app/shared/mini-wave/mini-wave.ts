@@ -2,7 +2,7 @@ import { Component, ElementRef, computed, effect, inject, input, viewChild } fro
 import { OVERVIEW_POINTS, OverviewService } from '../../core/services/overview.service';
 import { fitToDevicePixels, forgetCanvas } from '../device-pixels';
 import { palette } from '../palette';
-import { BandEnvelopes } from '../wave-bands';
+import { BandEnvelopes, OVERVIEW_PEAK } from '../wave-bands';
 
 /** The overview waveform of a track of the library, small, in the colours of the decks'. */
 @Component({
@@ -55,7 +55,7 @@ export class MiniWave {
         envelopes.add(x, overview[at], overview[at + 1], overview[at + 2], overview[at + 3]);
       }
     }
-    envelopes.settle(window.devicePixelRatio || 1, width / OVERVIEW_POINTS, 0.1);
+    envelopes.settle(window.devicePixelRatio || 1, width / OVERVIEW_POINTS, OVERVIEW_PEAK);
     const loudest = envelopes.stackedLevel();
     if (loudest === 0) return;
     envelopes.drawStack(ctx, palette(), 0, height, height - 0.5, 1 / loudest);

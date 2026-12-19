@@ -24,6 +24,9 @@ const CURVE = { low: 0.6, mid: 0.9, high: 0.9 };
  * the highest hit of its second and the track would read as a block. */
 const PEAK = 0.6;
 const PEAK_FALLS_PER_SLICES = 4;
+/** The same for a whole track's overview, drawn the same wherever it is: the mean of its
+ * slices, with only a trace of their highest. */
+export const OVERVIEW_PEAK = 0.1;
 /** The radius (px at the ratio of 1) the envelope of each band is smoothed over, before and
  * after: the bass a swell, the highs keep their transients. */
 const SMOOTHING = { low: 0.7, mid: 0.4, high: 0 };
