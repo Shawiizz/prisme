@@ -501,9 +501,85 @@ fn a_search_of_the_whole_library_from_a_list_merges_duplicates_and_leaves_the_li
     let rows =
         browser.entries(["C:/Music/House/strobe.mp3", "C:/Music/Sets/strobe.mp3"].map(|p| (p.into(), None)));
     browser.show(List::Folder("C:/Music".into()), rows);
-    assert_eq!(titles(&mut browser), ["Strobe", "Strobe"], "a folder lists its files");
+    assert_eq!(titles(&mut browser), ["Strobe"], "a folder lists a song once");
     browser.set_scope(Scope::Library);
     assert_eq!(titles(&mut browser), ["Alone", "Strobe"]);
     browser.set_scope(Scope::List);
-    assert_eq!(titles(&mut browser), ["Strobe", "Strobe"]);
+    assert_eq!(titles(&mut browser), ["Strobe"]);
+}
+
+fn folder_of(browser: &mut Browser, folder: &str, files: &[&str]) {
+    let rows = browser.entries(files.iter().map(|file| (format!("C:/Music/{file}"), None)));
+    browser.show(List::Folder(folder.into()), rows);
+}
+
+const EVERY_FILE: [&str; 3] = ["House/strobe.mp3", "Sets/strobe.mp3", "alone.mp3"];
+
+#[test]
+fn a_folder_shows_a_song_held_in_two_of_its_folders_once_the_copy_kept_of_it() {
+    let mut browser = with_a_duplicate();
+    folder_of(&mut browser, "C:/Music", &EVERY_FILE);
+    assert_eq!(paths(&mut browser), ["C:/Music/alone.mp3", "C:/Music/House/strobe.mp3"], "the first by path");
+    assert_eq!(browser.count(), 2);
+    let mut set = record("C:/Music/Sets/strobe.mp3", strobe(), Some(128.0), None);
+    set.cue_count = 1;
+    browser.put(set);
+    assert_eq!(paths(&mut browser), ["C:/Music/alone.mp3", "C:/Music/Sets/strobe.mp3"], "the one with cues");
+    assert_eq!(browser.count(), 2);
+    browser.set_filter("strobe");
+    assert_eq!(paths(&mut browser), ["C:/Music/Sets/strobe.mp3"], "searched within the merged list");
+}
+
+#[test]
+fn a_folder_holding_one_copy_shows_its_own_even_if_another_folder_has_the_song() {
+    let mut browser = with_a_duplicate();
+    folder_of(&mut browser, "C:/Music/Sets", &["Sets/strobe.mp3"]);
+    assert_eq!(paths(&mut browser), ["C:/Music/Sets/strobe.mp3"]);
+    folder_of(&mut browser, "C:/Music/House", &["House/strobe.mp3"]);
+    assert_eq!(paths(&mut browser), ["C:/Music/House/strobe.mp3"]);
+}
+
+#[test]
+fn a_track_not_analysed_is_shown_as_it_is_and_merges_once_it_is() {
+    let mut browser = with_a_duplicate();
+    let files = ["House/strobe.mp3", "Sets/strobe.mp3", "New/strobe.mp3"];
+    folder_of(&mut browser, "C:/Music", &files);
+    assert_eq!(paths(&mut browser), ["C:/Music/House/strobe.mp3", "C:/Music/New/strobe.mp3"]);
+    browser.put(record("C:/Music/New/strobe.mp3", strobe(), Some(128.0), None));
+    assert_eq!(paths(&mut browser), ["C:/Music/House/strobe.mp3"], "one for the three");
+}
+
+#[test]
+fn a_track_edited_into_a_duplicate_leaves_the_folder_shown_at_once_and_comes_back() {
+    let mut browser = folder();
+    assert_eq!(titles(&mut browser), ["Alone", "Café Noir", "e", "Strobe"]);
+    browser.put(record("C:/Music/b.mp3", tags("Strobe", Some("deadmau5"), None), None, None));
+    assert_eq!(titles(&mut browser), ["Café Noir", "e", "Strobe"], "one row for the pair");
+    browser.put(record("C:/Music/b.mp3", tags("Alone", Some("Claptone"), None), None, None));
+    assert_eq!(titles(&mut browser), ["Alone", "Café Noir", "e", "Strobe"], "and back");
+}
+
+#[test]
+fn the_tracks_from_elsewhere_merge_their_duplicates_too_and_the_forgotten_one_gives_way() {
+    let mut browser = Browser::default();
+    browser.set_roots(vec![PathBuf::from("C:/Music")]);
+    browser.load(Tracks::of(vec![
+        record("D:/A/strobe.mp3", strobe(), Some(128.0), None),
+        record("D:/B/strobe.mp3", strobe(), Some(128.0), None),
+    ]));
+    let rows = browser.rows_of(&List::Elsewhere).unwrap();
+    browser.show(List::Elsewhere, rows);
+    assert_eq!(paths(&mut browser), ["D:/A/strobe.mp3"]);
+    browser.forget(&["D:/A/strobe.mp3".into()]);
+    assert_eq!(paths(&mut browser), ["D:/B/strobe.mp3"]);
+}
+
+#[test]
+fn a_crate_or_a_set_keeps_every_row_it_holds() {
+    let mut browser = with_a_duplicate();
+    let rows = browser.entries(EVERY_FILE.map(|file| (format!("C:/Music/{file}"), None)));
+    browser.show(List::Crate(CrateId(1)), rows.clone());
+    assert_eq!(titles(&mut browser), ["Strobe", "Strobe", "Alone"], "in its own order");
+    browser.show(List::History(SessionId(1)), rows);
+    assert_eq!(titles(&mut browser).len(), 3);
 }

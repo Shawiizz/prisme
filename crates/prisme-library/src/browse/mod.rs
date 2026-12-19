@@ -98,6 +98,11 @@ pub struct Browser {
     source: List,
     /// The rows of the list browsed, in its own order.
     list: Vec<Entry>,
+    /// The rows of a folder or of the tracks from elsewhere as they are read, before a song's
+    /// duplicates are merged into `list`.
+    held: Vec<Entry>,
+    /// The tracks of `held` by their song.
+    held_songs: HashMap<String, Vec<TrackId>>,
     scope: Scope,
     /// The rows of the whole library, while it is shown or searched.
     library: Vec<Entry>,
@@ -188,9 +193,12 @@ impl Browser {
         };
         if shown_moved {
             self.rederive();
+        } else if self.merging() && self.merge_again(id, &before.song, &now.song) && !self.whole_library() {
+            self.resort();
+            return self.changed();
         }
         if self.whole_library() && before.song != now.song {
-            self.move_song(id, before.song.as_deref(), now.song.as_deref());
+            Self::move_song(&mut self.songs, id, before.song.as_deref(), now.song.as_deref());
         }
         // a song's duplicates merged: the one kept may be another now
         if self.whole_library() {
@@ -289,7 +297,7 @@ impl Browser {
     /// whole list, nothing searched or picked, in the list's own order if it has one.
     pub fn show(&mut self, source: List, rows: Vec<Entry>) {
         self.source = source;
-        self.list = rows;
+        self.list = self.merged(rows);
         self.picked.clear();
         self.anchor = None;
         self.scope = Scope::List;
@@ -308,7 +316,7 @@ impl Browser {
 
     /// The list shown read again, `rows`: searched, sorted and picked as it was.
     pub fn refresh(&mut self, rows: Vec<Entry>) {
-        self.list = rows;
+        self.list = self.merged(rows);
         if !self.whole_library() {
             self.resort();
         }
@@ -504,24 +512,85 @@ impl Browser {
     fn kept(&self) -> (Vec<TrackId>, HashMap<String, Vec<TrackId>>) {
         let analysed: Vec<TrackId> =
             self.catalogue.ids().filter(|&id| self.catalogue.get(id).analysed()).collect();
+        let songs = self.by_song(&analysed);
+        let hidden = self.hidden(&songs);
+        let shown = analysed.into_iter().filter(|id| !hidden.contains(id)).collect();
+        (shown, songs)
+    }
+
+    /// The `tracks` by their song, those without one apart.
+    fn by_song(&self, tracks: &[TrackId]) -> HashMap<String, Vec<TrackId>> {
         let mut songs: HashMap<String, Vec<TrackId>> = HashMap::new();
-        for &id in &analysed {
+        for &id in tracks {
             if let Some(song) = self.song(id) {
                 songs.entry(song).or_default().push(id);
             }
         }
-        let kept: HashSet<TrackId> = songs
-            .values()
-            .filter(|group| group.len() > 1)
-            .filter_map(|group| group.iter().copied().max_by(|&a, &b| self.keep_order(a, b)))
-            .collect();
-        let hidden = |id: &TrackId| {
-            self.song(*id)
-                .and_then(|song| songs.get(&song))
-                .is_some_and(|g| g.len() > 1 && !kept.contains(id))
+        songs
+    }
+
+    /// The tracks of `songs` that are duplicates of another, other than the one kept of each.
+    fn hidden(&self, songs: &HashMap<String, Vec<TrackId>>) -> HashSet<TrackId> {
+        let mut hidden = HashSet::new();
+        for group in songs.values().filter(|group| group.len() > 1) {
+            let kept = group.iter().copied().max_by(|&a, &b| self.keep_order(a, b));
+            hidden.extend(group.iter().copied().filter(|&id| Some(id) != kept));
+        }
+        hidden
+    }
+
+    /// Whether the list shown merges a song's duplicates: a folder, which holds the folders
+    /// within it, and the tracks from elsewhere, where one song can come in several places.
+    fn merging(&self) -> bool {
+        matches!(self.source, List::Folder(_) | List::Elsewhere)
+    }
+
+    /// `rows` as the list shown holds them: a song's duplicates merged, as in the collection
+    /// (once analysed; a track not is shown as it is), where it merges them.
+    fn merged(&mut self, rows: Vec<Entry>) -> Vec<Entry> {
+        if !self.merging() {
+            self.held.clear();
+            self.held_songs.clear();
+            return rows;
+        }
+        let tracks: Vec<TrackId> = rows.iter().map(|e| e.track).collect();
+        self.held_songs = self.by_song(&tracks);
+        self.held = rows;
+        self.unmerged()
+    }
+
+    /// The rows held, but the duplicates of a song other than the one kept.
+    fn unmerged(&self) -> Vec<Entry> {
+        let hidden = self.hidden(&self.held_songs);
+        self.held.iter().copied().filter(|e| !hidden.contains(&e.track)).collect()
+    }
+
+    /// The rows made again from what is held, their tracks changed.
+    fn remerge(&mut self) {
+        if self.merging() {
+            let rows = std::mem::take(&mut self.held);
+            self.list = self.merged(rows);
+        }
+    }
+
+    /// The track `id` of the list shown, its song `now` rather than `before`, or changed in
+    /// what keeps it in view: the list merged again if it has duplicates there. Whether it did.
+    fn merge_again(&mut self, id: TrackId, before: &Option<String>, now: &Option<String>) -> bool {
+        if !self.held.iter().any(|e| e.track == id) {
+            return false;
+        }
+        if before != now {
+            Self::move_song(&mut self.held_songs, id, before.as_deref(), now.as_deref());
+        }
+        let others = |song: &Option<String>| {
+            let group = song.as_ref().and_then(|song| self.held_songs.get(song));
+            group.is_some_and(|group| group.iter().any(|&other| other != id))
         };
-        let shown = analysed.into_iter().filter(|id| !hidden(id)).collect();
-        (shown, songs)
+        if !(others(before) || others(now)) {
+            return false;
+        }
+        self.list = self.unmerged();
+        true
     }
 
     /// The song of the track `id`, if it is analysed and read.
@@ -537,13 +606,18 @@ impl Browser {
         }
     }
 
-    /// The track `id` now of the song `to` rather than `from`, in [`Self::songs`].
-    fn move_song(&mut self, id: TrackId, from: Option<&str>, to: Option<&str>) {
-        if let Some(group) = from.and_then(|song| self.songs.get_mut(song)) {
+    /// The track `id` now of the song `to` rather than `from`, in `songs`.
+    fn move_song(
+        songs: &mut HashMap<String, Vec<TrackId>>,
+        id: TrackId,
+        from: Option<&str>,
+        to: Option<&str>,
+    ) {
+        if let Some(group) = from.and_then(|song| songs.get_mut(song)) {
             group.retain(|&other| other != id);
         }
         if let Some(song) = to {
-            let group = self.songs.entry(song.to_owned()).or_default();
+            let group = songs.entry(song.to_owned()).or_default();
             if !group.contains(&id) {
                 group.push(id);
             }
@@ -560,6 +634,7 @@ impl Browser {
     /// The rows made again and sorted, their tracks changed.
     fn remake(&mut self) {
         if !self.rederive() {
+            self.remerge();
             self.resort();
             self.changed();
         }
