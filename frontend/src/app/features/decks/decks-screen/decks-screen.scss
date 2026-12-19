@@ -5,9 +5,9 @@
 // the waves: A's whole track, the two decks' zoom one against the other, B's whole track; they
 // take a third of what the console leaves, the library the rest
 .waves {
-  --over: 46px;
-  --least: 214px;
-  --most: 400px;
+  --over: 28px;
+  --least: 158px;
+  --most: 340px;
   position: relative;
   flex: 0.5 1 0;
   min-height: var(--least);
@@ -24,7 +24,7 @@
 }
 // on a screen of their own the waves take all the height there is
 :host(.apart) .waves {
-  --over: clamp(46px, 9vh, 84px);
+  --over: clamp(40px, 6.5vh, 72px);
   flex: 1 1 0;
   max-height: none;
 }
