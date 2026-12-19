@@ -15,6 +15,13 @@ export function everyFrame(draw: () => void) {
   inject(DestroyRef).onDestroy(() => cancelAnimationFrame(frame));
 }
 
+/** How far `positionS` has gone along a bar of `width` pixels, in half pixels: what a bar
+ * showing the position as a played part and a line shows, so that it is drawn again when that
+ * changes and not with every frame. */
+export function playedStep(positionS: number, durationS: number, width: number): number {
+  return durationS > 0 ? Math.floor(((2 * positionS) / durationS) * width) : 0;
+}
+
 /**
  * What a frame shows, value after value, against what the last frame showed: a frame
  * showing the same is not drawn again (a deck at rest costs nothing). Kept in one array,

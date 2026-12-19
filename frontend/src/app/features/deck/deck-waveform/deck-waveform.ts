@@ -15,7 +15,7 @@ import { beatsAt, timeOf } from '../../../core/beat-grid';
 import { t } from '../../../core/i18n/i18n';
 import { PreferencesService } from '../../../core/services/preferences.service';
 import { fitToDevicePixels, forgetCanvas } from '../../../shared/device-pixels';
-import { Showing, everyFrame } from '../../../shared/frames';
+import { Showing, everyFrame, playedStep } from '../../../shared/frames';
 import { palette } from '../../../shared/palette';
 import { EngineService } from '../../../core/services/engine.service';
 import { StemActivityService } from '../../../core/services/stem-activity.service';
@@ -476,8 +476,10 @@ export class DeckWaveform {
       .with(palette())
       .with(track)
       .with(waveform)
-      .with(position)
-      .with(span)
+      .with(zoom ? position : null)
+      .with(zoom ? span : null)
+      .with(overview ? playedStep(position, track.durationS, overview.size.width) : null)
+      .with(lanes ? playedStep(position, track.durationS, lanes.size.width) : null)
       .with(loop?.active)
       .with(loop?.loopInS)
       .with(loop?.startS)
