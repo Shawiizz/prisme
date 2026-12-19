@@ -212,9 +212,6 @@
             {{ row.name }}
             <small>{{ place(root) }}</small>
           </span>
-          @if (root.main) {
-            <span class="main-tag">{{ 'Main' | t }}</span>
-          }
           <button
             class="more"
             [title]="'Actions on the folder' | t"
@@ -360,12 +357,10 @@
     }
     @if (menu.row.root; as root) {
       <button role="menuitem" (click)="fromFolderMenu('rescan')">{{ 'Rescan' | t }}</button>
-      @if (!root.main) {
-        <hr />
-        <button role="menuitem" class="danger" (click)="fromFolderMenu('remove')">
-          {{ 'Remove from Prisme' | t }}
-        </button>
-      }
+      <hr />
+      <button role="menuitem" class="danger" (click)="fromFolderMenu('remove')">
+        {{ 'Remove from Prisme' | t }}
+      </button>
     } @else if (menu.row.excluded) {
       <button role="menuitem" (click)="fromFolderMenu('include')">
         {{ 'Take back into the library' | t }}

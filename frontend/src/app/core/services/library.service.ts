@@ -57,10 +57,8 @@ export class LibraryService {
   private readonly navigation = inject(NavigationService);
 
   private readonly told = computed(() => this.engine.told().folders);
-  /** The folders whose tracks make the library, the main one first. */
+  /** The folders whose tracks make the library. */
   readonly folders = computed(() => this.told().folders);
-  /** The main music folder. */
-  readonly root = computed(() => this.folders().find((f) => f.main)?.path ?? null);
   /** The folders in them left out of the library, with what they hold. */
   readonly excluded = computed(() => this.told().excluded);
   readonly error = signal<string | null>(null);
@@ -316,12 +314,6 @@ export class LibraryService {
   /** Asks where to save the list as an M3U playlist, and writes it. */
   exportList(list: ListRef) {
     return this.attempt(() => this.exports.exportM3u(list));
-  }
-
-  /** Makes `path` the main music folder (`null`: the system's), scanned at once, and opens it. */
-  async setRoot(path: string | null): Promise<void> {
-    const root = await invoke<string>('set_music_folder', { path });
-    await this.openFolder(root);
   }
 
   /** Asks for a folder and adds it to the music folders. */

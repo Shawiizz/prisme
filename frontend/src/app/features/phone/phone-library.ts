@@ -359,7 +359,7 @@ export class PhoneLibrary {
 
   /** The folder read again: the phone may only now let its music be read. */
   protected async lookAgain() {
-    const folder = this.library.currentFolder()?.path ?? this.library.root();
+    const folder = this.library.currentFolder()?.path ?? this.library.folders()[0]?.path;
     if (folder && (await this.library.openFolder(folder))) await this.library.rescan();
   }
 }

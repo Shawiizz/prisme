@@ -3,10 +3,10 @@
 //! file analysed, a scan ended, the music folders changed), and what the interface shows of the
 //! folders and the analysis (`AppState::folders`, see [`LibraryService::show`]).
 //!
-//! The music folders are the main one and those added next to it (a USB key, a drive, a
-//! sets folder). They are watched ([`FolderWatch`]): new and changed files are analysed as
-//! they come. One added or chosen is watched and scanned at once; the tracks of one removed
-//! or left are handled as files gone from the library.
+//! The music folders are the system's, a USB key, a drive, a sets folder: all alike. They are
+//! watched ([`FolderWatch`]): new and changed files are analysed as they come. One added is
+//! watched and scanned at once; the tracks of one removed are handled as files gone from the
+//! library.
 //!
 //! A folder in them may be left out ([`LibraryService::exclude`]): it is no longer analysed
 //! nor watched, and its tracks leave the library, what the DJ set of them kept for when it
@@ -34,7 +34,7 @@ const WATCH_RETRY: Duration = Duration::from_secs(30);
 pub struct LibraryService {
     pub db: Arc<LibraryDb>,
     app: AppHandle,
-    /// The music folders: the main one first, then those added, in the order they were.
+    /// The music folders, in the order they were added.
     roots: Mutex<Vec<PathBuf>>,
     /// The folders in them left out of the library.
     excluded: Mutex<Vec<PathBuf>>,
@@ -53,14 +53,12 @@ pub struct LibraryService {
 
 impl LibraryService {
     /// Opens the database in the app data folder. If it cannot be opened the app still
-    /// works, with a database in memory (analyses are then redone at each start). `root` is
-    /// the main music folder, `added` those added next to it, `excluded` the folders in them
-    /// left out.
+    /// works, with a database in memory (analyses are then redone at each start). `roots` are
+    /// the music folders, `excluded` the folders in them left out.
     pub fn open(
         app: &AppHandle,
         data_dir: Option<&Path>,
-        root: PathBuf,
-        added: Vec<PathBuf>,
+        roots: Vec<PathBuf>,
         excluded: Vec<PathBuf>,
     ) -> Self {
         let opened = data_dir
@@ -74,7 +72,7 @@ impl LibraryService {
         Self {
             db: Arc::new(db),
             app: app.clone(),
-            roots: Mutex::new(std::iter::once(root).chain(added).collect()),
+            roots: Mutex::new(roots),
             excluded: Mutex::new(excluded),
             changed: Condvar::new(),
             left: Arc::default(),
@@ -94,12 +92,7 @@ impl LibraryService {
         (shown.folders, shown.in_memory, shown.excluded) = (folders, self.in_memory, excluded);
     }
 
-    /// The main music folder.
-    pub fn root(&self) -> PathBuf {
-        lock(&self.roots)[0].clone()
-    }
-
-    /// The music folders, the main one first.
+    /// The music folders.
     pub fn roots(&self) -> Vec<PathBuf> {
         lock(&self.roots).clone()
     }
@@ -114,40 +107,12 @@ impl LibraryService {
         lock(&self.excluded).iter().any(|folder| within(path, folder))
     }
 
-    /// The music folders as the interface shows them, the main one first.
+    /// The music folders as the interface shows them.
     pub fn folders(&self) -> Vec<MusicFolderDto> {
         self.roots()
             .into_iter()
-            .enumerate()
-            .map(|(i, root)| MusicFolderDto {
-                present: root.is_dir(),
-                main: i == 0,
-                path: root.display().to_string(),
-            })
+            .map(|root| MusicFolderDto { present: root.is_dir(), path: root.display().to_string() })
             .collect()
-    }
-
-    /// Makes `root` the main music folder, watched and scanned at once; `false` if it is
-    /// already. A folder added that it is or holds is no longer listed apart.
-    pub fn move_to(&self, root: PathBuf) -> bool {
-        let before = {
-            let mut roots = lock(&self.roots);
-            if roots[0] == root {
-                return false;
-            }
-            let before = std::mem::replace(&mut roots[0], root.clone());
-            let count = roots.len();
-            let added = roots.split_off(1);
-            roots.extend(added.into_iter().filter(|folder| !within(folder, &root)));
-            if roots.len() != count {
-                self.save(&roots);
-            }
-            before
-        };
-        info!("the music folder is now {}", root.display());
-        lock(&self.left).retain(|dir| *dir != root);
-        self.leave(before);
-        true
     }
 
     /// Adds `folder` to the music folders, watched and scanned at once. Refused on iOS, which
@@ -173,14 +138,14 @@ impl LibraryService {
         Ok(())
     }
 
-    /// Removes the music folder `folder` added before, its files left as they are: its tracks
-    /// are handled as files gone from the library. The main one stays.
+    /// Removes the music folder `folder`, its files left as they are: its tracks are handled
+    /// as files gone from the library. Refused on iOS, whose folder is the one Prisme reads.
     pub fn remove(&self, folder: &Path) -> AppResult<()> {
+        if cfg!(target_os = "ios") {
+            return Err(AppError::FoldersFixed);
+        }
         {
             let mut roots = lock(&self.roots);
-            if roots[0] == folder {
-                return Err(AppError::MainFolderStays);
-            }
             let Some(at) = roots.iter().position(|root| root == folder) else { return Ok(()) };
             roots.remove(at);
             self.save(&roots);
@@ -247,10 +212,15 @@ impl LibraryService {
         self.start();
     }
 
-    /// Saves the music folders added next to the main one, `roots[0]`.
+    /// Saves the music folders, but the one development names.
     fn save(&self, roots: &[PathBuf]) {
-        let added = roots[1..].iter().map(|folder| folder.display().to_string()).collect();
-        self.app.state::<AppState>().update_settings(|p| p.library.folders = added);
+        let named = crate::dev_startup::music_dir();
+        let listed = roots
+            .iter()
+            .filter(|folder| named.as_ref() != Some(*folder))
+            .map(|folder| folder.display().to_string())
+            .collect();
+        self.app.state::<AppState>().update_settings(|p| p.library.folders = listed);
     }
 
     fn announce_folders(&self) {

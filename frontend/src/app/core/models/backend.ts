@@ -265,7 +265,6 @@ export type BackendError =
   | { "code": "folderAlreadyIn"; folder: string }
   | { "code": "folderHoldsAnother"; folder: string }
   | { "code": "foldersFixed" }
-  | { "code": "mainFolderStays" }
   | { "code": "controllerUnplugged"; controller: string }
   | { "code": "unknownFormat"; format: string }
   | { "code": "engineBusy" }
@@ -1009,9 +1008,6 @@ export type FolderView = {
  * The music folders, and how far their analysis is.
  */
 export type FoldersState = {
-  /**
-   * The main one first.
-   */
   folders: Array<MusicFolder>;
   progress: AnalysisProgress;
   /**
@@ -1287,14 +1283,15 @@ export type LibraryMenu = {
 
 export type LibraryPreferences = {
   /**
-   * The music folder chosen, else the system's (see `folders::music_root`).
-   */
-  musicFolder: string | null;
-  /**
-   * The music folders added next to it (a USB key, a drive, a sets folder), in the order
-   * they were added. None on a phone.
+   * The music folders (the system's, a USB key, a drive, a sets folder), in the order they
+   * were added. Not read on iOS, which lets Prisme read its own documents only.
    */
   folders: Array<string>;
+  /**
+   * The system's music folder was put in the list, once, at the first start: taken out
+   * since, it stays out.
+   */
+  foldersSeeded: boolean;
   /**
    * Folders in the music folders left out of the library, with what they hold.
    */
@@ -1696,12 +1693,10 @@ export type ModelRow = {
 };
 
 /**
- * A music folder: the main one, or one added next to it (a USB key, a drive, a sets
- * folder).
+ * A music folder (the system's, a USB key, a drive, a sets folder).
  */
 export type MusicFolder = {
   path: string;
-  main: boolean;
   /**
    * The folder is there now: one on a drive unplugged is not, its tracks kept.
    */

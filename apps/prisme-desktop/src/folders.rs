@@ -5,16 +5,19 @@ use prisme_library::FileStamp;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-/// The music folder: the one the DJ `chosen`, else the system's. A phone keeps the
-/// system's: Android shares the music of applications there, and iOS lets Prisme read its
-/// own documents only.
-pub fn music_root(chosen: Option<&str>) -> PathBuf {
-    if cfg!(target_os = "android") {
-        return system_music_root();
+/// The music folders: those listed, the documents of Prisme alone on iOS (which lets it read
+/// nothing else), and, in development, the folder the environment names, first.
+pub fn music_folders(listed: &[String]) -> Vec<PathBuf> {
+    if cfg!(target_os = "ios") {
+        return vec![system_music_root()];
     }
-    crate::dev_startup::music_dir()
-        .or_else(|| chosen.filter(|_| cfg!(desktop)).map(PathBuf::from))
-        .unwrap_or_else(system_music_root)
+    let mut folders: Vec<PathBuf> = crate::dev_startup::music_dir().into_iter().collect();
+    for folder in listed.iter().map(PathBuf::from) {
+        if !folders.contains(&folder) {
+            folders.push(folder);
+        }
+    }
+    folders
 }
 
 /// The system's music folder: where Windows keeps it (moved to another drive, a NAS or
@@ -343,13 +346,13 @@ mod tests {
     }
 
     #[test]
-    fn the_music_folder_chosen_replaces_the_systems_on_a_computer() {
-        if crate::dev_startup::music_dir().is_some() {
+    fn the_music_folders_are_those_listed() {
+        if crate::dev_startup::music_dir().is_some() || cfg!(target_os = "ios") {
             return;
         }
-        assert_eq!(music_root(None), system_music_root());
-        let chosen = music_root(Some("D:/Sets"));
-        assert_eq!(chosen == Path::new("D:/Sets"), cfg!(desktop));
+        let listed = ["D:/Sets".to_string(), "E:/".to_string()];
+        assert_eq!(music_folders(&listed), [PathBuf::from("D:/Sets"), PathBuf::from("E:/")]);
+        assert!(music_folders(&[]).is_empty(), "none is left to the system once the DJ took it out");
     }
 
     #[test]

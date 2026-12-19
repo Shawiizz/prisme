@@ -88,10 +88,8 @@ pub enum AppError {
     /// The music folder it holds.
     #[error("holds the music folder {folder}")]
     FolderHoldsAnother { folder: String },
-    #[error("no folder is added on iOS")]
+    #[error("the music folders cannot be changed on iOS")]
     FoldersFixed,
-    #[error("the main music folder stays: choose another one instead")]
-    MainFolderStays,
     #[error("controller {controller} is not plugged in")]
     ControllerUnplugged { controller: String },
     #[error("unknown timecode format {format}")]

@@ -8,6 +8,7 @@ use prisme_timecode::{TimecodeFormat, SERATO_CV02_A};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
+use std::path::Path;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -531,11 +532,12 @@ impl Default for MixerPreferences {
 #[serde(default, rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct LibraryPreferences {
-    /// The music folder chosen, else the system's (see `folders::music_root`).
-    pub music_folder: Option<String>,
-    /// The music folders added next to it (a USB key, a drive, a sets folder), in the order
-    /// they were added. None on a phone.
+    /// The music folders (the system's, a USB key, a drive, a sets folder), in the order they
+    /// were added. Not read on iOS, which lets Prisme read its own documents only.
     pub folders: Vec<String>,
+    /// The system's music folder was put in the list, once, at the first start: taken out
+    /// since, it stays out.
+    pub folders_seeded: bool,
     /// Folders in the music folders left out of the library, with what they hold.
     pub excluded: Vec<String>,
     pub last_folder: Option<String>,
@@ -563,6 +565,19 @@ pub struct LibraryPreferences {
 }
 
 impl LibraryPreferences {
+    /// Puts `system_root`, the system's music folder, first in the music folders the first
+    /// time it is asked. `true` if something changed.
+    pub fn seed_folders(&mut self, system_root: &Path) -> bool {
+        if self.folders_seeded {
+            return false;
+        }
+        self.folders_seeded = true;
+        let root = system_root.display().to_string();
+        self.folders.retain(|folder| *folder != root);
+        self.folders.insert(0, root);
+        true
+    }
+
     /// Takes over the choice of a file saved before it could be left open: off was chosen
     /// and stays, on was the default and is left open. `true` if something changed.
     pub fn settle(&mut self) -> bool {
@@ -579,8 +594,8 @@ impl LibraryPreferences {
 impl Default for LibraryPreferences {
     fn default() -> Self {
         Self {
-            music_folder: None,
             folders: Vec::new(),
+            folders_seeded: false,
             excluded: Vec::new(),
             last_folder: None,
             hidden_columns: Vec::new(),
@@ -629,6 +644,28 @@ mod tests {
     }
 
     #[test]
+    fn the_systems_music_folder_is_put_in_the_list_once() {
+        let system = Path::new("C:/Users/dj/Music");
+        let mut library = LibraryPreferences::default();
+        assert!(library.seed_folders(system));
+        assert_eq!(library.folders, ["C:/Users/dj/Music"]);
+        library.folders.clear();
+        assert!(!library.seed_folders(system), "taken out, it stays out");
+        assert!(library.folders.is_empty());
+    }
+
+    #[test]
+    fn a_library_of_before_the_list_had_one_keeps_its_added_folders_after_the_systems() {
+        let mut p: Preferences = serde_json::from_str(
+            r#"{ "library": { "musicFolder": "D:/Sets", "folders": ["E:/", "C:/Users/dj/Music"] } }"#,
+        )
+        .unwrap();
+        assert!(!p.library.folders_seeded);
+        assert!(p.library.seed_folders(Path::new("C:/Users/dj/Music")));
+        assert_eq!(p.library.folders, ["C:/Users/dj/Music", "E:/"]);
+    }
+
+    #[test]
     fn a_partial_file_keeps_the_other_defaults() {
         let p: Preferences = serde_json::from_str(r#"{ "dj": { "vinylSync": "locked" } }"#).unwrap();
         assert_eq!(p.dj.vinyl_sync, VinylSync::Locked);
@@ -639,8 +676,8 @@ mod tests {
         assert_eq!(p.ui, UiPreferences::default(), "a file from before the interface kept its own");
         assert!(p.library.pause_while_playing);
         assert!(!p.library.import_offered);
-        assert_eq!(p.library.music_folder, None, "the system's music folder");
         assert!(p.library.folders.is_empty());
+        assert!(!p.library.folders_seeded);
         assert_eq!(p.library.separate_on_load, None);
         assert_eq!(p.auto_dj, AutoDjPreferences { fade_beats: 16, fade_s: 10.0 });
         assert!(!p.dj.cue_on_load, "the headphones stay where they are at a load");
@@ -846,8 +883,8 @@ mod tests {
             sampler_gain: 0.5,
             size_beats: 0.25,
         };
-        p.library.music_folder = Some("D:/Music".into());
         p.library.folders = vec!["E:/".into(), "D:/Sets".into()];
+        p.library.folders_seeded = true;
         p.library.last_folder = Some("C:/Music/House".into());
         p.mixer.booth = Some(4);
         p.auto_dj = AutoDjPreferences { fade_beats: 32, fade_s: 15.0 };

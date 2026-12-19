@@ -415,7 +415,6 @@ pub struct DirListingDto {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "FoldersState"))]
 pub struct FoldersStateDto {
-    /// The main one first.
     pub folders: Vec<MusicFolderDto>,
     pub progress: ProgressDto,
     /// A rescan the DJ asked for runs.
@@ -428,14 +427,12 @@ pub struct FoldersStateDto {
     pub excluded: Vec<String>,
 }
 
-/// A music folder: the main one, or one added next to it (a USB key, a drive, a sets
-/// folder).
+/// A music folder (the system's, a USB key, a drive, a sets folder).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "MusicFolder"))]
 pub struct MusicFolderDto {
     pub path: String,
-    pub main: bool,
     /// The folder is there now: one on a drive unplugged is not, its tracks kept.
     pub present: bool,
 }

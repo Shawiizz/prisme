@@ -3,7 +3,6 @@ use crate::dto::{DirListingDto, FolderDto, StoragePlaceDto};
 use crate::error::AppResult;
 use crate::folders::{self, Subfolder};
 use crate::library_service::LibraryService;
-use crate::state::AppState;
 use prisme_library::root_of;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -33,20 +32,6 @@ pub fn audio_extensions() -> &'static [&'static str] {
     prisme_media::SUPPORTED_EXTENSIONS
 }
 
-/// Makes `path` the music folder (`None`: the system's), scanned at once; returns the music
-/// folder. Off the main thread: the analysis running stops first.
-#[tauri::command]
-pub async fn set_music_folder(app: AppHandle, path: Option<String>) -> AppResult<String> {
-    blocking(move || {
-        let chosen = path.filter(|path| Path::new(path) != folders::system_music_root());
-        app.state::<AppState>().update_settings(|p| p.library.music_folder = chosen.clone());
-        let library = app.state::<Arc<LibraryService>>();
-        library.move_to(folders::music_root(chosen.as_deref()));
-        Ok(library.root().display().to_string())
-    })
-    .await
-}
-
 /// Adds `path` to the music folders, scanned and watched at once. Off the main thread: the
 /// analysis running stops first.
 #[tauri::command]
@@ -54,8 +39,8 @@ pub async fn add_music_folder(app: AppHandle, path: String) -> AppResult<()> {
     blocking(move || app.state::<Arc<LibraryService>>().add(Path::new(&path))).await
 }
 
-/// Removes `path`, added before, from the music folders; its files stay as they are, its
-/// tracks leave the library. Off the main thread: the analysis running stops first.
+/// Removes `path` from the music folders; its files stay as they are, its tracks leave the
+/// library. Off the main thread: the analysis running stops first.
 #[tauri::command]
 pub async fn remove_music_folder(app: AppHandle, path: String) -> AppResult<()> {
     blocking(move || app.state::<Arc<LibraryService>>().remove(Path::new(&path))).await

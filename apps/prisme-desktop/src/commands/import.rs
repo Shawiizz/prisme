@@ -12,11 +12,13 @@ use std::sync::Arc;
 use tauri::State;
 use tauri_plugin_dialog::FilePath;
 
-/// The `_Serato_` folder of the music folder, else of the system's, if there is one.
+/// The `_Serato_` folder of a music folder, else of the system's, if there is one.
 #[tauri::command]
 pub fn serato_folder(library: State<'_, Arc<LibraryService>>) -> Option<String> {
-    [library.root(), crate::folders::system_music_root()]
+    library
+        .roots()
         .into_iter()
+        .chain([crate::folders::system_music_root()])
         .map(|dir| dir.join("_Serato_"))
         .find(|dir| dir.is_dir())
         .map(|dir| dir.display().to_string())

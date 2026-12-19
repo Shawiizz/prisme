@@ -155,7 +155,7 @@ export class PhoneSettings {
     const dj = this.preferences.dj();
     const plugged = this.controllers.controllers().filter((c) => c.plugged && c.enabled);
     const folders = this.library.folders();
-    const main = folders.find((f) => f.main) ?? folders[0];
+    const first = folders[0];
     const update = this.update.state();
     return {
       audio:
@@ -170,8 +170,8 @@ export class PhoneSettings {
             : t('None'),
       mixing: this.mixer.internal() ? t('Prisme mixer') : t('Your mixer'),
       dj: `±${Math.round(dj.pitchRange * 100)} %${dj.quantize ? ` · Quantize${STEP_NAMES[dj.quantizeStep]}` : ''}`,
-      library: main
-        ? `${folderName(main.path)}${folders.length > 1 ? ` +${folders.length - 1}` : ''}`
+      library: first
+        ? `${folderName(first.path)}${folders.length > 1 ? ` +${folders.length - 1}` : ''}`
         : t('No folder'),
       controllers:
         plugged.length === 1

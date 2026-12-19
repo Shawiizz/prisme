@@ -1,4 +1,3 @@
-import { t } from './i18n/i18n';
 import type { MusicFolder } from './models/backend';
 
 /** A folder on the way to another, as the address bar of a file manager shows it. */
@@ -25,10 +24,9 @@ export function parentOf(path: string): string {
   return parent === '' || /^[A-Za-z]:$/.test(parent) ? path.slice(0, at + 1) : parent;
 }
 
-/** What a music folder is called: its name, the system's music folder in the UI's language. */
+/** What a music folder is called: its name. */
 export function folderName(folder: MusicFolder): string {
-  const name = lastName(folder.path);
-  return folder.main && name === 'Music' ? t('Music') : name;
+  return lastName(folder.path);
 }
 
 /** The folders from `root` down to `path`, which is in it. */

@@ -57,7 +57,6 @@ const TEXTS: { [C in Code]: (e: Of<C>) => string } = {
   folderAlreadyIn: (e) => t('Already among your folders, in {folder}', e),
   folderHoldsAnother: (e) => t('It holds {folder}, already one of your folders', e),
   foldersFixed: () => t('The folders of the library cannot be changed on this device'),
-  mainFolderStays: () => t('The main folder stays: change it in the settings'),
   controllerUnplugged: (e) => t('Controller {controller} is not plugged in', e),
   unknownFormat: (e) => t('Unknown timecode {format}', e),
   engineBusy: () => t('The engine is busy, try again'),
