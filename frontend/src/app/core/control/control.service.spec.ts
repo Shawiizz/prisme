@@ -4,6 +4,7 @@ import { mockBackend } from '../backend-mock';
 import { EngineService } from '../services/engine.service';
 import { LibraryService } from '../services/library.service';
 import { NavigationService } from '../services/navigation.service';
+import { ScreensService } from '../services/screens.service';
 import { ControlService } from './control.service';
 import { OverlayService } from '../../shared/overlay';
 import type { EngineStatus } from '../models/backend';
@@ -40,6 +41,16 @@ describe('ControlService', () => {
         ['deck2.jump.-8', 1],
       ]),
     );
+  });
+
+  it('shows the decks on their screen itself, and not through the backend', async () => {
+    const controls = TestBed.inject(ControlService);
+    const show = vi.spyOn(TestBed.inject(ScreensService), 'show').mockResolvedValue();
+    controls.act('general.decks', 0);
+    expect(show).not.toHaveBeenCalled();
+    controls.act('general.decks', 1);
+    expect(show).toHaveBeenCalledTimes(1);
+    expect(performed).toEqual([]);
   });
 
   it('has the backend browse the library, and opens its windows itself', async () => {

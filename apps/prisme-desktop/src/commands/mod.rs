@@ -34,6 +34,8 @@ pub mod recording;
 #[cfg(debug_assertions)]
 pub mod round_trip;
 pub mod sampler;
+#[cfg(desktop)]
+pub mod screens;
 #[cfg(debug_assertions)]
 pub mod simulated;
 pub mod stems;

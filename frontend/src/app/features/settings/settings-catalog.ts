@@ -48,7 +48,7 @@ const PAGES: readonly SettingsPage[] = [
   {
     id: 'library',
     label: () => t('Library'),
-    description: () => t('Your music files and what Prisme writes into them.'),
+    description: () => t('Where your music is and how Prisme reads it.'),
     keywords: 'tags bpm key',
   },
   {
@@ -176,7 +176,7 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     label: () => t('Microphone'),
     description: () =>
       t(
-        'On an input the turntables leave free, mixed into the master; its key is beside the crossfader. Heard in the headphones only when cued there.',
+        'On an input the turntables leave free, mixed into the master. Heard in the headphones only when cued there.',
       ),
   },
   {
@@ -409,6 +409,22 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
       ),
   },
   {
+    id: 'interface.decksScreen',
+    page: 'interface',
+    label: () => t('Decks on a second screen'),
+    description: () =>
+      t(
+        'A window without borders, full screen on the screen chosen. The library stays in the main window.',
+      ),
+  },
+  {
+    id: 'interface.decksContent',
+    page: 'interface',
+    label: () => t('Second screen shows'),
+    description: () =>
+      t('The waveforms and the decks, or the waveforms alone, as large as the screen allows.'),
+  },
+  {
     id: 'about.version',
     page: 'about',
     label: () => t('Version'),
@@ -441,6 +457,8 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
 /** The settings a phone has no use for: it has one screen. */
 const COMPUTER_ONLY_SETTINGS: readonly string[] = [
   'interface.startFullscreen',
+  'interface.decksScreen',
+  'interface.decksContent',
   'about.automaticUpdates',
 ];
 /** The settings only Android has the means of yet. */

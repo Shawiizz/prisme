@@ -4,6 +4,7 @@ import { ControlState } from '../../core/models/engine';
 import { EngineService } from '../../core/services/engine.service';
 import { NavigationService } from '../../core/services/navigation.service';
 import { PreferencesService } from '../../core/services/preferences.service';
+import { ScreensService } from '../../core/services/screens.service';
 import { ViewService } from '../../core/services/view.service';
 import { Menubar } from './menubar';
 
@@ -108,6 +109,24 @@ describe('Menubar', () => {
     expect(set).toHaveBeenCalledWith('theme', 'contrast');
     row(fixture, 'Decks').click();
     expect(show).toHaveBeenCalledWith('whole');
+  });
+
+  it('ticks the decks on the second screen while their window is open, and toggles it', () => {
+    const fixture = shown();
+    const screens = TestBed.inject(ScreensService);
+    const toggle = vi.spyOn(screens, 'toggle').mockResolvedValue();
+    titles(fixture)[1].click();
+    fixture.detectChanges();
+    const decks = () => row(fixture, 'Decks on the second screen');
+    expect(decks().getAttribute('role')).toBe('menuitemcheckbox');
+    expect(decks().getAttribute('aria-checked')).toBe('false');
+    screens.open.set(true);
+    fixture.detectChanges();
+    expect(decks().getAttribute('aria-checked')).toBe('true');
+    decks().click();
+    fixture.detectChanges();
+    expect(toggle).toHaveBeenCalled();
+    expect(root(fixture).querySelector('[role="menu"]')).toBeNull();
   });
 
   it('closes after an action, and runs it', () => {

@@ -5,6 +5,7 @@ import { LibraryService } from '../services/library.service';
 import { NavigationService } from '../services/navigation.service';
 import { labelText } from '../i18n/i18n';
 import { OverlayService } from '../../shared/overlay';
+import { ScreensService } from '../services/screens.service';
 import { WindowService } from '../services/window.service';
 import { Control } from './controls';
 import { AssignService } from '../assign/assign.service';
@@ -37,6 +38,7 @@ export class ControlService {
   private readonly navigation = inject(NavigationService);
   private readonly overlays = inject(OverlayService);
   private readonly window = inject(WindowService);
+  private readonly screens = inject(ScreensService);
   /** For the assigning mode, which asks the actions what they are: got once asked for. */
   private readonly injector = inject(Injector);
 
@@ -51,6 +53,7 @@ export class ControlService {
     'general.palette': pressed(() => this.navigation.togglePalette()),
     'general.settings': pressed(() => this.navigation.openSettings()),
     'general.fullscreen': pressed(() => void this.window.toggleFullscreen()),
+    'general.decks': pressed(() => void this.screens.show()),
     'general.assign': pressed(() => this.injector.get(AssignService).toggle()),
     'general.close': pressed(() => this.overlays.closeTop()),
   };

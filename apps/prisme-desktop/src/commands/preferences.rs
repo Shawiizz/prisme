@@ -3,7 +3,8 @@ use crate::commands::blocking;
 use crate::dto::{PreferencesDto, TakenKeyDto, TargetDto};
 use crate::error::{AppError, AppResult};
 use crate::preferences::{
-    DeckCount, KeyPreference, Language, Preferences, QuantizeStep, RecordFormat, Theme, VinylSync,
+    DeckCount, DecksContent, KeyPreference, Language, Preferences, QuantizeStep, RecordFormat, Theme,
+    VinylSync,
 };
 use crate::shortcuts;
 use crate::state::{lock, AppState};
@@ -50,6 +51,8 @@ pub enum Setting {
     Theme(Theme),
     /// The main window full screen at the next start.
     StartFullscreen(bool),
+    /// What the decks' window of their own shows.
+    DecksContent(DecksContent),
     /// Prisme mixes on the sound card of a controller with no mixer of its own.
     AllInOneMixes(bool),
     /// New versions downloaded and put in place by themselves (a computer's).
@@ -122,6 +125,7 @@ impl Setting {
             Setting::Language(language) => p.ui.language = language,
             Setting::Theme(theme) => p.ui.theme = theme,
             Setting::StartFullscreen(on) => p.ui.start_fullscreen = on,
+            Setting::DecksContent(content) => p.ui.decks_content = content,
             Setting::AllInOneMixes(on) => {
                 p.mixer.all_in_one_mixes = on;
                 return Ok(Then::Route);
@@ -345,10 +349,12 @@ mod tests {
         let state = state();
         let before = state.revision();
         change(&state, Setting::StartFullscreen(true)).unwrap();
+        change(&state, Setting::DecksContent(DecksContent::Waves)).unwrap();
         let moved = state.moved_since(before);
         assert!(moved.contains(&crate::state::Section::Settings), "{moved:?}");
         let shown = PreferencesDto::of(&state);
         assert!(shown.ui.start_fullscreen);
+        assert_eq!(shown.ui.decks_content, DecksContent::Waves);
         assert_eq!(shown.choices.deck_counts, [2, 4]);
     }
 }

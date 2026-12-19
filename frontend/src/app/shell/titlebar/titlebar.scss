@@ -102,10 +102,13 @@ app-menubar {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   .pr-btn {
     height: 28px;
     font-size: 12.5px;
+  }
+  .pr-btn--icon {
+    width: 36px;
   }
   // the bar's own keys pressed from the top edge of the screen to the bottom of the bar: a
   // pointer thrown up lands on them (not those of the menu under one)
@@ -148,7 +151,8 @@ app-menubar {
   flex: none;
   display: flex;
   align-self: stretch;
-  margin-left: var(--pr-space-1);
+  // as far from the keys as they are from one another
+  margin-left: calc(4px - var(--bar-gap));
   .win {
     width: 44px;
     display: grid;

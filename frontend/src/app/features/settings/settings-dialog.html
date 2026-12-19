@@ -841,6 +841,30 @@
                     <span></span>
                   </button>
                 </app-setting-row>
+                <app-setting-row
+                  id="interface.decksScreen"
+                  [help]="
+                    screens.gone()
+                      ? ('This screen is not plugged in: the decks open there once it is.' | t)
+                      : null
+                  "
+                >
+                  <app-screens-map settingControl />
+                </app-setting-row>
+                <app-setting-row id="interface.decksContent">
+                  <div class="pr-seg pr-seg--lg" role="radiogroup" settingControl>
+                    @for (c of decksContents; track c.id) {
+                      <button
+                        role="radio"
+                        [attr.aria-checked]="preferences.ui().decksContent === c.id"
+                        [disabled]="screens.chosen() === null"
+                        (click)="set('decksContent', c.id)"
+                      >
+                        {{ c.label() }}
+                      </button>
+                    }
+                  </div>
+                </app-setting-row>
               }
             </div>
           </section>

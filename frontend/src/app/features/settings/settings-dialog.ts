@@ -18,6 +18,7 @@ import { EngineService } from '../../core/services/engine.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { MixerService } from '../../core/services/mixer.service';
 import { UpdateService } from '../../core/services/update.service';
+import { ScreensService } from '../../core/services/screens.service';
 import { StemsService } from '../../core/services/stems.service';
 import { LibraryService } from '../../core/services/library.service';
 import { NavigationService, SettingsCategory } from '../../core/services/navigation.service';
@@ -32,6 +33,7 @@ import { ANDROID, PHONE } from '../../core/platform';
 import { SETTINGS_PAGES, SETTING_BY_ID } from './settings-catalog';
 import { SettingsSearch } from './settings-search';
 import { SettingControl, SettingRow } from './setting-row';
+import { ScreensMap } from './screens-map';
 import { SettingsIcon } from './settings-icon';
 import { decimal } from '../../shared/time';
 import { megabytes, percent } from '../../shared/readout';
@@ -44,6 +46,7 @@ import type {
   AudioDevice,
   AudioDraft,
   AudioSettings,
+  DecksContent,
   DeviceChoice,
   InputChannels,
   LatencyChannels,
@@ -84,6 +87,7 @@ function inputKey(input: InputChannels | null): string {
     Dismiss,
     SettingRow,
     SettingControl,
+    ScreensMap,
   ],
   providers: [SettingsSearch],
 })
@@ -97,6 +101,7 @@ export class SettingsDialog implements OnInit {
   protected readonly library = inject(LibraryService);
   private readonly navigation = inject(NavigationService);
   protected readonly search = inject(SettingsSearch);
+  protected readonly screens = inject(ScreensService);
 
   protected readonly pages = SETTINGS_PAGES;
   /** On a phone the head's button goes back to the pages, and there is no screen below. */
@@ -108,6 +113,10 @@ export class SettingsDialog implements OnInit {
     { id: 'light', label: () => t('Light') },
     { id: 'contrast', label: () => t('Contrast') },
     { id: 'system', label: () => t('System') },
+  ];
+  protected readonly decksContents: { id: DecksContent; label: () => string }[] = [
+    { id: 'wavesAndDecks', label: () => t('Waves and decks') },
+    { id: 'waves', label: () => t('Waves only') },
   ];
   protected readonly decks = this.engine.deckIndexes;
   /** What the settings offer where there are a few values. */
@@ -250,6 +259,7 @@ export class SettingsDialog implements OnInit {
 
   async ngOnInit() {
     this.saved(this.service.loadBackends());
+    if (!PHONE) this.saved(this.screens.look());
     this.version.set(await getVersion().catch(() => ''));
   }
 

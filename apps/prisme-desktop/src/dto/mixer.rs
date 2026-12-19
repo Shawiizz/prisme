@@ -1,9 +1,8 @@
 //! The mixer: its knobs and switches, the routing, the live sources, the recording.
 
 use crate::actions::general;
-use crate::audio_host::deck_pair;
 use crate::choices::{self, BoothChoice, LiveNote, OutputNote};
-use crate::dto::{FxUnitDto, SavedFxChain};
+use crate::dto::FxUnitDto;
 use crate::state::{free_inputs, live_channels, live_preferences, lock, AppState, EXTERNAL_MIXER_OUTPUTS};
 use prisme_actions::knobs::{self, MixerKnobs};
 use prisme_actions::switch::LiveSource;
@@ -132,8 +131,6 @@ pub struct MixerStateDto {
     /// The last recording ended.
     pub last_recording: Option<RecordingDto>,
     pub unit: FxUnitDto,
-    /// The chains of effects saved, to put back on a deck's or the unit's.
-    pub fx_chains: Vec<SavedFxChain>,
 }
 
 impl MixerStateDto {
@@ -150,7 +147,6 @@ impl MixerStateDto {
             talkover_depth_db: mixer.talkover_depth_db,
             last_recording: lock(&state.recorded).clone(),
             unit: *lock(&state.unit),
-            fx_chains: state.preferences.read(|p| p.fx_chains.clone()),
         }
     }
 }
@@ -170,8 +166,6 @@ pub struct RoutingStateDto {
     /// chose otherwise, `all_in_one_mixes`).
     pub all_in_one: Option<String>,
     pub all_in_one_mixes: bool,
-    /// The first output each deck in use plays on to an external mixer (0-based).
-    pub deck_outputs: Vec<usize>,
     pub headphones: HeadphonesOutputDto,
     /// The first output of the headphones in use, if they are heard: with an external mixer,
     /// a pair no deck uses, for the preview alone.
@@ -193,9 +187,8 @@ pub struct RoutingStateDto {
 }
 
 impl RoutingStateDto {
-    /// Where the mixer of `state` is heard on the running device (laid out for `decks_in_use`
-    /// without one), and the live inputs it takes.
-    pub fn of(state: &AppState, decks_in_use: usize) -> Self {
+    /// Where the mixer of `state` is heard on the running device, and the live inputs it takes.
+    pub fn of(state: &AppState) -> Self {
         let mixer = state.preferences.read(|p| p.mixer);
         let info = state.running_info();
         let routing = info.as_ref().map(|info| state.routing(info));
@@ -221,7 +214,6 @@ impl RoutingStateDto {
         let mixes_for_it = all_in_one.is_some() && mixer.all_in_one_mixes;
         let headphones_in_use = routing.and_then(|r| r.headphones);
         let booth_in_use = routing.and_then(|r| r.booth);
-        let laid_out = info.as_ref().map_or(decks_in_use, |info| info.decks);
         Self {
             mode: mixer.mode,
             internal,
@@ -229,7 +221,6 @@ impl RoutingStateDto {
                 .then_some(EXTERNAL_MIXER_OUTPUTS),
             all_in_one,
             all_in_one_mixes: mixer.all_in_one_mixes,
-            deck_outputs: (0..laid_out).map(|deck| 2 * deck_pair(deck, laid_out, outputs)).collect(),
             headphones: mixer.headphones,
             headphones_in_use,
             headphones_choices: choices::headphones(outputs, mixer.headphones),

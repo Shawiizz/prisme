@@ -19,6 +19,7 @@ import { EngineService } from '../../core/services/engine.service';
 import { LibraryService } from '../../core/services/library.service';
 import { NavigationService } from '../../core/services/navigation.service';
 import { PreferencesService } from '../../core/services/preferences.service';
+import { ScreensService } from '../../core/services/screens.service';
 import { UpdateService } from '../../core/services/update.service';
 import { ViewPart, ViewService } from '../../core/services/view.service';
 import { WindowService } from '../../core/services/window.service';
@@ -82,6 +83,7 @@ export class Menubar {
   private readonly engine = inject(EngineService);
   private readonly notice = inject(NoticeService);
   private readonly view = inject(ViewService);
+  private readonly screens = inject(ScreensService);
   private readonly version = signal('');
 
   protected readonly open = signal<MenuId | null>(null);
@@ -166,6 +168,12 @@ export class Menubar {
         mark: 'check',
         checked: this.window.fullscreen(),
         keys: this.key('general.fullscreen'),
+      },
+      {
+        ...item(t('Decks on the second screen'), () => void this.screens.toggle()),
+        mark: 'check',
+        checked: this.screens.open(),
+        keys: this.key('general.decks'),
       },
       {
         ...item(t('Command palette'), () => this.navigation.togglePalette()),

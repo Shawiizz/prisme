@@ -79,6 +79,11 @@ pub struct UiPreferences {
     pub theme: Theme,
     /// The main window full screen at the start, not only filling its screen.
     pub start_fullscreen: bool,
+    /// The screen the decks are on in a window of their own (its id, see `list_screens`), else
+    /// they are in the main window alone.
+    pub decks_screen: Option<String>,
+    /// What that window shows.
+    pub decks_content: DecksContent,
     /// How close the scrolling waveforms show the tracks: each step in shows √2 times less of
     /// them, 0 their own 10 seconds (see [`UiPreferences::WAVEFORM_ZOOMS`]).
     pub waveform_zoom: i8,
@@ -87,6 +92,18 @@ pub struct UiPreferences {
 impl UiPreferences {
     /// The steps the waveforms zoom by, out and in.
     pub const WAVEFORM_ZOOMS: RangeInclusive<i8> = -3..=3;
+}
+
+/// What the decks' window of their own shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum DecksContent {
+    /// The waveforms, and the decks and the mixer under them.
+    #[default]
+    WavesAndDecks,
+    /// The waveforms alone, for a DJ whose hands are on a controller.
+    Waves,
 }
 
 /// The colours of the interface.
@@ -738,11 +755,22 @@ mod tests {
 
     #[test]
     fn the_settings_of_a_removed_feature_are_ignored() {
-        let p: Preferences = serde_json::from_str(
-            r#"{ "ui": { "phoneTouch": true, "decksScreen": "DISPLAY2", "decksLayout": "lanes", "startFullscreen": true } }"#,
-        )
-        .unwrap();
+        let p: Preferences =
+            serde_json::from_str(r#"{ "ui": { "phoneTouch": true, "startFullscreen": true } }"#).unwrap();
         assert!(p.ui.start_fullscreen);
+    }
+
+    #[test]
+    fn the_screen_of_the_decks_and_what_it_shows_are_kept() {
+        let none: Preferences = serde_json::from_str("{}").unwrap();
+        assert_eq!((none.ui.decks_screen, none.ui.decks_content), (None, DecksContent::WavesAndDecks));
+        let p: Preferences =
+            serde_json::from_str(r#"{ "ui": { "decksScreen": "DISPLAY2", "decksContent": "waves" } }"#)
+                .unwrap();
+        assert_eq!(p.ui.decks_screen.as_deref(), Some("DISPLAY2"));
+        assert_eq!(p.ui.decks_content, DecksContent::Waves);
+        let kept: Preferences = serde_json::from_str(&serde_json::to_string(&p).unwrap()).unwrap();
+        assert_eq!(kept.ui, p.ui);
     }
 
     #[test]

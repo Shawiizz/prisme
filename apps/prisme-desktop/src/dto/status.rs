@@ -101,7 +101,7 @@ impl ControlStateDto {
                     controls.mixer = Some(MixerStateDto::of(state, view));
                     (controls.quantize, controls.pitch_range) = (Some(quantize), Some(pitch_range));
                 }
-                Section::Routing => controls.routing = Some(RoutingStateDto::of(state, view.decks_in_use)),
+                Section::Routing => controls.routing = Some(RoutingStateDto::of(state)),
                 Section::Decks => controls.decks = Some(DeckSettingsDto::all(state, view)),
                 Section::Tracks => {
                     let tracks = lock(&state.tracks)

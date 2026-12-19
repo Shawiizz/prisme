@@ -7,6 +7,7 @@
 //! * `audio_watchdog`: restarts the audio when its device comes back after a loss;
 //! * `controllers`: MIDI and HID controllers and their mappings;
 //! * `crash_recovery`: puts the decks back after a crash;
+//! * `decks_window`: the decks on a screen of their own;
 //! * `history`: records the tracks played, set by set;
 //! * `logging`: the log files;
 //! * `midi_clock`: MIDI clock out, in time with the sync leader;
@@ -41,6 +42,8 @@ mod controller_profiles;
 mod controllers;
 mod cover_protocol;
 mod crash_recovery;
+#[cfg(desktop)]
+mod decks_window;
 mod dev_startup;
 mod dto;
 mod error;
@@ -213,11 +216,15 @@ pub fn run() {
             start_audio(app.handle(), &restored);
             start_services(app, &library);
             #[cfg(desktop)]
-            main_window::start(app.handle());
+            {
+                main_window::start(app.handle());
+                decks_window::start(app.handle());
+            }
             #[cfg(target_os = "android")]
             start_audio_apart(app.handle().clone(), restored);
             Ok(())
         })
+        .on_window_event(window_event)
         .invoke_handler(invoke_handler())
         .build(tauri::generate_context!())
         .expect("error while building Prisme")
@@ -229,6 +236,22 @@ pub fn run() {
             }
         });
 }
+
+/// The main window closed: the decks' with it, and Prisme quits. The decks' closed by the DJ:
+/// away until they ask for it again.
+#[cfg(desktop)]
+fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    if let tauri::WindowEvent::CloseRequested { .. } = event {
+        match window.label() {
+            "main" => decks_window::close_with_main(window.app_handle()),
+            decks_window::DECKS => decks_window::closed_by_the_dj(window.app_handle()),
+            _ => {}
+        }
+    }
+}
+
+#[cfg(mobile)]
+fn window_event(_: &tauri::Window, _: &tauri::WindowEvent) {}
 
 /// Prisme's data folder: the one the environment asks for, else the system's.
 fn data_dir<R: tauri::Runtime>(app: &impl Manager<R>) -> Option<PathBuf> {
@@ -258,6 +281,8 @@ fn prepare_window(app: &tauri::App) {
 fn manage_states(app: &tauri::App, data_dir: Option<&Path>) -> Arc<LibraryService> {
     app.manage(AppState::new(open_json(data_dir, "preferences.json")));
     app.manage(Actions::start());
+    #[cfg(desktop)]
+    app.manage(decks_window::DecksWindow::default());
     app.manage(commands::audio::ListedDevices::default());
     app.manage(status_stream::StatusStream::default());
     if let Some(data_dir) = data_dir {
@@ -474,6 +499,14 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::recording::stop_recording,
         commands::sampler::load_sample,
         commands::sampler::take_sample_off,
+        #[cfg(desktop)]
+        commands::screens::decks_open,
+        #[cfg(desktop)]
+        commands::screens::list_screens,
+        #[cfg(desktop)]
+        commands::screens::set_decks_open,
+        #[cfg(desktop)]
+        commands::screens::set_decks_screen,
         commands::stems::cancel_models_download,
         commands::stems::cancel_separation,
         commands::stems::download_stems_model,

@@ -2,7 +2,6 @@
 //! Rust: written with `PRISME_WRITE_TYPES=1`, else compared with what the page has.
 
 use crate::actions::edits::GridChange;
-use crate::commands::export::ExportListDto;
 use crate::commands::folders::DroppedDto;
 use crate::commands::new_version::NewVersionDto;
 use crate::commands::pads::PadPageDto;
@@ -11,7 +10,7 @@ use crate::controllers::PluggedIn;
 use crate::dto::*;
 use crate::error::AppError;
 use crate::preferences::KeyPreference;
-use prisme_actions::screen::{Drive, Reading};
+use prisme_actions::screen::Drive;
 use prisme_actions::switch::LiveSource;
 use prisme_control::Target;
 use prisme_control::{Band, Encoding};
@@ -131,9 +130,7 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<Band>()
         .of::<VinylChangeDto>()
         .of::<Drive>()
-        .of::<Reading>()
         .of::<GridChange>()
-        .of::<ExportListDto>()
         .of::<ExportSummaryDto>()
         .of::<ImportSummaryDto>()
         .of::<DroppedDto>()
@@ -151,6 +148,7 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<Setting>()
         .of::<KeyPreference>()
         .of::<TakenKeyDto>()
+        .of::<ScreenDto>()
         .of::<TargetDto>()
         .of::<PadPageDto>()
         // what the events tell
