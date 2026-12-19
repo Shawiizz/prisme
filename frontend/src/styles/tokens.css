@@ -87,13 +87,14 @@
   --pr-on-tag: #0b0c0e;
 
   /* The families of a deck's controls, the same wherever they show: what is hit to mark
-     (cue), what is hit to play, and a hue per stem */
+     (cue), what is hit to play, and a colour per stem, from the waveform's own: the bass
+     blue, the other instruments orange, the vocals white, the drums a paler blue */
   --pr-cue: #f5d547;
   --pr-play: #6fd37f;
-  --pr-stem-vocals: #3ddc84;
-  --pr-stem-drums: #5b8cff;
-  --pr-stem-bass: #ff9a3c;
-  --pr-stem-melody: #e86bd6;
+  --pr-stem-vocals: var(--pr-wave-high);
+  --pr-stem-drums: #8db4ff;
+  --pr-stem-bass: var(--pr-wave-low);
+  --pr-stem-melody: var(--pr-wave-mid);
 
   /* Type: Instrument Sans to read, Martian Mono for every number that changes */
   --pr-font: 'Instrument Sans', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
@@ -163,10 +164,10 @@
   --pr-wave-high: #2b2f36;
   --pr-cue: #b88a00;
   --pr-play: #1f9d3f;
-  --pr-stem-vocals: #14a85a;
-  --pr-stem-drums: #2a5ee0;
-  --pr-stem-bass: #d9730a;
-  --pr-stem-melody: #c23fae;
+  --pr-stem-vocals: var(--pr-wave-high);
+  --pr-stem-drums: #6f97f0;
+  --pr-stem-bass: var(--pr-wave-low);
+  --pr-stem-melody: var(--pr-wave-mid);
   --pr-key-l: 0.55;
   --pr-key-c: 0.14;
   --pr-key-l-maj: 0.6;
