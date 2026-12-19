@@ -16,8 +16,8 @@ pub fn watch_waveform(state: State<'_, AppState>, deck: usize, load_id: u64, cha
     }
 }
 
-/// The track on `deck` and its stems once it is all separated: the stems of what the DJ plays
-/// (the vocals alone, or all of them), `None` while some are missing or after another load.
+/// The track on `deck` and the stems it has so far, being separated or not (the stems of what
+/// the DJ plays: the vocals alone, or all of them), `None` without any, or after another load.
 fn separated(state: &AppState, deck: usize, load_id: u64) -> Option<(Arc<TrackAudio>, Vec<Arc<TrackAudio>>)> {
     state
         .with_loaded(deck, load_id, |t| {
@@ -32,36 +32,65 @@ fn separated(state: &AppState, deck: usize, load_id: u64) -> Option<(Arc<TrackAu
         .flatten()
 }
 
-/// The number of parts, then the rows of a part each, one after the other; empty without rows.
-fn rows_bytes(rows: Option<Vec<Vec<u8>>>) -> Response {
-    let bytes: Vec<u8> = rows
-        .map(|rows| std::iter::once(rows.len() as u8).chain(rows.into_iter().flatten()).collect())
+/// The slices per second of what is asked: the waveform's (`fine`), or the lanes'.
+fn slices_per_s(fine: bool) -> f64 {
+    if fine {
+        f64::from(prisme_analysis::waveform::WAVEFORM_SLICES_PER_S)
+    } else {
+        prisme_analysis::ACTIVITY_SLICES_PER_S
+    }
+}
+
+/// The stretches of the separated track on `deck` that every stem is separated over, as slices
+/// (`fine`: the waveform's, else the lanes'): the number of parts, the slices of the whole
+/// track, then the start and the end of each stretch, in order, as little-endian words; empty
+/// without stems.
+#[tauri::command(async)]
+pub fn stem_cover(state: State<'_, AppState>, deck: usize, load_id: u64, fine: bool) -> Response {
+    let bytes: Vec<u8> = separated(&state, deck, load_id)
+        .map(|(audio, stems)| {
+            let stems: Vec<&TrackAudio> = stems.iter().map(|s| &**s).collect();
+            let per_s = slices_per_s(fine);
+            let words = std::iter::once(prisme_analysis::slice_count(&audio, per_s) as u32)
+                .chain(
+                    prisme_analysis::covered_slices(&audio, &stems, per_s)
+                        .into_iter()
+                        .flat_map(|r| [r.start as u32, r.end as u32]),
+                )
+                .flat_map(u32::to_le_bytes);
+            std::iter::once(stems.len() as u8 + 1).chain(words).collect()
+        })
         .unwrap_or_default();
     Response::new(bytes)
 }
 
-/// Where each part of the separated track on `deck` plays (`prisme_analysis::stem_activity`), as
-/// its lane shows it (`stem_activity::shown`): the number of parts, then a row for the vocals
-/// and the instrumental, or for the vocals, drums, bass and other instruments, one after the
-/// other; empty until the track is all separated.
+/// Where each part of the separated track on `deck` plays over the `slices` (`fine`: its
+/// waveform at `prisme_analysis::stem_waveform`, else as its lane shows it,
+/// `stem_activity::shown`), in the parts and the order of [`stem_cover`]: a row of bytes per
+/// part, one after the other; empty unless the slices are separated.
 #[tauri::command(async)]
-pub fn stem_activity(state: State<'_, AppState>, deck: usize, load_id: u64) -> Response {
-    let rows = separated(&state, deck, load_id).and_then(|(audio, stems)| {
-        prisme_analysis::stem_activity(&audio, &stems.iter().map(|s| &**s).collect::<Vec<_>>())
-    });
-    rows_bytes(rows.map(|rows| {
-        rows.into_iter()
-            .map(|row| row.into_iter().map(prisme_analysis::stem_activity::shown).collect())
-            .collect()
-    }))
-}
-
-/// The waveform of each part of the separated track on `deck` (`prisme_analysis::stem_waveform`),
-/// in the parts and the order of [`stem_activity`]; empty until the track is all separated.
-#[tauri::command(async)]
-pub fn stem_waveform(state: State<'_, AppState>, deck: usize, load_id: u64) -> Response {
-    let rows = separated(&state, deck, load_id).and_then(|(audio, stems)| {
-        prisme_analysis::stem_waveform(&audio, &stems.iter().map(|s| &**s).collect::<Vec<_>>())
-    });
-    rows_bytes(rows)
+pub fn stem_rows(
+    state: State<'_, AppState>,
+    deck: usize,
+    load_id: u64,
+    fine: bool,
+    from: usize,
+    to: usize,
+) -> Response {
+    let bytes: Vec<u8> = separated(&state, deck, load_id)
+        .and_then(|(audio, stems)| {
+            let stems: Vec<&TrackAudio> = stems.iter().map(|s| &**s).collect();
+            if fine {
+                prisme_analysis::stem_waveform(&audio, &stems, from..to)
+            } else {
+                prisme_analysis::stem_activity(&audio, &stems, from..to).map(|rows| {
+                    let lane =
+                        |row: Vec<u8>| row.into_iter().map(prisme_analysis::stem_activity::shown).collect();
+                    rows.into_iter().map(lane).collect()
+                })
+            }
+        })
+        .map(|rows| rows.into_iter().flatten().collect())
+        .unwrap_or_default();
+    Response::new(bytes)
 }

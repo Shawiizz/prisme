@@ -122,6 +122,25 @@ impl TrackAudio {
         0..self.decoded_frames()
     }
 
+    /// The frames that can be read, as ranges in order: from the start for a track being
+    /// decoded, anywhere for a [`Self::pending`] one.
+    pub fn readable_ranges(&self) -> Vec<Range<usize>> {
+        if !self.is_pending() || self.is_complete() {
+            let readable = self.readable();
+            return if readable.is_empty() { Vec::new() } else { vec![readable] };
+        }
+        let frames = self.frames();
+        let mut ranges: Vec<Range<usize>> = Vec::new();
+        for block in (0..self.filled.len()).filter(|&b| self.block_filled(b)) {
+            let range = block * PENDING_BLOCK..((block + 1) * PENDING_BLOCK).min(frames);
+            match ranges.last_mut() {
+                Some(last) if last.end == range.start => last.end = range.end,
+                _ => ranges.push(range),
+            }
+        }
+        ranges
+    }
+
     pub fn is_complete(&self) -> bool {
         if self.is_pending() {
             return self.unfilled.load(Ordering::Acquire) == 0;
@@ -440,6 +459,28 @@ mod tests {
         assert!(t.is_complete());
         assert_eq!(t.readable(), 0..frames);
         assert!(t.view().get(frames as isize).is_none());
+    }
+
+    #[test]
+    fn the_ranges_readable_of_a_pending_track_are_its_islands() {
+        let frames = 5 * PENDING_BLOCK - 7;
+        let t = TrackAudio::pending(10, frames);
+        assert!(t.readable_ranges().is_empty());
+        t.publish(PENDING_BLOCK, &vec![0.5; 2 * 2 * PENDING_BLOCK]);
+        t.publish(4 * PENDING_BLOCK, &vec![0.5; 2 * (PENDING_BLOCK - 7)]);
+        assert_eq!(t.readable_ranges(), [PENDING_BLOCK..3 * PENDING_BLOCK, 4 * PENDING_BLOCK..frames]);
+        t.publish(0, &vec![0.5; 2 * PENDING_BLOCK]);
+        t.publish(3 * PENDING_BLOCK, &vec![0.5; 2 * PENDING_BLOCK]);
+        let whole = 0..frames;
+        assert_eq!(t.readable_ranges(), [whole]);
+    }
+
+    #[test]
+    fn the_ranges_readable_of_a_track_decoded_are_one_from_the_start() {
+        let t = TrackAudio::from_interleaved(10, vec![0.5; 20]);
+        let ten = 0..10;
+        assert_eq!(t.readable_ranges(), [ten]);
+        assert!(TrackAudio::empty(10, 100).readable_ranges().is_empty());
     }
 
     #[test]

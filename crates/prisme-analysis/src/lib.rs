@@ -33,7 +33,7 @@ pub use loudness::{loudness, Loudness};
 pub use priority::{
     analysis_priority, background_priority, for_a_deck, full_speed, normal_priority, set_full_speed,
 };
-pub use stem_activity::{stem_activity, ACTIVITY_SLICES_PER_S};
+pub use stem_activity::{covered_slices, slice_count, stem_activity, ACTIVITY_SLICES_PER_S};
 pub use stem_waveform::stem_waveform;
 pub use tempo::{octave_ratio, Tempo, DEFAULT_MIN_BPM};
 pub use waveform::{compute_waveform, Waveform, WaveformBuilder, WAVEFORM_SLICES_PER_S};
