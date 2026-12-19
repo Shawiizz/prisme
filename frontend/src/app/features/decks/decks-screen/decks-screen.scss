@@ -5,14 +5,15 @@
 // the waves: A's whole track, the two decks' zoom one against the other, B's whole track; they
 // take a third of what the console leaves, the library the rest
 .waves {
-  --least: 158px;
-  --most: 340px;
+  --over: 46px;
+  --least: 214px;
+  --most: 400px;
   position: relative;
   flex: 0.5 1 0;
   min-height: var(--least);
   max-height: var(--most);
   display: grid;
-  grid-template-rows: 28px minmax(0, 1fr) minmax(0, 1fr) 28px;
+  grid-template-rows: var(--over) minmax(0, 1fr) minmax(0, 1fr) var(--over);
   background: var(--pr-void);
   // the whole tracks put away: the zooms take their room
   &.flat {
@@ -23,6 +24,7 @@
 }
 // on a screen of their own the waves take all the height there is
 :host(.apart) .waves {
+  --over: clamp(46px, 9vh, 84px);
   flex: 1 1 0;
   max-height: none;
 }
