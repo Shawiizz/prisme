@@ -113,19 +113,28 @@
   <app-deck-pitch [deck]="deck()" />
 
   <div
-    #platter
     class="platter"
     role="img"
     [attr.aria-label]="'Platter, {bpm} BPM' | t: { bpm: bpm() ?? '—' }"
   >
     <svg viewBox="0 0 124 124" aria-hidden="true">
       <circle class="track" cx="62" cy="62" r="56" />
-      <circle class="arc" cx="62" cy="62" r="56" pathLength="1" transform="rotate(-90 62 62)" />
+      <circle
+        #arc
+        class="arc"
+        cx="62"
+        cy="62"
+        r="56"
+        pathLength="1"
+        transform="rotate(-90 62 62)"
+      />
       <circle class="inner" cx="62" cy="62" r="46" />
-      <g class="spin"><path d="M62 18.5v7" /></g>
-      <g class="hand"><circle cx="62" cy="6" r="4" /></g>
     </svg>
-    <span class="sheen" aria-hidden="true"></span>
+    <svg #mark class="spin" viewBox="0 0 124 124" aria-hidden="true"><path d="M62 18.5v7" /></svg>
+    <svg #hand class="hand" viewBox="0 0 124 124" aria-hidden="true">
+      <circle cx="62" cy="6" r="4" />
+    </svg>
+    <span #sheen class="sheen" aria-hidden="true"></span>
     <div class="centre">
       <div class="bpm pr-num">
         {{ bpmParts().whole }}<small>{{ bpmParts().fraction }}</small>

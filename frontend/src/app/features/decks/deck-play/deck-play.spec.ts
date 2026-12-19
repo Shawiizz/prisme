@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { EngineService } from '../../../core/services/engine.service';
-import { DeckPlay } from './deck-play';
+import { DeckPlay, ringStep } from './deck-play';
 import type { ControlState } from '../../../core/models/engine';
 import type { DeckSettings, DeckStatus, EngineStatus } from '../../../core/models/backend';
 
@@ -109,5 +109,23 @@ describe('DeckPlay', () => {
     select.value = 'relative';
     select.dispatchEvent(new Event('change'));
     expect(mode).toHaveBeenCalledWith(0, 'relative');
+  });
+});
+
+describe('ringStep', () => {
+  it('keeps the ends of the ring', () => {
+    expect(ringStep(0)).toBe(0);
+    expect(ringStep(1)).toBe(1);
+  });
+
+  it('draws a track as many times as the ring has steps, not as often as it is asked', () => {
+    const asked = Array.from({ length: 100_000 }, (_, i) => i / 100_000);
+    expect(new Set(asked.map(ringStep)).size).toBeLessThanOrEqual(2049);
+  });
+
+  it('is never further from the position than a step', () => {
+    for (const played of [0.0003, 0.1234, 0.5, 0.987]) {
+      expect(Math.abs(ringStep(played) - played)).toBeLessThan(1 / 2048);
+    }
   });
 });

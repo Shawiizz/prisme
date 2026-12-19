@@ -179,18 +179,21 @@ app-deck-pitch {
 }
 .arc {
   stroke: var(--pr-text);
-  stroke-dasharray: var(--played, 0) 1;
+  stroke-dasharray: 0 1;
 }
 .inner {
   fill: var(--pr-raise);
   stroke: var(--pr-line-2);
   stroke-width: 2;
 }
+// what moves with every frame turns on a layer of its own: nothing else is painted again
+.spin,
+.hand,
+.sheen {
+  will-change: transform;
+}
 // the record's mark: one white line turning at the edge of the disc
 .spin {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  transform: rotate(calc(var(--spin, 0) * 1deg));
   path {
     stroke: var(--pr-text);
     stroke-width: 2.5;
@@ -203,7 +206,6 @@ app-deck-pitch {
   inset: 13.7%;
   border-radius: 50%;
   background: conic-gradient(
-    from calc(var(--spin, 0) * 1deg),
     transparent 0 8%,
     color-mix(in srgb, var(--pr-text) 14%, transparent) 14%,
     transparent 22% 58%,
@@ -212,9 +214,6 @@ app-deck-pitch {
   );
 }
 .hand {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  transform: rotate(calc(var(--played, 0) * 360deg));
   circle {
     fill: var(--pr-alert);
   }
