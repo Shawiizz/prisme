@@ -12,7 +12,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { getVersion } from '@tauri-apps/api/app';
-import { open } from '@tauri-apps/plugin-dialog';
 import { SettingsService } from '../../core/services/settings.service';
 import { EngineService } from '../../core/services/engine.service';
 import { PreferencesService } from '../../core/services/preferences.service';
@@ -20,7 +19,6 @@ import { MixerService } from '../../core/services/mixer.service';
 import { UpdateService } from '../../core/services/update.service';
 import { ScreensService } from '../../core/services/screens.service';
 import { StemsService } from '../../core/services/stems.service';
-import { LibraryService } from '../../core/services/library.service';
 import { NavigationService, SettingsCategory } from '../../core/services/navigation.service';
 import { BACKEND_NAMES } from '../../core/models/audio';
 import type { Settings } from '../../core/services/preferences.service';
@@ -98,7 +96,6 @@ export class SettingsDialog implements OnInit {
   protected readonly mixer = inject(MixerService);
   protected readonly updates = inject(UpdateService);
   protected readonly stems = inject(StemsService);
-  protected readonly library = inject(LibraryService);
   private readonly navigation = inject(NavigationService);
   protected readonly search = inject(SettingsSearch);
   protected readonly screens = inject(ScreensService);
@@ -333,17 +330,6 @@ export class SettingsDialog implements OnInit {
 
   set<K extends keyof Settings>(setting: K, value: Settings[K]) {
     this.saved(this.preferences.set(setting, value));
-  }
-
-  /** Asks for another music folder; nothing if cancelled. */
-  async chooseMusicFolder() {
-    const path = await open({ directory: true, title: t('Music folder') });
-    if (path) this.saved(this.library.setRoot(path));
-  }
-
-  /** Back to the system's music folder. */
-  systemMusicFolder() {
-    this.saved(this.library.setRoot(null));
   }
 
   /** A preference saving, or a list read: what fails is told under the page. */

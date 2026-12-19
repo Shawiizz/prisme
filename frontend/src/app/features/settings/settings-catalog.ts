@@ -307,15 +307,6 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
       ),
   },
   {
-    id: 'library.musicFolder',
-    page: 'library',
-    label: () => t('Music folder'),
-    description: () =>
-      t(
-        'Where Prisme finds and analyses your tracks. Another one is scanned at once; the tracks of the one before leave the library, their cues kept for when they come back.',
-      ),
-  },
-  {
     id: 'library.pauseWhilePlaying',
     page: 'library',
     label: () => t('Pause the analysis of the library while a deck plays'),
