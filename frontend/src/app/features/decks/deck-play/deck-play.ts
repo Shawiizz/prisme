@@ -104,8 +104,7 @@ export class DeckPlay {
     let spin = 0;
     let before = performance.now();
     let turning = '';
-    let hand = '';
-    let ring = '';
+    let shown = -1;
     // the ring and the dot follow the track, the platter turns as a record at 33 rpm at the
     // speed it is played, outside change detection: only what changed is written
     everyFrame(() => {
@@ -120,16 +119,13 @@ export class DeckPlay {
       }
       const position = this.engine.livePosition(this.deck());
       const duration = this.status()?.durationS ?? 0;
-      const played = position !== null && duration > 0 ? Math.min(position / duration, 1) : 0;
-      const dot = `rotate(${(played * 360).toFixed(2)}deg)`;
-      if (dot !== hand) {
-        hand = dot;
-        this.hand().nativeElement.style.transform = dot;
-      }
-      const dashes = `${ringStep(played)} 1`;
-      if (dashes !== ring) {
-        ring = dashes;
-        this.arc().nativeElement.style.strokeDasharray = dashes;
+      const step = ringStep(
+        position !== null && duration > 0 ? Math.min(position / duration, 1) : 0,
+      );
+      if (step !== shown) {
+        shown = step;
+        this.hand().nativeElement.style.transform = `rotate(${(step * 360).toFixed(2)}deg)`;
+        this.arc().nativeElement.style.strokeDasharray = `${step} 1`;
       }
     });
   }
