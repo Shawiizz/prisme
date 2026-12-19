@@ -1,3 +1,4 @@
+import type { Waveform } from '../core/models/engine';
 import type { Palette } from './palette';
 
 /** The green of a slice whose mid band is the strongest (see the backend's envelope): its full
@@ -61,105 +62,140 @@ export function bandShares(
 }
 
 /**
- * The silhouettes of a waveform's three bands over `columns` pixel columns (and `pad` more
- * on each side, so that tiles drawn apart meet seamlessly): slices added to their column, then
- * each band's envelope smoothed into one continuous outline, drawn as filled shapes mirrored
- * about the centre line, the bass behind, the mids over it, the highs in front: opaque and
- * nested, never blended.
+ * The silhouettes of a waveform's layers over `columns` pixel columns (and `pad` more on each
+ * side, so that tiles drawn apart meet seamlessly): the shares of the slices added to their
+ * column, then each layer's envelope smoothed (over `radii`) into one continuous outline, drawn
+ * as filled shapes mirrored about the centre line, the first layer behind and the last in
+ * front: opaque and nested, never blended.
  */
-export class BandEnvelopes {
-  readonly low: Float32Array;
-  readonly mid: Float32Array;
-  readonly high: Float32Array;
-  private readonly peaks: [Float32Array, Float32Array, Float32Array];
-  private readonly sums: [Float32Array, Float32Array, Float32Array];
+export class Envelopes {
+  protected readonly layers: Float32Array[];
+  private readonly peaks: Float32Array[];
+  private readonly sums: Float32Array[];
   private readonly counts: Uint16Array;
-  private readonly shares = new Float32Array(3);
 
   constructor(
     readonly columns: number,
     readonly pad: number,
+    private readonly radii: readonly number[],
   ) {
     const size = columns + 2 * pad;
-    this.low = new Float32Array(size);
-    this.mid = new Float32Array(size);
-    this.high = new Float32Array(size);
-    this.peaks = [new Float32Array(size), new Float32Array(size), new Float32Array(size)];
-    this.sums = [new Float32Array(size), new Float32Array(size), new Float32Array(size)];
+    const layer = () => new Float32Array(size);
+    this.layers = radii.map(layer);
+    this.peaks = radii.map(layer);
+    this.sums = radii.map(layer);
     this.counts = new Uint16Array(size);
   }
 
-  /** The slice (`height`, `red`, `green`, `blue`) falls under `column`, from `-pad` to
-   * `columns + pad - 1`. */
-  add(column: number, height: number, red: number, green: number, blue: number) {
+  /** A slice with `shares` of the full height for each layer falls under `column`, from `-pad`
+   * to `columns + pad - 1`. */
+  put(column: number, shares: ArrayLike<number>) {
     const at = column + this.pad;
     if (at < 0 || at >= this.counts.length) return;
-    const shares = bandShares(height, red, green, blue, this.shares) as Float32Array;
-    for (let b = 0; b < 3; b++) {
+    for (let b = 0; b < this.layers.length; b++) {
       if (shares[b] > this.peaks[b][at]) this.peaks[b][at] = shares[b];
       this.sums[b][at] += shares[b];
     }
     this.counts[at]++;
   }
 
-  /** Each column's value is made of its slices, then every band smoothed over `ratio` device
+  /** Each column's value is made of its slices, then every layer smoothed over `ratio` device
    * pixels per CSS pixel and the pixels each slice spans (`pxPerSlice`: a view zoomed in draws
    * a slice over several, which would show as steps); `peaky` is how far a column is its
    * slices' highest rather than their mean. */
   settle(ratio: number, pxPerSlice: number, peaky = PEAK) {
-    const bands = [this.low, this.mid, this.high];
-    const radii = [SMOOTHING.low, SMOOTHING.mid, SMOOTHING.high];
     const scratch = new Float32Array(this.counts.length);
     const peak = peaky / (1 + Math.max(1 / pxPerSlice - 1, 0) / PEAK_FALLS_PER_SLICES);
-    bands.forEach((band, b) => {
-      for (let i = 0; i < band.length; i++) {
+    this.layers.forEach((layer, b) => {
+      for (let i = 0; i < layer.length; i++) {
         const n = this.counts[i];
-        band[i] = n === 0 ? 0 : peak * this.peaks[b][i] + ((1 - peak) * this.sums[b][i]) / n;
+        layer[i] = n === 0 ? 0 : peak * this.peaks[b][i] + ((1 - peak) * this.sums[b][i]) / n;
       }
-      const radius = Math.round(radii[b] * ratio + Math.max(pxPerSlice - 1, 0) / 2);
-      smooth(band, scratch, radius);
+      const radius = Math.round(this.radii[b] * ratio + Math.max(pxPerSlice - 1, 0) / 2);
+      smooth(layer, scratch, radius);
     });
     // a track's silence is a line, not a gap in the outline
-    for (let i = 0; i < this.low.length; i++) {
-      if (this.counts[i] > 0 && this.low[i] < 0.004) this.low[i] = 0.004;
+    const outer = this.layers[0];
+    for (let i = 0; i < outer.length; i++) {
+      if (this.counts[i] > 0 && outer[i] < 0.004) outer[i] = 0.004;
     }
   }
 
-  /** The level `share` of the columns stay under, of the strongest of the three bands in each:
-   * what a long view is scaled by, so that a few peaks do not flatten the rest. */
+  /** The level `share` of the columns stay under, of the strongest of the layers in each: what a
+   * long view is scaled by, so that a few peaks do not flatten the rest. */
   level(share = 0.995): number {
     const outer = new Float32Array(this.columns);
     for (let i = 0; i < this.columns; i++) {
       const at = i + this.pad;
-      outer[i] = Math.max(this.low[at], this.mid[at], this.high[at]);
+      let top = 0;
+      for (const layer of this.layers) top = Math.max(top, layer[at]);
+      outer[i] = top;
     }
     outer.sort();
     return outer[Math.min(Math.floor(share * this.columns), this.columns - 1)] ?? 0;
   }
 
-  /** The three silhouettes, the bass behind to the highs in front, `reach` high above and
-   * below `mid` for a share of 1, `scale` times their shares (no more than the reach); the first column of the
+  /** The silhouettes, the first layer behind, `reach` high above and below `mid` for a share
+   * of 1, `scale` times their shares (no more than the reach); the first column of the
    * envelopes at `x0 - pad`. */
-  draw(
+  protected drawLayers(
     ctx: Pick<
       OffscreenCanvasRenderingContext2D,
       'fillStyle' | 'beginPath' | 'moveTo' | 'lineTo' | 'closePath' | 'fill'
     >,
+    colours: readonly string[],
+    x0: number,
+    mid: number,
+    reach: number,
+    scale: number,
+  ) {
+    this.layers.forEach((layer, b) => {
+      ctx.fillStyle = colours[b];
+      silhouette(ctx, layer, x0 - this.pad, mid, reach, scale);
+    });
+  }
+}
+
+/** The silhouettes of a waveform's three bands: the bass behind, the mids over it, the highs in
+ * front. */
+export class BandEnvelopes extends Envelopes {
+  private readonly shares = new Float32Array(3);
+
+  constructor(columns: number, pad: number) {
+    super(columns, pad, [SMOOTHING.low, SMOOTHING.mid, SMOOTHING.high]);
+  }
+
+  get low(): Float32Array {
+    return this.layers[0];
+  }
+
+  get mid(): Float32Array {
+    return this.layers[1];
+  }
+
+  get high(): Float32Array {
+    return this.layers[2];
+  }
+
+  /** The slice (`height`, `red`, `green`, `blue`) falls under `column`. */
+  add(column: number, height: number, red: number, green: number, blue: number) {
+    this.put(column, bandShares(height, red, green, blue, this.shares));
+  }
+
+  /** The slice `i` of `w` falls under `column`. */
+  addSlice(column: number, w: Waveform, i: number) {
+    this.add(column, w.height[i], w.red[i], w.green[i], w.blue[i]);
+  }
+
+  draw(
+    ctx: Parameters<Envelopes['drawLayers']>[0],
     colours: Pick<Palette, 'low' | 'mid' | 'high'>,
     x0: number,
     mid: number,
     reach: number,
     scale = 1,
   ) {
-    const bands: [Float32Array, string][] = [
-      [this.low, colours.low],
-      [this.mid, colours.mid],
-      [this.high, colours.high],
-    ];
-    for (const [band, colour] of bands) {
-      ctx.fillStyle = colour;
-      silhouette(ctx, band, x0 - this.pad, mid, reach, scale);
-    }
+    this.drawLayers(ctx, [colours.low, colours.mid, colours.high], x0, mid, reach, scale);
   }
 }
 

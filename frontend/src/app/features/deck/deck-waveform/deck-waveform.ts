@@ -19,6 +19,9 @@ import { Showing, everyFrame } from '../../../shared/frames';
 import { palette } from '../../../shared/palette';
 import { EngineService } from '../../../core/services/engine.service';
 import { StemActivityService } from '../../../core/services/stem-activity.service';
+import { StemWaveService } from '../../../core/services/stem-wave.service';
+import { partsOfLanes } from '../../../shared/stem-parts';
+import { sameStemWave, type StemWave } from '../../../shared/wave-stems';
 import { WaveformOverlay, WaveformPainter } from './waveform-painter';
 import { Handle, handleAt } from './waveform-handles';
 import { sameSlot } from '../../../core/cues';
@@ -141,6 +144,21 @@ export class DeckWaveform {
    * separated. */
   private readonly stemActivity = inject(StemActivityService);
   protected readonly activity = computed(() => this.stemActivity.of(this.deck()));
+  /** The parts of the separated track as the waveforms draw them: their levels, which are
+   * muted. */
+  private readonly stemWaves = inject(StemWaveService);
+  private readonly stemWave = computed<StemWave | null>(
+    () => {
+      const rows = this.stemWaves.of(this.deck());
+      if (!rows) return null;
+      const knobs = this.engine.deckStatus(this.deck())?.stems ?? [];
+      const muted = partsOfLanes(rows.length).map(
+        (part) => knobs.find((knob) => knob.part === part)?.on === false,
+      );
+      return { rows, muted };
+    },
+    { equal: sameStemWave },
+  );
   protected readonly lanesTitle = computed(() =>
     this.activity()?.length === 4
       ? t('Vocals, drums, bass and melody along the track')
@@ -435,6 +453,7 @@ export class DeckWaveform {
     const lanesCanvas = this.lanesCanvas()?.nativeElement;
     const lanes = lanesCanvas ? this.fit(lanesCanvas) : null;
     const activity = this.activity();
+    const stems = this.stemWave();
     const [wantsZoom, wantsOverview] = [this.part() !== 'overview', this.part() !== 'zoom'];
     if ((wantsZoom && !zoom) || (wantsOverview && !overview)) {
       // hidden, its canvases emptied: drawn again once shown, however still the deck
@@ -469,6 +488,7 @@ export class DeckWaveform {
       .with(overview?.size.width)
       .with(overview?.size.height)
       .with(activity)
+      .with(stems)
       .with(lanes?.size.width)
       .with(lanes?.size.height);
     if (!this.showing.isNew()) return;
@@ -477,6 +497,7 @@ export class DeckWaveform {
       this.painter.drawZoomed(
         zoom.ctx,
         waveform,
+        stems,
         overlay,
         position,
         span,
@@ -488,6 +509,7 @@ export class DeckWaveform {
       this.painter.drawOverview(
         overview.ctx,
         waveform,
+        stems,
         overlay,
         position,
         track.durationS,

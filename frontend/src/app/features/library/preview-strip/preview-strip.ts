@@ -107,6 +107,7 @@ export class PreviewStrip {
     this.painter.drawOverview(
       ctx,
       waveform,
+      null,
       NOTHING_OVER,
       status.positionS,
       status.durationS,

@@ -1,9 +1,14 @@
+import { STEM_TOKENS } from './stem-parts';
+import type { StemPart } from '../core/models/backend';
+
 /** The tokens of the design system (tokens.css) a canvas paints with. */
 export interface Palette {
   /** The bands of the music, as the waveforms draw them. */
   low: string;
   mid: string;
   high: string;
+  /** The parts of a separated track, as the waveforms draw them. */
+  stems: Record<StemPart, string>;
   light: string;
   onLight: string;
   veil: string;
@@ -33,6 +38,9 @@ export function palette(): Palette {
     low: token('--pr-wave-low'),
     mid: token('--pr-wave-mid'),
     high: token('--pr-wave-high'),
+    stems: Object.fromEntries(
+      Object.entries(STEM_TOKENS).map(([part, name]) => [part, token(name)]),
+    ) as Record<StemPart, string>,
     light: token('--pr-light'),
     onLight: token('--pr-on-light'),
     veil: token('--pr-light-veil'),

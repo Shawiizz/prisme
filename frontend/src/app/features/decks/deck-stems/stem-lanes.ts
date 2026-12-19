@@ -1,25 +1,5 @@
 import { palette, type Palette } from '../../../shared/palette';
-import type { StemPart } from '../../../core/models/backend';
-
-/** The parts of a separated track, in the order of the lanes of its activity: the vocals and
- * the instrumental, or the four stems. */
-function partsOfLanes(count: number): readonly StemPart[] {
-  return count === 4 ? ['vocals', 'drums', 'bass', 'melody'] : ['vocals', 'instrumental'];
-}
-
-/** The token of each part's colour: the instrumental is what the other instruments are. */
-const TOKENS: Record<StemPart, string> = {
-  vocals: '--pr-stem-vocals',
-  drums: '--pr-stem-drums',
-  bass: '--pr-stem-bass',
-  melody: '--pr-stem-melody',
-  instrumental: '--pr-stem-melody',
-};
-
-/** The colour of `part` as CSS reads it. */
-export function stemColour(part: StemPart): string {
-  return `var(${TOKENS[part]})`;
-}
+import { partsOfLanes, STEM_TOKENS } from '../../../shared/stem-parts';
 
 /** How much of the played part is veiled. */
 const PLAYED_VEIL = 0.6;
@@ -79,7 +59,7 @@ export class StemLanesPainter {
     const parts = partsOfLanes(activity.length);
     const lane = size.height / activity.length;
     activity.forEach((levels, i) => {
-      ctx.fillStyle = style.getPropertyValue(TOKENS[parts[i]]).trim();
+      ctx.fillStyle = style.getPropertyValue(STEM_TOKENS[parts[i]]).trim();
       const n = levels.length;
       const top = Math.round(i * lane);
       const height = Math.max(1, Math.round((i + 1) * lane) - top - size.ratio);

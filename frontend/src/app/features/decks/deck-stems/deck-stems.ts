@@ -19,7 +19,8 @@ import { fitToDevicePixels, forgetCanvas } from '../../../shared/device-pixels';
 import { Showing, everyFrame } from '../../../shared/frames';
 import { palette } from '../../../shared/palette';
 import { percent } from '../../../shared/readout';
-import { StemLanesPainter, stemColour } from './stem-lanes';
+import { stemColour } from '../../../shared/stem-parts';
+import { StemLanesPainter } from './stem-lanes';
 import type { StemPart } from '../../../core/models/backend';
 
 /** What each part's key says. */
