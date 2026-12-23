@@ -206,10 +206,17 @@ pub fn list_devices(backend: Backend) -> Result<Vec<DeviceInfo>, AudioError> {
     }
     #[cfg(windows)]
     if backend == Backend::Asio {
-        let installed = asio_sys::Asio::new().driver_names();
-        list.extend(unread_drivers(&list, installed));
+        list.extend(unread_drivers(&list, asio_drivers()));
     }
     Ok(list)
+}
+
+/// The names of the ASIO drivers installed, none of them loaded; none on another system.
+pub fn asio_drivers() -> Vec<String> {
+    #[cfg(windows)]
+    return asio_sys::Asio::new().driver_names();
+    #[cfg(not(windows))]
+    Vec::new()
 }
 
 /// The ASIO drivers of `installed` missing from `listed`, by their names alone: only one

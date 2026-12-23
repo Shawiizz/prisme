@@ -92,6 +92,11 @@ impl Device {
         chosen.and_then(|b| self.drivers.iter().find(|d| d.backend == b)).or_else(|| self.drivers.first())
     }
 
+    /// Has the system's driver come before the others, for want of the one that was.
+    pub fn prefer_the_systems(&mut self) {
+        self.drivers.sort_by_key(|d| d.backend != Backend::SYSTEM);
+    }
+
     pub fn outputs(&self, chosen: Option<Backend>) -> usize {
         self.driver(chosen).map_or(0, |d| usize::from(d.outputs))
     }

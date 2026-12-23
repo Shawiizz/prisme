@@ -3,10 +3,10 @@
 
 use super::matching::{comes_with, driver_of, same_card};
 use crate::dev_startup;
-use prisme_audio_io::{base_device_name, list_devices, Backend, DeviceInfo, DeviceKind};
+use prisme_audio_io::{asio_drivers, base_device_name, list_devices, Backend, DeviceInfo, DeviceKind};
 use prisme_rig::{Controller, Device, DeviceKey, Driver, Handle, Rig};
-use std::collections::BTreeMap;
-use std::sync::Mutex;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 use tracing::warn;
 
@@ -18,11 +18,11 @@ pub struct Plugged {
 }
 
 /// The devices plugged in now, `controllers` the controllers among them, those `rig` asks other
-/// drivers for reached through them too.
+/// drivers for reached through them too, and those of DJs through their maker's before any other.
 pub fn discover(controllers: &[Plugged], rig: &Rig) -> Vec<Device> {
-    let mut devices = match dev_startup::fake_devices() {
-        Some(fake) => fake,
-        None => cards(),
+    let (mut devices, makers) = match dev_startup::fake_devices() {
+        Some(fake) => (fake, Vec::new()),
+        None => (cards(), asio_drivers()),
     };
     for plugged in controllers {
         match devices.iter_mut().find(|d| d.controller.is_none() && comes_with(&plugged.ports, &d.name)) {
@@ -43,15 +43,24 @@ pub fn discover(controllers: &[Plugged], rig: &Rig) -> Vec<Device> {
         }
     }
     for device in &mut devices {
-        if let Some(backend) = rig.setup_of(&device.key).driver {
-            if !device.drivers.iter().any(|d| d.backend == backend) {
-                device.drivers.extend(driver_of_device(device, backend));
+        match rig.setup_of(&device.key).driver {
+            Some(chosen) if device.drivers.iter().all(|d| d.backend != chosen) => {
+                device.drivers.extend(driver_of_device(device, chosen));
             }
+            None if !device.is_default && makers.iter().any(|name| driver_of(name, &device.name)) => {
+                let makers = driver_of_device(device, Backend::Asio).filter(|d| d.outputs >= DJ_OUTPUTS);
+                device.drivers.splice(0..0, makers);
+            }
+            _ => {}
         }
     }
     devices.sort_by(|a, b| a.key.cmp(&b.key));
     devices
 }
+
+/// The outputs of a card made for DJs, at least. A driver that bears a card's name and has fewer
+/// may be one over whatever the computer plays on.
+const DJ_OUTPUTS: u16 = 4;
 
 /// What the cards of a backend are, listed a moment ago: a driver may take a while to list.
 static LISTED: Mutex<Vec<(Backend, Instant, Vec<DeviceInfo>)>> = Mutex::new(Vec::new());
@@ -163,15 +172,35 @@ fn add_side(device: &mut Device, info: &DeviceInfo) {
     }
 }
 
+/// How cards were last reached through a driver: an ASIO one that plays keeps the others, and
+/// itself at times, from being read.
+type Reached = HashMap<(DeviceKey, Backend), Driver>;
+static REACHED: LazyLock<Mutex<Reached>> = LazyLock::new(Mutex::default);
+
 /// How `device` is reached through `backend`, if its cards are there: the devices of that driver
 /// whose names are its own. An ASIO driver is one device for both sides.
 pub fn driver_of_device(device: &Device, backend: Backend) -> Option<Driver> {
-    let mine = |info: &DeviceInfo| {
+    let mut reached = REACHED.lock().unwrap_or_else(|e| e.into_inner());
+    driver_among(&listed(backend), device, backend, &mut reached)
+}
+
+/// [`driver_of_device`] among the devices `listed`; as it was `reached` before if its driver is
+/// listed by its name alone.
+fn driver_among(
+    listed: &[DeviceInfo],
+    device: &Device,
+    backend: Backend,
+    reached: &mut Reached,
+) -> Option<Driver> {
+    let mine = |info: &&DeviceInfo| {
         same_card(&info.card.name, &device.name)
             || same_card(&info.name, &device.name)
             || driver_of(&info.name, &device.name)
     };
-    let infos: Vec<DeviceInfo> = listed(backend).into_iter().filter(|i| i.channels > 0 && mine(i)).collect();
+    let infos: Vec<&DeviceInfo> = listed.iter().filter(mine).collect();
+    if infos.is_empty() {
+        return None;
+    }
     let mut found = Device {
         key: device.key.clone(),
         name: device.name.clone(),
@@ -179,10 +208,17 @@ pub fn driver_of_device(device: &Device, backend: Backend) -> Option<Driver> {
         controller: None,
         is_default: false,
     };
-    for info in &infos {
+    for info in infos.iter().filter(|i| i.channels > 0) {
         add_side(&mut found, info);
     }
-    found.drivers.into_iter().find(|d| d.backend == backend)
+    let key = (found.key, backend);
+    match found.drivers.into_iter().find(|d| d.backend == backend) {
+        Some(driver) => {
+            reached.insert(key, driver.clone());
+            Some(driver)
+        }
+        None => reached.get(&key).cloned(),
+    }
 }
 
 /// The key of a device that only its driver `backend` knows, `name` there.
@@ -225,8 +261,8 @@ pub fn driver_devices() -> Vec<(Device, Backend)> {
     others.flat_map(|backend| alone(backend).into_iter().map(move |device| (device, backend))).collect()
 }
 
-/// Every driver `device` can be reached through, the system's first: each other driver of this
-/// system is listed, which may load it.
+/// Every driver `device` can be reached through, the one it is given first: each other driver of
+/// this system is listed, which may load it.
 pub fn drivers_of(device: &Device) -> Vec<Driver> {
     let mut drivers = device.drivers.clone();
     for backend in Backend::available() {
@@ -235,4 +271,51 @@ pub fn drivers_of(device: &Device) -> Vec<Driver> {
         }
     }
     drivers
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use prisme_audio_io::Card;
+
+    /// A driver's side: two or more channels where it was read, none where only its name is known.
+    fn side(name: &str, kind: DeviceKind, channels: u16) -> DeviceInfo {
+        DeviceInfo {
+            id: format!("asio:{name}"),
+            name: name.into(),
+            card: Card { id: name.into(), name: name.into() },
+            kind,
+            backend: Backend::Asio,
+            channels,
+            sample_rate: 48_000,
+            buffer_range: None,
+            is_default: false,
+        }
+    }
+
+    #[test]
+    fn a_driver_that_cannot_be_read_while_one_plays_is_as_it_was_read_before() {
+        let card = Device {
+            key: DeviceKey::new("umc404hd 192k"),
+            name: "UMC404HD 192k".into(),
+            drivers: Vec::new(),
+            controller: None,
+            is_default: false,
+        };
+        let listed = |channels| {
+            let both = [DeviceKind::Output, DeviceKind::Input];
+            let mut infos: Vec<_> = both.map(|kind| side("UMC ASIO Driver", kind, channels)).into();
+            infos.push(side("Voicemeeter Virtual ASIO", DeviceKind::Output, 8));
+            infos
+        };
+        let mut reached = Reached::new();
+        let mut asked = |infos: &[DeviceInfo]| {
+            let driver = driver_among(infos, &card, Backend::Asio, &mut reached)?;
+            Some((driver.outputs, driver.inputs))
+        };
+        assert_eq!(asked(&listed(0)), None, "never read");
+        assert_eq!(asked(&listed(4)), Some((4, 4)));
+        assert_eq!(asked(&listed(0)), Some((4, 4)), "it plays, or another does");
+        assert_eq!(asked(&listed(4)[2..]), None, "no longer installed");
+    }
 }

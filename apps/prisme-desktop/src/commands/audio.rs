@@ -3,7 +3,7 @@ use crate::commands::blocking;
 use crate::dto::{AudioInfo, AudioSettings, LatencyDto, TimecodeMakerDto};
 use crate::error::{AppError, AppResult};
 use crate::rig::audio::settings_of;
-use crate::state::{lock, AppState, Section};
+use crate::state::{lock, AppState, Refused, Section};
 use prisme_audio_io::{latency, usb_asks, DeviceRef, StreamSettings};
 use prisme_rig::{DeviceKey, Handle, Plan};
 use std::time::{Duration, Instant};
@@ -65,7 +65,7 @@ pub fn apply_rig(state: &AppState) -> AppResult<()> {
 pub async fn restart_audio(app: AppHandle) -> AppResult<()> {
     blocking(move || {
         let state = app.state::<AppState>();
-        *lock(&state.unopened) = None;
+        *lock(&state.refused) = Refused::default();
         start_audio(&state, &state.rig_settings()).map(drop)
     })
     .await
@@ -178,8 +178,9 @@ fn card_alone(state: &AppState, device: &DeviceKey) -> Option<StreamSettings> {
     })
 }
 
-/// Starts the audio with `settings`, the one running stopped: on fewer of its devices if they do
-/// not all open, so that one that refuses does not silence the others.
+/// Starts the audio with `settings`, the one running stopped. Its devices do not all open: by the
+/// system's drivers then, where Prisme chose their makers', else on fewer of them, so that one that
+/// refuses does not silence the others.
 fn start(state: &AppState, settings: &AudioSettings) -> AppResult<AudioInfo> {
     let mut plans = plan_for(state, settings).fewer().into_iter();
     let whole = plans.next().expect("a plan is the first of its own");
@@ -187,11 +188,15 @@ fn start(state: &AppState, settings: &AudioSettings) -> AppResult<AudioInfo> {
         Err(e) if !e.waits_for_the_dj() => e,
         started => return started.map(|(info, ())| info),
     };
+    if state.leave_the_makers_drivers(&whole) {
+        warn!("a card is reached by the system's driver, not its maker's: {refused}");
+        return start(state, &state.rig_settings());
+    }
     for plan in plans {
         let fewer = settings_of(&plan);
         if let Ok((info, ())) = restart(state, &fewer, &plan, || ()) {
             warn!("the audio runs without some of its devices: {refused}");
-            *lock(&state.unopened) = Some((settings.clone(), plan));
+            lock(&state.refused).together = Some((settings.clone(), plan));
             state.moved(Section::Rig);
             return Ok(info);
         }

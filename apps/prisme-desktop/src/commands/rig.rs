@@ -6,7 +6,7 @@ use crate::dto::{BufferSizeDto, DeviceSettingsDto, DriverChoiceDto, DriverDevice
 use crate::error::{AppError, AppResult};
 use crate::rig::discovery::{driver_devices, drivers_of};
 use crate::rig::view;
-use crate::state::AppState;
+use crate::state::{lock, AppState};
 use prisme_audio_io::Backend;
 use prisme_rig::{DeviceKey, Known, Position, Refusal, Rig, Shown, Sink, Source, Style};
 use std::mem::take;
@@ -187,8 +187,10 @@ pub async fn rig_device(app: AppHandle, device: DeviceKey) -> AppResult<DeviceSe
         };
         let drivers = found.map(drivers_of).unwrap_or_default();
         let setup = rig.setup_of(&device);
-        let used =
-            setup.driver.and_then(|b| drivers.iter().find(|d| d.backend == b)).or_else(|| drivers.first());
+        let plan = state.rig_plan();
+        let planned = plan.outputs.iter().chain(&plan.inputs).find(|e| e.device == device);
+        let backend = setup.driver.or(planned.map(|e| e.driver.backend));
+        let used = backend.and_then(|b| drivers.iter().find(|d| d.backend == b)).or_else(|| drivers.first());
         Ok(DeviceSettingsDto {
             key: device,
             name,
@@ -214,7 +216,11 @@ pub async fn rig_device(app: AppHandle, device: DeviceKey) -> AppResult<DeviceSe
 /// The driver a device is reached through: the best, or `driver`.
 #[tauri::command]
 pub async fn rig_set_driver(app: AppHandle, device: DeviceKey, driver: Option<Backend>) -> AppResult<()> {
-    edited(app, move |state| state.edit_rig(|rig, _, _| rig.set_driver(&device, driver))).await
+    edited(app, move |state| {
+        lock(&state.refused).drivers.remove(&device);
+        state.edit_rig(|rig, _, _| rig.set_driver(&device, driver));
+    })
+    .await
 }
 
 /// The period asked of a device's driver, in frames, or its own.

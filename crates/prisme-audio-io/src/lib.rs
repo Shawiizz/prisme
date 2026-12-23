@@ -24,8 +24,8 @@ mod windows_cards;
 
 pub use bridge::LinkStats;
 pub use devices::{
-    base_device_name, default_output, is_available, list_devices, system_devices, Backend, Card, DeviceInfo,
-    DeviceKind, DeviceRef, Present,
+    asio_drivers, base_device_name, default_output, is_available, list_devices, system_devices, Backend,
+    Card, DeviceInfo, DeviceKind, DeviceRef, Present,
 };
 pub use multi::{
     can_open_together, check_settings, start_multi, Endpoint, Link, MultiFormat, MultiSettings, RunningMulti,

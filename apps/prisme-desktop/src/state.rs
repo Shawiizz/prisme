@@ -27,9 +27,10 @@ use prisme_engine::{
 use prisme_engine::{Chain, Rpm, VinylMode, FX_SLOTS};
 use prisme_library::{Cue, CueSlot, TrackEdits};
 use prisme_media::{TrackAudio, TrackTags};
-use prisme_rig::{Plan, Resolved};
+use prisme_rig::{DeviceKey, Plan, Resolved};
 use prisme_session::JsonFile;
 use prisme_timecode::TimecodeFormat;
+use std::collections::BTreeSet;
 use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -330,6 +331,15 @@ impl Drop for AwaitedAnalysis<'_> {
     }
 }
 
+/// What the audio could not open.
+#[derive(Default)]
+pub struct Refused {
+    /// The devices that did not all open together, and the plan of those that did.
+    pub together: Option<(AudioSettings, Plan)>,
+    /// The cards whose maker's driver did not open: they are reached by the system's.
+    pub drivers: BTreeSet<DeviceKey>,
+}
+
 pub struct AppState {
     /// Changed by [`AppState::update_preferences`] only, which the interface hears of.
     pub preferences: JsonFile<Preferences>,
@@ -352,9 +362,9 @@ pub struct AppState {
     /// The default output another application held as the audio started (a mixer such as
     /// VoiceMeeter takes the speakers for itself), until the DJ chooses devices.
     pub busy_output: Mutex<Option<String>>,
-    /// The devices that did not all open together, and the plan that did: the audio runs on those
-    /// until devices come or go, or the DJ asks for others.
-    pub unopened: Mutex<Option<(AudioSettings, Plan)>>,
+    /// What did not open as the rig asks for it, until devices come or go, or the DJ has the audio
+    /// started again.
+    pub refused: Mutex<Refused>,
     /// The controllers plugged in, as the connections have them.
     pub rig_controllers: Mutex<Vec<crate::rig::discovery::Plugged>>,
     /// The devices plugged in, listed (see [`AppState::rig_devices`]).
@@ -639,7 +649,7 @@ impl AppState {
             recorded: Mirrored::new(None, &revisions, Section::Mixer),
             audio_start: Mutex::new(()),
             busy_output: Mutex::new(None),
-            unopened: Mutex::new(None),
+            refused: Mutex::default(),
             rig_controllers: Mutex::default(),
             rig_listed: Mutex::default(),
             awaited_analyses: AtomicUsize::new(0),

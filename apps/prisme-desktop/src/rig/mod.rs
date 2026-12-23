@@ -7,10 +7,10 @@ mod matching;
 pub mod view;
 
 use crate::dto::SchematicDto;
-use crate::state::{lock, AppState, Section};
+use crate::state::{lock, AppState, Refused, Section};
 use discovery::Plugged;
-use prisme_audio_io::{system_devices, Present};
-use prisme_rig::{Context, Device, Rig};
+use prisme_audio_io::{system_devices, Backend, Present};
+use prisme_rig::{Context, Device, Endpoint, Plan, Rig};
 
 /// The devices listed, and what they were listed on.
 #[derive(Default)]
@@ -48,9 +48,31 @@ impl AppState {
         self.preferences.read(|p| p.rig.clone())
     }
 
+    /// The devices plugged in now, each with the driver to reach it by first: its maker's, unless
+    /// it did not open.
+    pub fn rig_devices(&self) -> Vec<Device> {
+        let mut devices = self.listed_devices();
+        let refused = lock(&self.refused);
+        devices.iter_mut().filter(|d| refused.drivers.contains(&d.key)).for_each(Device::prefer_the_systems);
+        devices
+    }
+
+    /// Has the cards that `plan` reaches by their maker's driver of its own choice reached by the
+    /// system's from now on. Whether there were any.
+    pub fn leave_the_makers_drivers(&self, plan: &Plan) -> bool {
+        let rig = self.rig();
+        let chosen_by_prisme =
+            |e: &&Endpoint| e.driver.backend != Backend::SYSTEM && rig.setup_of(&e.device).driver.is_none();
+        let mut refused = lock(&self.refused);
+        let before = refused.drivers.len();
+        let endpoints = plan.outputs.iter().chain(&plan.inputs);
+        refused.drivers.extend(endpoints.filter(chosen_by_prisme).map(|e| e.device.clone()));
+        refused.drivers.len() > before
+    }
+
     /// The devices plugged in now, listed again if one came or went, or the DJ chose another
     /// driver of one.
-    pub fn rig_devices(&self) -> Vec<Device> {
+    fn listed_devices(&self) -> Vec<Device> {
         #[cfg(test)]
         if lock(&self.rig_listed).stand_in {
             return lock(&self.rig_listed).devices.clone();
@@ -106,7 +128,7 @@ impl AppState {
     /// Looks at the devices again once some came or went, `arrived` if any came: while nothing
     /// plays, the sound goes to one made for DJs just plugged in unless the DJ chose where it goes.
     pub fn rig_devices_changed(&self, arrived: bool) -> DevicesChanged {
-        *lock(&self.unopened) = None;
+        *lock(&self.refused) = Refused::default();
         self.rig_forget_devices();
         let devices = self.rig_devices();
         let ctx = self.rig_context();
@@ -129,5 +151,47 @@ impl AppState {
     /// The schematic of the connections.
     pub fn schematic(&self) -> SchematicDto {
         view::schematic(&self.rig(), &self.rig_devices(), &self.rig_plan(), self.rig_context())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use prisme_rig::{DeviceKey, Driver, Handle};
+    use prisme_session::JsonFile;
+
+    #[test]
+    fn a_card_whose_makers_driver_does_not_open_is_reached_by_the_systems_until_devices_change() {
+        let by = |backend| {
+            let side = |id: &str| Some(Handle { id: id.into(), name: id.into() });
+            Driver {
+                backend,
+                output: side("out"),
+                input: side("in"),
+                outputs: 4,
+                inputs: 4,
+                sample_rate: 48_000,
+                buffer_range: None,
+            }
+        };
+        let card = Device {
+            key: DeviceKey::new("umc404hd"),
+            name: "UMC404HD".into(),
+            drivers: vec![by(Backend::Asio), by(Backend::SYSTEM)],
+            controller: None,
+            is_default: false,
+        };
+        let state = AppState::new(JsonFile::in_memory(Default::default()));
+        lock(&state.rig_listed).stand_in(vec![card]);
+        state.rig_autowire();
+        let driver = |plan: &Plan| plan.outputs[0].driver.backend;
+        let plan = state.rig_plan();
+        assert_eq!(driver(&plan), Backend::Asio);
+        assert!(state.leave_the_makers_drivers(&plan));
+        let plan = state.rig_plan();
+        assert_eq!(driver(&plan), Backend::SYSTEM);
+        assert!(!state.leave_the_makers_drivers(&plan), "none is left to leave");
+        state.rig_devices_changed(false);
+        assert_eq!(driver(&state.rig_plan()), Backend::Asio);
     }
 }
