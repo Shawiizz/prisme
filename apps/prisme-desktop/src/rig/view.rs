@@ -447,9 +447,15 @@ pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan, ctx: Context) -> Sc
     }
 }
 
-/// Whether the cable goes to a device that is away or to channels it has not.
+/// Whether the cable plays or comes in nowhere: the device it goes to is away or not opened, or
+/// has not the channels it asks for.
 fn is_broken(plan: &Plan, cable: &Cable) -> bool {
-    cable.device().is_some_and(|device| plan.problems.iter().any(|p| p.device() == device))
+    let (endpoints, device, span) = match (&cable.from, &cable.to) {
+        (_, Sink::Output { device, span }) => (&plan.outputs, device, span),
+        (Source::Input { device, span }, _) => (&plan.inputs, device, span),
+        _ => return false,
+    };
+    endpoints.iter().find(|e| e.device == *device).is_none_or(|e| span.end() > e.channels)
 }
 
 #[cfg(test)]
@@ -556,6 +562,27 @@ mod tests {
     }
 
     #[test]
+    fn a_cable_is_broken_where_it_plays_nowhere_and_the_others_to_the_same_device_are_not() {
+        let devices = [card("Pair", 2, 0), card("Four", 4, 4)];
+        let mut rig = Rig::default();
+        let to = |device: &str, pair| Sink::Output { device: DeviceKey::new(device), span: Span::pair(pair) };
+        rig.connect(Source::Master, to("Pair", 0), 2).unwrap();
+        rig.connect(Source::Headphones, to("Four", 1), 2).unwrap();
+        rig.connect(Source::Booth, to("Gone", 0), 2).unwrap();
+        rig.observe(&[card("Gone", 2, 0)]);
+        let wanted = plan(&rig, &devices, TWO);
+        let broken = |plan: &Plan, from: &str| {
+            schematic(&rig, &devices, plan, TWO).cables.iter().find(|c| c.from == from).map(|c| c.broken)
+        };
+        assert_eq!(broken(&wanted, "prisme|master"), Some(false));
+        assert_eq!(broken(&wanted, "prisme|headphones"), Some(false));
+        assert_eq!(broken(&wanted, "prisme|booth"), Some(true), "the device is away");
+        let one = wanted.limited(1, 0);
+        assert_eq!(broken(&one, "prisme|master"), Some(false));
+        assert_eq!(broken(&one, "prisme|headphones"), Some(true), "the device is not opened");
+    }
+
+    #[test]
     fn a_port_lists_the_ports_a_cable_from_it_can_go_to() {
         let devices = [card("UMC", 4, 4)];
         let mut rig = Rig::default();
@@ -584,7 +611,10 @@ mod tests {
         let drawn = drawn(&rig, &devices);
         assert_eq!(drawn.mixing, MixingDto::External);
         let ids: Vec<&str> = node(&drawn, "prisme").ports.iter().map(|p| p.id.as_str()).collect();
-        assert_eq!(ids, ["prisme|headphones", "prisme|deck0", "prisme|deck1"]);
+        assert_eq!(
+            ids,
+            ["prisme|turntable0", "prisme|turntable1", "prisme|headphones", "prisme|deck0", "prisme|deck1"]
+        );
         assert_eq!(cable(&drawn, "prisme|deck1", "device:UMC:outputs|pair1").kind, CableKindDto::Deck);
     }
 

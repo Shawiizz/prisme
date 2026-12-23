@@ -160,18 +160,21 @@ mod tests {
 
     #[test]
     fn the_default_devices_keep_the_simulated_turntable() {
-        let chosen = AudioSettings {
-            output: Some("UMC404HD".into()),
-            input: Some("UMC404HD".into()),
-            simulate: true,
+        let on = |name: &str| Opened {
+            backend: prisme_audio_io::Backend::Asio,
+            device: Some(DeviceChoice::from(name)),
             buffer_frames: Some(128),
-            ..AudioSettings::default()
         };
+        let chosen =
+            AudioSettings { outputs: vec![on("UMC404HD")], inputs: vec![on("UMC404HD")], simulate: true };
         let fallback = chosen.on_default_devices();
-        assert_eq!((fallback.output, fallback.input, fallback.buffer_frames), (None, None, None));
-        assert!(fallback.simulate);
+        assert_eq!((fallback.outputs.len(), fallback.inputs.len()), (0, 0));
+        assert!(fallback.simulate && fallback.plays_on_the_default());
         assert!(chosen.same_devices(&AudioSettings { simulate: false, ..chosen.clone() }));
-        assert!(!chosen.same_devices(&AudioSettings { output: None, ..chosen.clone() }));
+        assert!(!chosen.same_devices(&AudioSettings { outputs: Vec::new(), ..chosen.clone() }));
+        let again = AudioSettings { outputs: vec![on("UMC404HD"), on("FLX4")], ..chosen.clone() };
+        assert!(!chosen.same_devices(&again), "another device to play on");
+        assert_eq!(again.backend(), prisme_audio_io::Backend::Asio);
     }
 
     #[test]

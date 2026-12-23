@@ -746,7 +746,7 @@ pub(crate) mod bench {
 
     use super::*;
     use crate::audio_host::AudioSession;
-    use crate::dto::{AudioInfo, AudioSettings};
+    use crate::dto::{AudioInfo, AudioSettings, Opened};
     use crate::state::LoadedTrack;
     use prisme_audio_io::Backend;
     use prisme_engine::{Command, Engine, EngineConfig, OutputRouting, Pairs};
@@ -807,12 +807,8 @@ pub(crate) mod bench {
                 simulated: false,
                 missing: None,
             };
-            let card = AudioSettings {
-                backend: Backend::Asio,
-                output: Some("Card".into()),
-                input: Some("Card".into()),
-                ..AudioSettings::default()
-            };
+            let card = || Opened { backend: Backend::Asio, device: Some("Card".into()), buffer_frames: None };
+            let card = AudioSettings { outputs: vec![card()], inputs: vec![card()], simulate: false };
             let state = AppState::new(JsonFile::in_memory(Default::default()));
             let mut session = AudioSession::idle(controller, config, info);
             session.settings = card;

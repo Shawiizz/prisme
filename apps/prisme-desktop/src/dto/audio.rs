@@ -59,16 +59,30 @@ impl From<&DeviceChoice> for DeviceRef {
     }
 }
 
-/// What the audio opens: the devices of the rig, as the engine takes them.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct AudioSettings {
+/// A device the audio opens, to play on or to come in by.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Opened {
     pub backend: Backend,
-    /// The output; none for what the system plays on by default.
-    pub output: Option<DeviceChoice>,
-    pub input: Option<DeviceChoice>,
-    /// Deck 1 is fed by a simulated turntable instead of the input.
-    pub simulate: bool,
+    /// The device; none for what the system plays on by default.
+    pub device: Option<DeviceChoice>,
     pub buffer_frames: Option<u32>,
+}
+
+impl Opened {
+    fn id(&self) -> (Backend, Option<&str>) {
+        (self.backend, self.device.as_ref().map(|d| d.id.as_str()))
+    }
+}
+
+/// What the audio opens: the devices of the rig, as the engine takes them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AudioSettings {
+    /// The devices to play on, the first being the one that calls the engine; none: what the
+    /// system plays on by default.
+    pub outputs: Vec<Opened>,
+    pub inputs: Vec<Opened>,
+    /// Deck A is fed by a simulated turntable instead of the inputs.
+    pub simulate: bool,
 }
 
 impl AudioSettings {
@@ -80,9 +94,25 @@ impl AudioSettings {
 
     /// Whether `other` chose the same devices.
     pub fn same_devices(&self, other: &Self) -> bool {
-        let id = |d: &Option<DeviceChoice>| d.as_ref().map(|d| d.id.clone());
-        (self.backend, id(&self.output), id(&self.input))
-            == (other.backend, id(&other.output), id(&other.input))
+        fn ids(opened: &[Opened]) -> Vec<(Backend, Option<&str>)> {
+            opened.iter().map(Opened::id).collect()
+        }
+        ids(&self.outputs) == ids(&other.outputs) && ids(&self.inputs) == ids(&other.inputs)
+    }
+
+    /// The device that calls the engine, if one is chosen.
+    pub fn main_output(&self) -> Option<&Opened> {
+        self.outputs.first()
+    }
+
+    /// The driver of the main device: the first one to play on, else to come in by.
+    pub fn backend(&self) -> Backend {
+        self.outputs.first().or(self.inputs.first()).map(|o| o.backend).unwrap_or_default()
+    }
+
+    /// The audio plays on what the system plays on by default, nothing chosen.
+    pub fn plays_on_the_default(&self) -> bool {
+        self.outputs.iter().all(|o| o.device.is_none() && o.backend == Backend::default())
     }
 }
 
@@ -156,8 +186,13 @@ impl AudioStateDto {
         let busy = lock(&state.busy_output).clone();
         let info = lock(&state.session).as_ref().map(|s| {
             // a default output held by another application is there, not missing
-            let missing = (busy.is_none() && !s.settings.same_devices(&wanted))
-                .then(|| wanted.output.as_ref().map(|d| d.name.clone()).unwrap_or_default());
+            let missing = (busy.is_none() && !s.settings.same_devices(&wanted)).then(|| {
+                wanted
+                    .main_output()
+                    .and_then(|o| o.device.as_ref())
+                    .map(|d| d.name.clone())
+                    .unwrap_or_default()
+            });
             AudioInfo { missing, ..s.info.clone() }.into()
         });
         let asked = usb_asks::asked().map(|a| CardAskedDto { card: a.card, refused: a.refused });

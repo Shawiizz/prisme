@@ -24,7 +24,7 @@ const ANSWER: Duration = Duration::from_secs(120);
 pub fn apply_rig(state: &AppState) -> AppResult<()> {
     let _starting = lock(&state.audio_start);
     let plan = state.rig_plan();
-    let wanted = settings_of(&plan, false);
+    let wanted = settings_of(&plan);
     let running = lock(&state.session).as_ref().map(|s| (s.plan.clone(), s.settings.clone()));
     if let Some((running_plan, settings)) = &running {
         if running_plan.same_devices(&plan) && settings.same_devices(&wanted) {
@@ -35,10 +35,6 @@ pub fn apply_rig(state: &AppState) -> AppResult<()> {
     usb_asks::ask_again();
     state.moved(Section::Audio);
     let deadline = Instant::now() + ANSWER;
-    let wanted = AudioSettings {
-        simulate: running.as_ref().is_some_and(|r| r.1.simulate) || wanted.simulate,
-        ..wanted
-    };
     loop {
         let answers = usb_asks::answers();
         match start(state, &wanted) {
@@ -64,7 +60,7 @@ pub fn apply_rig(state: &AppState) -> AppResult<()> {
 /// The turntables turned on: put on the inputs of the device the sound plays on if it has some,
 /// else on the device that has the most. The audio restarts if it must.
 pub fn turn_turntables_on(state: &AppState) -> AppResult<()> {
-    let driver = lock(&state.session).as_ref().map_or_else(Default::default, |s| s.settings.backend);
+    let driver = lock(&state.session).as_ref().map_or_else(Default::default, |s| s.settings.backend());
     let wired = state.edit_rig(|rig, devices, ctx| {
         let device = rig.turntable_device(devices)?;
         rig.show(Shown::Turntables);
@@ -123,8 +119,7 @@ pub fn start_audio_instead_of(
 pub fn restart_planned_audio(state: &AppState) -> AppResult<bool> {
     let _starting = lock(&state.audio_start);
     let running = lock(&state.session).as_ref().map(|s| s.settings.clone());
-    let wanted =
-        AudioSettings { simulate: running.as_ref().is_some_and(|r| r.simulate), ..state.rig_settings() };
+    let wanted = state.rig_settings();
     if running.as_ref() == Some(&wanted) {
         return Ok(false);
     }
@@ -144,9 +139,9 @@ pub async fn measure_latency(app: AppHandle, output: usize, input: usize) -> App
         let _starting = lock(&state.audio_start);
         let settings =
             lock(&state.session).as_ref().map(|s| s.settings.clone()).unwrap_or_else(|| state.rig_settings());
-        let mut devices = audio_host::stream_settings(&settings);
+        let mut devices = audio_host::main_stream(&settings);
         // a card or a driver both ways listens where it plays
-        if settings.backend.one_device() {
+        if settings.backend().one_device() {
             devices.input_device = devices.input_device.or_else(|| devices.output_device.clone());
         }
         let (_, measured) = restart(&state, &settings, || {
@@ -169,10 +164,10 @@ fn start(state: &AppState, settings: &AudioSettings) -> AppResult<AudioInfo> {
 /// the software mixer on the default devices.
 fn plan_for(state: &AppState, settings: &AudioSettings) -> Plan {
     let plan = state.rig_plan();
-    if settings.same_devices(&settings_of(&plan, false)) {
+    if settings.same_devices(&settings_of(&plan)) {
         plan
     } else {
-        Plan { decks: state.decks_in_use(), ..Plan::default() }
+        Plan { decks: state.decks_in_use(), simulated: settings.simulate, ..Plan::default() }
     }
 }
 

@@ -219,7 +219,7 @@ fn turntable_missing(state: &AppState, deck: usize) -> Option<Backend> {
     let session = lock(&state.session);
     let running = session.as_ref()?;
     (!running.info.simulated && running.resolved.deck_inputs[deck].is_none())
-        .then_some(running.settings.backend)
+        .then_some(running.settings.backend())
 }
 
 /// Before `deck` is put on its record or its input (by `target`, if an action asks): if it has no

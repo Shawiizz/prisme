@@ -605,7 +605,10 @@ fn start_rig_audio(state: &AppState) {
     };
     warn!("the audio of the rig could not start ({e})");
     // the card chosen is there but does not open: another application holds it
-    let held = settings.output.as_ref().filter(|_| audio_host::devices_available(&settings));
+    let held = settings
+        .main_output()
+        .and_then(|o| o.device.as_ref())
+        .filter(|_| audio_host::devices_available(&settings));
     if let Some(output) = held {
         *lock(&state.busy_output) = Some(audio_watchdog::card_of(&output.into()));
         state.moved(Section::Audio);
@@ -619,13 +622,16 @@ fn start_rig_audio(state: &AppState) {
     let busy = prisme_audio_io::default_output();
     *lock(&state.busy_output) = busy.as_ref().map(audio_watchdog::card_of);
     state.moved(Section::Audio);
-    let others = prisme_audio_io::list_devices(defaults.backend).unwrap_or_default();
+    let others = prisme_audio_io::list_devices(defaults.backend()).unwrap_or_default();
     let others = others
         .into_iter()
         .filter(|d| d.kind == DeviceKind::Output && busy.as_ref().is_none_or(|busy| busy.id != d.id));
     for output in others {
         let chosen = dto::DeviceChoice { id: output.id.clone(), name: output.name.clone() };
-        let on_it = AudioSettings { output: Some(chosen), ..defaults.clone() };
+        let on_it = AudioSettings {
+            outputs: vec![dto::Opened { device: Some(chosen), ..Default::default() }],
+            ..defaults.clone()
+        };
         if start(&on_it).is_ok() {
             return warn!(
                 "the default output is held by another application, the sound plays on {}",

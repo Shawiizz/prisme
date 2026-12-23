@@ -80,7 +80,7 @@ impl AppState {
         let devices = self.rig_devices();
         let ctx = self.rig_context();
         let rig = self.rig();
-        let plan = plan(&rig, &devices, ctx);
+        let plan = audio::openable(plan(&rig, &devices, ctx));
         view::schematic(&rig, &devices, &plan, ctx)
     }
 }

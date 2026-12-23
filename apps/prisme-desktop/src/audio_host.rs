@@ -2,10 +2,13 @@
 //! between threads), the engine runs inside its callback, and the controller is handed
 //! back to the application.
 
-use crate::dto::{AudioInfo, AudioSettings};
+use crate::dto::{AudioInfo, AudioSettings, Opened};
 use crate::error::{AppError, AppResult};
 use crate::input_access;
-use prisme_audio_io::{is_available, AudioCallback, DeviceKind, DeviceRef, StreamSettings, StreamStats};
+use prisme_audio_io::{
+    is_available, start_multi, AudioCallback, DeviceKind, DeviceRef, Endpoint, MultiSettings, Side,
+    StreamSettings, StreamStats,
+};
 use prisme_engine::{Engine, EngineConfig, EngineController, MAX_DECKS};
 use prisme_rig::{Plan, Resolved};
 use prisme_timecode::testing::{Pattern, SimulatedTurntable};
@@ -127,20 +130,42 @@ impl Drop for AudioSession {
 
 /// Whether the devices `settings` asks for are there.
 pub fn devices_available(settings: &AudioSettings) -> bool {
-    let backend = settings.backend;
-    let output = settings.output.as_ref().map(DeviceRef::from);
-    let input = settings.input.as_ref().filter(|_| !settings.simulate).map(DeviceRef::from);
-    is_available(backend, DeviceKind::Output, output.as_ref())
-        && input.is_none_or(|input| is_available(backend, DeviceKind::Input, Some(&input)))
+    let there = |kind, opened: &Opened| {
+        is_available(opened.backend, kind, opened.device.as_ref().map(DeviceRef::from).as_ref())
+    };
+    settings.outputs.iter().all(|o| there(DeviceKind::Output, o))
+        && (settings.simulate || settings.inputs.iter().all(|i| there(DeviceKind::Input, i)))
 }
 
-/// The devices `settings` open.
-pub fn stream_settings(settings: &AudioSettings) -> StreamSettings {
+/// The devices `settings` opens, as the audio takes them: the default output when none is chosen,
+/// and no input with the simulated turntable, which is the only one.
+pub fn multi_settings(settings: &AudioSettings) -> MultiSettings {
+    let endpoint = |opened: &Opened| Endpoint {
+        backend: opened.backend,
+        device: opened.device.as_ref().map(DeviceRef::from),
+        buffer_frames: opened.buffer_frames,
+    };
+    let mut outputs: Vec<Endpoint> = settings.outputs.iter().map(endpoint).collect();
+    if outputs.is_empty() {
+        outputs.push(Endpoint::default());
+    }
+    let inputs = if settings.simulate {
+        Vec::new()
+    } else {
+        settings.inputs.iter().filter(|i| i.device.is_some()).map(endpoint).collect()
+    };
+    MultiSettings { outputs, inputs }
+}
+
+/// The main device of `settings` alone, and the first device it comes in by: what the checks of
+/// one device (is it free, how long is its round trip) take.
+pub fn main_stream(settings: &AudioSettings) -> StreamSettings {
+    let device = |opened: Option<&Opened>| opened.and_then(|o| o.device.as_ref()).map(DeviceRef::from);
     StreamSettings {
-        backend: settings.backend,
-        output_device: settings.output.as_ref().map(DeviceRef::from),
-        input_device: settings.input.as_ref().filter(|_| !settings.simulate).map(DeviceRef::from),
-        buffer_frames: settings.buffer_frames,
+        backend: settings.backend(),
+        output_device: device(settings.outputs.first()),
+        input_device: device(settings.inputs.first()).filter(|_| !settings.simulate),
+        buffer_frames: settings.outputs.first().or(settings.inputs.first()).and_then(|o| o.buffer_frames),
     }
 }
 
@@ -152,55 +177,57 @@ pub fn start(
     decks: usize,
     timecodes: [&'static TimecodeFormat; MAX_DECKS],
 ) -> AppResult<AudioSession> {
-    let stream_settings = stream_settings(settings);
-    if stream_settings.input_device.is_some() && !input_access::allowed() {
+    let devices = multi_settings(settings);
+    if !devices.inputs.is_empty() && !input_access::allowed() {
         return Err(AppError::InputsNotAllowed);
     }
     let simulate = settings.simulate;
-    let backend = settings.backend;
-    let resolved = plan.resolve_whole();
-    let deck_inputs = resolved.deck_inputs;
+    let backend = settings.backend();
+    let wired = plan.clone();
 
-    type Ready = (EngineController, EngineConfig, AudioInfo, Arc<StreamStats>, DeviceRef);
+    type Ready = (EngineController, EngineConfig, AudioInfo, Arc<StreamStats>, DeviceRef, Resolved);
     let (ready_tx, ready_rx) = mpsc::channel::<AppResult<Ready>>();
     let (stop_tx, stop_rx) = mpsc::channel::<()>();
     let thread = std::thread::Builder::new().name("prisme-audio".into()).spawn(move || {
         let mut created = None;
-        let started = prisme_audio_io::start(&stream_settings, |f| {
+        let started = start_multi(&devices, |f| {
+            let offsets = |sides: &[Side]| sides.iter().map(|s| s.offset).collect::<Vec<_>>();
+            let resolved = wired.resolve(&offsets(&f.outputs), &offsets(&f.inputs));
             let mut config =
                 EngineConfig { timecodes, ..EngineConfig::new(f.sample_rate, decks, timecodes[0]) };
-            config.deck_inputs = deck_inputs;
+            config.deck_inputs = resolved.deck_inputs;
             let (engine, controller) = prisme_engine::create(config);
-            created = Some((controller, config));
+            created = Some((controller, config, resolved));
             let turntable =
                 simulate.then(|| SimulatedTurntable::new(timecodes[0], f.sample_rate, Pattern::Scratch));
             EngineCallback { engine, turntable }
         });
         match (started, created) {
-            (Ok(stream), Some((controller, config))) => {
+            (Ok(running), Some((controller, config, resolved))) => {
+                let main = running.outputs[0].clone();
                 let info = AudioInfo {
                     backend,
-                    device: stream.output_device.name.clone(),
-                    sample_rate: stream.format.sample_rate,
-                    output_channels: stream.format.output_channels,
-                    input_channels: stream.format.input_channels,
+                    device: main.name.clone(),
+                    sample_rate: running.format.sample_rate,
+                    output_channels: running.format.output_channels(),
+                    input_channels: running.format.input_channels(),
                     decks: config.decks,
                     simulated: simulate,
                     missing: None,
                 };
-                let ready = (controller, config, info, stream.stats.clone(), stream.output_device.clone());
+                let ready = (controller, config, info, running.stats.clone(), main, resolved);
                 if ready_tx.send(Ok(ready)).is_ok() {
-                    let _ = stop_rx.recv(); // keep the stream alive until asked to stop
+                    let _ = stop_rx.recv(); // keep the devices open until asked to stop
                 }
-                drop(stream);
+                drop(running);
             }
             (Err(e), _) => {
                 let _ = ready_tx.send(Err(e.into()));
             }
-            (Ok(_), None) => unreachable!("the callback is built before the stream starts"),
+            (Ok(_), None) => unreachable!("the callback is built before the devices start"),
         }
     })?;
-    let (controller, engine_config, info, stats, output) =
+    let (controller, engine_config, info, stats, output, resolved) =
         ready_rx.recv().map_err(|_| AppError::Other("the audio thread stopped".into()))??;
     static NEXT_ID: AtomicU64 = AtomicU64::new(1);
     Ok(AudioSession {

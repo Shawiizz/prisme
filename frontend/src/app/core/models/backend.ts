@@ -2137,7 +2137,8 @@ export type RigRole =
   | { "kind": "deck"; deck: number }
   | { "kind": "master" }
   | { "kind": "headphones" }
-  | { "kind": "record" };
+  | { "kind": "record" }
+  | { "kind": "turntable"; deck: number };
 
 export type RigState = {
   cables: Array<RigCable>;

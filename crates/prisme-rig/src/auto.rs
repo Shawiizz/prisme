@@ -235,9 +235,28 @@ impl Rig {
                 let _ = self.connect(Source::Headphones, on_home(pair), ctx.decks);
             }
         }
+        if home.dj_interface(driver) && !home.all_in_one() {
+            self.lay_turntables(home, ctx);
+        }
         let recorded = self.cables.iter().any(|c| c.to == Sink::Record);
         if !recorded && !self.is_unwired(Role::Record) {
             let _ = self.connect(Source::Master, Sink::Record, ctx.decks);
+        }
+    }
+
+    /// Puts the turntable of each deck that has none on the inputs of `home`, the ones the DJ cut
+    /// left alone: an interface made for DJs is there for the records.
+    fn lay_turntables(&mut self, home: &Device, ctx: Context) {
+        let inputs = home.inputs(self.setup_of(&home.key).driver);
+        for deck in 0..ctx.decks {
+            let index = deck as u8;
+            let pair = layered_pair(deck, ctx.decks, inputs);
+            let taken = self.cables.iter().any(|c| c.to == Sink::Turntable { deck: index });
+            if taken || self.is_unwired(Role::Turntable { deck: index }) || 2 * pair + 2 > inputs {
+                continue;
+            }
+            let from = Source::Input { device: home.key.clone(), span: Span::pair(pair as u16) };
+            let _ = self.connect(from, Sink::Turntable { deck: index }, ctx.decks);
         }
     }
 }
@@ -314,6 +333,35 @@ mod tests {
             assert!(has(&rig, Source::Master, out("Speakers", 0)));
             assert!(rig.cables_from(&Source::Headphones).next().is_none(), "no headphones on {outputs}");
         }
+    }
+
+    #[test]
+    fn an_interface_made_for_djs_has_the_turntables_on_its_inputs_unless_the_dj_cut_them() {
+        let umc = card("UMC404HD", 4, 4);
+        let mut rig = wired(std::slice::from_ref(&umc), FOUR);
+        let input = |pair| Source::Input { device: key("UMC404HD"), span: Span::pair(pair) };
+        let wired_to =
+            |rig: &Rig, deck: u8| rig.cables_to(&Sink::Turntable { deck }).next().map(|c| c.from.clone());
+        assert_eq!(
+            [0, 1, 2, 3].map(|d| wired_to(&rig, d)),
+            [Some(input(0)), Some(input(1)), Some(input(0)), Some(input(1))],
+            "C over A, D over B"
+        );
+        rig.disconnect(&input(1), &Sink::Turntable { deck: 1 });
+        rig.autowire(std::slice::from_ref(&umc), FOUR);
+        assert_eq!(wired_to(&rig, 1), None, "cut: not laid again");
+        assert_eq!(wired_to(&rig, 0), Some(input(0)));
+        rig.connect(Source::Simulated, Sink::Turntable { deck: 0 }, 4).unwrap();
+        rig.autowire(std::slice::from_ref(&umc), FOUR);
+        assert_eq!(wired_to(&rig, 0), Some(Source::Simulated), "a turntable already there is left");
+    }
+
+    #[test]
+    fn a_controller_and_the_speakers_have_no_turntables_by_themselves() {
+        let rig = wired(&[controller("DDJ-FLX4", 4, true), card("Speakers", 2, 2)], TWO);
+        assert!(!rig.cables.iter().any(|c| matches!(c.to, Sink::Turntable { .. })));
+        let rig = wired(&[card("Speakers", 2, 2)], TWO);
+        assert!(!rig.cables.iter().any(|c| matches!(c.to, Sink::Turntable { .. })));
     }
 
     #[test]
@@ -479,8 +527,11 @@ mod tests {
         rig.adopt(&flx4, &devices, TWO);
         assert!(mixed(&rig, 0) && has(&rig, Source::Master, out("DDJ-FLX4", 0)));
         assert!(
-            rig.cables.iter().all(|c| c.device() != Some(&key("UMC404HD"))),
-            "its cables were the table's"
+            rig.cables
+                .iter()
+                .filter(|c| c.device() == Some(&key("UMC404HD")))
+                .all(|c| matches!(c.to, Sink::Turntable { .. })),
+            "the table's cables left it, the turntables stay on its inputs"
         );
         rig.adopt(&umc, &devices, TWO);
         assert!(has(&rig, Source::Deck { deck: 1 }, out("UMC404HD", 1)) && !mixed(&rig, 1));

@@ -22,6 +22,10 @@ pub enum Role {
     Master,
     Headphones,
     Record,
+    /// Where a deck reads its turntable: a card's inputs, or the simulated one.
+    Turntable {
+        deck: u8,
+    },
 }
 
 /// What the DJ asked the schematic to show though no cable asks for it.
@@ -78,6 +82,9 @@ impl Cable {
             (Source::Master, Sink::Output { .. }) => Some(Role::Master),
             (Source::Headphones, Sink::Output { .. }) => Some(Role::Headphones),
             (Source::Master | Source::Input { .. }, Sink::Record) => Some(Role::Record),
+            (Source::Input { .. } | Source::Simulated, Sink::Turntable { deck }) => {
+                Some(Role::Turntable { deck: *deck })
+            }
             _ => None,
         }
     }

@@ -5,12 +5,14 @@
 //! starts it when devices appear if there was none, and on the saved devices once the DJ lets
 //! Prisme listen to their inputs or open their USB card.
 
-use crate::audio_host::{devices_available, stream_settings};
+use crate::audio_host::{devices_available, main_stream};
 use crate::commands::audio::{restart_planned_audio, start_audio_instead_of, start_audio_unless_running};
 use crate::dto::AudioSettings;
 use crate::input_access;
 use crate::state::{lock, AppState};
-use prisme_audio_io::{default_output, output_opens, system_devices, usb_asks, Backend, DeviceRef, Present};
+use prisme_audio_io::{
+    default_output, is_available, output_opens, system_devices, usb_asks, DeviceKind, DeviceRef, Present,
+};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
@@ -93,7 +95,7 @@ pub fn start(app: AppHandle) {
                         state.rig_forget_devices();
                         state.moved(crate::state::Section::Rig);
                     }
-                    let saved = AudioSettings { simulate: settings.simulate, ..state.rig_settings() };
+                    let saved = state.rig_settings();
                     if take_the_card_let_go(&state, id, &saved, &settings) {
                         last_periods = None;
                         continue;
@@ -150,8 +152,8 @@ pub extern "system" fn Java_com_shawiizz_prisme_MainActivity_shown(
 /// lets go of it (tried without stopping the audio meanwhile). True once the audio of session
 /// `id` moved to it.
 fn take_the_card_let_go(state: &AppState, id: u64, saved: &AudioSettings, current: &AudioSettings) -> bool {
-    let held = lock(&state.busy_output).is_some() && saved.output.is_some();
-    if !held || saved.same_devices(current) || !output_opens(&stream_settings(saved)) {
+    let held = lock(&state.busy_output).is_some() && saved.main_output().is_some_and(|o| o.device.is_some());
+    if !held || saved.same_devices(current) || !output_opens(&main_stream(saved)) {
         return false;
     }
     info!("the sound card held by another application is free, moving to it");
@@ -216,7 +218,7 @@ fn follow_default_output(
     playing: &DeviceRef,
     last: &mut Option<DeviceRef>,
 ) -> bool {
-    if settings.output.is_some() || settings.backend != Backend::default() {
+    if !settings.plays_on_the_default() {
         return false;
     }
     let now = default_output();
@@ -273,7 +275,16 @@ fn take_the_inputs(state: &AppState) {
     }
 }
 
-/// Tries `settings` again until their device is back, unless other settings start the audio
+/// Whether the device that calls the engine is there: the one the audio plays on first.
+fn main_is_there(settings: &AudioSettings) -> bool {
+    settings.main_output().is_none_or(|main| {
+        is_available(main.backend, DeviceKind::Output, main.device.as_ref().map(DeviceRef::from).as_ref())
+    })
+}
+
+/// Starts the audio again after a device was lost: on the devices that are there if the one that
+/// calls the engine is among them (a turntable interface unplugged does not stop the music), else
+/// on `settings` again until their device is back, unless other settings start the audio
 /// meanwhile (the user picked other devices): at once when the DJ answers for a USB card, which
 /// Android asks for again once plugged in again.
 fn recover(state: &AppState, settings: &AudioSettings) {
@@ -282,7 +293,8 @@ fn recover(state: &AppState, settings: &AudioSettings) {
     let mut told = String::new();
     loop {
         let answers = usb_asks::answers();
-        match start_audio_unless_running(state, settings) {
+        let wanted = if main_is_there(settings) { state.rig_settings() } else { settings.clone() };
+        match start_audio_unless_running(state, &wanted) {
             Ok(Some(_)) => {
                 info!("audio device back");
                 return;

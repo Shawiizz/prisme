@@ -1,3 +1,4 @@
+use crate::audio_host;
 use crate::commands::audio::start_audio;
 use crate::commands::blocking;
 use crate::dto::{PreferencesDto, TakenKeyDto, TargetDto};
@@ -163,8 +164,12 @@ pub async fn set_preference(app: AppHandle, setting: Setting) -> AppResult<()> {
                 // the audio starts again with them, the tracks staying on the decks there still are
                 let decks = state.decks_in_use();
                 lock(&state.tracks)[decks..].fill_with(|| None);
+                state.rig_autowire();
                 let running = lock(&state.session).as_ref().map(|s| s.settings.clone());
-                if let Some(settings) = running {
+                if let Some(running) = running {
+                    // the cables of the new decks may open more of the devices
+                    let wired = state.rig_settings();
+                    let settings = if audio_host::devices_available(&wired) { wired } else { running };
                     start_audio(&state, &settings)?;
                 }
                 state.apply_levels()?;

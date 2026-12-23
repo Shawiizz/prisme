@@ -125,34 +125,66 @@ impl Plan {
 
     /// The plan for an audio that plays on at most `outputs` devices and comes in by at most
     /// `inputs`: the devices after them are not opened, and what is cabled to them waits.
-    pub fn limited(mut self, outputs: usize, inputs: usize) -> Self {
-        let mut dropped = self.outputs.split_off(outputs.min(self.outputs.len()));
-        dropped.extend(self.inputs.split_off(inputs.min(self.inputs.len())));
-        for endpoint in dropped {
+    pub fn limited(self, outputs: usize, inputs: usize) -> Self {
+        let mask = |len: usize, kept: usize| (0..len).map(|i| i < kept).collect::<Vec<_>>();
+        let (outs, ins) = (mask(self.outputs.len(), outputs), mask(self.inputs.len(), inputs));
+        self.retaining(&outs, &ins)
+    }
+
+    /// The plan for an audio that opens only the endpoints `outputs` and `inputs` keep (one flag
+    /// each, in order): the others are not opened and what is cabled to them waits. A device
+    /// left out on both sides is told apart as unused.
+    pub fn retaining(mut self, outputs: &[bool], inputs: &[bool]) -> Self {
+        let kept = |mask: &[bool], at: usize| mask.get(at).copied().unwrap_or(false);
+        let moved = |mask: &[bool]| -> Vec<Option<usize>> {
+            let mut next = 0;
+            (0..mask.len())
+                .map(|at| {
+                    kept(mask, at).then(|| {
+                        next += 1;
+                        next - 1
+                    })
+                })
+                .collect()
+        };
+        let (out_to, in_to) = (moved(outputs), moved(inputs));
+        let split = |endpoints: Vec<Endpoint>, mask: &[bool]| {
+            let (kept_endpoints, dropped): (Vec<_>, Vec<_>) =
+                endpoints.into_iter().enumerate().partition(|(at, _)| kept(mask, *at));
+            (
+                kept_endpoints.into_iter().map(|(_, e)| e).collect::<Vec<_>>(),
+                dropped.into_iter().map(|(_, e)| e).collect::<Vec<_>>(),
+            )
+        };
+        let (kept_outputs, dropped_outputs) = split(std::mem::take(&mut self.outputs), outputs);
+        let (kept_inputs, dropped_inputs) = split(std::mem::take(&mut self.inputs), inputs);
+        for endpoint in dropped_outputs.into_iter().chain(dropped_inputs) {
+            let used = kept_outputs.iter().chain(&kept_inputs).any(|e| e.device == endpoint.device);
             let problem = Problem::Unused { device: endpoint.device, name: endpoint.name };
-            if !self.problems.contains(&problem) {
+            if !used && !self.problems.contains(&problem) {
                 self.problems.push(problem);
             }
         }
-        let (outs, ins) = (self.outputs.len(), self.inputs.len());
+        self.outputs = kept_outputs;
+        self.inputs = kept_inputs;
+        let slot = |to: &[Option<usize>], slot: Slot| {
+            to.get(slot.endpoint).copied().flatten().map(|endpoint| Slot { endpoint, ..slot })
+        };
         let wiring = &mut self.wiring;
-        let keep = |slots: &mut Vec<Slot>, endpoints: usize| slots.retain(|s| s.endpoint < endpoints);
         for deck in &mut wiring.decks {
-            keep(&mut deck.direct, outs);
+            deck.direct = deck.direct.iter().filter_map(|s| slot(&out_to, *s)).collect();
         }
         for slots in [&mut wiring.master, &mut wiring.headphones, &mut wiring.booth] {
-            keep(slots, outs);
+            *slots = slots.iter().filter_map(|s| slot(&out_to, *s)).collect();
         }
-        for slot in &mut wiring.turntables {
-            *slot = slot.filter(|s| s.endpoint < ins);
+        for turntable in &mut wiring.turntables {
+            *turntable = turntable.and_then(|s| slot(&in_to, s));
         }
         for live in [&mut wiring.mic, &mut wiring.aux] {
-            *live = live.filter(|(s, _)| s.endpoint < ins);
+            *live = live.and_then(|(s, stereo)| slot(&in_to, s).map(|s| (s, stereo)));
         }
-        if let Some(Recorded::Input(slot)) = wiring.record {
-            if slot.endpoint >= ins {
-                wiring.record = Some(Recorded::Master);
-            }
+        if let Some(Recorded::Input(s)) = wiring.record {
+            wiring.record = Some(slot(&in_to, s).map_or(Recorded::Master, Recorded::Input));
         }
         self
     }
@@ -171,6 +203,16 @@ impl Plan {
             routing.master = pairs(&wiring.master);
             routing.headphones = pairs(&wiring.headphones);
             routing.booth = pairs(&wiring.booth);
+        }
+        if self.simulated {
+            // the engine's input is the simulated turntable's signal alone
+            return Resolved {
+                routing,
+                deck_inputs: std::array::from_fn(|d| (d == 0).then_some(0)),
+                mic: None,
+                aux: None,
+                record: wiring.record.map(|_| RecordSource::Master),
+            };
         }
         let input = |slot: Slot| inputs[slot.endpoint] + slot.first;
         let live = |live: Option<(Slot, bool)>| {
@@ -432,20 +474,74 @@ mod tests {
     }
 
     #[test]
-    fn live_inputs_the_record_and_the_simulated_turntable_follow_their_cables() {
+    fn live_inputs_and_the_record_follow_their_cables() {
         let card = card("Interface", 4, 8);
         let mut rig = Rig::default();
         rig.connect(input("Interface", Span::mono(4)), Sink::Mic, 2).unwrap();
         rig.connect(input("Interface", Span::pair(3)), Sink::Aux, 2).unwrap();
         rig.connect(input("Interface", Span::pair(2)), Sink::Record, 2).unwrap();
-        rig.connect(Source::Simulated, Sink::Turntable { deck: 0 }, 2).unwrap();
         let plan = plan(&rig, &[card], TWO);
-        assert!(plan.simulated);
+        assert!(!plan.simulated);
         let resolved = plan.resolve_whole();
         assert_eq!(resolved.mic, Some(InputChannels { first: 4, stereo: false }));
         assert_eq!(resolved.aux, Some(InputChannels { first: 6, stereo: true }));
         assert_eq!(resolved.record, Some(RecordSource::Input { first: 4 }));
-        assert_eq!(resolved.deck_inputs, [None; MAX_DECKS], "the simulated turntable is no input");
+        assert_eq!(resolved.deck_inputs, [None; MAX_DECKS]);
+    }
+
+    #[test]
+    fn the_simulated_turntable_is_the_only_input_and_deck_a_reads_it() {
+        let card = card("Interface", 4, 8);
+        let mut rig = Rig::default();
+        rig.connect(input("Interface", Span::mono(4)), Sink::Mic, 2).unwrap();
+        rig.connect(input("Interface", Span::pair(2)), Sink::Record, 2).unwrap();
+        rig.connect(Source::Simulated, Sink::Turntable { deck: 0 }, 2).unwrap();
+        let plan = plan(&rig, &[card], TWO);
+        assert!(plan.simulated);
+        let resolved = plan.resolve_whole();
+        assert_eq!(resolved.deck_inputs, [Some(0), None, None, None], "deck A reads its signal");
+        assert_eq!((resolved.mic, resolved.aux), (None, None), "no input is opened with it");
+        assert_eq!(resolved.record, Some(RecordSource::Master));
+    }
+
+    #[test]
+    fn the_endpoints_kept_are_renumbered_and_what_goes_to_the_others_waits() {
+        let mut rig = Rig::default();
+        rig.connect(Source::Master, out("A", 0), 2).unwrap();
+        rig.connect(Source::Headphones, out("B", 0), 2).unwrap();
+        rig.connect(Source::Deck { deck: 1 }, out("C", 1), 2).unwrap();
+        rig.connect(input("A", Span::pair(0)), Sink::Turntable { deck: 0 }, 2).unwrap();
+        rig.connect(input("D", Span::pair(1)), Sink::Turntable { deck: 1 }, 2).unwrap();
+        rig.connect(input("D", Span::mono(0)), Sink::Mic, 2).unwrap();
+        let devices = [card("A", 4, 4), card("B", 2, 0), card("C", 4, 0), card("D", 0, 4)];
+        let whole = plan(&rig, &devices, TWO);
+        assert_eq!(whole.outputs.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["A", "B", "C"]);
+        let kept = whole.retaining(&[true, false, true], &[true, false]);
+        assert_eq!(kept.outputs.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["A", "C"]);
+        assert_eq!(kept.inputs.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["A"]);
+        let resolved = kept.resolve_whole();
+        assert_eq!(resolved.routing.master.iter().collect::<Vec<_>>(), [0]);
+        assert!(resolved.routing.headphones.is_empty(), "B is not opened");
+        assert_eq!(resolved.routing.decks[1].direct.iter().collect::<Vec<_>>(), [4 + 2], "C after A's four");
+        assert_eq!(resolved.deck_inputs, [Some(0), None, None, None]);
+        assert_eq!(resolved.mic, None);
+        assert_eq!(
+            kept.problems,
+            [
+                Problem::Unused { device: DeviceKey::new("B"), name: "B".into() },
+                Problem::Unused { device: DeviceKey::new("D"), name: "D".into() },
+            ]
+        );
+    }
+
+    #[test]
+    fn a_device_left_out_on_one_side_only_is_not_unused() {
+        let mut rig = Rig::default();
+        rig.connect(Source::Master, out("A", 0), 2).unwrap();
+        rig.connect(input("A", Span::pair(0)), Sink::Turntable { deck: 0 }, 2).unwrap();
+        let kept = plan(&rig, &[card("A", 4, 4)], TWO).limited(1, 0);
+        assert!(kept.problems.is_empty());
+        assert_eq!(kept.resolve_whole().deck_inputs, [None; MAX_DECKS]);
     }
 
     #[test]
@@ -483,12 +579,14 @@ mod tests {
         assert_eq!((one.outputs.len(), one.inputs.len()), (1, 1));
         assert_eq!(one.outputs[0].device.as_str(), "DDJ-FLX4");
         assert!(one.wiring.decks[1].direct.is_empty(), "deck B's direct pair was on the UMC");
-        assert_eq!(
-            one.problems,
-            [Problem::Unused { device: DeviceKey::new("UMC404HD"), name: "UMC404HD".into() }]
-        );
+        assert!(one.problems.is_empty(), "the UMC is still opened for its inputs");
         let none = full.limited(1, 0);
         assert!(none.inputs.is_empty() && none.wiring.turntables == [None; MAX_DECKS], "no input is opened");
+        assert_eq!(
+            none.problems,
+            [Problem::Unused { device: DeviceKey::new("UMC404HD"), name: "UMC404HD".into() }],
+            "the UMC is not opened at all"
+        );
     }
 
     #[test]
