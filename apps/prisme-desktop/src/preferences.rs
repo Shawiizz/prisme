@@ -2,7 +2,7 @@
 
 use crate::dto::SavedFxChain;
 use prisme_engine::MAX_DECKS;
-use prisme_engine::{CrossfaderCurve, RecordSource, Rpm, VinylMode};
+use prisme_engine::{CrossfaderCurve, Rpm, VinylMode};
 use prisme_timecode::{TimecodeFormat, SERATO_CV02_A};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
@@ -473,8 +473,6 @@ pub struct MixerPreferences {
     /// While the microphone is on, the music ducks by [`MixerPreferences::talkover_depth_db`].
     pub talkover: bool,
     pub talkover_depth_db: f32,
-    /// What was recorded last: what a recording started without asking takes again.
-    pub record_source: Option<RecordSource>,
 }
 
 /// How loud a live source is. Off again at each start.
@@ -506,7 +504,6 @@ impl Default for MixerPreferences {
             aux: LivePreferences::default(),
             talkover: false,
             talkover_depth_db: -18.0,
-            record_source: None,
         }
     }
 }
@@ -683,7 +680,6 @@ mod tests {
         assert!(!p.mixer.split_cue, "the headphones blend unless split");
         assert!(!p.mixer.crossfader_reverse);
         assert_eq!(p.mixer.talkover_depth_db, -18.0);
-        assert_eq!(p.mixer.record_source, None, "nothing recorded yet");
     }
 
     #[test]
@@ -814,7 +810,6 @@ mod tests {
         p.rig.show(prisme_rig::Shown::Booth);
         p.auto_dj = AutoDjPreferences { fade_beats: 32, fade_s: 15.0 };
         p.mixer.split_cue = true;
-        p.mixer.record_source = Some(RecordSource::Input { first: 4 });
         p.mixer.crossfader_reverse = true;
         p.mixer.mic = LivePreferences { level: 0.5 };
         p.keys = BTreeMap::from([

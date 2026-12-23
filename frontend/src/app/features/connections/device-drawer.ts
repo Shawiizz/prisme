@@ -8,12 +8,7 @@ import { SettingsService } from '../../core/services/settings.service';
 import { decimal } from '../../shared/time';
 import { Choice, ConnectionChoice, ConnectionSet } from './connection-set';
 import { Reactivity, reactivitySteps } from './connections-device';
-import type {
-  AudioBackend,
-  DeviceKey,
-  DeviceSettings,
-  LatencyChannels,
-} from '../../core/models/backend';
+import type { AudioBackend, DeviceKey, DeviceSettings } from '../../core/models/backend';
 
 const REACTIVITY: Record<Reactivity, () => string> = {
   fast: () => t('Fast'),
@@ -83,9 +78,8 @@ export class DeviceDrawer {
     const settings = this.settings();
     return !!settings && settings.present && settings.inputs > 0 && settings.outputs > 0;
   });
-  private readonly channels = signal<LatencyChannels>({ outputs: 2, inputs: 2 });
-  protected readonly outputs = computed(() => numbers(this.channels().outputs));
-  protected readonly inputs = computed(() => numbers(this.channels().inputs));
+  protected readonly outputs = computed(() => numbers(this.settings()?.outputs ?? 0));
+  protected readonly inputs = computed(() => numbers(this.settings()?.inputs ?? 0));
   protected readonly output = signal(1);
   protected readonly input = signal(1);
   protected readonly latency = signal<'measuring' | { ms: number } | { error: string } | null>(
@@ -105,13 +99,6 @@ export class DeviceDrawer {
           this.error.set(null);
         },
         (e) => ask === this.asked && this.error.set(errorText(e)),
-      );
-    });
-    effect(() => {
-      this.audio.info();
-      this.audio.latencyChannels().then(
-        (channels) => this.channels.set(channels),
-        (e) => this.error.set(errorText(e)),
       );
     });
   }
@@ -135,7 +122,8 @@ export class DeviceDrawer {
   protected async measure() {
     this.latency.set('measuring');
     try {
-      this.latency.set({ ms: await this.audio.measureLatency(this.output(), this.input()) });
+      const ms = await this.audio.measureLatency(this.device(), this.output(), this.input());
+      this.latency.set({ ms });
     } catch (e) {
       this.latency.set({ error: errorText(e) });
     }

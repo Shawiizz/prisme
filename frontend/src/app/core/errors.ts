@@ -37,7 +37,9 @@ const TEXTS: { [C in Code]: (e: Of<C>) => string } = {
   noPreviewOutput: () =>
     t('No headphones of their own to preview in: cable them in the connections'),
   noRecordSource: () =>
-    t('Nothing to record without asking: choose the inputs of your mixer in the Rec menu'),
+    t(
+      'Nothing to record: in the connections, add Recording and cable the output of your mixer to it',
+    ),
   deckPlays: (e) =>
     e.eject
       ? t('Deck {deck} is playing: its track stays on it', onDeck(e.deck))

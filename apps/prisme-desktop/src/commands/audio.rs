@@ -1,13 +1,13 @@
 use crate::audio_host;
 use crate::commands::blocking;
-use crate::dto::{AudioInfo, AudioSettings, LatencyChannelsDto, LatencyDto, TimecodeMakerDto};
+use crate::dto::{AudioInfo, AudioSettings, LatencyDto, TimecodeMakerDto};
 use crate::error::{AppError, AppResult};
 use crate::rig::audio::settings_of;
 use crate::state::{lock, AppState, Section};
-use prisme_audio_io::{latency, usb_asks};
-use prisme_rig::Plan;
+use prisme_audio_io::{latency, usb_asks, DeviceRef, StreamSettings};
+use prisme_rig::{DeviceKey, Handle, Plan};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager};
 use tracing::{error, warn};
 
 #[tauri::command]
@@ -83,14 +83,6 @@ pub fn plug_decks(state: &AppState) -> AppResult<()> {
     apply_rig(state)
 }
 
-/// The channels of the audio's devices a latency measurement may join (two each at least).
-#[tauri::command]
-pub fn latency_channels(state: State<'_, AppState>) -> LatencyChannelsDto {
-    let (outputs, inputs) =
-        lock(&state.session).as_ref().map_or((0, 0), |s| (s.info.output_channels, s.info.input_channels));
-    LatencyChannelsDto { outputs: outputs.max(2), inputs: inputs.max(2) }
-}
-
 /// (Re)starts the audio and restores the decks where they were, playing if they were.
 pub fn start_audio(state: &AppState, settings: &AudioSettings) -> AppResult<AudioInfo> {
     let _starting = lock(&state.audio_start);
@@ -140,25 +132,26 @@ pub fn restart_planned_audio(state: &AppState) -> AppResult<bool> {
 /// How long the clicks of a latency measurement play.
 const LATENCY_MEASURE: Duration = Duration::from_secs(3);
 
-/// The round trip from output `output` to input `input` (from 1, as printed on the card),
-/// joined by a cable: the devices of the audio running, free of it for the measurement, which
-/// then starts again where it was.
+/// The round trip from output `output` to input `input` (from 1, as printed on the card) of
+/// `device`, joined by a cable. The audio leaves the devices for the measurement, then starts
+/// again where it was.
 #[tauri::command]
-pub async fn measure_latency(app: AppHandle, output: usize, input: usize) -> AppResult<LatencyDto> {
+pub async fn measure_latency(
+    app: AppHandle,
+    device: DeviceKey,
+    output: usize,
+    input: usize,
+) -> AppResult<LatencyDto> {
     blocking(move || {
         let state = app.state::<AppState>();
+        let card = card_alone(&state, &device).ok_or_else(|| AppError::Other("no such device".into()))?;
         let _starting = lock(&state.audio_start);
         let settings =
             lock(&state.session).as_ref().map(|s| s.settings.clone()).unwrap_or_else(|| state.rig_settings());
-        let mut devices = audio_host::main_stream(&settings);
-        // a card or a driver both ways listens where it plays
-        if settings.backend().one_device() {
-            devices.input_device = devices.input_device.or_else(|| devices.output_device.clone());
-        }
         let plan = lock(&state.session).as_ref().map(|s| s.plan.clone());
         let plan = plan.unwrap_or_else(|| plan_for(&state, &settings));
         let (_, measured) = restart(&state, &settings, &plan, || {
-            latency::measure(&devices, output.saturating_sub(1), input.saturating_sub(1), LATENCY_MEASURE)
+            latency::measure(&card, output.saturating_sub(1), input.saturating_sub(1), LATENCY_MEASURE)
         })?;
         let measured = measured?;
         Ok(LatencyDto {
@@ -167,6 +160,22 @@ pub async fn measure_latency(app: AppHandle, output: usize, input: usize) -> App
         })
     })
     .await
+}
+
+/// `device` both ways, as the rig opens it.
+fn card_alone(state: &AppState, device: &DeviceKey) -> Option<StreamSettings> {
+    let setup = state.rig().setup_of(device);
+    let devices = state.rig_devices();
+    let driver = devices.iter().find(|d| d.key == *device)?.driver(setup.driver)?;
+    let reached = |handle: &Option<Handle>| {
+        handle.as_ref().map(|h| DeviceRef { id: h.id.clone(), name: h.name.clone() })
+    };
+    Some(StreamSettings {
+        backend: driver.backend,
+        output_device: reached(&driver.output),
+        input_device: reached(&driver.input),
+        buffer_frames: setup.buffer_frames,
+    })
 }
 
 /// Starts the audio with `settings`, the one running stopped: on fewer of its devices if they do

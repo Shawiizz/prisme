@@ -73,9 +73,7 @@ describe('Connections', () => {
     );
     mockIPC((command, args) => {
       calls.push([command, (args ?? {}) as Record<string, unknown>]);
-      if (command === 'rig_device') return CARD;
-      if (command === 'latency_channels') return { outputs: 4, inputs: 4 };
-      return answer(command);
+      return answer(command) ?? (command === 'rig_device' ? CARD : null);
     });
     TestBed.inject(EngineService).controls.set({
       rig: found,
@@ -176,10 +174,7 @@ describe('Connections', () => {
     expect(texts('app-live-drawer .pr-seg button')).toEqual(['3', '4', '3-4']);
     expect(texts('app-live-drawer [aria-checked="true"]')).toEqual(['4']);
     await press('app-live-drawer .pr-seg button:last-child');
-    expect(calls).toContainEqual([
-      'rig_connect',
-      { from: input('UMC', 1), to: { kind: 'mic' } },
-    ]);
+    expect(calls).toContainEqual(['rig_connect', { from: input('UMC', 1), to: { kind: 'mic' } }]);
   });
 
   it('opens the settings of the mixer from the head while the decks run through', async () => {
@@ -278,6 +273,28 @@ describe('Connections', () => {
       'Talkover',
       'Recording format',
     ]);
+  });
+
+  it('times the round trip of the card whose settings are open, on the channels it has', async () => {
+    const card = { ...CARD, key: 'UMC', controller: null, inputs: 2 };
+    const answers: Record<string, unknown> = {
+      rig_device: card,
+      measure_latency: { roundTripMs: 7.25, sampleRate: 48000 },
+    };
+    await open(vinyl(), (command) => answers[command] ?? null);
+    await press('app-connection-node .head');
+    expect(texts('app-device-drawer option')).toEqual([
+      'Out 1',
+      'Out 2',
+      'Out 3',
+      'Out 4',
+      'In 1',
+      'In 2',
+    ]);
+    button('Measure').click();
+    await tick();
+    expect(calls).toContainEqual(['measure_latency', { device: 'UMC', output: 1, input: 1 }]);
+    expect(texts('app-device-drawer .pr-chip')).toContain('7.3 ms round trip');
   });
 
   it('turns the mixing over to a mixer of the DJ’s, or back, from its head', async () => {

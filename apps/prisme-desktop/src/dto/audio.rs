@@ -133,8 +133,6 @@ pub struct AudioInfo {
     pub backend: Backend,
     pub device: String,
     pub sample_rate: u32,
-    pub output_channels: usize,
-    pub input_channels: usize,
     /// Decks of the engine.
     pub decks: usize,
     pub simulated: bool,
@@ -143,30 +141,12 @@ pub struct AudioInfo {
     pub missing: Option<String>,
 }
 
-/// The audio running, as the settings show it.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "AudioInfo"))]
-pub struct AudioInfoDto {
-    #[serde(flatten)]
-    pub info: AudioInfo,
-    /// Turntables can drive the decks: the audio reads their timecode from its inputs, or
-    /// simulates it.
-    pub turntables: bool,
-}
-
-impl From<AudioInfo> for AudioInfoDto {
-    fn from(info: AudioInfo) -> Self {
-        Self { turntables: info.simulated || info.input_channels >= 2, info }
-    }
-}
-
 /// The audio as the interface shows it.
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "AudioState"))]
 pub struct AudioStateDto {
     /// The audio running, if it does.
-    pub info: Option<AudioInfoDto>,
+    pub info: Option<AudioInfo>,
     /// The USB card the DJ is asked to let Prisme open, or refused it.
     pub asked: Option<CardAskedDto>,
     /// The default output another application held as the audio started.
@@ -192,20 +172,11 @@ impl AudioStateDto {
             let missing = plan.missing.clone().or_else(|| {
                 unopened().then(|| plan.outputs.first().map(|o| o.name.clone()).unwrap_or_default())
             });
-            AudioInfo { missing, ..s.info.clone() }.into()
+            AudioInfo { missing, ..s.info.clone() }
         });
         let asked = usb_asks::asked().map(|a| CardAskedDto { card: a.card, refused: a.refused });
         Self { info, asked, busy }
     }
-}
-
-/// The channels a latency measurement may join, counted from 1.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "LatencyChannels"))]
-pub struct LatencyChannelsDto {
-    pub outputs: usize,
-    pub inputs: usize,
 }
 
 /// How well the audio keeps up.

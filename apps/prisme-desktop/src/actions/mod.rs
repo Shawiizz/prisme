@@ -801,8 +801,6 @@ pub(crate) mod bench {
                 backend: Backend::Asio,
                 device: String::new(),
                 sample_rate: 48_000,
-                output_channels: 4,
-                input_channels: 4,
                 decks: 2,
                 simulated: false,
                 missing: None,
@@ -815,7 +813,7 @@ pub(crate) mod bench {
             session.resolved = Resolved {
                 routing: OutputRouting::software(Pairs::one(0), Pairs::one(2), Pairs::NONE),
                 deck_inputs: [Some(0), Some(2), None, None],
-                ..Plan::default().resolve_whole()
+                ..Plan::default().resolve(&[], &[])
             };
             *lock(&state.session) = Some(session);
             let library = Arc::new(LibraryDb::open_in_memory().unwrap());

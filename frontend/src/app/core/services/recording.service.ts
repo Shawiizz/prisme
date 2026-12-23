@@ -7,6 +7,7 @@ import { MixerService } from './mixer.service';
 import { attempt } from '../errors';
 import { PHONE } from '../platform';
 import { NoticeService } from '../../shared/notice/notice';
+import { deckLetter } from '../../shared/time';
 import { recordingNotice } from '../recording-notice';
 import type { Recording, RecordSource } from '../models/backend';
 
@@ -14,13 +15,16 @@ import type { Recording, RecordSource } from '../models/backend';
 export interface RecordOption {
   source: RecordSource;
   label: string;
+  /** The card the inputs are on, where there are several. */
+  device: string | null;
   title: string;
 }
 
 /**
  * Recording the mix to a FLAC or WAV file in Documents/Prisme Recordings, with its tracklist
  * (text and CUE) from the history of the set. The Rec menu offers what can be recorded; what
- * is started without asking (`general.record`) takes the source recorded last.
+ * is started without asking (`general.record`) takes the inputs cabled to the recording, else the
+ * master.
  */
 @Injectable({ providedIn: 'root' })
 export class RecordingService {
@@ -32,26 +36,34 @@ export class RecordingService {
   /** The last recording finished. */
   readonly last = computed(() => this.engine.told().mixer.lastRecording);
 
-  /** The software mixer's master, and each input pair (a hardware mixer's record out), those
-   * a turntable comes into told apart. */
+  /** The software mixer's master, and each pair of inputs (a hardware mixer's record out), those
+   * a deck reads its record on told apart. */
   readonly options = computed<RecordOption[]>(() =>
-    this.mixer.recordOptions().map(({ source, turntable }) => {
-      if (source.kind === 'master')
-        return { source, label: t('Master'), title: t('What the software mixer plays') };
-      const pair = { from: source.first + 1, to: source.first + 2 };
-      return turntable
-        ? {
-            source,
-            label: t('Inputs {from}-{to}: a turntable', pair),
-            title: t('A turntable comes into these inputs: its timecode would be recorded'),
-          }
-        : {
-            source,
-            label: t('Inputs {from}-{to}', pair),
-            title: t("What comes into these inputs: plug the hardware mixer's record output there"),
-          };
+    this.mixer.recordOptions().map(({ source, inputs }) => {
+      if (!inputs) {
+        const title = t('What the software mixer plays');
+        return { source, label: t('Master'), device: null, title };
+      }
+      const { device, first } = inputs;
+      const pair = { from: first + 1, to: first + 2 };
+      if (inputs.deck === null) {
+        const title = t(
+          "What comes into these inputs: plug the hardware mixer's record output there",
+        );
+        return { source, label: t('Inputs {from}-{to}', pair), device, title };
+      }
+      const deck = deckLetter(inputs.deck);
+      return {
+        source,
+        label: t('Inputs {from}-{to}: deck {deck}', { ...pair, deck }),
+        device,
+        title: t('The record of deck {deck} comes in there: its timecode would be recorded', {
+          deck,
+        }),
+      };
     }),
   );
+
   start(source: RecordSource) {
     return this.engine.call('start_recording', { source });
   }

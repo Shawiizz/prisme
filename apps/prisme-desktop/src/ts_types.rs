@@ -119,7 +119,6 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<ControlStateDto>()
         .of::<AppError>()
         // what the commands take and answer
-        .of::<LatencyChannelsDto>()
         .of::<LatencyDto>()
         .of::<TimecodeMakerDto>()
         .of::<Encoding>()

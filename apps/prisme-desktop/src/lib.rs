@@ -380,7 +380,6 @@ fn start_services(app: &tauri::App, library: &Arc<LibraryService>) {
 /// The commands the page may invoke, by module.
 fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
-        commands::audio::latency_channels,
         commands::audio::measure_latency,
         commands::audio::restart_audio,
         commands::audio::timecode_formats,

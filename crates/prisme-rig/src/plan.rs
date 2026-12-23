@@ -4,6 +4,7 @@ use crate::auto::Context;
 use crate::device::{Device, DeviceKey, Driver, Setup};
 use crate::ports::{Sink, Source, Span};
 use crate::rig::Rig;
+use prisme_audio_io::Side;
 use prisme_engine::{DeckRoute, InputChannels, OutputRouting, Pairs, MAX_DECKS};
 use serde::Serialize;
 
@@ -27,6 +28,15 @@ pub struct Endpoint {
 pub struct Slot {
     pub endpoint: usize,
     pub first: usize,
+}
+
+impl Slot {
+    /// Where `channels` channels from it on fall among those of `sides`, if its device was opened
+    /// with them.
+    fn among(self, sides: &[Side], channels: usize) -> Option<usize> {
+        let side = sides.get(self.endpoint)?;
+        (self.first + channels <= side.channels).then_some(side.offset + self.first)
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -90,8 +100,8 @@ pub struct Plan {
     pub decks: usize,
 }
 
-/// The routing and the inputs as the engine takes them, the channels of the endpoints put one
-/// after the other.
+/// The routing and the inputs as the engine takes them, the channels of the devices put one after
+/// the other.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Resolved {
     pub routing: OutputRouting,
@@ -103,19 +113,6 @@ pub struct Resolved {
 }
 
 impl Plan {
-    /// The first channel of each endpoint among the others, with the channels each has in the
-    /// plan.
-    pub fn offsets(endpoints: &[Endpoint]) -> Vec<usize> {
-        endpoints
-            .iter()
-            .scan(0, |total, e| {
-                let first = *total;
-                *total += e.channels;
-                Some(first)
-            })
-            .collect()
-    }
-
     /// Whether `other` opens the same devices, the same way: nothing but the cables between the
     /// ports differs, which the engine takes while it runs.
     pub fn same_devices(&self, other: &Self) -> bool {
@@ -212,12 +209,12 @@ impl Plan {
         self
     }
 
-    /// The wiring on the channels of the endpoints as they are opened, `outputs` and `inputs`
-    /// being where each begins among the others (see [`Plan::offsets`]): what goes to one that was
-    /// not is left out. With no device to play on, the software mixer on the system's default.
-    pub fn resolve(&self, outputs: &[usize], inputs: &[usize]) -> Resolved {
-        let pairs =
-            |slots: &[Slot]| Pairs::of(slots.iter().filter_map(|s| Some(outputs.get(s.endpoint)? + s.first)));
+    /// The wiring on the channels of the devices as they were opened, `outputs` and `inputs` being
+    /// where those of each fall among all: what goes to a device that was not opened, or to
+    /// channels it was opened without, is left out. With no device to play on, the software mixer
+    /// on the system's default.
+    pub fn resolve(&self, outputs: &[Side], inputs: &[Side]) -> Resolved {
+        let pairs = |slots: &[Slot]| Pairs::of(slots.iter().filter_map(|s| s.among(outputs, 2)));
         let wiring = &self.wiring;
         let mut routing = OutputRouting::default();
         if !self.outputs.is_empty() {
@@ -238,8 +235,10 @@ impl Plan {
                 record: None,
             };
         }
-        let input = |slot: Slot| Some(inputs.get(slot.endpoint)? + slot.first);
-        let live = |(slot, stereo)| Some(InputChannels { first: input(slot)?, stereo });
+        let input = |slot: Slot| slot.among(inputs, 2);
+        let live = |(slot, stereo): (Slot, bool)| {
+            Some(InputChannels { first: slot.among(inputs, 1 + usize::from(stereo))?, stereo })
+        };
         Resolved {
             routing,
             deck_inputs: std::array::from_fn(|d| wiring.inputs[d].and_then(input)),
@@ -247,11 +246,6 @@ impl Plan {
             aux: wiring.aux.and_then(live),
             record: wiring.record.and_then(input),
         }
-    }
-
-    /// [`Plan::resolve`] for the endpoints opened whole, one after the other.
-    pub fn resolve_whole(&self) -> Resolved {
-        self.resolve(&Self::offsets(&self.outputs), &Self::offsets(&self.inputs))
     }
 }
 
@@ -407,6 +401,21 @@ mod tests {
         plan(&rig, devices, TWO)
     }
 
+    /// `plan` on devices opened with all the channels they have.
+    fn resolved(plan: &Plan) -> Resolved {
+        plan.resolve(&sides(&plan.outputs), &sides(&plan.inputs))
+    }
+
+    fn sides(endpoints: &[Endpoint]) -> Vec<Side> {
+        let mut offset = 0;
+        let mut side = |channels| {
+            let side = Side { offset, channels };
+            offset += channels;
+            side
+        };
+        endpoints.iter().map(|e| side(e.channels)).collect()
+    }
+
     fn out(device: &str, pair: u16) -> Sink {
         Sink::Output { device: DeviceKey::new(device), span: Span::pair(pair) }
     }
@@ -420,7 +429,7 @@ mod tests {
         let plan = planned(&[controller("DDJ-FLX4", 4, true)]);
         assert_eq!(plan.outputs.len(), 1);
         assert!(plan.inputs.is_empty() && plan.problems.is_empty());
-        let resolved = plan.resolve_whole();
+        let resolved = resolved(&plan);
         assert_eq!(resolved.routing, OutputRouting::default());
         assert_eq!(resolved.record, None);
     }
@@ -432,7 +441,7 @@ mod tests {
         rig.autowire(std::slice::from_ref(&umc), TWO);
         let plan = plan(&rig, std::slice::from_ref(&umc), TWO);
         assert_eq!((plan.outputs.len(), plan.inputs.len()), (1, 1));
-        let resolved = plan.resolve_whole();
+        let resolved = resolved(&plan);
         assert_eq!(resolved.deck_inputs, [Some(0), Some(2), None, None]);
         let external = OutputRouting::external([Some(0), Some(2), None, None], Pairs::NONE);
         assert_eq!(resolved.routing.decks[..2], external.decks[..2]);
@@ -454,7 +463,7 @@ mod tests {
             ["DDJ-FLX4", "UMC404HD"]
         );
         assert_eq!(plan.inputs.iter().map(|e| e.device.as_str()).collect::<Vec<_>>(), ["UMC404HD"]);
-        let resolved = plan.resolve_whole();
+        let resolved = resolved(&plan);
         assert!(resolved.routing.decks[0].mixer && !resolved.routing.decks[1].mixer);
         assert_eq!(
             resolved.routing.decks[1].direct.iter().collect::<Vec<_>>(),
@@ -462,12 +471,16 @@ mod tests {
             "the UMC's pair 3-4 after the FLX4's four"
         );
         assert_eq!(resolved.deck_inputs[1], Some(2));
-        let opened = plan.resolve(&[0, 6], &[0]);
+        let side = |offset, channels| Side { offset, channels };
+        let opened = plan.resolve(&[side(0, 6), side(6, 4)], &[side(0, 4)]);
         assert_eq!(
             opened.routing.decks[1].direct.iter().collect::<Vec<_>>(),
             [8],
             "the FLX4 opened with six"
         );
+        let opened = plan.resolve(&[side(0, 4), side(4, 2)], &[side(0, 2)]);
+        assert!(opened.routing.decks[1].direct.is_empty(), "the UMC opened without its pair 3-4");
+        assert_eq!(opened.deck_inputs[1], None);
     }
 
     #[test]
@@ -483,7 +496,7 @@ mod tests {
             [Problem::Absent { device: DeviceKey::new("UMC404HD"), name: "UMC404HD".into() }]
         );
         assert_eq!(plan.outputs.len(), 1, "the sound plays on the FLX4 meanwhile");
-        assert_eq!(plan.resolve_whole().routing, OutputRouting::default());
+        assert_eq!(resolved(&plan).routing, OutputRouting::default());
     }
 
     #[test]
@@ -524,7 +537,7 @@ mod tests {
         rig.connect(input("Interface", Span::pair(2)), Sink::Record, 2).unwrap();
         let plan = plan(&rig, &[card], TWO);
         assert!(!plan.simulated);
-        let resolved = plan.resolve_whole();
+        let resolved = resolved(&plan);
         assert_eq!(resolved.mic, Some(InputChannels { first: 4, stereo: false }));
         assert_eq!(resolved.aux, Some(InputChannels { first: 6, stereo: true }));
         assert_eq!(resolved.record, Some(4));
@@ -542,7 +555,7 @@ mod tests {
         rig.connect(Source::Simulated, Sink::Deck { deck: 0 }, 2).unwrap();
         let plan = plan(&rig, &[card], TWO);
         assert!(plan.simulated);
-        let resolved = plan.resolve_whole();
+        let resolved = resolved(&plan);
         assert_eq!(resolved.deck_inputs, [Some(0), None, None, None], "deck A reads its signal");
         assert_eq!((resolved.mic, resolved.aux), (None, None), "no input is opened with it");
         assert_eq!(resolved.record, None);
@@ -563,7 +576,7 @@ mod tests {
         let kept = whole.retaining(&[true, false, true], &[true, false]);
         assert_eq!(kept.outputs.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["A", "C"]);
         assert_eq!(kept.inputs.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["A"]);
-        let resolved = kept.resolve_whole();
+        let resolved = resolved(&kept);
         assert_eq!(resolved.routing.master.iter().collect::<Vec<_>>(), [0]);
         assert!(resolved.routing.headphones.is_empty(), "B is not opened");
         assert_eq!(resolved.routing.decks[1].direct.iter().collect::<Vec<_>>(), [4 + 2], "C after A's four");
@@ -609,7 +622,7 @@ mod tests {
         rig.connect(input("A", Span::pair(0)), Sink::Deck { deck: 0 }, 2).unwrap();
         let kept = plan(&rig, &[card("A", 4, 4)], TWO).limited(1, 0);
         assert!(kept.problems.is_empty());
-        assert_eq!(kept.resolve_whole().deck_inputs, [None; MAX_DECKS]);
+        assert_eq!(resolved(&kept).deck_inputs, [None; MAX_DECKS]);
     }
 
     #[test]
@@ -622,7 +635,7 @@ mod tests {
         let away = plan(&rig, std::slice::from_ref(&laptop), TWO);
         assert_eq!(away.missing.as_deref(), Some("UMC404HD"));
         assert!(away.outputs.is_empty(), "the headphones alone are no way to hear the decks");
-        assert_eq!(away.resolve_whole().routing, OutputRouting::default());
+        assert_eq!(resolved(&away).routing, OutputRouting::default());
         assert_eq!(plan(&rig, &[laptop, umc], TWO).missing, None);
         // nothing to hear by choice is not a device away
         let mut silent = Rig::default();
@@ -639,7 +652,7 @@ mod tests {
         }
         let plan = plan(&rig, &[card], TWO);
         assert_eq!(plan.wiring.master.len(), 6);
-        assert_eq!(plan.resolve_whole().routing.master.iter().collect::<Vec<_>>(), [0, 2, 4, 6]);
+        assert_eq!(resolved(&plan).routing.master.iter().collect::<Vec<_>>(), [0, 2, 4, 6]);
     }
 
     #[test]
@@ -678,7 +691,7 @@ mod tests {
     #[test]
     fn no_device_to_play_on_leaves_the_software_mixer_on_the_default_devices() {
         let plan = Plan { decks: 2, ..Plan::default() };
-        assert_eq!(plan.resolve_whole().routing, OutputRouting::default());
+        assert_eq!(resolved(&plan).routing, OutputRouting::default());
     }
 
     #[test]

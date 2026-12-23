@@ -496,7 +496,7 @@ export class EngineService {
   }
 
   /** Who drives `deck`: itself, its record or its input; `confirmed`, the DJ said yes to
-   * turning the turntables on, as asked if they are off. Whether it was done. */
+   * plugging inputs into it, as asked if it has none. Whether it was done. */
   setDeckMode(deck: number, mode: DeckMode, confirmed = false): Promise<boolean> {
     return this.call('set_deck_mode', { deck, mode, confirmed }, () =>
       this.setDeckMode(deck, mode, true),
@@ -506,8 +506,8 @@ export class EngineService {
   /** What the backend did not do, for the app or a controller: the track of a deck that plays
    * stays there, and a record holding its deck in place (ABS) keeps the track where it is (both
    * said for a few seconds, not as errors), or the track leaves the deck once the DJ says so; a
-   * deck put on its record or its input while the driver has the turntables off waits for the
-   * DJ to turn them on. Said yes, the action is done `again` (by default, performed again, on
+   * deck put on its record or its input while nothing is plugged into it waits for the DJ to
+   * have a card's inputs plugged in. Said yes, the action is done `again` (by default, performed again, on
    * the track it took if it took one); any other failure is shown. A question about an action a
    * controller asked shows the keys answering it there (`keys`); the action asked again while
    * it is open answers it yes. Whether it was done in the end. */

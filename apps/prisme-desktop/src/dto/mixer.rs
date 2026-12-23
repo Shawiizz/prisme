@@ -170,13 +170,26 @@ impl RoutingStateDto {
 }
 
 /// A source the Rec menu offers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "RecordOption"))]
 pub struct RecordOptionDto {
     pub source: RecordSource,
-    /// A turntable comes into these inputs: its timecode would be recorded.
-    pub turntable: bool,
+    /// The inputs it is, if it is not the master.
+    pub inputs: Option<RecordInputsDto>,
+}
+
+/// A pair of inputs, as its device has it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "RecordInputs"))]
+pub struct RecordInputsDto {
+    /// The name of the device, where the audio comes in by several.
+    pub device: Option<String>,
+    /// The first of the pair on it (0-based).
+    pub first: usize,
+    /// The deck whose record comes in there: its timecode would be recorded.
+    pub deck: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]

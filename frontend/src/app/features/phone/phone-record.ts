@@ -21,9 +21,9 @@ import { Sheet } from '../../shared/sheet';
     >
       <button class="grip" (click)="sheet.close()" [attr.aria-label]="'Close' | t"></button>
       <h4>{{ 'Record the mix' | t }}</h4>
-      @for (o of recording.options(); track o.label) {
+      @for (o of recording.options(); track $index) {
         <button class="option" (click)="record(o)">
-          <span class="label">{{ o.label }}</span>
+          <span class="label">{{ o.device ? o.device + ' · ' + o.label : o.label }}</span>
           <span class="help">{{ o.title }}</span>
         </button>
       } @empty {

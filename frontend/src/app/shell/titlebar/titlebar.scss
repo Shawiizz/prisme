@@ -148,6 +148,13 @@ app-menubar {
     .pr-btn {
       justify-content: flex-start;
     }
+    small {
+      margin-left: auto;
+      padding-left: var(--pr-space-3);
+      color: var(--pr-text-3);
+      font: inherit;
+      font-size: var(--pr-size-small);
+    }
     .none {
       padding: 6px var(--pr-space-2);
       color: var(--pr-text-3);

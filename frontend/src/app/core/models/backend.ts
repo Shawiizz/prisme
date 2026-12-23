@@ -67,20 +67,10 @@ export type AudioHealth = {
   periodMs: number | null;
 };
 
-/**
- * The audio running, as the settings show it.
- */
 export type AudioInfo = {
-  /**
-   * Turntables can drive the decks: the audio reads their timecode from its inputs, or
-   * simulates it.
-   */
-  turntables: boolean;
   backend: AudioBackend;
   device: string;
   sampleRate: number;
-  outputChannels: number;
-  inputChannels: number;
   /**
    * Decks of the engine.
    */
@@ -1224,11 +1214,6 @@ export type Language = "en" | "fr";
 export type Latency = { roundTripMs: number; sampleRate: number };
 
 /**
- * The channels a latency measurement may join, counted from 1.
- */
-export type LatencyChannels = { outputs: number; inputs: number };
-
-/**
  * Where a controller's browse knob moves: the tracks, or the lists of the side panel.
  */
 export type LibraryFocus = "tracks" | "lists";
@@ -2054,14 +2039,32 @@ export type Readout = { "db": number | null } | { "percent": number } | {
 export type RecordFormat = "flac" | "wav";
 
 /**
+ * A pair of inputs, as its device has it.
+ */
+export type RecordInputs = {
+  /**
+   * The name of the device, where the audio comes in by several.
+   */
+  device: string | null;
+  /**
+   * The first of the pair on it (0-based).
+   */
+  first: number;
+  /**
+   * The deck whose record comes in there: its timecode would be recorded.
+   */
+  deck: number | null;
+};
+
+/**
  * A source the Rec menu offers.
  */
 export type RecordOption = {
   source: RecordSource;
   /**
-   * A turntable comes into these inputs: its timecode would be recorded.
+   * The inputs it is, if it is not the master.
    */
-  turntable: boolean;
+  inputs: RecordInputs | null;
 };
 
 /**

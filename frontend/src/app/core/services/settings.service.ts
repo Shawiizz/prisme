@@ -4,7 +4,7 @@ import { save } from '@tauri-apps/plugin-dialog';
 import { decimal } from '../../shared/time';
 import { EngineService } from './engine.service';
 import { cardAskedText } from '../errors';
-import type { Latency, LatencyChannels, TimecodeMaker } from '../models/backend';
+import type { DeviceKey, Latency, TimecodeMaker } from '../models/backend';
 
 /** The audio running, the timecode records Prisme reads, and diagnostics. What the audio runs on
  * is the connections' (see `RigService`). */
@@ -42,14 +42,10 @@ export class SettingsService {
     return true;
   }
 
-  /** The channels a latency measurement may join on the running device. */
-  latencyChannels(): Promise<LatencyChannels> {
-    return invoke<LatencyChannels>('latency_channels');
-  }
-
-  /** Clicks played on `output` and their return timed on `input` (from 1): the round trip. */
-  async measureLatency(output: number, input: number): Promise<number> {
-    const measured = await invoke<Latency>('measure_latency', { output, input });
+  /** Clicks played on `output` of `device` and their return timed on its `input` (from 1): the
+   * round trip (ms). */
+  async measureLatency(device: DeviceKey, output: number, input: number): Promise<number> {
+    const measured = await invoke<Latency>('measure_latency', { device, output, input });
     return measured.roundTripMs;
   }
 }

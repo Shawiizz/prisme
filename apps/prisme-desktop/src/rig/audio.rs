@@ -94,7 +94,13 @@ impl AppState {
     /// Puts the cables of `plan` on the audio running, which opens the devices of the plan: the
     /// engine takes them as it plays.
     pub fn rewire(&self, plan: Plan) {
-        let resolved = plan.resolve_whole();
+        let (resolved, layout) = {
+            let mut session = lock(&self.session);
+            let Some(session) = session.as_mut() else { return };
+            session.resolved = plan.resolve(&session.format.outputs, &session.format.inputs);
+            session.plan = plan;
+            (session.resolved, session.layout())
+        };
         let mut commands = vec![Command::SetRouting { routing: resolved.routing }];
         commands.extend(
             (0..MAX_DECKS).map(|deck| Command::SetDeckInput { deck, first: resolved.deck_inputs[deck] }),
@@ -106,13 +112,6 @@ impl AppState {
             };
             commands.push(Command::SetLiveInput { source: prisme_actions::engine_live(source), channels });
         }
-        let layout = {
-            let mut session = lock(&self.session);
-            let Some(session) = session.as_mut() else { return };
-            session.plan = plan;
-            session.resolved = resolved;
-            session.layout()
-        };
         for command in commands {
             if let Err(e) = self.send_if_running(command) {
                 warn!("the engine was not told its cables: {e}");

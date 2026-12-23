@@ -1334,13 +1334,11 @@ mod tests {
         assert_eq!([0, 1, 2, 3].map(side), [Left, Right, Left, Right].map(Some));
     }
 
-    fn info(decks: usize, input_channels: usize) -> AudioInfo {
+    fn info(decks: usize) -> AudioInfo {
         AudioInfo {
             backend: prisme_audio_io::Backend::Asio,
             device: String::new(),
             sample_rate: 48_000,
-            output_channels: 4,
-            input_channels,
             decks,
             simulated: false,
             missing: None,
@@ -1456,8 +1454,8 @@ mod tests {
         // deck B stopped, deck A led in its place
         let leading = place(1, 10.0, true).map(|p| Place { leader: true, ..p });
         let places = [leading, place(2, 20.0, false), None, None];
-        let resolved = prisme_rig::Plan::default().resolve_whole();
-        let commands = state.restore_commands(&info(2, 4), &resolved, &config, &places);
+        let resolved = prisme_rig::Plan::default().resolve(&[], &[]);
+        let commands = state.restore_commands(&info(2), &resolved, &config, &places);
         assert!(commands.iter().any(|c| matches!(c, Command::SetSyncLeader { deck: Some(1) })));
         let resumed: Vec<usize> = commands
             .iter()
