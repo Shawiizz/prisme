@@ -1,5 +1,6 @@
 //! The audio: its settings, the devices, the audio running and how well it keeps up.
 
+use crate::rig::audio::settings_of;
 use crate::state::{lock, AppState};
 use prisme_audio_io::{usb_asks, Backend, DeviceRef, StreamStats};
 use serde::Serialize;
@@ -182,16 +183,14 @@ pub struct CardAskedDto {
 
 impl AudioStateDto {
     pub fn of(state: &AppState) -> Self {
-        let wanted = state.rig_settings();
+        let plan = state.rig_plan();
+        let wanted = settings_of(&plan);
         let busy = lock(&state.busy_output).clone();
         let info = lock(&state.session).as_ref().map(|s| {
-            // a default output held by another application is there, not missing
-            let missing = (busy.is_none() && !s.settings.same_devices(&wanted)).then(|| {
-                wanted
-                    .main_output()
-                    .and_then(|o| o.device.as_ref())
-                    .map(|d| d.name.clone())
-                    .unwrap_or_default()
+            // a device held by another application is there, not missing
+            let unopened = || busy.is_none() && !s.settings.same_devices(&wanted);
+            let missing = plan.missing.clone().or_else(|| {
+                unopened().then(|| plan.outputs.first().map(|o| o.name.clone()).unwrap_or_default())
             });
             AudioInfo { missing, ..s.info.clone() }.into()
         });

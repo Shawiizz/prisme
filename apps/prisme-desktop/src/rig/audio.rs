@@ -35,7 +35,7 @@ pub fn settings_of(plan: &Plan) -> AudioSettings {
 
 /// The plan reduced to what the audio can open together: the devices in the order of the plan,
 /// each kept if the drivers allow it beside those kept before it (see
-/// [`prisme_audio_io::check_settings`]). A simulated turntable is the only input.
+/// [`prisme_audio_io::check_settings`]). The simulated record is the only input.
 pub fn openable(mut plan: Plan) -> Plan {
     plan.simulated |= dev_startup::simulate_requested();
     let mut kept = MultiSettings { outputs: Vec::new(), inputs: Vec::new() };
@@ -74,11 +74,16 @@ pub fn openable(mut plan: Plan) -> Plan {
 }
 
 impl AppState {
-    /// The plan of the rig on the devices plugged in, as the audio opens it.
+    /// The plan of the rig on the devices plugged in, as the audio opens it: without the devices
+    /// that refused to open beside the others.
     pub fn rig_plan(&self) -> Plan {
         let devices = self.rig_devices();
         let ctx = self.rig_context();
-        openable(plan(&self.rig(), &devices, ctx))
+        let plan = openable(plan(&self.rig(), &devices, ctx));
+        match &*lock(&self.unopened) {
+            Some((asked, opened)) if *asked == settings_of(&plan) => plan.on_the_devices_of(opened),
+            _ => plan,
+        }
     }
 
     /// What the audio opens for the rig now.
@@ -164,7 +169,7 @@ mod tests {
         let settings = settings_of(&planned(&rig, std::slice::from_ref(&umc)));
         assert_eq!(settings.backend(), Backend::Wasapi);
         assert_eq!(ids(&settings.outputs), [Some("UMC-out")]);
-        assert_eq!(ids(&settings.inputs), [Some("UMC-in")], "the turntables are on its inputs");
+        assert_eq!(ids(&settings.inputs), [Some("UMC-in")], "it comes into the decks");
         let mut speakers = device("Speakers", Backend::Wasapi, 2, 0);
         speakers.drivers[0].output = None;
         let mut rig = Rig::default();
@@ -175,7 +180,7 @@ mod tests {
     }
 
     #[test]
-    fn a_controller_for_the_sound_and_an_interface_for_the_turntables_open_together() {
+    fn a_controller_for_the_sound_and_an_interface_for_the_decks_inputs_open_together() {
         let flx4 = device("FLX4", Backend::Wasapi, 4, 0);
         let umc = device("UMC", Backend::Asio, 4, 4);
         let devices = [flx4, umc];
@@ -184,7 +189,7 @@ mod tests {
             .unwrap();
         rig.connect(
             Source::Input { device: DeviceKey::new("UMC"), span: Span::pair(0) },
-            Sink::Turntable { deck: 0 },
+            Sink::Deck { deck: 0 },
             2,
         )
         .unwrap();
@@ -216,11 +221,11 @@ mod tests {
     }
 
     #[test]
-    fn the_simulated_turntable_leaves_no_input_to_open() {
+    fn the_simulated_record_leaves_no_input_to_open() {
         let umc = device("UMC", Backend::Wasapi, 4, 4);
         let mut rig = Rig::default();
         rig.autowire(std::slice::from_ref(&umc), TWO);
-        rig.connect(Source::Simulated, Sink::Turntable { deck: 0 }, 2).unwrap();
+        rig.connect(Source::Simulated, Sink::Deck { deck: 0 }, 2).unwrap();
         let plan = planned(&rig, std::slice::from_ref(&umc));
         assert!(plan.inputs.is_empty() && plan.simulated);
         assert!(settings_of(&plan).simulate);

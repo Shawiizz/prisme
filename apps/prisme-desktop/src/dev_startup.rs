@@ -14,7 +14,7 @@ use crate::state::AppState;
 use crate::track_loading;
 use prisme_audio_io::Backend;
 use prisme_engine::MAX_DECKS;
-use prisme_rig::{Controller, Device, DeviceKey, Driver, Handle};
+use prisme_rig::{Controller, Device, DeviceKey, Driver};
 use std::path::PathBuf;
 use tauri::AppHandle;
 use tracing::warn;
@@ -55,18 +55,15 @@ pub fn master_gain() -> Option<f32> {
 /// The devices the environment asks for in place of the system's (see the head of this file).
 pub fn fake_devices() -> Option<Vec<Device>> {
     let wanted = std::env::var("PRISME_FAKE_DEVICES").ok()?;
-    let driver = |backend: Backend, outputs: u16, inputs: u16| {
-        let handle =
-            |side: &str| Handle { id: format!("{backend}-{side}"), name: format!("{backend} {side}") };
-        Driver {
-            backend,
-            output: (outputs > 0).then(|| handle("out")),
-            input: (inputs > 0).then(|| handle("in")),
-            outputs,
-            inputs,
-            sample_rate: 48_000,
-            buffer_range: None,
-        }
+    // with no handle, what the system plays on by default is opened in their place
+    let driver = |backend: Backend, outputs: u16, inputs: u16| Driver {
+        backend,
+        output: None,
+        input: None,
+        outputs,
+        inputs,
+        sample_rate: 48_000,
+        buffer_range: None,
     };
     let device =
         |name: &str, drivers: Vec<Driver>, controller: Option<(&str, bool)>, is_default: bool| Device {

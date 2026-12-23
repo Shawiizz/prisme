@@ -4,7 +4,7 @@
 
 use super::BufferSizeDto;
 use prisme_audio_io::Backend;
-use prisme_rig::{Cable, Controller, DeviceKey, Known, Position, Problem, Shown, Sink, Source};
+use prisme_rig::{Cable, Controller, DeviceKey, Known, Part, Position, Problem, Shown, Sink, Source};
 use serde::{Deserialize, Serialize};
 
 /// How the decks are heard.
@@ -152,9 +152,8 @@ pub enum CableKindDto {
     Master,
     Headphones,
     Booth,
+    /// What comes into a deck, or a deck on outputs of its own.
     Deck,
-    /// A turntable's timecode, or what a deck takes from its inputs.
-    Turntable,
     /// The microphone, the aux line.
     Live,
     Record,
@@ -201,8 +200,17 @@ pub struct SchematicDto {
     pub problems: Vec<Problem>,
     pub mixing: MixingDto,
     pub decks: usize,
-    /// Devices plugged in that the sound would play better on: the DJ is asked whether it moves.
-    pub pending: Vec<Known>,
+    /// Devices plugged in that would do better than what is there: the DJ is asked about them.
+    pub offers: Vec<OfferDto>,
+}
+
+/// A device plugged in that the DJ is asked about, and what it would do.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "DeviceOffer"))]
+pub struct OfferDto {
+    pub key: DeviceKey,
+    pub name: String,
+    pub part: Part,
 }
 
 /// A driver a device can be reached by.

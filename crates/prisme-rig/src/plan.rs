@@ -42,8 +42,8 @@ pub struct Wiring {
     pub master: Vec<Slot>,
     pub headphones: Vec<Slot>,
     pub booth: Vec<Slot>,
-    /// The inputs of each deck's turntable.
-    pub turntables: [Option<Slot>; MAX_DECKS],
+    /// What comes into each deck.
+    pub inputs: [Option<Slot>; MAX_DECKS],
     pub mic: Option<(Slot, bool)>,
     pub aux: Option<(Slot, bool)>,
     pub record: Option<Recorded>,
@@ -85,9 +85,12 @@ pub struct Plan {
     /// The devices to come in by.
     pub inputs: Vec<Endpoint>,
     pub wiring: Wiring,
-    /// Deck A's turntable is the one Prisme plays itself.
+    /// The record that drives deck A is the one Prisme plays itself.
     pub simulated: bool,
     pub problems: Vec<Problem>,
+    /// The device the audience should hear, while none of those it could is there: the sound plays
+    /// on what the system plays on by default, and `outputs` is empty.
+    pub missing: Option<String>,
     /// How many decks there are.
     pub decks: usize,
 }
@@ -129,6 +132,32 @@ impl Plan {
         let mask = |len: usize, kept: usize| (0..len).map(|i| i < kept).collect::<Vec<_>>();
         let (outs, ins) = (mask(self.outputs.len(), outputs), mask(self.inputs.len(), inputs));
         self.retaining(&outs, &ins)
+    }
+
+    /// The plan, then what is left of it for an audio that could not open all its devices: without
+    /// those that only come in, then on the first one alone, both ways then only to play.
+    pub fn fewer(&self) -> Vec<Self> {
+        let plays_on = |e: &Endpoint| self.outputs.iter().any(|o| o.device == e.device);
+        let first = |e: &Endpoint| self.outputs.first().is_some_and(|o| o.device == e.device);
+        let every = vec![true; self.outputs.len()];
+        let inputs = |keep: &dyn Fn(&Endpoint) -> bool| self.inputs.iter().map(keep).collect::<Vec<_>>();
+        let mut plans = vec![
+            self.clone(),
+            self.clone().retaining(&every, &inputs(&plays_on)),
+            self.clone().limited(1, self.inputs.len()).retaining(&[true], &inputs(&first)),
+            self.clone().limited(1, 0),
+        ];
+        plans.dedup_by(|b, a| a.same_devices(b));
+        plans
+    }
+
+    /// The plan for an audio that opens only the devices `opened` has, each on the same side.
+    pub fn on_the_devices_of(self, opened: &Self) -> Self {
+        let kept = |mine: &[Endpoint], theirs: &[Endpoint]| {
+            mine.iter().map(|e| theirs.iter().any(|o| o.device == e.device)).collect::<Vec<_>>()
+        };
+        let (outputs, inputs) = (kept(&self.outputs, &opened.outputs), kept(&self.inputs, &opened.inputs));
+        self.retaining(&outputs, &inputs)
     }
 
     /// The plan for an audio that opens only the endpoints `outputs` and `inputs` keep (one flag
@@ -177,8 +206,8 @@ impl Plan {
         for slots in [&mut wiring.master, &mut wiring.headphones, &mut wiring.booth] {
             *slots = slots.iter().filter_map(|s| slot(&out_to, *s)).collect();
         }
-        for turntable in &mut wiring.turntables {
-            *turntable = turntable.and_then(|s| slot(&in_to, s));
+        for input in &mut wiring.inputs {
+            *input = input.and_then(|s| slot(&in_to, s));
         }
         for live in [&mut wiring.mic, &mut wiring.aux] {
             *live = live.and_then(|(s, stereo)| slot(&in_to, s).map(|s| (s, stereo)));
@@ -190,10 +219,11 @@ impl Plan {
     }
 
     /// The wiring on the channels of the endpoints as they are opened, `outputs` and `inputs`
-    /// being where each begins among the others (see [`Plan::offsets`]). With no device to
-    /// play on, the software mixer on the system's default.
+    /// being where each begins among the others (see [`Plan::offsets`]): what goes to one that was
+    /// not is left out. With no device to play on, the software mixer on the system's default.
     pub fn resolve(&self, outputs: &[usize], inputs: &[usize]) -> Resolved {
-        let pairs = |slots: &[Slot]| Pairs::of(slots.iter().map(|s| outputs[s.endpoint] + s.first));
+        let pairs =
+            |slots: &[Slot]| Pairs::of(slots.iter().filter_map(|s| Some(outputs.get(s.endpoint)? + s.first)));
         let wiring = &self.wiring;
         let mut routing = OutputRouting::default();
         if !self.outputs.is_empty() {
@@ -205,7 +235,7 @@ impl Plan {
             routing.booth = pairs(&wiring.booth);
         }
         if self.simulated {
-            // the engine's input is the simulated turntable's signal alone
+            // the engine's input is the simulated record alone
             return Resolved {
                 routing,
                 deck_inputs: std::array::from_fn(|d| (d == 0).then_some(0)),
@@ -214,18 +244,18 @@ impl Plan {
                 record: wiring.record.map(|_| RecordSource::Master),
             };
         }
-        let input = |slot: Slot| inputs[slot.endpoint] + slot.first;
-        let live = |live: Option<(Slot, bool)>| {
-            live.map(|(slot, stereo)| InputChannels { first: input(slot), stereo })
-        };
+        let input = |slot: Slot| Some(inputs.get(slot.endpoint)? + slot.first);
+        let live = |(slot, stereo)| Some(InputChannels { first: input(slot)?, stereo });
         Resolved {
             routing,
-            deck_inputs: std::array::from_fn(|d| wiring.turntables[d].map(input)),
-            mic: live(wiring.mic),
-            aux: live(wiring.aux),
+            deck_inputs: std::array::from_fn(|d| wiring.inputs[d].and_then(input)),
+            mic: wiring.mic.and_then(live),
+            aux: wiring.aux.and_then(live),
             record: wiring.record.map(|r| match r {
+                Recorded::Input(slot) => {
+                    input(slot).map_or(RecordSource::Master, |first| RecordSource::Input { first })
+                }
                 Recorded::Master => RecordSource::Master,
-                Recorded::Input(slot) => RecordSource::Input { first: input(slot) },
             }),
         }
     }
@@ -254,16 +284,15 @@ struct Builder<'a> {
 }
 
 impl Builder<'_> {
+    fn name_of(&self, key: &DeviceKey) -> String {
+        let known = self.rig.known.iter().find(|k| k.key == *key);
+        known.map_or_else(|| key.to_string(), |k| k.name.clone())
+    }
+
     fn device(&mut self, key: &DeviceKey) -> Option<&Device> {
         let found = self.devices.iter().find(|d| d.key == *key);
         if found.is_none() {
-            let name = self
-                .rig
-                .known
-                .iter()
-                .find(|k| k.key == *key)
-                .map_or_else(|| key.to_string(), |k| k.name.clone());
-            let problem = Problem::Absent { device: key.clone(), name };
+            let problem = Problem::Absent { device: key.clone(), name: self.name_of(key) };
             if !self.plan.problems.contains(&problem) {
                 self.plan.problems.push(problem);
             }
@@ -300,6 +329,31 @@ impl Builder<'_> {
         };
         Some(Slot { endpoint, first: usize::from(span.first) })
     }
+
+    /// Leaves the outputs to what the system plays on by default if the audience should hear a
+    /// device and hears none.
+    fn play_somewhere(&mut self) {
+        let wiring = &mut self.plan.wiring;
+        let heard = !wiring.master.is_empty() || wiring.decks.iter().any(|d| !d.direct.is_empty());
+        let wanted = self.rig.cables.iter().find_map(|c| match (&c.from, &c.to) {
+            (Source::Master | Source::Deck { .. }, Sink::Output { device, .. })
+                if c.is_valid(self.plan.decks) =>
+            {
+                Some(device)
+            }
+            _ => None,
+        });
+        let Some(wanted) = wanted.filter(|_| !heard) else { return };
+        *wiring = Wiring {
+            decks: Default::default(),
+            master: Vec::new(),
+            headphones: Vec::new(),
+            booth: Vec::new(),
+            ..std::mem::take(wiring)
+        };
+        self.plan.outputs.clear();
+        self.plan.missing = Some(self.name_of(self.rig.home().unwrap_or(wanted)));
+    }
 }
 
 /// The plan of `rig` on the devices plugged in.
@@ -335,17 +389,18 @@ pub fn plan(rig: &Rig, devices: &[Device], ctx: Context) -> Plan {
                 let Some(slot) = builder.slot(device, *span, false) else { continue };
                 let wiring = &mut builder.plan.wiring;
                 match to {
-                    Sink::Turntable { deck } => wiring.turntables[usize::from(*deck)] = Some(slot),
+                    Sink::Deck { deck } => wiring.inputs[usize::from(*deck)] = Some(slot),
                     Sink::Mic => wiring.mic = Some((slot, span.stereo)),
                     Sink::Aux => wiring.aux = Some((slot, span.stereo)),
                     Sink::Record => wiring.record = Some(Recorded::Input(slot)),
                     _ => {}
                 }
             }
-            (Source::Simulated, Sink::Turntable { .. }) => builder.plan.simulated = true,
+            (Source::Simulated, Sink::Deck { .. }) => builder.plan.simulated = true,
             _ => {}
         }
     }
+    builder.play_somewhere();
     builder.plan
 }
 
@@ -383,10 +438,9 @@ mod tests {
     }
 
     #[test]
-    fn a_dj_interface_with_its_turntables_is_read_and_played_on_one_device() {
+    fn a_dj_interface_is_read_and_played_on_one_device() {
         let umc = card("UMC404HD", 4, 4);
         let mut rig = Rig::default();
-        rig.turntables_on(&umc, TWO);
         rig.autowire(std::slice::from_ref(&umc), TWO);
         let plan = plan(&rig, std::slice::from_ref(&umc), TWO);
         assert_eq!((plan.outputs.len(), plan.inputs.len()), (1, 1));
@@ -405,7 +459,7 @@ mod tests {
         rig.autowire(&[flx4.clone(), umc.clone()], TWO);
         rig.connect(Source::Deck { deck: 1 }, out("UMC404HD", 1), 2).unwrap();
         rig.disconnect(&Source::Deck { deck: 1 }, &Sink::Mixer { deck: 1 });
-        rig.connect(input("UMC404HD", Span::pair(1)), Sink::Turntable { deck: 1 }, 2).unwrap();
+        rig.connect(input("UMC404HD", Span::pair(1)), Sink::Deck { deck: 1 }, 2).unwrap();
         let plan = plan(&rig, &[flx4, umc], TWO);
         assert_eq!(
             plan.outputs.iter().map(|e| e.device.as_str()).collect::<Vec<_>>(),
@@ -487,15 +541,17 @@ mod tests {
         assert_eq!(resolved.aux, Some(InputChannels { first: 6, stereo: true }));
         assert_eq!(resolved.record, Some(RecordSource::Input { first: 4 }));
         assert_eq!(resolved.deck_inputs, [None; MAX_DECKS]);
+        let unopened = plan.resolve(&[], &[]);
+        assert_eq!((unopened.mic, unopened.record), (None, Some(RecordSource::Master)));
     }
 
     #[test]
-    fn the_simulated_turntable_is_the_only_input_and_deck_a_reads_it() {
+    fn the_simulated_record_is_the_only_input_and_deck_a_reads_it() {
         let card = card("Interface", 4, 8);
         let mut rig = Rig::default();
         rig.connect(input("Interface", Span::mono(4)), Sink::Mic, 2).unwrap();
         rig.connect(input("Interface", Span::pair(2)), Sink::Record, 2).unwrap();
-        rig.connect(Source::Simulated, Sink::Turntable { deck: 0 }, 2).unwrap();
+        rig.connect(Source::Simulated, Sink::Deck { deck: 0 }, 2).unwrap();
         let plan = plan(&rig, &[card], TWO);
         assert!(plan.simulated);
         let resolved = plan.resolve_whole();
@@ -510,8 +566,8 @@ mod tests {
         rig.connect(Source::Master, out("A", 0), 2).unwrap();
         rig.connect(Source::Headphones, out("B", 0), 2).unwrap();
         rig.connect(Source::Deck { deck: 1 }, out("C", 1), 2).unwrap();
-        rig.connect(input("A", Span::pair(0)), Sink::Turntable { deck: 0 }, 2).unwrap();
-        rig.connect(input("D", Span::pair(1)), Sink::Turntable { deck: 1 }, 2).unwrap();
+        rig.connect(input("A", Span::pair(0)), Sink::Deck { deck: 0 }, 2).unwrap();
+        rig.connect(input("D", Span::pair(1)), Sink::Deck { deck: 1 }, 2).unwrap();
         rig.connect(input("D", Span::mono(0)), Sink::Mic, 2).unwrap();
         let devices = [card("A", 4, 4), card("B", 2, 0), card("C", 4, 0), card("D", 0, 4)];
         let whole = plan(&rig, &devices, TWO);
@@ -535,13 +591,55 @@ mod tests {
     }
 
     #[test]
+    fn a_plan_that_does_not_open_leaves_the_devices_that_feed_the_decks_first() {
+        let flx4 = controller("DDJ-FLX4", 4, true);
+        let umc = card("UMC404HD", 4, 4);
+        let devices = [flx4.clone(), umc.clone()];
+        let mut rig = Rig::default();
+        rig.autowire(&devices, TWO);
+        rig.adopt(&umc, &devices, TWO);
+        let names = |plan: &Plan| {
+            let of = |e: &[Endpoint]| e.iter().map(|e| e.name.clone()).collect::<Vec<_>>();
+            (of(&plan.outputs), of(&plan.inputs))
+        };
+        let fewer = plan(&rig, &devices, TWO).fewer();
+        assert_eq!(fewer.len(), 2, "the controller has no inputs to leave after");
+        assert_eq!(names(&fewer[0]), (vec!["DDJ-FLX4".into()], vec!["UMC404HD".into()]));
+        assert_eq!(names(&fewer[1]), (vec!["DDJ-FLX4".into()], vec![]));
+        assert_eq!(fewer[1].problems.len(), 1, "and says so");
+        assert_eq!(plan(&rig, &devices, TWO).on_the_devices_of(&fewer[1]), fewer[1]);
+        rig.connect(Source::Booth, out("UMC404HD", 0), 2).unwrap();
+        let fewer = plan(&rig, &devices, TWO).fewer();
+        assert_eq!(names(&fewer[1]), (vec!["DDJ-FLX4".into()], vec![]));
+        assert_eq!(plan(&Rig::default(), &devices, TWO).fewer().len(), 1);
+    }
+
+    #[test]
     fn a_device_left_out_on_one_side_only_is_not_unused() {
         let mut rig = Rig::default();
         rig.connect(Source::Master, out("A", 0), 2).unwrap();
-        rig.connect(input("A", Span::pair(0)), Sink::Turntable { deck: 0 }, 2).unwrap();
+        rig.connect(input("A", Span::pair(0)), Sink::Deck { deck: 0 }, 2).unwrap();
         let kept = plan(&rig, &[card("A", 4, 4)], TWO).limited(1, 0);
         assert!(kept.problems.is_empty());
         assert_eq!(kept.resolve_whole().deck_inputs, [None; MAX_DECKS]);
+    }
+
+    #[test]
+    fn the_sound_plays_on_the_systems_default_while_its_device_is_away() {
+        let umc = card("UMC404HD", 4, 4);
+        let mut rig = Rig::default();
+        rig.autowire(std::slice::from_ref(&umc), TWO);
+        rig.connect(Source::Headphones, out("Laptop", 0), 2).unwrap();
+        let laptop = card("Laptop", 2, 0);
+        let away = plan(&rig, std::slice::from_ref(&laptop), TWO);
+        assert_eq!(away.missing.as_deref(), Some("UMC404HD"));
+        assert!(away.outputs.is_empty(), "the headphones alone are no way to hear the decks");
+        assert_eq!(away.resolve_whole().routing, OutputRouting::default());
+        assert_eq!(plan(&rig, &[laptop, umc], TWO).missing, None);
+        // nothing to hear by choice is not a device away
+        let mut silent = Rig::default();
+        silent.connect(Source::Deck { deck: 0 }, Sink::Mixer { deck: 0 }, 2).unwrap();
+        assert_eq!(plan(&silent, &[], TWO).missing, None);
     }
 
     #[test]
@@ -572,7 +670,7 @@ mod tests {
         let mut rig = Rig::default();
         rig.autowire(&[flx4.clone(), umc.clone()], TWO);
         rig.connect(Source::Deck { deck: 1 }, out("UMC404HD", 1), 2).unwrap();
-        rig.connect(input("UMC404HD", Span::pair(0)), Sink::Turntable { deck: 0 }, 2).unwrap();
+        rig.connect(input("UMC404HD", Span::pair(0)), Sink::Deck { deck: 0 }, 2).unwrap();
         let full = plan(&rig, &[flx4.clone(), umc.clone()], TWO);
         assert_eq!((full.outputs.len(), full.inputs.len()), (2, 1));
         let one = full.clone().limited(1, 1);
@@ -581,7 +679,7 @@ mod tests {
         assert!(one.wiring.decks[1].direct.is_empty(), "deck B's direct pair was on the UMC");
         assert!(one.problems.is_empty(), "the UMC is still opened for its inputs");
         let none = full.limited(1, 0);
-        assert!(none.inputs.is_empty() && none.wiring.turntables == [None; MAX_DECKS], "no input is opened");
+        assert!(none.inputs.is_empty() && none.wiring.inputs == [None; MAX_DECKS], "no input is opened");
         assert_eq!(
             none.problems,
             [Problem::Unused { device: DeviceKey::new("UMC404HD"), name: "UMC404HD".into() }],

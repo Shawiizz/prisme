@@ -65,17 +65,17 @@ pub enum AppError {
     /// then, taking `track` of the library if it took one.
     #[error("deck {} plays: its track leaves it once the DJ says so", .deck + 1)]
     ConfirmReplace { target: String, deck: usize, eject: bool, track: Option<String> },
-    /// A deck put on its record or its input while the driver in use has the turntables off:
-    /// they are turned on once the DJ says so, `target` performed again then (if an action
+    /// A deck put on its record or its input while nothing comes into it: the inputs of `device`
+    /// are plugged into the decks once the DJ says so, `target` performed again then (if an action
     /// asked).
-    #[error("the turntables are off for the {driver} driver: deck {} hears nothing", .deck + 1)]
-    ConfirmTurntables { deck: usize, driver: Backend, target: Option<String> },
+    #[error("nothing comes into deck {}: {device} could", .deck + 1)]
+    ConfirmInput { deck: usize, device: String, target: Option<String> },
     /// An action of a deck its record holds in place (ABS): it would move the track, or start
     /// or stop it.
     #[error("the record holds deck {} in ABS", .deck + 1)]
     RecordHolds { deck: usize },
-    #[error("the {driver} driver has no input for the turntables")]
-    NoTurntableInput { driver: Backend },
+    #[error("no sound card has inputs for the decks")]
+    NoDeckInput,
     #[error("{folder} is not a folder")]
     FolderNotFound { folder: String },
     /// The music folder it is, or is in.
@@ -192,6 +192,11 @@ fn message<S: Serializer>(error: &impl Display, s: S) -> Result<S::Ok, S::Error>
 }
 
 impl AppError {
+    /// Whether nothing is wrong but the DJ's leave, asked for by the system.
+    pub fn waits_for_the_dj(&self) -> bool {
+        matches!(self, AppError::UsbAsked { .. } | AppError::InputsNotAllowed)
+    }
+
     /// Whether another application holds the sound card.
     pub fn device_busy(&self) -> bool {
         match self {

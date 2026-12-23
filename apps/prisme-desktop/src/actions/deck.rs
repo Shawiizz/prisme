@@ -12,7 +12,6 @@ use prisme_actions::input::Input;
 use prisme_actions::screen::Drive;
 use prisme_actions::sync::{kept_tempo, matching_tempo};
 use prisme_actions::view::{mixed_with, tempo_rate};
-use prisme_audio_io::Backend;
 use prisme_control::{DeckAction, StemPart, Target};
 use prisme_engine::{Command, EngineStatus};
 use prisme_engine::{Rpm, VinylMode};
@@ -172,7 +171,7 @@ pub fn set_vinyl(state: &AppState, deck: usize, change: VinylChangeDto) -> AppRe
 }
 
 /// The vinyl control of `deck` put on or off, kept for the next start. Put on, it takes the
-/// turntable from the deck layered with it there (see `audio_host::deck_pair`), which plays on
+/// turntable from the deck layered with it there (see `audio_host::layer_partner`), which plays on
 /// by itself; a deck a record lets go of plays on at the record's tempo.
 pub fn set_vinyl_enabled(state: &AppState, deck: usize, on: bool) -> AppResult<()> {
     AppState::deck_exists(deck)?;
@@ -210,41 +209,44 @@ fn send_deck(state: &AppState, deck: usize, settings: &DeckSettings) -> AppResul
     deck_commands(deck, settings).into_iter().try_for_each(|c| state.send_if_running(c))
 }
 
-/// Turns the turntables on: they are put on the inputs of a device, the audio restarts.
-pub type TurnOn<'a> = &'a dyn Fn() -> AppResult<()>;
+/// Plugs the inputs of a sound card into the decks: the audio restarts if it must.
+pub type PlugIn<'a> = &'a dyn Fn() -> AppResult<()>;
 
-/// The driver in use if `deck` has no turntable to read: no input comes into it and no turntable
-/// is simulated.
-fn turntable_missing(state: &AppState, deck: usize) -> Option<Backend> {
-    let session = lock(&state.session);
-    let running = session.as_ref()?;
-    (!running.info.simulated && running.resolved.deck_inputs[deck].is_none())
-        .then_some(running.settings.backend())
+/// Whether the audio runs with nothing that comes into `deck`.
+fn takes_nothing_in(state: &AppState, deck: usize) -> bool {
+    lock(&state.session).as_ref().is_some_and(|s| s.resolved.deck_inputs[deck].is_none())
 }
 
-/// Before `deck` is put on its record or its input (by `target`, if an action asks): if it has no
-/// turntable, they are turned on once the DJ said yes (`yes`), else the DJ is asked. Nothing to
-/// do if the audio does not run.
-pub fn read_turntables(
+/// Before `deck` is put on its record or its input (by `target`, if an action asks): if nothing
+/// comes into it, a sound card is plugged into the decks once the DJ said yes (`yes`), else the DJ
+/// is asked. Nothing to do if the audio does not run.
+pub fn need_input(
     state: &AppState,
     deck: usize,
     target: Option<&Target>,
-    yes: Option<TurnOn>,
+    yes: Option<PlugIn>,
 ) -> AppResult<()> {
-    let Some(driver) = turntable_missing(state, deck) else { return Ok(()) };
-    match yes {
-        Some(turn_on) => turn_on(),
-        None => Err(AppError::ConfirmTurntables { deck, driver, target: target.map(Target::to_string) }),
+    if !takes_nothing_in(state, deck) {
+        return Ok(());
     }
+    let device = state.rig_input_device().ok_or(AppError::NoDeckInput)?;
+    let Some(plug_in) = yes else {
+        return Err(AppError::ConfirmInput { deck, device, target: target.map(Target::to_string) });
+    };
+    plug_in()?;
+    if takes_nothing_in(state, deck) {
+        return Err(AppError::NoDeckInput);
+    }
+    Ok(())
 }
 
-/// Who drives `deck`: itself, its record (relative or absolute) or its input as it comes, the
-/// turntables turned on first if they must be (see [`read_turntables`]). Its input leaves the
-/// record's settings as they were, for when the deck plays its track again.
-pub fn set_mode(state: &AppState, deck: usize, mode: Drive, yes: Option<TurnOn>) -> AppResult<()> {
+/// Who drives `deck`: itself, its record (relative or absolute) or its input as it comes, which
+/// it must have (see [`need_input`]). Its input leaves the record's settings as they were, for
+/// when the deck plays its track again.
+pub fn set_mode(state: &AppState, deck: usize, mode: Drive, yes: Option<PlugIn>) -> AppResult<()> {
     AppState::deck_exists(deck)?;
     if mode != Drive::Internal {
-        read_turntables(state, deck, None, yes)?;
+        need_input(state, deck, None, yes)?;
     }
     let thru = mode == Drive::Thru;
     if lock(&state.decks)[deck].passthrough != thru {
@@ -464,7 +466,6 @@ mod tests {
     use super::*;
     use crate::actions::bench::Bench;
     use crate::actions::Source;
-    use prisme_audio_io::Backend;
     use prisme_engine::Rpm;
 
     fn turned(deck: usize, action: DeckAction, steps: f32, at_s: f64, jog_scratch: bool) -> Option<Command> {
@@ -788,20 +789,10 @@ mod tests {
         assert_eq!(lock(&bench.state.decks).map(|d| d.cue)[..2], [false, true]);
     }
 
-    /// The bench's card with the turntables off: no input comes into any deck.
-    fn put_turntables_off(bench: &Bench) {
-        let mut session = lock(&bench.state.session);
-        let running = session.as_mut().unwrap();
-        running.resolved.deck_inputs = [None; prisme_engine::MAX_DECKS];
-        running.info.input_channels = 0;
-    }
-
-    /// The bench's turntables on: the first two decks each read a pair of the card.
-    fn put_turntables_on(bench: &Bench) {
-        let mut session = lock(&bench.state.session);
-        let running = session.as_mut().unwrap();
-        running.resolved.deck_inputs = [Some(0), Some(2), None, None];
-        running.info.input_channels = 4;
+    /// Nothing comes into any deck; the card named, if one, has inputs that could.
+    fn unplug_decks(bench: &Bench, card: Option<&str>) {
+        lock(&bench.state.session).as_mut().unwrap().resolved.deck_inputs = [None; prisme_engine::MAX_DECKS];
+        bench.plug_in(card);
     }
 
     fn driving(bench: &Bench, deck: usize) -> (bool, bool, VinylMode) {
@@ -812,15 +803,15 @@ mod tests {
     fn asked(outcome: AppResult<()>, target: Option<&str>) -> bool {
         matches!(
             outcome,
-            Err(AppError::ConfirmTurntables { deck: 0, driver: Backend::Asio, target: asked })
-                if asked.as_deref() == target
+            Err(AppError::ConfirmInput { deck: 0, device, target: asked })
+                if device == "UMC404HD" && asked.as_deref() == target
         )
     }
 
     #[test]
-    fn a_deck_put_on_its_record_or_its_input_asks_first_for_the_turntables_its_driver_has_off() {
+    fn a_deck_put_on_its_record_or_its_input_with_nothing_plugged_in_asks_first() {
         let bench = Bench::new();
-        put_turntables_off(&bench);
+        unplug_decks(&bench, Some("UMC404HD"));
         let before = driving(&bench, 0);
         assert!(asked(bench.press("deck1.vinyl.on", 1.0), Some("deck1.vinyl.on")));
         assert!(asked(bench.press("deck1.vinyl", 1.0), Some("deck1.vinyl.on")), "turned over to on");
@@ -836,51 +827,48 @@ mod tests {
     }
 
     #[test]
-    fn a_deck_reads_its_turntable_without_asking_when_the_audio_has_one_simulated_or_does_not_run() {
+    fn a_deck_with_an_input_or_without_audio_is_put_on_its_record_at_once() {
         let bench = Bench::new();
-        set_mode(&bench.state, 0, Drive::Relative, None).unwrap();
-
-        put_turntables_off(&bench);
-        lock(&bench.state.session).as_mut().unwrap().info.simulated = true;
-        set_mode(&bench.state, 0, Drive::Absolute, None).unwrap();
-        bench.press("deck1.passthrough.on", 1.0).unwrap();
-
-        // a deck with a turntable of its own reads it, whatever the others have
-        put_turntables_on(&bench);
-        lock(&bench.state.session).as_mut().unwrap().info.simulated = false;
+        unplug_decks(&bench, Some("UMC404HD"));
+        lock(&bench.state.session).as_mut().unwrap().resolved.deck_inputs[1] = Some(2);
         set_mode(&bench.state, 1, Drive::Relative, None).unwrap();
-
         *lock(&bench.state.session) = None;
-        set_mode(&bench.state, 1, Drive::Thru, None).unwrap();
-        assert_eq!(driving(&bench, 1), (true, true, VinylMode::Relative));
+        set_mode(&bench.state, 0, Drive::Thru, None).unwrap();
+        assert!(driving(&bench, 0).1);
+        assert_eq!(driving(&bench, 1), (true, false, VinylMode::Relative));
     }
 
     #[test]
-    fn the_dj_saying_yes_turns_the_turntables_on_then_puts_the_deck_on_its_record() {
+    fn the_dj_saying_yes_plugs_the_card_in_then_puts_the_deck_on_its_record() {
         let bench = Bench::new();
-        put_turntables_off(&bench);
-        let turned = std::cell::Cell::new(0);
-        let turn_on = || {
-            turned.set(turned.get() + 1);
-            put_turntables_on(&bench);
+        unplug_decks(&bench, Some("UMC404HD"));
+        let plugged = std::cell::Cell::new(0);
+        let plug_in = || {
+            plugged.set(plugged.get() + 1);
+            lock(&bench.state.session).as_mut().unwrap().resolved.deck_inputs =
+                [Some(0), Some(2), None, None];
             Ok(())
         };
-        set_mode(&bench.state, 0, Drive::Absolute, Some(&turn_on)).unwrap();
-        assert_eq!(turned.get(), 1);
+        set_mode(&bench.state, 0, Drive::Absolute, Some(&plug_in)).unwrap();
         assert_eq!(driving(&bench, 0), (true, false, VinylMode::Absolute));
-        set_mode(&bench.state, 0, Drive::Thru, Some(&turn_on)).unwrap();
-        assert_eq!(turned.get(), 1, "on already");
+        set_mode(&bench.state, 0, Drive::Thru, Some(&plug_in)).unwrap();
+        assert_eq!(plugged.get(), 1, "plugged in already");
         assert!(driving(&bench, 0).1);
     }
 
     #[test]
-    fn a_yes_that_cannot_turn_the_turntables_on_leaves_the_deck_as_it_was() {
+    fn a_yes_that_brings_nothing_in_leaves_the_deck_as_it_was() {
         let bench = Bench::new();
-        put_turntables_off(&bench);
         let before = driving(&bench, 0);
-        let fails = || Err(AppError::NoTurntableInput { driver: Backend::Asio });
-        let outcome = set_mode(&bench.state, 0, Drive::Relative, Some(&fails));
-        assert!(matches!(outcome, Err(AppError::NoTurntableInput { driver: Backend::Asio })));
-        assert_eq!(driving(&bench, 0), before);
+        let refused = |plug_in: PlugIn| {
+            let outcome = set_mode(&bench.state, 0, Drive::Relative, Some(plug_in));
+            assert!(matches!(outcome, Err(AppError::NoDeckInput)));
+            assert_eq!(driving(&bench, 0), before);
+        };
+        unplug_decks(&bench, Some("UMC404HD"));
+        refused(&|| Err(AppError::NoDeckInput));
+        refused(&|| Ok(()));
+        unplug_decks(&bench, None);
+        refused(&|| unreachable!("there is no card to plug in"));
     }
 }

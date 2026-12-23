@@ -171,13 +171,13 @@ export type BackendError =
     track: string | null;
   }
   | {
-    "code": "confirmTurntables";
+    "code": "confirmInput";
     deck: number;
-    driver: AudioBackend;
+    device: string;
     target: string | null;
   }
   | { "code": "recordHolds"; deck: number }
-  | { "code": "noTurntableInput"; driver: AudioBackend }
+  | { "code": "noDeckInput" }
   | { "code": "folderNotFound"; folder: string }
   | { "code": "folderAlreadyIn"; folder: string }
   | { "code": "folderHoldsAnother"; folder: string }
@@ -224,7 +224,6 @@ export type CableKind =
   | "headphones"
   | "booth"
   | "deck"
-  | "turntable"
   | "live"
   | "record"
   | "control";
@@ -235,7 +234,7 @@ export type CableKind =
 export type CableSink =
   | { "kind": "output"; device: DeviceKey; span: ChannelSpan }
   | { "kind": "mixer"; deck: number }
-  | { "kind": "turntable"; deck: number }
+  | { "kind": "deck"; deck: number }
   | { "kind": "mic" }
   | { "kind": "aux" }
   | { "kind": "record" };
@@ -788,6 +787,11 @@ export type DeviceMappings = {
   device: string;
   mappings: Array<ControllerMapping>;
 };
+
+/**
+ * A device plugged in that the DJ is asked about, and what it would do.
+ */
+export type DeviceOffer = { key: DeviceKey; name: string; part: OfferPart };
 
 /**
  * What the settings of one device offer.
@@ -1753,6 +1757,11 @@ export type NodeKind = "prisme" | "device" | "simulated";
 export type NodePosition = { x: number; y: number };
 
 /**
+ * What a device plugged in would do.
+ */
+export type OfferPart = "sound" | "inputs";
+
+/**
  * A profile the DJ may choose for a controller.
  */
 export type OfferedProfile = { file: string; name: string };
@@ -2138,10 +2147,19 @@ export type RigRole =
   | { "kind": "master" }
   | { "kind": "headphones" }
   | { "kind": "record" }
-  | { "kind": "turntable"; deck: number };
+  | { "kind": "input"; deck: number };
 
 export type RigState = {
   cables: Array<RigCable>;
+  /**
+   * The DJ laid or cut some of the table ([`Table`]): nothing moves the sound by itself while
+   * the device it goes to is there.
+   */
+  byHand: boolean;
+  /**
+   * The table on each device the sound left, laid again as it was when the sound comes back.
+   */
+  tables: { [key in DeviceKey]: RigTable };
   /**
    * What was chosen of each device: its driver, its period.
    */
@@ -2154,6 +2172,10 @@ export type RigState = {
    * Devices left out of the wiring that is laid by itself.
    */
   declined: Array<DeviceKey>;
+  /**
+   * Devices the DJ passed over for another: not asked about until they are plugged in again.
+   */
+  passed: Array<DeviceKey>;
   /**
    * Roles the DJ cut the last cable of: nothing lays one again.
    */
@@ -2170,6 +2192,21 @@ export type RigState = {
    * Where the nodes of the schematic are, by name.
    */
   layout: { [key in string]: NodePosition };
+};
+
+/**
+ * How the decks are heard: the cables of the decks, the master, the headphones and the booth.
+ */
+export type RigTable = {
+  cables: Array<RigCable>;
+  /**
+   * What the DJ left unwired of it.
+   */
+  unwired: Array<RigRole>;
+  /**
+   * The DJ laid or cut some of it.
+   */
+  byHand: boolean;
 };
 
 /**
@@ -2241,9 +2278,9 @@ export type Schematic = {
   mixing: Mixing;
   decks: number;
   /**
-   * Devices plugged in that the sound would play better on: the DJ is asked whether it moves.
+   * Devices plugged in that would do better than what is there: the DJ is asked about them.
    */
-  pending: Array<KnownDevice>;
+  offers: Array<DeviceOffer>;
 };
 
 /**
@@ -2278,12 +2315,7 @@ export type SchematicCable = {
 /**
  * What the DJ asked the schematic to show though no cable asks for it.
  */
-export type SchematicItem =
-  | "booth"
-  | "mic"
-  | "aux"
-  | "turntables"
-  | "simulated";
+export type SchematicItem = "booth" | "mic" | "aux" | "simulated";
 
 export type SchematicNode = {
   id: string;

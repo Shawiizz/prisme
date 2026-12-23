@@ -5,10 +5,10 @@ use crate::error::{AppError, AppResult};
 use crate::rig::audio::settings_of;
 use crate::state::{lock, AppState, Section};
 use prisme_audio_io::{latency, usb_asks};
-use prisme_rig::{Plan, Shown};
+use prisme_rig::Plan;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State};
-use tracing::error;
+use tracing::{error, warn};
 
 #[tauri::command]
 pub fn timecode_formats() -> Vec<TimecodeMakerDto> {
@@ -57,17 +57,14 @@ pub fn apply_rig(state: &AppState) -> AppResult<()> {
     Ok(())
 }
 
-/// The turntables turned on: put on the inputs of the device the sound plays on if it has some,
-/// else on the device that has the most. The audio restarts if it must.
-pub fn turn_turntables_on(state: &AppState) -> AppResult<()> {
-    let driver = lock(&state.session).as_ref().map_or_else(Default::default, |s| s.settings.backend());
-    let wired = state.edit_rig(|rig, devices, ctx| {
-        let device = rig.turntable_device(devices)?;
-        rig.show(Shown::Turntables);
-        Some(rig.turntables_on(device, ctx))
+/// Plugs the inputs of a sound card into the decks: of the one the sound plays on if it has some,
+/// else of the best there is. The audio restarts if it must.
+pub fn plug_decks(state: &AppState) -> AppResult<()> {
+    let plugged = state.edit_rig(|rig, devices, ctx| {
+        rig.input_device(devices).is_some_and(|device| rig.plug_decks(device, ctx))
     });
-    if wired != Some(true) {
-        return Err(AppError::NoTurntableInput { driver });
+    if !plugged {
+        return Err(AppError::NoDeckInput);
     }
     apply_rig(state)
 }
@@ -144,7 +141,9 @@ pub async fn measure_latency(app: AppHandle, output: usize, input: usize) -> App
         if settings.backend().one_device() {
             devices.input_device = devices.input_device.or_else(|| devices.output_device.clone());
         }
-        let (_, measured) = restart(&state, &settings, || {
+        let plan = lock(&state.session).as_ref().map(|s| s.plan.clone());
+        let plan = plan.unwrap_or_else(|| plan_for(&state, &settings));
+        let (_, measured) = restart(&state, &settings, &plan, || {
             latency::measure(&devices, output.saturating_sub(1), input.saturating_sub(1), LATENCY_MEASURE)
         })?;
         let measured = measured?;
@@ -156,8 +155,25 @@ pub async fn measure_latency(app: AppHandle, output: usize, input: usize) -> App
     .await
 }
 
+/// Starts the audio with `settings`, the one running stopped: on fewer of its devices if they do
+/// not all open, so that one that refuses does not silence the others.
 fn start(state: &AppState, settings: &AudioSettings) -> AppResult<AudioInfo> {
-    restart(state, settings, || ()).map(|(info, ())| info)
+    let mut plans = plan_for(state, settings).fewer().into_iter();
+    let whole = plans.next().expect("a plan is the first of its own");
+    let refused = match restart(state, settings, &whole, || ()) {
+        Err(e) if !e.waits_for_the_dj() => e,
+        started => return started.map(|(info, ())| info),
+    };
+    for plan in plans {
+        let fewer = settings_of(&plan);
+        if let Ok((info, ())) = restart(state, &fewer, &plan, || ()) {
+            warn!("the audio runs without some of its devices: {refused}");
+            *lock(&state.unopened) = Some((settings.clone(), plan));
+            state.moved(Section::Rig);
+            return Ok(info);
+        }
+    }
+    Err(refused)
 }
 
 /// The plan the audio of `settings` plays by: the rig's if the devices are those it asks for, else
@@ -171,11 +187,12 @@ fn plan_for(state: &AppState, settings: &AudioSettings) -> Plan {
     }
 }
 
-/// Starts the audio with `settings`, the one running stopped; `between` runs in the meantime,
-/// the devices free.
+/// Starts the audio with `settings` by `plan`, the one running stopped; `between` runs in the
+/// meantime, the devices free.
 fn restart<T>(
     state: &AppState,
     settings: &AudioSettings,
+    plan: &Plan,
     between: impl FnOnce() -> T,
 ) -> AppResult<(AudioInfo, T)> {
     let places = state.carry_places();
@@ -189,8 +206,7 @@ fn restart<T>(
     }
     let timecodes = lock(&state.decks).map(|d| d.timecode);
     let asked = usb_asks::asked();
-    let plan = plan_for(state, settings);
-    let started = audio_host::start(settings, &plan, state.decks_in_use(), timecodes);
+    let started = audio_host::start(settings, plan, state.decks_in_use(), timecodes);
     if usb_asks::asked() != asked {
         state.moved(Section::Audio);
     }

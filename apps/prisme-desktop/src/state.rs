@@ -5,8 +5,9 @@
 use crate::actions::browse::Library;
 use crate::audio_host::{layer_partner, AudioSession, Layout};
 use crate::dto::{
-    AudioInfo, AutoDjStatusDto, ChannelStripDto, CueDto, DeckStemsDto, FoldersStateDto, FxChainDto, FxDto,
-    FxUnitDto, KeyDto, PreviewStateDto, RecordingDto, SeparationDto, StemMixDto, TempoDto, TrackInfoDto,
+    AudioInfo, AudioSettings, AutoDjStatusDto, ChannelStripDto, CueDto, DeckStemsDto, FoldersStateDto,
+    FxChainDto, FxDto, FxUnitDto, KeyDto, PreviewStateDto, RecordingDto, SeparationDto, StemMixDto, TempoDto,
+    TrackInfoDto,
 };
 use crate::error::{AppError, AppResult};
 use crate::folders;
@@ -26,7 +27,7 @@ use prisme_engine::{
 use prisme_engine::{Chain, Rpm, VinylMode, FX_SLOTS};
 use prisme_library::{Cue, CueSlot, TrackEdits};
 use prisme_media::{TrackAudio, TrackTags};
-use prisme_rig::Resolved;
+use prisme_rig::{Plan, Resolved};
 use prisme_session::JsonFile;
 use prisme_timecode::TimecodeFormat;
 use std::ops::{Deref, DerefMut};
@@ -351,6 +352,9 @@ pub struct AppState {
     /// The default output another application held as the audio started (a mixer such as
     /// VoiceMeeter takes the speakers for itself), until the DJ chooses devices.
     pub busy_output: Mutex<Option<String>>,
+    /// The devices that did not all open together, and the plan that did: the audio runs on those
+    /// until devices come or go, or the DJ asks for others.
+    pub unopened: Mutex<Option<(AudioSettings, Plan)>>,
     /// The controllers plugged in, as the connections have them.
     pub rig_controllers: Mutex<Vec<crate::rig::discovery::Plugged>>,
     /// The devices plugged in, listed (see [`AppState::rig_devices`]).
@@ -635,6 +639,7 @@ impl AppState {
             recorded: Mirrored::new(None, &revisions, Section::Mixer),
             audio_start: Mutex::new(()),
             busy_output: Mutex::new(None),
+            unopened: Mutex::new(None),
             rig_controllers: Mutex::default(),
             rig_listed: Mutex::default(),
             awaited_analyses: AtomicUsize::new(0),

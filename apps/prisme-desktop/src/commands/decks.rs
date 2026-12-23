@@ -1,7 +1,7 @@
 use crate::actions::{deck, transport, Actions, Answer};
 use crate::audio_host::layer_partner;
 use crate::auto_dj::AutoDj;
-use crate::commands::audio::{start_audio, turn_turntables_on};
+use crate::commands::audio::{plug_decks, start_audio};
 use crate::commands::{blocking, replying, Outcome};
 use crate::dto::VinylChangeDto;
 use crate::error::{AppError, AppResult};
@@ -81,13 +81,13 @@ pub fn set_vinyl_swap(state: State<'_, AppState>, deck: usize, swap: bool) -> Ap
 }
 
 /// Who drives `deck`: itself, its record or its input (see `deck::set_mode`); `confirmed`, the
-/// DJ said yes to turning the turntables on. Off the commands' threads: the audio may restart.
+/// DJ said yes to plugging a sound card into the decks. Off the commands' threads: the audio may restart.
 #[tauri::command]
 pub async fn set_deck_mode(app: AppHandle, deck: usize, mode: Drive, confirmed: bool) -> AppResult<()> {
     blocking(move || {
         let state = app.state::<AppState>();
-        let turn_on = || turn_turntables_on(&state);
-        deck::set_mode(&state, deck, mode, confirmed.then_some(&turn_on as deck::TurnOn))
+        let plug_in = || plug_decks(&state);
+        deck::set_mode(&state, deck, mode, confirmed.then_some(&plug_in as deck::PlugIn))
     })
     .await
 }

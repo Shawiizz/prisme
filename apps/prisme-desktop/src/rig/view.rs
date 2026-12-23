@@ -2,7 +2,7 @@
 
 use crate::dto::{
     AddDto, CableDto, CableKindDto, ColumnDto, EndDto, IconDto, MeterDto, MixingDto, NodeDeviceDto, NodeDto,
-    NodeKindDto, PortDto, PortStateDto, SchematicDto, SideDto,
+    NodeKindDto, OfferDto, PortDto, PortStateDto, SchematicDto, SideDto,
 };
 use prisme_rig::{Cable, Context, Device, DeviceKey, Known, Plan, Rig, Shown, Sink, Source, Span};
 use std::collections::BTreeSet;
@@ -46,7 +46,7 @@ fn sink_port(sink: &Sink) -> String {
     match sink {
         Sink::Output { device, span } => format!("{}|{}", outputs_node(device), pair_name(*span)),
         Sink::Mixer { deck } => format!("{PRISME}|mixer{deck}"),
-        Sink::Turntable { deck } => format!("{PRISME}|turntable{deck}"),
+        Sink::Deck { deck } => format!("{PRISME}|input{deck}"),
         Sink::Mic => format!("{PRISME}|mic"),
         Sink::Aux => format!("{PRISME}|aux"),
         Sink::Record => format!("{PRISME}|record"),
@@ -73,10 +73,9 @@ fn kind_of(cable: &Cable) -> CableKindDto {
         (Source::Headphones, _) => CableKindDto::Headphones,
         (Source::Booth, _) => CableKindDto::Booth,
         (Source::Deck { .. }, _) => CableKindDto::Deck,
-        (Source::Input { .. } | Source::Simulated, Sink::Turntable { .. }) => CableKindDto::Turntable,
+        (Source::Input { .. } | Source::Simulated, Sink::Deck { .. }) => CableKindDto::Deck,
         (Source::Input { .. }, Sink::Record) => CableKindDto::Record,
-        (Source::Input { .. }, _) => CableKindDto::Live,
-        (Source::Simulated, _) => CableKindDto::Turntable,
+        (Source::Input { .. } | Source::Simulated, _) => CableKindDto::Live,
     }
 }
 
@@ -169,33 +168,25 @@ pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan, ctx: Context) -> Sc
             _ => PortStateDto::Free,
         }
     };
-    if rig.shows(Shown::Turntables) {
-        for deck in 0..ctx.decks as u8 {
-            let sink = Sink::Turntable { deck };
-            prisme.push((
-                port(sink_port(&sink), EndDto::Sink { sink: sink.clone() }, sink_state(&sink), None),
-                Flow::Sink(sink),
-            ));
-        }
-    }
-    for (item, sink) in [(Shown::Mic, Sink::Mic), (Shown::Aux, Sink::Aux)] {
-        if rig.shows(item) {
-            prisme.push((
-                port(sink_port(&sink), EndDto::Sink { sink: sink.clone() }, sink_state(&sink), None),
-                Flow::Sink(sink),
-            ));
-        }
+    let decks = 0..ctx.decks as u8;
+    let live = [(Shown::Mic, Sink::Mic), (Shown::Aux, Sink::Aux)];
+    let live = live.into_iter().filter(|(item, _)| rig.shows(*item)).map(|(_, sink)| sink);
+    for sink in decks.clone().map(|deck| Sink::Deck { deck }).chain(live) {
+        prisme.push((
+            port(sink_port(&sink), EndDto::Sink { sink: sink.clone() }, sink_state(&sink), None),
+            Flow::Sink(sink),
+        ));
     }
     let mut sources = Vec::new();
+    if show_decks {
+        sources.extend(decks.map(|deck| Source::Deck { deck }));
+    }
     if show_buses {
         sources.push(Source::Master);
     }
     sources.push(Source::Headphones);
     if rig.shows(Shown::Booth) {
         sources.push(Source::Booth);
-    }
-    if show_decks {
-        sources.extend((0..ctx.decks as u8).map(|deck| Source::Deck { deck }));
     }
     for source in sources {
         let id = source_port(&source);
@@ -227,7 +218,7 @@ pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan, ctx: Context) -> Sc
         prisme,
     );
 
-    // the simulated turntable
+    // the simulated record
     if rig.shows(Shown::Simulated) {
         let source = Source::Simulated;
         let state = state_of(&source, None);
@@ -430,7 +421,28 @@ pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan, ctx: Context) -> Sc
         }
     }
 
-    let add_menu = [Shown::Booth, Shown::Mic, Shown::Aux, Shown::Turntables, Shown::Simulated]
+    // each column in the order of what its cables join on Prisme, so that they cross less
+    let row = |port: &str| nodes[0].ports.iter().position(|p| p.id == port);
+    let rows: Vec<Option<usize>> = nodes
+        .iter()
+        .map(|node| {
+            let on = |end: &str| node.ports.iter().any(|p| p.id == end);
+            let joined = cables.iter().filter(|c| c.kind != CableKindDto::Control);
+            joined
+                .filter_map(|c| match (on(&c.from), on(&c.to)) {
+                    (true, false) => row(&c.to),
+                    (false, true) => row(&c.from),
+                    _ => None,
+                })
+                .min()
+        })
+        .collect();
+    let mut order: Vec<usize> = (1..nodes.len()).collect();
+    order.sort_by_key(|&n| (rows[n].is_none(), rows[n]));
+    let mut nodes: Vec<Option<NodeDto>> = nodes.into_iter().map(Some).collect();
+    let nodes = std::iter::once(0).chain(order).filter_map(|n| nodes[n].take()).collect();
+
+    let add_menu = [Shown::Booth, Shown::Mic, Shown::Aux, Shown::Simulated]
         .map(|item| AddDto { item, added: rig.shows(item) })
         .to_vec();
     let others =
@@ -443,7 +455,18 @@ pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan, ctx: Context) -> Sc
         problems: plan.problems.clone(),
         mixing,
         decks: ctx.decks,
-        pending: rig.suggested(devices).into_iter().map(Device::known).collect(),
+        offers: rig
+            .offers(devices, ctx)
+            .into_iter()
+            .map(|(device, part)| OfferDto { key: device.key.clone(), name: device.name.clone(), part })
+            .collect(),
+    }
+}
+
+/// Forgets where the nodes of `device` were put.
+pub fn forget_places(rig: &mut Rig, device: &DeviceKey) {
+    for node in [outputs_node(device), inputs_node(device), control_node(device)] {
+        rig.layout.remove(&node);
     }
 }
 
@@ -462,7 +485,7 @@ fn is_broken(plan: &Plan, cable: &Cable) -> bool {
 mod tests {
     use super::*;
     use prisme_audio_io::Backend;
-    use prisme_rig::{plan, Controller, Driver, Handle};
+    use prisme_rig::{plan, Controller, Driver, Handle, Part};
 
     const TWO: Context = Context { decks: 2, mobile: false };
 
@@ -547,18 +570,16 @@ mod tests {
     }
 
     #[test]
-    fn a_controller_plugged_in_while_the_sound_plays_elsewhere_is_suggested_until_declined() {
+    fn the_dj_is_asked_about_a_device_made_for_djs_and_told_what_it_would_do() {
         let speakers = card("Speakers", 2, 0);
         let mut rig = Rig::default();
         rig.autowire(std::slice::from_ref(&speakers), TWO);
-        let devices = [speakers, controller("DDJ-FLX4", 4)];
-        let names = |s: &SchematicDto| s.pending.iter().map(|k| k.name.clone()).collect::<Vec<_>>();
-        assert_eq!(names(&drawn(&rig, &devices)), ["DDJ-FLX4"]);
-        rig.decline(&DeviceKey::new("DDJ-FLX4"));
-        assert!(drawn(&rig, &devices).pending.is_empty(), "the DJ said no");
-        rig.accept(&DeviceKey::new("DDJ-FLX4"));
-        rig.adopt(&devices[1], &devices, TWO);
-        assert!(drawn(&rig, &devices).pending.is_empty(), "the sound plays there now");
+        let devices = [speakers, controller("DDJ-FLX4", 4), card("UMC", 4, 4)];
+        let offers =
+            |rig: &Rig| drawn(rig, &devices).offers.into_iter().map(|o| (o.name, o.part)).collect::<Vec<_>>();
+        assert_eq!(offers(&rig), [("DDJ-FLX4".into(), Part::Sound), ("UMC".into(), Part::Sound)]);
+        rig.autowire(&devices, TWO);
+        assert_eq!(offers(&rig), [("UMC".into(), Part::Inputs)], "the controller mixes");
     }
 
     #[test]
@@ -586,7 +607,6 @@ mod tests {
     fn a_port_lists_the_ports_a_cable_from_it_can_go_to() {
         let devices = [card("UMC", 4, 4)];
         let mut rig = Rig::default();
-        rig.show(Shown::Turntables);
         rig.show(Shown::Mic);
         rig.reveal(&DeviceKey::new("UMC"));
         let drawn = drawn(&rig, &devices);
@@ -598,9 +618,9 @@ mod tests {
             .iter()
             .find(|p| p.id == "device:UMC:inputs|pair0")
             .unwrap();
-        assert_eq!(input.targets, ["prisme|turntable0", "prisme|turntable1", "prisme|mic"]);
-        let turntable = prisme.ports.iter().find(|p| p.id == "prisme|turntable0").unwrap();
-        assert_eq!(turntable.targets, ["device:UMC:inputs|pair0", "device:UMC:inputs|pair1"]);
+        assert_eq!(input.targets, ["prisme|input0", "prisme|input1", "prisme|mic"]);
+        let deck = prisme.ports.iter().find(|p| p.id == "prisme|input0").unwrap();
+        assert_eq!(deck.targets, ["device:UMC:inputs|pair0", "device:UMC:inputs|pair1"]);
     }
 
     #[test]
@@ -613,7 +633,7 @@ mod tests {
         let ids: Vec<&str> = node(&drawn, "prisme").ports.iter().map(|p| p.id.as_str()).collect();
         assert_eq!(
             ids,
-            ["prisme|turntable0", "prisme|turntable1", "prisme|headphones", "prisme|deck0", "prisme|deck1"]
+            ["prisme|input0", "prisme|input1", "prisme|deck0", "prisme|deck1", "prisme|headphones"]
         );
         assert_eq!(cable(&drawn, "prisme|deck1", "device:UMC:outputs|pair1").kind, CableKindDto::Deck);
     }
@@ -622,7 +642,6 @@ mod tests {
     fn a_device_away_is_a_ghost_with_its_cables_broken() {
         let umc = card("UMC", 4, 4);
         let mut rig = Rig::default();
-        rig.turntables_on(&umc, TWO);
         rig.autowire(std::slice::from_ref(&umc), TWO);
         let flx4 = controller("DDJ-FLX4", 4);
         let drawn = drawn(&rig, std::slice::from_ref(&flx4));
@@ -636,7 +655,19 @@ mod tests {
     }
 
     #[test]
-    fn the_devices_nothing_is_cabled_to_are_offered_not_drawn() {
+    fn a_column_is_in_the_order_of_what_plays_on_it() {
+        let devices = [controller("A", 4), card("B", 2, 0), card("C", 4, 0)];
+        let mut rig = Rig::default();
+        let to = |device: &str| Sink::Output { device: DeviceKey::new(device), span: Span::pair(0) };
+        rig.connect(Source::Deck { deck: 0 }, to("C"), 2).unwrap();
+        rig.connect(Source::Deck { deck: 1 }, to("B"), 2).unwrap();
+        let drawn = drawn(&rig, &devices);
+        let names: Vec<&str> = drawn.nodes.iter().map(|n| n.name.as_str()).collect();
+        assert_eq!(names, ["Prisme", "C", "B", "A"], "the controller nothing plays on comes last");
+    }
+
+    #[test]
+    fn the_devices_nothing_is_cabled_to_are_listed_not_drawn() {
         let devices = [card("UMC", 4, 4), card("HDMI", 2, 0)];
         let mut rig = Rig::default();
         rig.connect(Source::Master, Sink::Output { device: DeviceKey::new("UMC"), span: Span::pair(0) }, 2)

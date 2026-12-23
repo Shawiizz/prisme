@@ -2,12 +2,14 @@
 
 use crate::commands::audio::apply_rig;
 use crate::commands::blocking;
-use crate::dto::{BufferSizeDto, DeviceSettingsDto, DriverChoiceDto, MixingDto, SchematicDto};
+use crate::dto::{BufferSizeDto, DeviceSettingsDto, DriverChoiceDto, MixingDto};
 use crate::error::{AppError, AppResult};
 use crate::rig::discovery::drivers_of;
+use crate::rig::view;
 use crate::state::AppState;
 use prisme_audio_io::Backend;
-use prisme_rig::{DeviceKey, Position, Refusal, Shown, Sink, Source, Style};
+use prisme_rig::{DeviceKey, Position, Refusal, Rig, Shown, Sink, Source, Style};
+use std::mem::take;
 use tauri::{AppHandle, Manager, State};
 
 fn refused(refusal: Refusal) -> AppError {
@@ -36,13 +38,6 @@ async fn edited<R: Send + 'static>(
     .await
 }
 
-/// The schematic of the connections, the cables laid that the devices there are lack.
-#[tauri::command(async)]
-pub fn rig_view(state: State<'_, AppState>) -> SchematicDto {
-    state.rig_autowire();
-    state.schematic()
-}
-
 #[tauri::command]
 pub async fn rig_connect(app: AppHandle, from: Source, to: Sink) -> AppResult<()> {
     edited(app, move |state| state.edit_rig(|rig, _, ctx| rig.connect(from, to, ctx.decks)))
@@ -67,10 +62,18 @@ pub async fn rig_hide(app: AppHandle, item: Shown) -> AppResult<()> {
     edited(app, move |state| state.edit_rig(|rig, _, _| rig.hide(item))).await
 }
 
-/// Puts a device plugged in on the schematic.
-#[tauri::command(async)]
-pub fn rig_reveal(state: State<'_, AppState>, device: DeviceKey) {
-    state.edit_rig(|rig, _, _| rig.reveal(&device));
+/// Puts a device plugged in on the schematic, cabled if it is made for DJs.
+#[tauri::command]
+pub async fn rig_add(app: AppHandle, device: DeviceKey) -> AppResult<()> {
+    edited(app, move |state| {
+        state.edit_rig(|rig, devices, ctx| {
+            rig.reveal(&device);
+            if let Some(device) = devices.iter().find(|d| d.key == device).filter(|d| rig.is_for_djs(d)) {
+                rig.adopt(device, devices, ctx);
+            }
+        })
+    })
+    .await
 }
 
 /// The decks heard through Prisme's mixer, or each on outputs of its own.
@@ -84,24 +87,8 @@ pub async fn rig_set_mixing(app: AppHandle, mixing: MixingDto) -> AppResult<()> 
     edited(app, move |state| state.edit_rig(|rig, devices, ctx| rig.set_style(style, devices, ctx))).await
 }
 
-/// The turntables of the decks on the inputs of `device`.
-#[tauri::command]
-pub async fn rig_turntables(app: AppHandle, device: DeviceKey) -> AppResult<()> {
-    let wired = edited(app, move |state| {
-        state.edit_rig(|rig, devices, ctx| {
-            let device = devices.iter().find(|d| d.key == device)?;
-            rig.show(Shown::Turntables);
-            Some(rig.turntables_on(device, ctx))
-        })
-    })
-    .await?;
-    match wired {
-        Some(true) => Ok(()),
-        _ => Err(AppError::Other("this device has no inputs".into())),
-    }
-}
-
-/// Moves the sound to a device plugged in: its table is laid as it suits it.
+/// Brings in a device plugged in, for what it was offered for: the sound, or the inputs of the
+/// decks.
 #[tauri::command]
 pub async fn rig_adopt(app: AppHandle, device: DeviceKey) -> AppResult<()> {
     let found = edited(app, move |state| {
@@ -118,15 +105,10 @@ pub async fn rig_adopt(app: AppHandle, device: DeviceKey) -> AppResult<()> {
 /// Forgets a device: its cables, its setup, its name.
 #[tauri::command]
 pub async fn rig_forget(app: AppHandle, device: DeviceKey) -> AppResult<()> {
-    edited(app, move |state| state.edit_rig(|rig, _, _| rig.forget(&device))).await
-}
-
-/// Takes a device plugged in back into the wiring laid by itself.
-#[tauri::command]
-pub async fn rig_accept(app: AppHandle, device: DeviceKey) -> AppResult<()> {
     edited(app, move |state| {
         state.edit_rig(|rig, devices, ctx| {
-            rig.accept(&device);
+            rig.forget(&device);
+            view::forget_places(rig, &device);
             rig.autowire(devices, ctx);
         })
     })
@@ -136,7 +118,13 @@ pub async fn rig_accept(app: AppHandle, device: DeviceKey) -> AppResult<()> {
 /// Leaves a device plugged in out of the wiring laid by itself.
 #[tauri::command]
 pub async fn rig_decline(app: AppHandle, device: DeviceKey) -> AppResult<()> {
-    edited(app, move |state| state.edit_rig(|rig, _, _| rig.decline(&device))).await
+    edited(app, move |state| {
+        state.edit_rig(|rig, devices, ctx| {
+            rig.decline(&device);
+            rig.autowire(devices, ctx);
+        })
+    })
+    .await
 }
 
 /// Cuts every cable and lays them again by themselves.
@@ -144,10 +132,7 @@ pub async fn rig_decline(app: AppHandle, device: DeviceKey) -> AppResult<()> {
 pub async fn rig_reset(app: AppHandle) -> AppResult<()> {
     edited(app, |state| {
         state.edit_rig(|rig, devices, ctx| {
-            rig.cables.clear();
-            rig.unwired.clear();
-            rig.declined.clear();
-            rig.layout.clear();
+            *rig = Rig { setups: take(&mut rig.setups), known: take(&mut rig.known), ..Rig::default() };
             rig.autowire(devices, ctx);
         })
     })

@@ -1,10 +1,12 @@
 //! The wiring laid by itself: what a device plugged in is for, from what it is, so that nothing
-//! has to be chosen. It fills what is missing and never takes a cable of the DJ's away.
+//! has to be chosen. It fills what is missing, moves the sound to a device made for DJs where
+//! nobody chose otherwise, and never takes a cable of the DJ's away.
 
 use crate::device::Device;
-use crate::ports::{Sink, Source, Span};
-use crate::rig::{Rig, Role};
+use crate::ports::{Cable, Sink, Source, Span};
+use crate::rig::{Rig, Role, Table};
 use prisme_audio_io::Backend;
+use serde::Serialize;
 use std::cmp::Reverse;
 
 /// What the wiring depends on besides the devices.
@@ -26,10 +28,21 @@ pub enum Style {
     External,
 }
 
+/// What a device plugged in would do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "OfferPart"))]
+pub enum Part {
+    /// The sound moves to it.
+    Sound,
+    /// Its inputs come into the decks, the sound staying where it is.
+    Inputs,
+}
+
 /// The least outputs an external mixer is given: two pairs.
 const EXTERNAL_MIXER_OUTPUTS: usize = 4;
 
-/// The pair of deck `deck` on a device with `channels` (the inputs for its turntable, the outputs
+/// The pair of deck `deck` on a device with `channels` (the inputs that come into it, the outputs
 /// for an external mixer): its own when each of the `decks` has one, else that of the deck it is
 /// layered over, C over A and D over B, as the layers of a controller with two jogs.
 pub fn layered_pair(deck: usize, decks: usize, channels: usize) -> usize {
@@ -41,137 +54,168 @@ pub fn layered_pair(deck: usize, decks: usize, channels: usize) -> usize {
 }
 
 impl Rig {
-    /// Lays the cables the roles lack on the devices plugged in, and remembers them. Whether
-    /// the rig changed.
+    /// Lays the cables that are missing on the devices plugged in, and remembers them. The sound
+    /// moves to a device made for DJs if the one it went to is away, or is the computer's own and
+    /// nobody chose it. Whether the rig changed.
     pub fn autowire(&mut self, devices: &[Device], ctx: Context) -> bool {
         let before = self.clone();
         self.observe(devices);
-        let usable: Vec<&Device> = devices.iter().filter(|d| !self.declined.contains(&d.key)).collect();
-        if let Some(home) = self.home(&usable) {
-            let style = self.style_in_use(&usable, ctx).unwrap_or_else(|| self.style_for(home, ctx));
-            self.lay(style, home, &usable, ctx);
+        let usable = self.usable(devices);
+        if let Some(device) = self.better_home(&usable) {
+            self.move_table(device, ctx);
+        }
+        let home = match self.home() {
+            Some(home) => usable.iter().copied().find(|d| d.key == *home),
+            None => self.best(&usable),
+        };
+        if let Some(home) = home {
+            let suits = self.style_for(home, ctx);
+            if !self.by_hand && self.style_laid(ctx).is_some_and(|laid| laid != suits) {
+                self.take_table_off();
+            }
+            self.lay(self.style_laid(ctx).unwrap_or(suits), home, ctx);
         }
         *self != before
     }
 
-    /// Wires the decks as `style` says, the table's cables laid again: the DJ's cables to and
-    /// from the decks, the master, the headphones and the booth are replaced.
+    /// Wires the decks as the DJ says (`style`) on the device the sound goes to: the table is laid
+    /// again.
     pub fn set_style(&mut self, style: Style, devices: &[Device], ctx: Context) {
-        let usable: Vec<&Device> = devices.iter().filter(|d| !self.declined.contains(&d.key)).collect();
-        let Some(home) = self.home(&usable) else { return };
-        self.lay_table(style, home, &usable, ctx);
+        let usable = self.usable(devices);
+        let home = self.home().and_then(|home| usable.iter().copied().find(|d| d.key == *home));
+        let Some(home) = home.or_else(|| self.best(&usable)) else { return };
+        self.take_table_off();
+        self.lay(style, home, ctx);
+        self.by_hand = true;
     }
 
-    /// Moves the sound to `device`: the table's cables are laid again on it, as it suits it (a
-    /// controller with no mixer of its own gets the software mixer, an interface for DJs an
-    /// external one unless the DJ wants Prisme's).
+    /// Brings in `device`, which the DJ chose, for what it is good for beside the others: its
+    /// inputs come into the decks if a controller mixes already, else the sound moves to it. The
+    /// others are not asked about again until they are plugged in anew.
     pub fn adopt(&mut self, device: &Device, devices: &[Device], ctx: Context) {
         self.accept(&device.key);
-        let usable: Vec<&Device> = devices.iter().filter(|d| !self.declined.contains(&d.key)).collect();
-        let style = self.style_for(device, ctx);
-        self.lay_table(style, device, &usable, ctx);
+        match self.part_of(device, &self.usable(devices), ctx) {
+            Part::Inputs => {
+                self.plug_decks(device, ctx);
+            }
+            Part::Sound => self.move_table(device, ctx),
+        }
+        self.passed = devices.iter().map(|d| d.key.clone()).filter(|key| *key != device.key).collect();
     }
 
-    /// The devices plugged in that would play better than where the sound goes: nothing is cabled
-    /// to them, they have the outputs for it, and they are made for it (a controller with no
-    /// mixer of its own, an interface for DJs) while the master goes elsewhere.
-    pub fn suggested<'a>(&self, devices: &'a [Device]) -> Vec<&'a Device> {
-        devices
+    /// The devices plugged in that nothing is cabled to and that would do better than what is
+    /// there, with what each would do: the DJ is asked about them.
+    pub fn offers<'a>(&self, devices: &'a [Device], ctx: Context) -> Vec<(&'a Device, Part)> {
+        let usable = self.usable(devices);
+        let home = self.home().and_then(|home| usable.iter().copied().find(|d| d.key == *home));
+        let served = home.is_some_and(|home| self.is_for_djs(home));
+        usable
             .iter()
-            .filter(|d| !self.declined.contains(&d.key) && !self.uses(&d.key))
-            .filter(|d| {
-                let driver = self.setup_of(&d.key).driver;
-                d.outputs(driver) >= 2 && (d.all_in_one() || d.dj_interface(driver))
-            })
+            .copied()
+            .filter(|d| self.is_for_djs(d) && !self.uses(&d.key) && !self.passed.contains(&d.key))
+            .map(|d| (d, self.part_of(d, &usable, ctx)))
+            .filter(|(d, part)| *part == Part::Inputs || d.all_in_one() || !served)
             .collect()
     }
 
-    fn lay_table(&mut self, style: Style, home: &Device, usable: &[&Device], ctx: Context) {
-        self.cables.retain(|c| {
-            !matches!(
-                (&c.from, &c.to),
-                (Source::Deck { .. }, Sink::Mixer { .. } | Sink::Output { .. })
-                    | (Source::Master | Source::Headphones | Source::Booth, Sink::Output { .. })
-            )
-        });
-        self.unwired.retain(|r| !matches!(r, Role::Deck { .. } | Role::Master | Role::Headphones));
-        self.lay(style, home, usable, ctx);
+    /// Plugs the inputs of `device` into the decks that take nothing in: deck A on 1-2, B on 3-4,
+    /// and the decks beyond them on the same pairs if there are no more. Whether it has inputs.
+    pub fn plug_decks(&mut self, device: &Device, ctx: Context) -> bool {
+        self.unwired.retain(|role| !matches!(role, Role::Input { .. }));
+        self.lay_inputs(device, ctx);
+        self.inputs_of(device) >= 2
     }
 
-    /// Puts the turntables of the decks on the inputs of `device`: deck A on 1-2, B on 3-4, and
-    /// the decks beyond them on the same pairs if there are no more. Whether it has inputs.
-    pub fn turntables_on(&mut self, device: &Device, ctx: Context) -> bool {
-        let inputs = device.inputs(self.setup_of(&device.key).driver);
-        if inputs < 2 {
-            return false;
-        }
-        for deck in 0..ctx.decks {
-            let pair = layered_pair(deck, ctx.decks, inputs);
-            if 2 * pair + 2 <= inputs {
-                let from = Source::Input { device: device.key.clone(), span: Span::pair(pair as u16) };
-                let _ = self.connect(from, Sink::Turntable { deck: deck as u8 }, ctx.decks);
-            }
-        }
-        true
+    /// The device whose inputs go to the decks when they are asked for: the one the sound plays on
+    /// if it has inputs, else the one with the most.
+    pub fn input_device<'a>(&self, devices: &'a [Device]) -> Option<&'a Device> {
+        let home = self.home().and_then(|home| devices.iter().find(|d| d.key == *home));
+        home.filter(|d| self.inputs_of(d) >= 2).or_else(|| {
+            devices
+                .iter()
+                .filter(|d| self.inputs_of(d) >= 2)
+                .max_by_key(|d| (self.is_for_djs(d), self.inputs_of(d), Reverse(d.key.clone())))
+        })
     }
 
-    /// The device the turntables are put on: the one the master goes to if it has inputs, else
-    /// the one with the most.
-    pub fn turntable_device<'a>(&self, devices: &'a [Device]) -> Option<&'a Device> {
-        let inputs = |d: &&Device| d.inputs(self.setup_of(&d.key).driver);
-        let master_on = self.cables.iter().find_map(|c| match (&c.from, &c.to) {
+    /// Whether `device` is made for DJs: a controller with no mixer of its own, or an interface
+    /// for turntables and mixers.
+    pub fn is_for_djs(&self, device: &Device) -> bool {
+        let driver = self.setup_of(&device.key).driver;
+        device.outputs(driver) >= 2 && (device.all_in_one() || device.dj_interface(driver))
+    }
+
+    fn usable<'a>(&self, devices: &'a [Device]) -> Vec<&'a Device> {
+        devices.iter().filter(|d| !self.declined.contains(&d.key)).collect()
+    }
+
+    fn outputs_of(&self, device: &Device) -> usize {
+        device.outputs(self.setup_of(&device.key).driver)
+    }
+
+    fn inputs_of(&self, device: &Device) -> usize {
+        device.inputs(self.setup_of(&device.key).driver)
+    }
+
+    /// Where the sound goes when it goes nowhere yet.
+    fn best<'a>(&self, usable: &[&'a Device]) -> Option<&'a Device> {
+        usable.iter().copied().filter(|d| self.outputs_of(d) >= 2).max_by_key(|d| {
+            (self.uses(&d.key), d.all_in_one(), self.is_for_djs(d), d.is_default, Reverse(d.key.clone()))
+        })
+    }
+
+    /// The device made for DJs the sound moves to by itself, if it should.
+    fn better_home<'a>(&self, usable: &[&'a Device]) -> Option<&'a Device> {
+        let home = self.home()?;
+        let settled = match usable.iter().find(|d| d.key == *home) {
+            Some(device) => self.by_hand || self.is_for_djs(device),
+            None => self.is_heard(usable),
+        };
+        if settled {
+            return None;
+        }
+        usable
+            .iter()
+            .copied()
+            .filter(|d| self.is_for_djs(d))
+            .max_by_key(|d| (d.all_in_one(), Reverse(d.key.clone())))
+    }
+
+    /// Whether the audience hears the decks on one of `devices`.
+    fn is_heard(&self, devices: &[&Device]) -> bool {
+        self.cables.iter().any(|c| match (&c.from, &c.to) {
             (Source::Master | Source::Deck { .. }, Sink::Output { device, .. }) => {
-                devices.iter().find(|d| d.key == *device)
+                devices.iter().any(|d| d.key == *device)
             }
-            _ => None,
-        });
-        master_on.filter(|d| inputs(d) >= 2).or_else(|| {
-            devices.iter().filter(|d| inputs(d) >= 2).max_by_key(|d| (inputs(d), Reverse(d.key.clone())))
+            _ => false,
         })
     }
 
-    /// The device the sound goes to: the one the master goes to already, else the best one
-    /// there is: the card already wired for the turntables, a controller with no mixer of its
-    /// own, an interface made for DJs, the system's default.
-    fn home<'a>(&self, usable: &[&'a Device]) -> Option<&'a Device> {
-        let master_on = self.cables.iter().find_map(|c| match (&c.from, &c.to) {
-            (Source::Master, Sink::Output { device, .. }) => {
-                usable.iter().find(|d| d.key == *device).copied()
-            }
-            _ => None,
-        });
-        master_on.or_else(|| {
-            usable.iter().copied().filter(|d| d.outputs(self.setup_of(&d.key).driver) >= 2).max_by_key(|d| {
-                let driver = self.setup_of(&d.key).driver;
-                (
-                    self.uses(&d.key),
-                    d.all_in_one(),
-                    d.dj_interface(driver),
-                    d.is_default,
-                    Reverse(d.key.clone()),
-                )
-            })
-        })
+    /// What `device` would do beside the others: feed the decks if a controller that mixes is
+    /// there and some deck takes nothing in, else play the sound.
+    fn part_of(&self, device: &Device, usable: &[&Device], ctx: Context) -> Part {
+        let mixes = self.home().is_some_and(|home| usable.iter().any(|d| d.key == *home && d.all_in_one()));
+        let hungry = (0..ctx.decks as u8).any(|deck| self.cables_to(&Sink::Deck { deck }).next().is_none());
+        if mixes && !device.all_in_one() && self.inputs_of(device) >= 2 && hungry {
+            Part::Inputs
+        } else {
+            Part::Sound
+        }
     }
 
     /// How the decks that have a route are heard, if any: through the software mixer if one is,
     /// else on outputs of its own.
-    fn style_in_use(&self, usable: &[&Device], ctx: Context) -> Option<Style> {
-        let decks = |deck: &u8| usize::from(*deck) < ctx.decks;
-        let mixed = self.cables.iter().any(|c| match (&c.from, &c.to) {
-            (Source::Deck { deck }, Sink::Mixer { .. }) => decks(deck),
-            _ => false,
-        });
-        let direct = self.cables.iter().any(|c| match (&c.from, &c.to) {
-            (Source::Deck { deck }, Sink::Output { device, .. }) => {
-                decks(deck) && usable.iter().any(|d| d.key == *device)
-            }
-            _ => false,
-        });
-        match (mixed, direct) {
-            (true, _) => Some(Style::Software),
-            (false, true) => Some(Style::External),
-            (false, false) => None,
+    fn style_laid(&self, ctx: Context) -> Option<Style> {
+        let routed = |to: fn(&Sink) -> bool| {
+            self.cables.iter().any(|c| match c.from {
+                Source::Deck { deck } => usize::from(deck) < ctx.decks && to(&c.to),
+                _ => false,
+            })
+        };
+        if routed(|to| matches!(to, Sink::Mixer { .. })) {
+            Some(Style::Software)
+        } else {
+            routed(|to| matches!(to, Sink::Output { .. })).then_some(Style::External)
         }
     }
 
@@ -179,52 +223,68 @@ impl Rig {
     /// Prisme has to mix (a phone, a controller with no mixer of its own), and on the speakers
     /// of a computer.
     fn style_for(&self, home: &Device, ctx: Context) -> Style {
-        let driver = self.setup_of(&home.key).driver;
-        let outputs = home.outputs(driver);
-        if ctx.mobile || home.all_in_one() || !home.dj_interface(driver) || outputs < EXTERNAL_MIXER_OUTPUTS {
-            Style::Software
-        } else {
+        let external = !ctx.mobile
+            && !home.all_in_one()
+            && self.is_for_djs(home)
+            && self.outputs_of(home) >= EXTERNAL_MIXER_OUTPUTS;
+        if external {
             Style::External
+        } else {
+            Style::Software
         }
     }
 
-    /// Fills what the roles lack on `home`, the decks heard as `style` says.
-    fn lay(&mut self, style: Style, home: &Device, usable: &[&Device], ctx: Context) {
+    /// Takes the table's cables off.
+    fn take_table_off(&mut self) -> Table {
+        let of_the_table = |role: &Role| matches!(role, Role::Deck { .. } | Role::Master | Role::Headphones);
+        Table {
+            cables: self.cables.extract_if(.., |c| c.of_the_table()).collect(),
+            unwired: self.unwired.extract_if(.., |role| of_the_table(role)).collect(),
+            by_hand: std::mem::take(&mut self.by_hand),
+        }
+    }
+
+    /// Moves the sound to `device`: the table is kept for when it comes back to the device it
+    /// leaves, and laid on this one as it was there, else as it suits it.
+    fn move_table(&mut self, device: &Device, ctx: Context) {
+        let left = self.home().cloned();
+        let table = self.take_table_off();
+        if let Some(left) = left.filter(|left| *left != device.key) {
+            self.tables.insert(left, table);
+        }
+        let kept = self.tables.remove(&device.key).unwrap_or_default();
+        self.cables.extend(kept.cables);
+        self.unwired.extend(kept.unwired);
+        self.by_hand = kept.by_hand;
+        self.lay(self.style_laid(ctx).unwrap_or_else(|| self.style_for(device, ctx)), device, ctx);
+    }
+
+    /// Fills what has no cable on `home`, the decks heard as `style` says.
+    fn lay(&mut self, style: Style, home: &Device, ctx: Context) {
         let driver = self.setup_of(&home.key).driver;
         let outputs = home.outputs(driver);
-        let present = |key: &crate::device::DeviceKey| usable.iter().any(|d| d.key == *key);
         let on_home = |pair: usize| Sink::Output { device: home.key.clone(), span: Span::pair(pair as u16) };
         let fits = |pair: usize| 2 * pair + 2 <= outputs;
         for deck in 0..ctx.decks {
-            let index = deck as u8;
-            let routed = self.cables.iter().any(|c| match (&c.from, &c.to) {
-                (Source::Deck { deck }, Sink::Mixer { .. }) => *deck == index,
-                (Source::Deck { deck }, Sink::Output { device, .. }) => *deck == index && present(device),
-                _ => false,
-            });
-            if routed || self.is_unwired(Role::Deck { deck: index }) {
+            let from = Source::Deck { deck: deck as u8 };
+            if self.cables_from(&from).next().is_some() || self.is_unwired(Role::Deck { deck: deck as u8 }) {
                 continue;
             }
             let pair = layered_pair(deck, ctx.decks, outputs);
-            let sink = if style == Style::External && fits(pair) {
+            let to = if style == Style::External && fits(pair) {
                 on_home(pair)
             } else {
-                Sink::Mixer { deck: index }
+                Sink::Mixer { deck: deck as u8 }
             };
-            let _ = self.connect(Source::Deck { deck: index }, sink, ctx.decks);
+            let _ = self.lay_cable(Cable { from, to }, ctx.decks);
         }
-        let mixed = self.cables.iter().any(|c| {
-            matches!((&c.from, &c.to), (Source::Deck { deck }, Sink::Mixer { .. }) if usize::from(*deck) < ctx.decks)
-        });
-        let has = |this: &Self, from: Source| {
-            this.cables
-                .iter()
-                .any(|c| c.from == from && matches!(&c.to, Sink::Output { device, .. } if present(device)))
-        };
-        if mixed && !self.is_unwired(Role::Master) && !has(self, Source::Master) && fits(0) {
-            let _ = self.connect(Source::Master, on_home(0), ctx.decks);
+        let mixed = self.style_laid(ctx) == Some(Style::Software);
+        let plays =
+            |rig: &Self, from: &Source| rig.cables_from(from).any(|c| matches!(c.to, Sink::Output { .. }));
+        if mixed && fits(0) && !self.is_unwired(Role::Master) && !plays(self, &Source::Master) {
+            let _ = self.lay_cable(Cable { from: Source::Master, to: on_home(0) }, ctx.decks);
         }
-        if !self.is_unwired(Role::Headphones) && !has(self, Source::Headphones) {
+        if !self.is_unwired(Role::Headphones) && !plays(self, &Source::Headphones) {
             let pair = if mixed {
                 home.dj_interface(driver).then_some(1)
             } else {
@@ -232,31 +292,30 @@ impl Rig {
                 (home.driver(driver).is_some_and(|d| d.backend == Backend::Asio)).then_some(last + 1)
             };
             if let Some(pair) = pair.filter(|&pair| fits(pair)) {
-                let _ = self.connect(Source::Headphones, on_home(pair), ctx.decks);
+                let _ = self.lay_cable(Cable { from: Source::Headphones, to: on_home(pair) }, ctx.decks);
             }
         }
         if home.dj_interface(driver) && !home.all_in_one() {
-            self.lay_turntables(home, ctx);
+            self.lay_inputs(home, ctx);
         }
-        let recorded = self.cables.iter().any(|c| c.to == Sink::Record);
-        if !recorded && !self.is_unwired(Role::Record) {
-            let _ = self.connect(Source::Master, Sink::Record, ctx.decks);
+        if !self.is_unwired(Role::Record) && self.cables_to(&Sink::Record).next().is_none() {
+            let _ = self.lay_cable(Cable { from: Source::Master, to: Sink::Record }, ctx.decks);
         }
     }
 
-    /// Puts the turntable of each deck that has none on the inputs of `home`, the ones the DJ cut
-    /// left alone: an interface made for DJs is there for the records.
-    fn lay_turntables(&mut self, home: &Device, ctx: Context) {
-        let inputs = home.inputs(self.setup_of(&home.key).driver);
+    /// Plugs the inputs of `device` into the decks that take nothing in, those the DJ cut left
+    /// alone.
+    fn lay_inputs(&mut self, device: &Device, ctx: Context) {
+        let inputs = self.inputs_of(device);
         for deck in 0..ctx.decks {
-            let index = deck as u8;
+            let to = Sink::Deck { deck: deck as u8 };
             let pair = layered_pair(deck, ctx.decks, inputs);
-            let taken = self.cables.iter().any(|c| c.to == Sink::Turntable { deck: index });
-            if taken || self.is_unwired(Role::Turntable { deck: index }) || 2 * pair + 2 > inputs {
+            let left = self.is_unwired(Role::Input { deck: deck as u8 });
+            if left || 2 * pair + 2 > inputs || self.cables_to(&to).next().is_some() {
                 continue;
             }
-            let from = Source::Input { device: home.key.clone(), span: Span::pair(pair as u16) };
-            let _ = self.connect(from, Sink::Turntable { deck: index }, ctx.decks);
+            let from = Source::Input { device: device.key.clone(), span: Span::pair(pair as u16) };
+            let _ = self.lay_cable(Cable { from, to }, ctx.decks);
         }
     }
 }
@@ -266,7 +325,6 @@ mod tests {
     use super::*;
     use crate::device::testing::{card, controller, driver};
     use crate::device::DeviceKey;
-    use crate::ports::Cable;
 
     const TWO: Context = Context { decks: 2, mobile: false };
     const FOUR: Context = Context { decks: 4, mobile: false };
@@ -277,6 +335,23 @@ mod tests {
 
     fn out(device: &str, pair: u16) -> Sink {
         Sink::Output { device: key(device), span: Span::pair(pair) }
+    }
+
+    fn input(device: &str, pair: u16) -> Source {
+        Source::Input { device: key(device), span: Span::pair(pair) }
+    }
+
+    /// The computer's own output, which the system plays on by default.
+    fn speakers() -> Device {
+        Device { is_default: true, ..card("Speakers", 2, 0) }
+    }
+
+    fn umc() -> Device {
+        card("UMC404HD", 4, 4)
+    }
+
+    fn flx4() -> Device {
+        controller("DDJ-FLX4", 4, true)
     }
 
     fn wired(devices: &[Device], ctx: Context) -> Rig {
@@ -293,19 +368,32 @@ mod tests {
         has(rig, Source::Deck { deck }, Sink::Mixer { deck })
     }
 
+    fn into_deck(rig: &Rig, deck: u8) -> Option<Source> {
+        rig.cables_to(&Sink::Deck { deck }).next().map(|c| c.from.clone())
+    }
+
+    fn home(rig: &Rig) -> Option<&str> {
+        rig.home().map(DeviceKey::as_str)
+    }
+
+    fn offered(rig: &Rig, devices: &[Device]) -> Vec<(String, Part)> {
+        rig.offers(devices, TWO).into_iter().map(|(d, part)| (d.name.clone(), part)).collect()
+    }
+
     #[test]
     fn a_controller_with_no_mixer_of_its_own_gets_the_software_mixer_on_its_card() {
-        let rig = wired(&[controller("DDJ-FLX4", 4, true)], TWO);
+        let rig = wired(&[flx4()], TWO);
         assert!(mixed(&rig, 0) && mixed(&rig, 1));
         assert!(has(&rig, Source::Master, out("DDJ-FLX4", 0)));
         assert!(has(&rig, Source::Headphones, out("DDJ-FLX4", 1)));
         assert!(has(&rig, Source::Master, Sink::Record));
         assert_eq!(rig.cables.len(), 5);
+        assert!(!rig.by_hand);
     }
 
     #[test]
     fn a_dj_interface_gets_an_external_mixer_a_pair_for_each_deck() {
-        let rig = wired(&[card("UMC404HD", 4, 4)], TWO);
+        let rig = wired(&[umc()], TWO);
         assert!(has(&rig, Source::Deck { deck: 0 }, out("UMC404HD", 0)));
         assert!(has(&rig, Source::Deck { deck: 1 }, out("UMC404HD", 1)));
         assert!(rig.cables_from(&Source::Headphones).next().is_none(), "both pairs go to the mixer");
@@ -315,14 +403,12 @@ mod tests {
 
     #[test]
     fn an_asio_interface_with_more_outputs_has_its_headphones_after_the_decks() {
-        let mut device = card("Big", 10, 10);
-        device.drivers = vec![driver(Backend::Asio, 10, 10)];
-        let rig = wired(&[device], TWO);
-        assert!(has(&rig, Source::Headphones, out("Big", 2)), "the preview on 5-6");
-        let mut device = card("Big", 10, 10);
-        device.drivers = vec![driver(Backend::Asio, 10, 10)];
-        let rig = wired(&[device], FOUR);
-        assert!(has(&rig, Source::Headphones, out("Big", 4)), "after the four decks' pairs");
+        let big = || Device { drivers: vec![driver(Backend::Asio, 10, 10)], ..card("Big", 10, 10) };
+        assert!(has(&wired(&[big()], TWO), Source::Headphones, out("Big", 2)), "the preview on 5-6");
+        assert!(
+            has(&wired(&[big()], FOUR), Source::Headphones, out("Big", 4)),
+            "after the four decks' pairs"
+        );
     }
 
     #[test]
@@ -336,221 +422,222 @@ mod tests {
     }
 
     #[test]
-    fn an_interface_made_for_djs_has_the_turntables_on_its_inputs_unless_the_dj_cut_them() {
-        let umc = card("UMC404HD", 4, 4);
-        let mut rig = wired(std::slice::from_ref(&umc), FOUR);
-        let input = |pair| Source::Input { device: key("UMC404HD"), span: Span::pair(pair) };
-        let wired_to =
-            |rig: &Rig, deck: u8| rig.cables_to(&Sink::Turntable { deck }).next().map(|c| c.from.clone());
-        assert_eq!(
-            [0, 1, 2, 3].map(|d| wired_to(&rig, d)),
-            [Some(input(0)), Some(input(1)), Some(input(0)), Some(input(1))],
-            "C over A, D over B"
-        );
-        rig.disconnect(&input(1), &Sink::Turntable { deck: 1 });
-        rig.autowire(std::slice::from_ref(&umc), FOUR);
-        assert_eq!(wired_to(&rig, 1), None, "cut: not laid again");
-        assert_eq!(wired_to(&rig, 0), Some(input(0)));
-        rig.connect(Source::Simulated, Sink::Turntable { deck: 0 }, 4).unwrap();
-        rig.autowire(std::slice::from_ref(&umc), FOUR);
-        assert_eq!(wired_to(&rig, 0), Some(Source::Simulated), "a turntable already there is left");
+    fn an_interface_made_for_djs_comes_into_the_decks_unless_the_dj_cut_that() {
+        let mut rig = wired(&[umc()], FOUR);
+        let pairs = [0, 1, 0, 1].map(|pair| Some(input("UMC404HD", pair)));
+        assert_eq!([0, 1, 2, 3].map(|d| into_deck(&rig, d)), pairs, "C over A, D over B");
+        rig.disconnect(&input("UMC404HD", 1), &Sink::Deck { deck: 1 });
+        rig.autowire(&[umc()], FOUR);
+        assert_eq!(into_deck(&rig, 1), None, "cut: not laid again");
+        rig.connect(Source::Simulated, Sink::Deck { deck: 0 }, 4).unwrap();
+        rig.autowire(&[umc()], FOUR);
+        assert_eq!(into_deck(&rig, 0), Some(Source::Simulated), "what comes in already is left");
+        assert!(rig.plug_decks(&umc(), FOUR));
+        assert_eq!(into_deck(&rig, 1), Some(input("UMC404HD", 1)), "asked for again");
+        assert_eq!(into_deck(&rig, 0), Some(Source::Simulated));
+        let eight = card("Big", 8, 8);
+        let mut rig = Rig::default();
+        rig.plug_decks(&eight, FOUR);
+        assert_eq!([0, 1, 2, 3].map(|d| into_deck(&rig, d)), [0, 1, 2, 3].map(|p| Some(input("Big", p))));
+        assert!(!Rig::default().plug_decks(&speakers(), TWO), "no inputs");
     }
 
     #[test]
-    fn a_controller_and_the_speakers_have_no_turntables_by_themselves() {
-        let rig = wired(&[controller("DDJ-FLX4", 4, true), card("Speakers", 2, 2)], TWO);
-        assert!(!rig.cables.iter().any(|c| matches!(c.to, Sink::Turntable { .. })));
-        let rig = wired(&[card("Speakers", 2, 2)], TWO);
-        assert!(!rig.cables.iter().any(|c| matches!(c.to, Sink::Turntable { .. })));
+    fn nothing_comes_into_the_decks_of_a_controller_or_a_computer_by_itself() {
+        for devices in [vec![flx4(), card("Speakers", 2, 2)], vec![card("Speakers", 2, 2)]] {
+            let rig = wired(&devices, TWO);
+            assert_eq!([0, 1].map(|d| into_deck(&rig, d)), [None, None]);
+        }
     }
 
     #[test]
     fn a_phone_mixes_itself_even_with_an_interface() {
-        let phone = Context { decks: 2, mobile: true };
-        let rig = wired(&[card("UMC404HD", 4, 4)], phone);
+        let rig = wired(&[umc()], Context { decks: 2, mobile: true });
         assert!(mixed(&rig, 0) && mixed(&rig, 1));
         assert!(has(&rig, Source::Headphones, out("UMC404HD", 1)));
     }
 
     #[test]
     fn four_decks_on_four_outputs_share_the_pairs_of_the_first_two() {
-        let rig = wired(&[card("UMC404HD", 4, 4)], FOUR);
-        let pairs: Vec<Option<u16>> = (0..4u8)
-            .map(|deck| {
-                rig.cables.iter().find_map(|c| match (&c.from, &c.to) {
-                    (Source::Deck { deck: d }, Sink::Output { span, .. }) if *d == deck => {
-                        Some(span.first / 2)
-                    }
-                    _ => None,
-                })
-            })
-            .collect();
-        assert_eq!(pairs, [Some(0), Some(1), Some(0), Some(1)]);
+        let rig = wired(&[umc()], FOUR);
+        for (deck, pair) in [(0, 0), (1, 1), (2, 0), (3, 1)] {
+            assert!(has(&rig, Source::Deck { deck }, out("UMC404HD", pair)));
+        }
     }
 
     #[test]
-    fn the_card_already_wired_for_the_turntables_is_the_one_sound_goes_to() {
-        let umc = card("UMC404HD", 4, 4);
-        let speakers = Device { is_default: true, ..card("Speakers", 2, 0) };
-        let mut rig = Rig::default();
-        rig.turntables_on(&umc, TWO);
-        rig.autowire(&[speakers.clone(), umc.clone()], TWO);
-        assert!(has(&rig, Source::Deck { deck: 0 }, out("UMC404HD", 0)));
-        assert!(rig.cables.iter().all(|c| c.device() != Some(&key("Speakers"))));
-        let alone = wired(&[speakers.clone(), umc], TWO);
-        assert!(has(&alone, Source::Deck { deck: 0 }, out("UMC404HD", 0)), "an interface beats the default");
-        let _ = speakers;
-    }
-
-    #[test]
-    fn a_controller_with_no_mixer_beats_an_interface() {
-        let rig = wired(&[card("UMC404HD", 4, 4), controller("DDJ-FLX4", 4, true)], TWO);
-        assert!(has(&rig, Source::Master, out("DDJ-FLX4", 0)));
-        assert!(mixed(&rig, 0));
+    fn the_sound_goes_to_the_best_device_there_is() {
+        assert_eq!(home(&wired(&[speakers(), card("HDMI", 2, 0)], TWO)), Some("Speakers"), "the default");
+        assert_eq!(home(&wired(&[speakers(), umc()], TWO)), Some("UMC404HD"));
+        assert_eq!(home(&wired(&[umc(), flx4(), speakers()], TWO)), Some("DDJ-FLX4"));
     }
 
     #[test]
     fn nothing_the_dj_cabled_is_moved_or_laid_again() {
-        let flx4 = controller("DDJ-FLX4", 4, true);
-        let mut rig = wired(std::slice::from_ref(&flx4), TWO);
+        let mut rig = wired(&[flx4()], TWO);
         rig.disconnect(&Source::Headphones, &out("DDJ-FLX4", 1));
         rig.connect(Source::Master, out("DDJ-FLX4", 1), 2).unwrap();
         let before = rig.cables.clone();
-        assert!(!rig.autowire(std::slice::from_ref(&flx4), TWO), "no change at all");
+        assert!(!rig.autowire(&[flx4()], TWO), "no change at all");
         assert_eq!(rig.cables, before);
         assert!(rig.is_unwired(Role::Headphones));
     }
 
     #[test]
     fn it_lays_the_same_wiring_again_and_again() {
-        let devices = [card("UMC404HD", 4, 4), controller("DDJ-FLX4", 4, true)];
+        let devices = [umc(), flx4()];
         let mut rig = Rig::default();
         assert!(rig.autowire(&devices, TWO));
         assert!(!rig.autowire(&devices, TWO));
     }
 
     #[test]
-    fn a_device_plugged_in_after_the_one_unplugged_takes_its_role_and_the_old_cables_wait() {
-        let umc = card("UMC404HD", 4, 4);
-        let flx4 = controller("DDJ-FLX4", 4, true);
-        let mut rig = wired(std::slice::from_ref(&umc), TWO);
-        assert!(has(&rig, Source::Deck { deck: 0 }, out("UMC404HD", 0)));
-        rig.autowire(std::slice::from_ref(&flx4), TWO);
-        assert!(has(&rig, Source::Deck { deck: 0 }, out("UMC404HD", 0)), "kept for when it is back");
-        assert!(mixed(&rig, 0), "the deck has no route while the UMC is away: it is mixed");
+    fn a_cable_to_a_device_away_waits_for_it_with_none_laid_beside() {
+        let mut rig = wired(&[flx4(), speakers()], TWO);
+        let before = rig.cables.clone();
+        rig.autowire(&[speakers()], TWO);
+        assert_eq!(rig.cables, before, "the sound would play twice once the controller is back");
+    }
+
+    #[test]
+    fn the_sound_leaves_the_computers_speakers_for_a_device_made_for_djs() {
+        let mut rig = wired(&[speakers()], TWO);
+        rig.autowire(&[speakers(), flx4()], TWO);
+        assert_eq!(home(&rig), Some("DDJ-FLX4"));
+        assert!(!rig.uses(&key("Speakers")));
+    }
+
+    #[test]
+    fn the_sound_stays_where_the_dj_put_it_while_the_device_is_there() {
+        let mut rig = wired(&[flx4(), speakers()], TWO);
+        rig.connect(Source::Master, out("Speakers", 0), 2).unwrap();
+        rig.disconnect(&Source::Master, &out("DDJ-FLX4", 0));
+        assert!(rig.by_hand);
+        rig.autowire(&[flx4(), speakers()], TWO);
+        assert_eq!(home(&rig), Some("Speakers"));
+        assert!(!has(&rig, Source::Master, out("DDJ-FLX4", 0)));
+    }
+
+    #[test]
+    fn the_table_of_each_device_is_found_again_as_the_dj_left_it() {
+        let mut rig = wired(&[umc()], TWO);
+        rig.disconnect(&Source::Deck { deck: 1 }, &out("UMC404HD", 1));
+        rig.connect(Source::Headphones, out("UMC404HD", 1), 2).unwrap();
+        // the interface left at home, the controller plugged in
+        rig.autowire(&[flx4()], TWO);
+        assert_eq!(home(&rig), Some("DDJ-FLX4"));
+        assert!(mixed(&rig, 0) && mixed(&rig, 1) && !rig.by_hand);
+        // and back
+        rig.autowire(&[umc()], TWO);
+        assert_eq!(home(&rig), Some("UMC404HD"));
+        assert!(rig.by_hand && !mixed(&rig, 0) && !mixed(&rig, 1));
+        assert!(has(&rig, Source::Headphones, out("UMC404HD", 1)));
+        assert!(rig.is_unwired(Role::Deck { deck: 1 }));
+        assert_eq!(into_deck(&rig, 0), Some(input("UMC404HD", 0)));
+    }
+
+    #[test]
+    fn a_controller_known_after_its_card_gets_the_mixer_it_needs() {
+        let card_alone = card("DDJ-FLX4", 4, 0);
+        let mut rig = wired(&[card_alone], TWO);
+        assert!(!mixed(&rig, 0), "taken for an interface");
+        rig.autowire(&[flx4()], TWO);
+        assert!(mixed(&rig, 0) && mixed(&rig, 1));
         assert!(has(&rig, Source::Master, out("DDJ-FLX4", 0)));
     }
 
     #[test]
-    fn a_device_declined_is_not_wired() {
-        let flx4 = controller("DDJ-FLX4", 4, true);
-        let speakers = card("Speakers", 2, 0);
-        let mut rig = Rig::default();
+    fn a_device_declined_is_not_wired_and_leaves_its_place_to_the_others() {
+        let mut rig = wired(&[flx4(), speakers()], TWO);
         rig.decline(&key("DDJ-FLX4"));
-        rig.autowire(&[flx4, speakers], TWO);
-        assert!(has(&rig, Source::Master, out("Speakers", 0)));
-        assert!(rig.cables.iter().all(|c| c.device() != Some(&key("DDJ-FLX4"))));
+        rig.autowire(&[flx4(), speakers()], TWO);
+        assert_eq!(home(&rig), Some("Speakers"));
+        assert!(!rig.uses(&key("DDJ-FLX4")));
+        assert!(offered(&rig, &[flx4(), speakers()]).is_empty());
+    }
+
+    #[test]
+    fn a_device_forgotten_leaves_its_place_to_the_others() {
+        let mut rig = wired(&[umc()], TWO);
+        rig.connect(Source::Headphones, out("UMC404HD", 1), 2).unwrap();
+        rig.forget(&key("UMC404HD"));
+        rig.autowire(&[speakers()], TWO);
+        assert_eq!(home(&rig), Some("Speakers"));
+        assert!(mixed(&rig, 0) && has(&rig, Source::Master, out("Speakers", 0)));
     }
 
     #[test]
     fn nothing_is_wired_without_a_device_with_outputs() {
-        let mut rig = Rig::default();
-        assert!(!rig.autowire(&[], TWO) || rig.cables.is_empty());
-        assert!(rig.cables.is_empty());
-        rig.autowire(&[card("Line in", 0, 2)], TWO);
-        assert!(rig.cables.is_empty());
+        assert!(wired(&[], TWO).cables.is_empty());
+        assert!(wired(&[card("Line in", 0, 2)], TWO).cables.is_empty());
     }
 
     #[test]
-    fn the_style_is_changed_by_laying_the_table_again() {
-        let mut umc = card("UMC404HD", 6, 4);
-        umc.drivers = vec![driver(Backend::Asio, 6, 4)];
-        let mut rig = wired(std::slice::from_ref(&umc), TWO);
+    fn the_style_the_dj_chose_is_kept() {
+        let six = Device { drivers: vec![driver(Backend::Asio, 6, 4)], ..card("Six", 6, 4) };
+        let mut rig = wired(std::slice::from_ref(&six), TWO);
         assert!(!mixed(&rig, 0));
-        rig.set_style(Style::Software, std::slice::from_ref(&umc), TWO);
+        rig.set_style(Style::Software, std::slice::from_ref(&six), TWO);
         assert!(mixed(&rig, 0) && mixed(&rig, 1));
-        assert!(has(&rig, Source::Master, out("UMC404HD", 0)));
-        assert!(rig
-            .cables
-            .iter()
-            .all(|c| !matches!((&c.from, &c.to), (Source::Deck { .. }, Sink::Output { .. }))));
-        rig.set_style(Style::External, std::slice::from_ref(&umc), TWO);
-        assert!(!mixed(&rig, 0));
-        assert!(has(&rig, Source::Deck { deck: 1 }, out("UMC404HD", 1)));
+        assert!(has(&rig, Source::Master, out("Six", 0)));
+        assert!(!has(&rig, Source::Deck { deck: 0 }, out("Six", 0)));
+        assert!(!rig.autowire(std::slice::from_ref(&six), TWO), "though another suits the device");
+        rig.set_style(Style::External, std::slice::from_ref(&six), TWO);
+        assert!(!mixed(&rig, 0) && has(&rig, Source::Deck { deck: 1 }, out("Six", 1)));
         assert_eq!(rig.cables_from(&Source::Master).filter(|c| c.to != Sink::Record).count(), 0);
     }
 
     #[test]
-    fn the_turntables_go_on_the_card_the_sound_plays_on_if_it_has_inputs_else_the_one_with_most() {
-        let umc = card("UMC404HD", 4, 4);
-        let big = card("Big", 8, 8);
-        let speakers = card("Speakers", 2, 0);
-        let devices = [speakers.clone(), umc.clone(), big.clone()];
-        let mut rig = Rig::default();
-        assert_eq!(rig.turntable_device(&devices).map(|d| d.name.as_str()), Some("Big"));
-        rig.autowire(std::slice::from_ref(&umc), TWO);
-        assert_eq!(rig.turntable_device(&devices).map(|d| d.name.as_str()), Some("UMC404HD"));
-        let mut only_out = Rig::default();
-        only_out.autowire(std::slice::from_ref(&speakers), TWO);
-        assert_eq!(only_out.turntable_device(&devices).map(|d| d.name.as_str()), Some("Big"));
-        assert_eq!(only_out.turntable_device(&[speakers]).map(|d| d.name.as_str()), None);
+    fn the_decks_take_in_the_card_the_sound_plays_on_else_the_one_with_most_inputs() {
+        let devices = [speakers(), umc(), card("Big", 8, 8), card("Microphone", 0, 2)];
+        let chosen = |rig: &Rig, devices: &[Device]| rig.input_device(devices).map(|d| d.name.clone());
+        assert_eq!(chosen(&Rig::default(), &devices).as_deref(), Some("UMC404HD"), "made for it");
+        assert_eq!(chosen(&wired(&[umc()], TWO), &devices).as_deref(), Some("UMC404HD"));
+        assert_eq!(chosen(&wired(&[speakers()], TWO), &devices[3..]).as_deref(), Some("Microphone"));
+        assert_eq!(chosen(&Rig::default(), &devices[..1]), None);
     }
 
     #[test]
-    fn the_turntables_go_on_the_inputs_of_a_device() {
-        let umc = card("UMC404HD", 4, 4);
-        let mut rig = Rig::default();
-        assert!(rig.turntables_on(&umc, FOUR));
-        let on = |deck: u8| rig.cables_to(&Sink::Turntable { deck }).next().map(|c| c.from.clone());
-        let input = |pair| Some(Source::Input { device: key("UMC404HD"), span: Span::pair(pair) });
-        assert_eq!([0, 1, 2, 3].map(on), [input(0), input(1), input(0), input(1)], "C over A, D over B");
-        let mut big = Rig::default();
-        big.turntables_on(&card("Big", 8, 8), FOUR);
-        let pairs: Vec<u16> = (0..4u8)
-            .filter_map(|deck| match big.cables_to(&Sink::Turntable { deck }).next()?.from {
-                Source::Input { span, .. } => Some(span.first / 2),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(pairs, [0, 1, 2, 3]);
-        assert!(!Rig::default().turntables_on(&card("Speakers", 2, 0), TWO), "no inputs");
+    fn an_interface_beside_a_controller_that_mixes_only_comes_into_the_decks() {
+        let devices = [flx4(), umc()];
+        let mut rig = wired(&devices, TWO);
+        assert_eq!(offered(&rig, &devices), [("UMC404HD".into(), Part::Inputs)]);
+        rig.adopt(&umc(), &devices, TWO);
+        assert_eq!(home(&rig), Some("DDJ-FLX4"), "the sound stays on the controller");
+        assert!(mixed(&rig, 0));
+        assert_eq!([0, 1].map(|d| into_deck(&rig, d)), [0, 1].map(|p| Some(input("UMC404HD", p))));
+        assert!(offered(&rig, &devices).is_empty());
     }
 
     #[test]
-    fn a_device_adopted_takes_the_table_the_way_it_suits_it() {
-        let umc = card("UMC404HD", 4, 4);
-        let flx4 = controller("DDJ-FLX4", 4, true);
-        let devices = [umc.clone(), flx4.clone()];
-        let mut rig = Rig::default();
-        rig.autowire(std::slice::from_ref(&umc), TWO);
-        assert!(!mixed(&rig, 0));
-        rig.adopt(&flx4, &devices, TWO);
-        assert!(mixed(&rig, 0) && has(&rig, Source::Master, out("DDJ-FLX4", 0)));
-        assert!(
-            rig.cables
-                .iter()
-                .filter(|c| c.device() == Some(&key("UMC404HD")))
-                .all(|c| matches!(c.to, Sink::Turntable { .. })),
-            "the table's cables left it, the turntables stay on its inputs"
-        );
-        rig.adopt(&umc, &devices, TWO);
-        assert!(has(&rig, Source::Deck { deck: 1 }, out("UMC404HD", 1)) && !mixed(&rig, 1));
+    fn a_controller_plugged_in_beside_an_interface_takes_the_sound_and_leaves_it_the_decks_inputs() {
+        let devices = [flx4(), umc()];
+        let mut rig = wired(&[umc()], TWO);
+        assert_eq!(offered(&rig, &devices), [("DDJ-FLX4".into(), Part::Sound)]);
+        rig.adopt(&flx4(), &devices, TWO);
+        assert_eq!(home(&rig), Some("DDJ-FLX4"));
+        assert_eq!(into_deck(&rig, 0), Some(input("UMC404HD", 0)));
+        assert!(offered(&rig, &devices).is_empty(), "the interface still serves");
     }
 
     #[test]
-    fn a_device_nothing_goes_to_is_suggested_if_it_is_made_for_it() {
-        let umc = card("UMC404HD", 4, 4);
-        let flx4 = controller("DDJ-FLX4", 4, true);
-        let speakers = card("Speakers", 2, 0);
-        let hdmi = card("HDMI", 8, 0);
-        let devices = [umc.clone(), flx4.clone(), speakers.clone(), hdmi];
+    fn a_device_passed_over_is_asked_about_again_only_once_plugged_in_anew() {
+        let other = card("Other DJ", 4, 0);
+        let devices = [umc(), other.clone(), speakers()];
         let mut rig = Rig::default();
-        rig.autowire(std::slice::from_ref(&speakers), TWO);
-        let names = |rig: &Rig| rig.suggested(&devices).iter().map(|d| d.name.clone()).collect::<Vec<_>>();
-        assert_eq!(names(&rig), ["UMC404HD", "DDJ-FLX4"], "not the speakers in use, not a surround");
-        rig.adopt(&flx4, &devices, TWO);
-        assert_eq!(names(&rig), ["UMC404HD"]);
+        rig.autowire(&[speakers()], TWO);
+        rig.connect(Source::Master, out("Speakers", 0), 2).unwrap();
+        assert_eq!(offered(&rig, &devices).len(), 2);
+        rig.adopt(&umc(), &devices, TWO);
+        assert!(offered(&rig, &devices).is_empty());
         rig.decline(&key("UMC404HD"));
-        assert!(names(&rig).is_empty());
+        rig.autowire(&devices[2..], TWO);
+        assert_eq!(offered(&rig, &devices), [("Other DJ".into(), Part::Sound)]);
+    }
+
+    #[test]
+    fn a_surround_card_or_a_headset_is_never_asked_about() {
+        let devices = [speakers(), card("HDMI", 8, 0), card("Headset", 2, 1)];
+        assert!(offered(&wired(&devices, TWO), &devices).is_empty());
     }
 }

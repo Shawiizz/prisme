@@ -4,7 +4,7 @@
 use super::cues::mark_slot;
 use super::loops::Edge;
 use super::{deck, fx, general, mixer, sampler, transport, Performing, Source};
-use crate::commands::audio::turn_turntables_on;
+use crate::commands::audio::plug_decks;
 use crate::error::{AppError, AppResult};
 use crate::state::{lock, Section};
 use prisme_actions::available::available;
@@ -304,7 +304,7 @@ impl Performing<'_> {
         match switch {
             Switch::Deck(deck, switch) => {
                 if on && matches!(switch, DeckSwitch::Passthrough | DeckSwitch::Vinyl) {
-                    self.read_turntables(deck, DeckAction::Switch(switch, Turn::On))?;
+                    self.need_input(deck, DeckAction::Switch(switch, Turn::On))?;
                 }
                 let send = |command| transport::send(state, deck, command);
                 match switch {
@@ -391,19 +391,19 @@ impl Performing<'_> {
         }
     }
 
-    /// Before `deck` is put on its record or its input by `action`: the turntables turned on if
-    /// they must be and the DJ said yes, else the DJ asked (see `deck::read_turntables`).
-    fn read_turntables(&self, deck: usize, action: DeckAction) -> AppResult<()> {
-        let turn_on = || turn_turntables_on(self.state);
+    /// Before `deck` is put on its record or its input by `action`: it must have one, a sound card
+    /// plugged in if the DJ said yes, else the DJ asked (see `deck::need_input`).
+    fn need_input(&self, deck: usize, action: DeckAction) -> AppResult<()> {
+        let plug_in = || plug_decks(self.state);
         let yes = matches!(self.source(), Source::Interface { confirmed: true });
         let target = Target::Deck(deck, action);
-        deck::read_turntables(self.state, deck, Some(&target), yes.then_some(&turn_on as deck::TurnOn))
+        deck::need_input(self.state, deck, Some(&target), yes.then_some(&plug_in as deck::PlugIn))
     }
 
     /// `deck` driven by `mode`, chosen by `action`.
     fn drive(&self, deck: usize, action: DeckAction, mode: Drive) -> AppResult<()> {
         if mode != Drive::Internal {
-            self.read_turntables(deck, action)?;
+            self.need_input(deck, action)?;
         }
         deck::set_mode(self.state, deck, mode, None)
     }

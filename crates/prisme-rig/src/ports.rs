@@ -48,7 +48,7 @@ pub enum Source {
     Booth,
     /// Inputs of a sound card.
     Input { device: DeviceKey, span: Span },
-    /// A turntable played by Prisme itself, to try the vinyl control without one.
+    /// A record played by Prisme itself, to try the vinyl control without a turntable.
     Simulated,
 }
 
@@ -66,8 +66,8 @@ pub enum Sink {
     Mixer {
         deck: u8,
     },
-    /// The record a deck reads, a turntable's.
-    Turntable {
+    /// A deck, for what comes into it: the timecode of a record, or a sound it plays through.
+    Deck {
         deck: u8,
     },
     Mic,
@@ -121,7 +121,7 @@ impl Cable {
                 span.stereo.then_some(()).ok_or(Refusal::NeedsAPair)
             }
             (Source::Master, Sink::Record) => Ok(()),
-            (Source::Input { span, .. }, Sink::Turntable { deck }) => {
+            (Source::Input { span, .. }, Sink::Deck { deck }) => {
                 if !deck_ok(*deck) {
                     return Err(Refusal::NoDeck);
                 }
@@ -131,7 +131,7 @@ impl Cable {
             (Source::Input { span, .. }, Sink::Record) => {
                 span.stereo.then_some(()).ok_or(Refusal::NeedsAPair)
             }
-            (Source::Simulated, Sink::Turntable { deck: 0 }) => Ok(()),
+            (Source::Simulated, Sink::Deck { deck: 0 }) => Ok(()),
             _ => Err(Refusal::Incompatible),
         }
     }
@@ -163,12 +163,12 @@ mod tests {
         assert_eq!(ok(Source::Booth, out(Span::pair(2))), Ok(()));
         assert_eq!(ok(Source::Deck { deck: 1 }, out(Span::pair(1))), Ok(()));
         assert_eq!(ok(Source::Deck { deck: 1 }, Sink::Mixer { deck: 1 }), Ok(()));
-        assert_eq!(ok(input(Span::pair(0)), Sink::Turntable { deck: 0 }), Ok(()));
+        assert_eq!(ok(input(Span::pair(0)), Sink::Deck { deck: 0 }), Ok(()));
         assert_eq!(ok(input(Span::mono(2)), Sink::Mic), Ok(()));
         assert_eq!(ok(input(Span::pair(2)), Sink::Aux), Ok(()));
         assert_eq!(ok(input(Span::pair(2)), Sink::Record), Ok(()));
         assert_eq!(ok(Source::Master, Sink::Record), Ok(()));
-        assert_eq!(ok(Source::Simulated, Sink::Turntable { deck: 0 }), Ok(()));
+        assert_eq!(ok(Source::Simulated, Sink::Deck { deck: 0 }), Ok(()));
     }
 
     #[test]
@@ -184,12 +184,12 @@ mod tests {
         );
         assert_eq!(refused(Source::Deck { deck: 0 }, Sink::Mixer { deck: 1 }), Err(Refusal::Incompatible));
         assert_eq!(refused(Source::Deck { deck: 3 }, out.clone()), Err(Refusal::NoDeck));
-        assert_eq!(refused(input, Sink::Turntable { deck: 2 }), Err(Refusal::NoDeck));
-        assert_eq!(refused(Source::Simulated, Sink::Turntable { deck: 1 }), Err(Refusal::Incompatible));
+        assert_eq!(refused(input, Sink::Deck { deck: 2 }), Err(Refusal::NoDeck));
+        assert_eq!(refused(Source::Simulated, Sink::Deck { deck: 1 }), Err(Refusal::Incompatible));
         let mono_out = Sink::Output { device: key("card"), span: Span::mono(0) };
         assert_eq!(refused(Source::Master, mono_out), Err(Refusal::NeedsAPair));
         let mono_in = Source::Input { device: key("card"), span: Span::mono(0) };
-        assert_eq!(refused(mono_in, Sink::Turntable { deck: 0 }), Err(Refusal::NeedsAPair));
+        assert_eq!(refused(mono_in, Sink::Deck { deck: 0 }), Err(Refusal::NeedsAPair));
     }
 
     #[test]
@@ -204,7 +204,7 @@ mod tests {
     #[test]
     fn only_the_outputs_add_up() {
         assert!(!Sink::Output { device: key("card"), span: Span::pair(0) }.takes_one());
-        assert!([Sink::Mixer { deck: 0 }, Sink::Turntable { deck: 0 }, Sink::Mic, Sink::Aux, Sink::Record]
+        assert!([Sink::Mixer { deck: 0 }, Sink::Deck { deck: 0 }, Sink::Mic, Sink::Aux, Sink::Record]
             .iter()
             .all(Sink::takes_one));
     }

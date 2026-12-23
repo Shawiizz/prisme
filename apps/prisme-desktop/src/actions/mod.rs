@@ -750,7 +750,7 @@ pub(crate) mod bench {
     use crate::state::LoadedTrack;
     use prisme_audio_io::Backend;
     use prisme_engine::{Command, Engine, EngineConfig, OutputRouting, Pairs};
-    use prisme_rig::{Plan, Resolved};
+    use prisme_rig::{Device, DeviceKey, Driver, Handle, Plan, Resolved};
     use prisme_session::JsonFile;
 
     /// How long a track of the tests lasts (s).
@@ -826,6 +826,27 @@ pub(crate) mod bench {
                 engine: Mutex::new(engine),
                 told: Mutex::default(),
             }
+        }
+
+        /// The sound cards there are to wire: the one named, four channels each way, or none.
+        pub fn plug_in(&self, card: Option<&str>) {
+            let handle = |side: &str| Some(Handle { id: side.into(), name: side.into() });
+            let card = card.map(|name| Device {
+                key: DeviceKey::new(name),
+                name: name.into(),
+                drivers: vec![Driver {
+                    backend: Backend::Asio,
+                    output: handle("out"),
+                    input: handle("in"),
+                    outputs: 4,
+                    inputs: 4,
+                    sample_rate: 48_000,
+                    buffer_range: None,
+                }],
+                controller: None,
+                is_default: false,
+            });
+            lock(&self.state.rig_listed).stand_in(card.into_iter().collect());
         }
 
         /// Four decks on the two turntables: C reads A's, D reads B's.
