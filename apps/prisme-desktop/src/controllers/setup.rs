@@ -5,6 +5,7 @@ use super::{base_port_name, in_order, port_of, ControllerSetup, Controllers, Key
 use crate::controller_profiles;
 use crate::dto::{ControllerDto, ControllersDto, OfferedProfileDto};
 use crate::error::{AppError, AppResult};
+use crate::rig::discovery::Plugged;
 use crate::state::{lock, AppState, Section};
 use prisme_control::hid::{self, Field};
 use prisme_control::{Control, Encoding, Key, Mapping, Mappings, Model, Profile, Reader, JOG_STEPS_PER_TURN};
@@ -149,6 +150,7 @@ impl Controllers {
             .filter(|known| known.model.mixes_in_software())
             .map(|known| known.model.name.clone())
             .collect();
+        self.find_plugged(state, &library);
         let changed = *lock(&state.all_in_one) != found;
         if !changed {
             return;
@@ -157,6 +159,31 @@ impl Controllers {
         state.moved(Section::Routing);
         if let Err(e) = crate::actions::mixer::route(state) {
             warn!("the mix not moved for the controllers plugged in: {e}");
+        }
+    }
+
+    /// The controllers plugged in, as the connections have them: where they come with a sound card,
+    /// they are one device with it.
+    fn find_plugged(&self, state: &AppState, library: &controller_profiles::Library) {
+        let setup = self.setup();
+        let plugged: Vec<Plugged> = lock(&self.plugged)
+            .iter()
+            .filter_map(|port| {
+                let known = library.chosen(port, setup.profile(port))?;
+                Some(Plugged {
+                    controller: prisme_rig::Controller {
+                        port: port.clone(),
+                        model: known.model.name.clone(),
+                        mixes_in_software: known.model.mixes_in_software(),
+                    },
+                    ports: known.model.ports.clone(),
+                })
+            })
+            .collect();
+        if *lock(&state.rig_controllers) != plugged {
+            *lock(&state.rig_controllers) = plugged;
+            state.rig_forget_devices();
+            state.moved(Section::Rig);
         }
     }
 

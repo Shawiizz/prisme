@@ -3,7 +3,7 @@
 use super::{
     AudioHealthDto, AudioStateDto, AutoDjStatusDto, ControllersStateDto, DeckPadsDto, DeckSettingsDto,
     DeckStatusDto, FoldersStateDto, LibraryListsDto, LibraryViewDto, MixerStateDto, PreferencesDto,
-    RecordingStatusDto, RoutingStateDto, StemsStateDto, TrackInfoDto,
+    RecordingStatusDto, RoutingStateDto, SchematicDto, StemsStateDto, TrackInfoDto,
 };
 use crate::state::{lock, AppState, Section};
 use prisme_actions::meter::Levels;
@@ -83,6 +83,9 @@ pub struct ControlStateDto {
     pub controllers: Option<ControllersStateDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub audio: Option<AudioStateDto>,
+    /// The schematic of the connections.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rig: Option<SchematicDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub folders: Option<FoldersStateDto>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -123,6 +126,7 @@ impl ControlStateDto {
                 Section::Settings => controls.preferences = Some(PreferencesDto::of(state)),
                 Section::Stems | Section::Controllers => {}
                 Section::Audio => controls.audio = Some(AudioStateDto::of(state)),
+                Section::Rig => controls.rig = Some(state.schematic()),
                 Section::Folders => controls.folders = Some(lock(&state.folders).clone()),
                 Section::AutoDj => controls.auto_dj = Some(lock(&state.auto_dj).clone()),
             }

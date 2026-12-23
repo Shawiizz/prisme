@@ -10,7 +10,7 @@ use serde::Serialize;
 /// A device to open, for its outputs or its inputs.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigEndpoint"))]
 pub struct Endpoint {
     pub device: DeviceKey,
     pub name: String,
@@ -58,7 +58,7 @@ pub enum Recorded {
 /// What is wrong with a cable.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigProblem"))]
 pub enum Problem {
     /// It goes to a device that is not plugged in.
     Absent { device: DeviceKey, name: String },

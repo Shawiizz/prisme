@@ -4676,6 +4676,7 @@ dependencies = [
  "prisme-import",
  "prisme-library",
  "prisme-media",
+ "prisme-rig",
  "prisme-session",
  "prisme-stems",
  "prisme-timecode",

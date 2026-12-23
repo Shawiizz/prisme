@@ -30,7 +30,7 @@ impl fmt::Display for DeviceKey {
 /// A device of a driver, as its system names it: by its id it is found again, by its name too
 /// where the id changed (see `prisme_audio_io::DeviceRef`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "DeviceHandle"))]
 pub struct Handle {
     pub id: String,
     pub name: String,
@@ -39,7 +39,7 @@ pub struct Handle {
 /// One way to reach a device's sound, a driver's.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigDriver"))]
 pub struct Driver {
     pub backend: Backend,
     /// Its outputs, if it has some.
@@ -56,7 +56,7 @@ pub struct Driver {
 /// A controller that comes with a device: one USB cable carries its MIDI and its sound.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigController"))]
 pub struct Controller {
     /// The MIDI or HID port it is opened on.
     pub port: String,
@@ -70,7 +70,7 @@ pub struct Controller {
 /// alone (its `drivers` then empty).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigDevice"))]
 pub struct Device {
     pub key: DeviceKey,
     pub name: String,
@@ -112,7 +112,7 @@ impl Device {
 
 /// A device met before, which may be plugged in or not.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "KnownDevice"))]
 pub struct Known {
     pub key: DeviceKey,
     pub name: String,
@@ -121,7 +121,7 @@ pub struct Known {
 /// What the DJ chose for a device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "DeviceSetup"))]
 pub struct Setup {
     /// The driver, or the best one.
     pub driver: Option<Backend>,

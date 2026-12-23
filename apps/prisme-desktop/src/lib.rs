@@ -69,6 +69,7 @@ mod picked;
 mod preferences;
 mod preview;
 mod recording;
+mod rig;
 mod sampler;
 mod scope_stream;
 mod shortcuts;
@@ -388,6 +389,22 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::audio::list_devices,
         commands::audio::measure_latency,
         commands::audio::timecode_formats,
+        commands::rig::rig_accept,
+        commands::rig::rig_connect,
+        commands::rig::rig_decline,
+        commands::rig::rig_device,
+        commands::rig::rig_disconnect,
+        commands::rig::rig_forget,
+        commands::rig::rig_hide,
+        commands::rig::rig_move,
+        commands::rig::rig_reset,
+        commands::rig::rig_reveal,
+        commands::rig::rig_set_buffer,
+        commands::rig::rig_set_driver,
+        commands::rig::rig_set_mixing,
+        commands::rig::rig_show,
+        commands::rig::rig_turntables,
+        commands::rig::rig_view,
         commands::auto_dj::set_auto_dj_fade,
         commands::controllers::cancel_learning,
         commands::controllers::choose_controller_profile,

@@ -14,6 +14,8 @@ use std::path::Path;
 #[serde(default, rename_all = "camelCase")]
 pub struct Preferences {
     pub audio: AudioSettings,
+    /// How the sound, the turntables and the controllers are wired.
+    pub rig: prisme_rig::Rig,
     #[serde(deserialize_with = "decks_of")]
     pub decks: [DeckPreferences; MAX_DECKS],
     pub dj: DjPreferences,

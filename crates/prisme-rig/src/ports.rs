@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 /// Channels of a device: a stereo pair, or one channel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ChannelSpan"))]
 pub struct Span {
     /// The first channel (0-based).
     pub first: u16,
@@ -36,7 +36,7 @@ impl Span {
 /// What plays into a cable.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CableSource"))]
 pub enum Source {
     /// A deck, after its own effects, before the software mixer.
     Deck { deck: u8 },
@@ -55,7 +55,7 @@ pub enum Source {
 /// What a cable plays into.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CableSink"))]
 pub enum Sink {
     /// Outputs of a sound card: what several cables play into adds up.
     Output {
@@ -84,7 +84,7 @@ impl Sink {
 
 /// One cable, from what plays to what takes it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigCable"))]
 pub struct Cable {
     pub from: Source,
     pub to: Sink,
@@ -93,7 +93,7 @@ pub struct Cable {
 /// Why two ports cannot be joined.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CableRefusal"))]
 pub enum Refusal {
     /// What plays there is not made for what takes it.
     Incompatible,

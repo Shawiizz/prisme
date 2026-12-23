@@ -356,6 +356,10 @@ pub struct AppState {
     /// The models plugged in whose faders drive Prisme's channels: they have no mixer of their
     /// own, Prisme mixes for them (see [`AppState::all_in_one`]).
     pub all_in_one: Mutex<Vec<String>>,
+    /// The controllers plugged in, as the connections have them.
+    pub rig_controllers: Mutex<Vec<crate::rig::discovery::Plugged>>,
+    /// The devices plugged in, listed (see [`AppState::rig_devices`]).
+    pub rig_listed: Mutex<crate::rig::Listed>,
     /// The tracks loaded on a deck whose analysis is awaited (see [`AppState::awaits_analysis`]).
     awaited_analyses: AtomicUsize,
     /// Where the decks were as the audio last stopped to start again: kept for the start
@@ -411,13 +415,15 @@ pub enum Section {
     Controllers,
     /// The audio settings and the devices running.
     Audio,
+    /// The connections: the devices, the cables between them.
+    Rig,
     /// The music folders, and how far their analysis is.
     Folders,
     AutoDj,
 }
 
 impl Section {
-    pub const ALL: [Section; 14] = [
+    pub const ALL: [Section; 15] = [
         Section::Mixer,
         Section::Routing,
         Section::Decks,
@@ -430,6 +436,7 @@ impl Section {
         Section::Stems,
         Section::Controllers,
         Section::Audio,
+        Section::Rig,
         Section::Folders,
         Section::AutoDj,
     ];
@@ -634,6 +641,8 @@ impl AppState {
             audio_start: Mutex::new(()),
             busy_output: Mutex::new(None),
             all_in_one: Mutex::default(),
+            rig_controllers: Mutex::default(),
+            rig_listed: Mutex::default(),
             awaited_analyses: AtomicUsize::new(0),
             carried: Mutex::default(),
             samplers: Mirrored::new(Samplers::default(), &revisions, Section::Decks),

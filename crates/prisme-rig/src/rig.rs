@@ -13,7 +13,7 @@ const KNOWN_KEPT: usize = 16;
 /// What the automatic wiring sees to: a hole there is filled, unless the DJ left it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigRole"))]
 pub enum Role {
     /// Where a deck is heard: on the software mixer, or on outputs of its own.
     Deck {
@@ -24,9 +24,24 @@ pub enum Role {
     Record,
 }
 
+/// What the DJ asked the schematic to show though no cable asks for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "SchematicItem"))]
+pub enum Shown {
+    /// The booth's monitors.
+    Booth,
+    Mic,
+    Aux,
+    /// The turntables' inputs of the decks.
+    Turntables,
+    /// The simulated turntable.
+    Simulated,
+}
+
 /// Where a node of the schematic was put.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "NodePosition"))]
 pub struct Position {
     pub x: f32,
     pub y: f32,
@@ -34,7 +49,7 @@ pub struct Position {
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigState"))]
 pub struct Rig {
     pub cables: Vec<Cable>,
     /// What was chosen of each device: its driver, its period.
@@ -45,6 +60,10 @@ pub struct Rig {
     pub declined: Vec<DeviceKey>,
     /// Roles the DJ cut the last cable of: nothing lays one again.
     pub unwired: Vec<Role>,
+    /// What the schematic shows apart from what the cables need.
+    pub shown: Vec<Shown>,
+    /// Devices the schematic shows though no cable goes to them.
+    pub revealed: Vec<DeviceKey>,
     /// Where the nodes of the schematic are, by name.
     pub layout: BTreeMap<String, Position>,
 }
@@ -116,6 +135,56 @@ impl Rig {
         self.unwired.contains(&role)
     }
 
+    /// Whether the schematic shows `item`: the DJ asked for it, or a cable needs it.
+    pub fn shows(&self, item: Shown) -> bool {
+        self.shown.contains(&item) || self.cables.iter().any(|c| Self::needs(c, item))
+    }
+
+    fn needs(cable: &Cable, item: Shown) -> bool {
+        match (&cable.from, &cable.to, item) {
+            (Source::Booth, _, Shown::Booth)
+            | (_, Sink::Mic, Shown::Mic)
+            | (_, Sink::Aux, Shown::Aux)
+            | (_, Sink::Turntable { .. }, Shown::Turntables)
+            | (Source::Simulated, _, Shown::Simulated) => true,
+            _ => false,
+        }
+    }
+
+    /// Whether the schematic shows the device `key`: a cable goes to it, a controller comes with
+    /// it, it is what the system plays on, or the DJ asked for it.
+    pub fn sees(&self, device: &Device) -> bool {
+        device.controller.is_some()
+            || device.is_default
+            || self.revealed.contains(&device.key)
+            || self.uses(&device.key)
+    }
+
+    pub fn reveal(&mut self, device: &DeviceKey) {
+        if !self.revealed.contains(device) {
+            self.revealed.push(device.clone());
+        }
+    }
+
+    pub fn conceal(&mut self, device: &DeviceKey) {
+        self.revealed.retain(|d| d != device);
+    }
+
+    pub fn show(&mut self, item: Shown) {
+        if !self.shown.contains(&item) {
+            self.shown.push(item);
+        }
+    }
+
+    /// Hides `item`, the cables it needs cut.
+    pub fn hide(&mut self, item: Shown) {
+        self.shown.retain(|s| *s != item);
+        let needing: Vec<Cable> = self.cables.iter().filter(|c| Self::needs(c, item)).cloned().collect();
+        for cable in needing {
+            self.disconnect(&cable.from, &cable.to);
+        }
+    }
+
     /// Whether any cable goes to or comes from `device`.
     pub fn uses(&self, device: &DeviceKey) -> bool {
         self.cables.iter().any(|c| c.device() == Some(device))
@@ -157,6 +226,7 @@ impl Rig {
         self.setups.remove(device);
         self.known.retain(|k| k.key != *device);
         self.declined.retain(|d| d != device);
+        self.revealed.retain(|d| d != device);
         self.layout.remove(device.as_str());
     }
 
@@ -275,6 +345,22 @@ mod tests {
         assert!(rig.is_unwired(Role::Master), "cut by the DJ: not laid again by itself");
         rig.accept(&key);
         assert!(rig.declined.is_empty());
+    }
+
+    #[test]
+    fn what_the_dj_added_is_shown_with_or_without_a_cable_until_it_is_hidden() {
+        let mut rig = Rig::default();
+        assert!(!rig.shows(Shown::Mic) && !rig.shows(Shown::Booth));
+        rig.show(Shown::Booth);
+        rig.show(Shown::Booth);
+        assert!(rig.shows(Shown::Booth) && rig.shown.len() == 1);
+        let input = Source::Input { device: DeviceKey::new("a"), span: Span::mono(2) };
+        rig.connect(input.clone(), Sink::Mic, 2).unwrap();
+        assert!(rig.shows(Shown::Mic), "a cable needs it");
+        rig.hide(Shown::Mic);
+        assert!(!rig.shows(Shown::Mic) && rig.cables.is_empty());
+        rig.hide(Shown::Booth);
+        assert!(!rig.shows(Shown::Booth));
     }
 
     #[test]

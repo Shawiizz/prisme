@@ -153,6 +153,9 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<PadPageDto>()
         // what the events tell
         .of::<CardOffer>()
+        .of::<SchematicDto>()
+        .of::<DeviceSettingsDto>()
+        .of::<prisme_rig::Rig>()
         .of::<OpenedDto>()
         .of::<PluggedIn>()
         .of::<UiActionDto>()

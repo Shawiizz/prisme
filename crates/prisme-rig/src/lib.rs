@@ -18,4 +18,4 @@ pub use auto::{layered_pair, Context, Style};
 pub use device::{Controller, Device, DeviceKey, Driver, Handle, Known, Setup};
 pub use plan::{plan, Endpoint, Plan, Problem, Resolved, Slot, Wiring};
 pub use ports::{Cable, Refusal, Sink, Source, Span};
-pub use rig::{Position, Rig, Role};
+pub use rig::{Position, Rig, Role, Shown};
