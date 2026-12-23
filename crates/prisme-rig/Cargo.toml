@@ -1,0 +1,18 @@
+[package]
+name = "prisme-rig"
+description = "How the sound, the turntables and the controllers are wired: cables between ports, laid by themselves"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+prisme-audio-io.workspace = true
+prisme-engine.workspace = true
+serde.workspace = true
+ts-rs = { workspace = true, optional = true }
+
+[features]
+# The TypeScript types of what the interface is sent (see the app's `ts_types`).
+ts = ["dep:ts-rs", "prisme-audio-io/ts", "prisme-engine/ts"]

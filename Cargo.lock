@@ -4773,6 +4773,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "prisme-rig"
+version = "0.14.7"
+dependencies = [
+ "prisme-audio-io",
+ "prisme-engine",
+ "serde",
+ "ts-rs",
+]
+
+[[package]]
 name = "prisme-session"
 version = "0.14.7"
 dependencies = [

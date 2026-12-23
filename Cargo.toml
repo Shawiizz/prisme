@@ -24,6 +24,7 @@ prisme-control = { path = "crates/prisme-control" }
 prisme-actions = { path = "crates/prisme-actions" }
 prisme-stems = { path = "crates/prisme-stems" }
 prisme-update = { path = "crates/prisme-update" }
+prisme-rig = { path = "crates/prisme-rig" }
 
 anyhow = "1"
 thiserror = "2"
