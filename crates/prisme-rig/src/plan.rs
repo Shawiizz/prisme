@@ -64,12 +64,14 @@ pub enum Problem {
     Absent { device: DeviceKey, name: String },
     /// It goes to channels the device does not have, with the driver it is opened with.
     Beyond { device: DeviceKey, name: String },
+    /// It goes to a device beyond those that can be played on, or come in by, at once.
+    Unused { device: DeviceKey, name: String },
 }
 
 impl Problem {
     pub fn device(&self) -> &DeviceKey {
         match self {
-            Problem::Absent { device, .. } | Problem::Beyond { device, .. } => device,
+            Problem::Absent { device, .. } | Problem::Beyond { device, .. } | Problem::Unused { device, .. } => device,
         }
     }
 }
@@ -113,18 +115,61 @@ impl Plan {
             .collect()
     }
 
+    /// Whether `other` opens the same devices, the same way: nothing but the cables between the
+    /// ports differs, which the engine takes while it runs.
+    pub fn same_devices(&self, other: &Self) -> bool {
+        self.outputs == other.outputs && self.inputs == other.inputs && self.simulated == other.simulated
+    }
+
+    /// The plan for an audio that plays on at most `outputs` devices and comes in by at most
+    /// `inputs`: the devices after them are not opened, and what is cabled to them waits.
+    pub fn limited(mut self, outputs: usize, inputs: usize) -> Self {
+        let mut dropped = self.outputs.split_off(outputs.min(self.outputs.len()));
+        dropped.extend(self.inputs.split_off(inputs.min(self.inputs.len())));
+        for endpoint in dropped {
+            let problem = Problem::Unused { device: endpoint.device, name: endpoint.name };
+            if !self.problems.contains(&problem) {
+                self.problems.push(problem);
+            }
+        }
+        let (outs, ins) = (self.outputs.len(), self.inputs.len());
+        let wiring = &mut self.wiring;
+        let keep = |slots: &mut Vec<Slot>, endpoints: usize| slots.retain(|s| s.endpoint < endpoints);
+        for deck in &mut wiring.decks {
+            keep(&mut deck.direct, outs);
+        }
+        for slots in [&mut wiring.master, &mut wiring.headphones, &mut wiring.booth] {
+            keep(slots, outs);
+        }
+        for slot in &mut wiring.turntables {
+            *slot = slot.filter(|s| s.endpoint < ins);
+        }
+        for live in [&mut wiring.mic, &mut wiring.aux] {
+            *live = live.filter(|(s, _)| s.endpoint < ins);
+        }
+        if let Some(Recorded::Input(slot)) = wiring.record {
+            if slot.endpoint >= ins {
+                wiring.record = Some(Recorded::Master);
+            }
+        }
+        self
+    }
+
     /// The wiring on the channels of the endpoints as they are opened, `outputs` and `inputs`
-    /// being where each begins among the others (see [`Plan::offsets`]).
+    /// being where each begins among the others (see [`Plan::offsets`]). With no device to
+    /// play on, the software mixer on the system's default.
     pub fn resolve(&self, outputs: &[usize], inputs: &[usize]) -> Resolved {
         let pairs = |slots: &[Slot]| Pairs::of(slots.iter().map(|s| outputs[s.endpoint] + s.first));
         let wiring = &self.wiring;
         let mut routing = OutputRouting::default();
-        for (d, route) in routing.decks.iter_mut().enumerate().take(self.decks) {
-            *route = DeckRoute { mixer: wiring.decks[d].mixer, direct: pairs(&wiring.decks[d].direct) };
+        if !self.outputs.is_empty() {
+            for (d, route) in routing.decks.iter_mut().enumerate().take(self.decks) {
+                *route = DeckRoute { mixer: wiring.decks[d].mixer, direct: pairs(&wiring.decks[d].direct) };
+            }
+            routing.master = pairs(&wiring.master);
+            routing.headphones = pairs(&wiring.headphones);
+            routing.booth = pairs(&wiring.booth);
         }
-        routing.master = pairs(&wiring.master);
-        routing.headphones = pairs(&wiring.headphones);
-        routing.booth = pairs(&wiring.booth);
         let input = |slot: Slot| inputs[slot.endpoint] + slot.first;
         let live = |live: Option<(Slot, bool)>| {
             live.map(|(slot, stereo)| InputChannels { first: input(slot), stereo })
@@ -420,5 +465,44 @@ mod tests {
         rig.cables.push(Cable { from: Source::Deck { deck: 3 }, to: Sink::Mixer { deck: 3 } });
         let plan = plan(&rig, &[card("Speakers", 2, 0)], TWO);
         assert_eq!(plan, Plan { decks: 2, ..Plan::default() });
+    }
+
+    #[test]
+    fn devices_beyond_those_that_can_be_opened_wait_and_say_so() {
+        let flx4 = controller("DDJ-FLX4", 4, true);
+        let umc = card("UMC404HD", 4, 4);
+        let mut rig = Rig::default();
+        rig.autowire(&[flx4.clone(), umc.clone()], TWO);
+        rig.connect(Source::Deck { deck: 1 }, out("UMC404HD", 1), 2).unwrap();
+        rig.connect(input("UMC404HD", Span::pair(0)), Sink::Turntable { deck: 0 }, 2).unwrap();
+        let full = plan(&rig, &[flx4.clone(), umc.clone()], TWO);
+        assert_eq!((full.outputs.len(), full.inputs.len()), (2, 1));
+        let one = full.clone().limited(1, 1);
+        assert_eq!((one.outputs.len(), one.inputs.len()), (1, 1));
+        assert_eq!(one.outputs[0].device.as_str(), "DDJ-FLX4");
+        assert!(one.wiring.decks[1].direct.is_empty(), "deck B's direct pair was on the UMC");
+        assert_eq!(one.problems, [Problem::Unused { device: DeviceKey::new("UMC404HD"), name: "UMC404HD".into() }]);
+        let none = full.limited(1, 0);
+        assert!(none.inputs.is_empty() && none.wiring.turntables == [None; MAX_DECKS], "no input is opened");
+    }
+
+    #[test]
+    fn no_device_to_play_on_leaves_the_software_mixer_on_the_default_devices() {
+        let plan = Plan { decks: 2, ..Plan::default() };
+        assert_eq!(plan.resolve_whole().routing, OutputRouting::default());
+    }
+
+    #[test]
+    fn plans_that_open_the_same_devices_differ_by_their_cables_only() {
+        let umc = card("UMC404HD", 4, 4);
+        let mut rig = Rig::default();
+        rig.autowire(std::slice::from_ref(&umc), TWO);
+        let before = plan(&rig, std::slice::from_ref(&umc), TWO);
+        rig.set_style(crate::Style::Software, std::slice::from_ref(&umc), TWO);
+        let after = plan(&rig, std::slice::from_ref(&umc), TWO);
+        assert!(before.same_devices(&after) && before != after);
+        rig.set_driver(&umc.key, Some(Backend::Wasapi));
+        rig.set_buffer(&umc.key, Some(64));
+        assert!(!before.same_devices(&plan(&rig, std::slice::from_ref(&umc), TWO)), "another period");
     }
 }
