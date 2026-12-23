@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Prisme · Branchements</title>
+    <link rel="stylesheet" href="../../frontend/src/styles/fonts.css" />
+    <link rel="stylesheet" href="../../frontend/src/styles/tokens.css" />
+    <link rel="stylesheet" href="../../frontend/src/styles/components.css" />
+    <link rel="stylesheet" href="../reference/mock.css" />
+    <link rel="stylesheet" href="branchements.css" />
+  </head>
+  <body>
+    <div class="page-head">
+      <h1>Branchements</h1>
+      <p>
+        <b>Un seul écran pour tout ce qui se branche.</b> Il remplace les pages Audio, Platines, Mixage et la liste des
+        contrôleurs : on y voit le chemin du son, des platines et des decks jusqu’aux enceintes et au casque, et on le
+        change en <b>tirant un câble</b>. Rien n’est à régler tant que c’est évident : brancher une FLX4 la câble toute seule.
+        <b>Essayez</b> : tirez un câble vers une autre paire de sorties, déplacez une carte par son titre, cliquez la carte, la
+        table ou une platine pour ses réglages, changez la table de Prisme à Externe.
+      </p>
+    </div>
+
+    <div class="sim">
+      <span class="pr-label">Scénario</span>
+      <div class="pr-seg" role="radiogroup">
+        <button role="radio" aria-checked="true" data-scenario="flx4">FLX4 seule</button>
+        <button role="radio" aria-checked="false" data-scenario="vinyl">Platines, UMC404HD et table</button>
+        <button role="radio" aria-checked="false" data-scenario="solo">Ordinateur seul</button>
+      </div>
+      <button class="pr-btn pr-btn--sm" data-plug hidden>Brancher une FLX4</button>
+      <button class="pr-btn pr-btn--sm" data-unplug-umc hidden>Débrancher la UMC404HD</button>
+    </div>
+
+    <div class="screen bx" id="desktop">
+      <div class="titlebar">
+        <span class="wordmark">prisme</span>
+        <div class="pr-seg mode" role="radiogroup">
+          <button role="radio" aria-checked="false">DECKS</button><button role="radio" aria-checked="false">BIBLIOTHÈQUE</button>
+        </div>
+        <span class="grow"></span>
+        <span class="pr-btn pr-btn--ghost pr-btn--sm">Enregistrer</span>
+        <span class="pr-chip" style="border-color: var(--pr-light); color: var(--pr-text)"><span class="pr-sig pr-sig--ok"></span>Branchements</span>
+        <span class="pr-btn pr-btn--ghost pr-btn--sm">Réglages</span>
+        <span class="win"><span>–</span><span>▢</span><span>✕</span></span>
+      </div>
+
+      <div class="bar">
+        <button class="pr-btn pr-btn--ghost pr-btn--sm" data-back>‹ Decks</button>
+        <h2>Branchements</h2>
+        <span class="pr-chip" data-status></span>
+        <span class="grow"></span>
+        <button class="pr-btn pr-btn--sm" data-menu>+ Ajouter</button>
+        <button class="pr-btn pr-btn--sm" data-tidy>Ranger</button>
+      </div>
+
+      <div class="canvas"></div>
+
+      <div class="foot">
+        <span class="key" style="--wire: var(--pr-light)"><i></i>Master</span>
+        <span class="key" style="--wire: var(--pr-cue)"><i></i>Casque</span>
+        <span class="key" style="--wire: var(--pr-ok)"><i></i>Platines</span>
+        <span class="key" style="--wire: var(--pr-text-3)"><i class="is-control"></i>Contrôle</span>
+        <span class="grow"></span>
+        <span data-health></span>
+      </div>
+
+      <div class="menu" hidden>
+        <button data-add="booth"><span class="ico"><svg viewBox="0 0 20 20"><rect x="5" y="2.5" width="10" height="15" rx="1.5"/><circle cx="10" cy="12.5" r="2.6"/><circle cx="10" cy="6" r="1"/></svg></span>Cabine<small>sortie</small></button>
+        <button data-add="mic"><span class="ico"><svg viewBox="0 0 20 20"><rect x="7.5" y="2.5" width="5" height="9" rx="2.5"/><path d="M4.5 9.5a5.5 5.5 0 0011 0M10 15v3"/></svg></span>Micro<small>entrée</small></button>
+        <button data-add="aux"><span class="ico"><svg viewBox="0 0 20 20"><path d="M2 10h4M14 10h4"/><rect x="6" y="6" width="8" height="8" rx="1.5"/></svg></span>Ligne aux<small>entrée</small></button>
+        <button data-add="sim"><span class="ico"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="2"/></svg></span>Platine simulée<small>pour essayer</small></button>
+      </div>
+      <div class="drawer"></div>
+      <div class="toasts"></div>
+    </div>
+
+    <div class="notes">
+      <div>
+        <b>Brancher suffit</b>
+        Une FLX4 est un contrôleur et une carte son à la fois : Prisme la pose comme un seul objet, met le master sur ses
+        sorties 1-2, le casque sur 3-4 et fait la table pour elle. Il ne pose une question que si deux cartes se
+        disputent le même rôle, et la question est un câble en attente, pas une liste déroulante.
+      </div>
+      <div>
+        <b>On voit ce qui se passe</b>
+        Un câble par chemin du son, à la couleur de ce qu’il porte, un niveau vivant sous chaque sortie. Une carte
+        enregistrée mais débranchée reste là, en pointillés, ses câbles en rouge : on voit ce qui manque, et on l’oublie
+        d’un geste. Plus de réglage caché derrière un message orange.
+      </div>
+      <div>
+        <b>Les réglages sont sur l’objet</b>
+        Pilote, réactivité, mesure de la latence : sur la carte. Courbe du crossfader, limiteur, talkover : sur la table.
+        Disque et signal : sur la platine. Le pilote est choisi pour vous (ASIO si la carte en a un), on ne le change que
+        si ça ne va pas.
+      </div>
+    </div>
+
+    <div class="moved">
+      <h2>Où est passé chaque réglage</h2>
+      <table>
+        <thead><tr><th>Avant (Réglages)</th><th></th><th>Maintenant</th></tr></thead>
+        <tbody>
+          <tr><td>Audio · Type de pilote</td><td>→</td><td>Sur la carte : Pilote, « Auto » par défaut, choisi pour vous</td></tr>
+          <tr><td>Audio · Sortie</td><td>→</td><td>Le câble Master (et Casque) vers une paire de sorties</td></tr>
+          <tr><td>Audio · Buffer</td><td>→</td><td>Sur la carte : Réactivité, trois crans avec la valeur en ms</td></tr>
+          <tr><td>Audio · Latence</td><td>→</td><td>Sur la carte : Mesurer</td></tr>
+          <tr><td>Platines · Entrée (interface DVS)</td><td>→</td><td>Le câble de la carte vers Platine A ou Platine B</td></tr>
+          <tr><td>Platines · Platine simulée</td><td>→</td><td>+ Ajouter › Platine simulée (pour essayer)</td></tr>
+          <tr><td>Platines · Continuer après la fin du disque</td><td>→</td><td>Clic sur la platine</td></tr>
+          <tr><td>Mixage · Mixage (externe ou logiciel)</td><td>→</td><td>L’interrupteur Table : Prisme · Externe, en haut de Prisme ; le schéma change tout de suite</td></tr>
+          <tr><td>Mixage · Mixer pour un contrôleur tout-en-un</td><td>→</td><td>Automatique ; un interrupteur sur la carte du contrôleur</td></tr>
+          <tr><td>Mixage · Casque, Cabine</td><td>→</td><td>Le câble Casque ; Cabine par + Ajouter, puis son câble</td></tr>
+          <tr><td>Mixage · Micro, Ligne aux</td><td>→</td><td>+ Ajouter, puis le câble d’une entrée de la carte</td></tr>
+          <tr><td>Mixage · Talkover, Courbe, Limiteur, Format d’enregistrement</td><td>→</td><td>Clic sur la table</td></tr>
+          <tr><td>Contrôleurs · branchés et en service</td><td>→</td><td>Les cartes du schéma (« Oublier » pour retirer) ; les assignations restent dans Contrôleurs</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="phone-note">
+      <h2>Sur le téléphone</h2>
+      <p>
+        Le même schéma, à l’horizontale, avec des prises de 44 px. Un seul appareil tient à côté de Prisme ; avec plusieurs,
+        le schéma se fait glisser du doigt. Les réglages d’un objet s’ouvrent dans un volet à droite.
+      </p>
+    </div>
+    <div class="phone bx" id="phone">
+      <div class="bar">
+        <button class="pr-btn pr-btn--ghost pr-btn--icon" data-back aria-label="Retour"><span class="ico" style="width:18px;height:18px;display:block"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l-6 6 6 6"/></svg></span></button>
+        <h2>Branchements</h2>
+        <span class="pr-chip" data-status></span>
+        <span class="grow"></span>
+        <span data-health style="color: var(--pr-text-3); font-size: var(--pr-size-small)"></span>
+      </div>
+      <div class="canvas"></div>
+      <div class="drawer"></div>
+      <div class="toasts"></div>
+    </div>
+
+    <script src="branchements.js"></script>
+  </body>
+</html>
