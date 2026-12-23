@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { invoke } from '@tauri-apps/api/core';
+import { errorText } from '../errors';
 import { t } from '../i18n/i18n';
 import { EngineService } from './engine.service';
 import type {
@@ -9,6 +10,7 @@ import type {
   DeviceKey,
   DeviceOffer,
   DeviceSettings,
+  DriverDevice,
   NodePosition,
   RigCable,
   Schematic,
@@ -103,6 +105,27 @@ export class RigService {
   /** `device` forgotten: its cables, its choices and its name. */
   forget(device: DeviceKey): Promise<boolean> {
     return this.edit(() => this.send('rig_forget', { device }));
+  }
+
+  /** The devices only their driver knows (ASIO, JACK): none, and the error shown, if they cannot
+   * be asked. */
+  async driverDevices(): Promise<readonly DriverDevice[]> {
+    try {
+      return await invoke<DriverDevice[]>('rig_driver_devices');
+    } catch (e) {
+      this.engine.error.set(errorText(e));
+      return [];
+    }
+  }
+
+  /** One of them put on the schematic, for the DJ to cable. */
+  addDriver(device: DriverDevice): Promise<boolean> {
+    return this.edit(() => this.send('rig_add_driver', { device }));
+  }
+
+  /** The audio started again as it is cabled, after it stopped or failed. */
+  restart(): Promise<boolean> {
+    return this.edit(() => this.send('restart_audio', {}));
   }
 
   /** Every cable cut and laid again by itself, the cards back in their places. */

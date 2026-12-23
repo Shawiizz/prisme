@@ -298,9 +298,6 @@ impl Rig {
         if home.dj_interface(driver) && !home.all_in_one() {
             self.lay_inputs(home, ctx);
         }
-        if !self.is_unwired(Role::Record) && self.cables_to(&Sink::Record).next().is_none() {
-            let _ = self.lay_cable(Cable { from: Source::Master, to: Sink::Record }, ctx.decks);
-        }
     }
 
     /// Plugs the inputs of `device` into the decks that take nothing in, those the DJ cut left
@@ -386,8 +383,7 @@ mod tests {
         assert!(mixed(&rig, 0) && mixed(&rig, 1));
         assert!(has(&rig, Source::Master, out("DDJ-FLX4", 0)));
         assert!(has(&rig, Source::Headphones, out("DDJ-FLX4", 1)));
-        assert!(has(&rig, Source::Master, Sink::Record));
-        assert_eq!(rig.cables.len(), 5);
+        assert_eq!(rig.cables.len(), 4);
         assert!(!rig.by_hand);
     }
 
@@ -398,7 +394,7 @@ mod tests {
         assert!(has(&rig, Source::Deck { deck: 1 }, out("UMC404HD", 1)));
         assert!(rig.cables_from(&Source::Headphones).next().is_none(), "both pairs go to the mixer");
         assert!(!mixed(&rig, 0));
-        assert_eq!(rig.cables_from(&Source::Master).filter(|c| c.to != Sink::Record).count(), 0);
+        assert!(rig.cables_from(&Source::Master).next().is_none());
     }
 
     #[test]
@@ -584,7 +580,7 @@ mod tests {
         assert!(!rig.autowire(std::slice::from_ref(&six), TWO), "though another suits the device");
         rig.set_style(Style::External, std::slice::from_ref(&six), TWO);
         assert!(!mixed(&rig, 0) && has(&rig, Source::Deck { deck: 1 }, out("Six", 1)));
-        assert_eq!(rig.cables_from(&Source::Master).filter(|c| c.to != Sink::Record).count(), 0);
+        assert!(rig.cables_from(&Source::Master).next().is_none());
     }
 
     #[test]

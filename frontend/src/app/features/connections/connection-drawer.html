@@ -20,6 +20,8 @@
     <app-device-drawer [device]="d.device" />
   } @else if (d.kind === 'mixer') {
     <app-mixer-drawer />
+  } @else if (d.kind === 'live') {
+    <app-live-drawer [source]="d.source" />
   } @else {
     <app-deck-drawer [deck]="d.deck" />
   }

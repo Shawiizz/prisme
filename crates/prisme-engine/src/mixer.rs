@@ -275,7 +275,7 @@ impl Mixer {
             split_cue: false,
             headphone_gain: 1.0,
             headphones: Ramp::new(1.0),
-            mic: LiveInput::new(max_block_frames, sample_rate),
+            mic: LiveInput::new(max_block_frames, sample_rate).centred(),
             aux: LiveInput::new(max_block_frames, sample_rate),
             talkover: Talkover::new(sample_rate),
             unmuted: std::array::from_fn(|_| Smoothed::new(1.0, GLIDE_S, sample_rate)),

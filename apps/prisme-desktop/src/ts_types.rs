@@ -150,6 +150,7 @@ fn the_page_has_the_types_the_backend_declares() {
         // what the events tell
         .of::<SchematicDto>()
         .of::<DeviceSettingsDto>()
+        .of::<DriverDevice>()
         .of::<prisme_rig::Rig>()
         .of::<OpenedDto>()
         .of::<PluggedIn>()

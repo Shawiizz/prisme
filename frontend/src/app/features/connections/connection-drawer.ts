@@ -6,15 +6,16 @@ import { ConnectionIcon } from './connection-icon';
 import { ConnectionsBoard, Drawer } from './connections-board';
 import { DeckDrawer } from './deck-drawer';
 import { DeviceDrawer } from './device-drawer';
+import { LiveDrawer } from './live-drawer';
 import { MixerDrawer } from './mixer-drawer';
 
 /**
  * The settings of what was pressed, in a drawer at the right of the schematic: a card, the
- * mixer, a deck. A card that is away can be forgotten from it.
+ * mixer, a deck, the microphone or the aux line. A card that is away can be forgotten from it.
  */
 @Component({
   selector: 'app-connection-drawer',
-  imports: [ConnectionIcon, DeckDrawer, DeviceDrawer, MixerDrawer, TPipe],
+  imports: [ConnectionIcon, DeckDrawer, DeviceDrawer, LiveDrawer, MixerDrawer, TPipe],
   templateUrl: './connection-drawer.html',
   styleUrl: './connection-drawer.scss',
   host: { role: 'dialog', '[attr.aria-label]': 'titles().title' },
@@ -44,6 +45,11 @@ export class ConnectionDrawer {
         };
       case 'deck':
         return { title: t('Deck {deck}', { deck: deckLetter(drawer.deck) }), subtitle: null };
+      case 'live':
+        return {
+          title: drawer.source === 'mic' ? t('Microphone') : t('Aux line'),
+          subtitle: null,
+        };
     }
   });
   /** A card that is away can only be forgotten. */

@@ -22,12 +22,20 @@ fn control_node(key: &DeviceKey) -> String {
     format!("device:{key}:control")
 }
 
+/// The port a cable on `span` is drawn at: that of its pair, one channel of it or both.
 fn pair_name(span: Span) -> String {
-    if span.stereo {
-        format!("pair{}", span.first / 2)
-    } else {
-        format!("mono{}", span.first)
-    }
+    format!("pair{}", span.first / 2)
+}
+
+/// The spans of the ports of a side with `channels`: a pair each, the last alone if they are odd.
+fn spans(channels: usize) -> impl Iterator<Item = Span> {
+    (0..channels.div_ceil(2) as u16).map(move |pair| {
+        if 2 * usize::from(pair) + 2 <= channels {
+            Span::pair(pair)
+        } else {
+            Span::mono(2 * pair)
+        }
+    })
 }
 
 /// The id of the port of `source`, on the node that has it.
@@ -68,7 +76,6 @@ enum Flow {
 
 fn kind_of(cable: &Cable) -> CableKindDto {
     match (&cable.from, &cable.to) {
-        (Source::Master, Sink::Record) => CableKindDto::Record,
         (Source::Master, _) => CableKindDto::Master,
         (Source::Headphones, _) => CableKindDto::Headphones,
         (Source::Booth, _) => CableKindDto::Booth,
@@ -87,15 +94,15 @@ fn meter_of(source: &Source) -> Option<MeterDto> {
     }
 }
 
-/// The spans of a device's channels there are cables on, whatever the device has: a device away
+/// The pairs of a device's channels there are cables on, whatever the device has: a device away
 /// is drawn by them alone.
 fn cabled_spans(rig: &Rig, key: &DeviceKey, output: bool) -> Vec<Span> {
     let mut spans: Vec<Span> = rig
         .cables
         .iter()
         .filter_map(|c| match (&c.from, &c.to, output) {
-            (_, Sink::Output { device, span }, true) if device == key => Some(*span),
-            (Source::Input { device, span }, _, false) if device == key => Some(*span),
+            (_, Sink::Output { device, span }, true) if device == key => Some(Span::pair(span.first / 2)),
+            (Source::Input { device, span }, _, false) if device == key => Some(Span::pair(span.first / 2)),
             _ => None,
         })
         .collect();
@@ -160,6 +167,19 @@ pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan, ctx: Context) -> Sc
             _ => PortStateDto::Free,
         }
     };
+    // the cables of a pair are drawn at its port, those that take one channel of it too
+    let input_state = |key: &DeviceKey, at: Span| {
+        let on: Vec<&Cable> = rig
+            .cables
+            .iter()
+            .filter(|c| matches!(&c.from, Source::Input { device, span } if device == key && span.first / 2 == at.first / 2))
+            .collect();
+        match (on.is_empty(), on.iter().any(|c| is_broken(plan, c))) {
+            (_, true) => PortStateDto::Broken,
+            (false, false) => PortStateDto::Linked,
+            _ => PortStateDto::Free,
+        }
+    };
     let sink_state = |sink: &Sink| {
         let cables: Vec<&Cable> = rig.cables.iter().filter(|c| c.to == *sink).collect();
         match (cables.is_empty(), cables.iter().any(|c| is_broken(plan, c))) {
@@ -169,7 +189,7 @@ pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan, ctx: Context) -> Sc
         }
     };
     let decks = 0..ctx.decks as u8;
-    let live = [(Shown::Mic, Sink::Mic), (Shown::Aux, Sink::Aux)];
+    let live = [(Shown::Mic, Sink::Mic), (Shown::Aux, Sink::Aux), (Shown::Record, Sink::Record)];
     let live = live.into_iter().filter(|(item, _)| rig.shows(*item)).map(|(_, sink)| sink);
     for sink in decks.clone().map(|deck| Sink::Deck { deck }).chain(live) {
         prisme.push((
@@ -290,10 +310,10 @@ pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan, ctx: Context) -> Sc
         }
         if inputs > 0 {
             let id = inputs_node(&device.key);
-            let ports = (0..inputs / 2)
-                .map(|pair| {
-                    let source = Source::Input { device: device.key.clone(), span: Span::pair(pair as u16) };
-                    let state = state_of(&source, None);
+            let ports = spans(inputs)
+                .map(|span| {
+                    let source = Source::Input { device: device.key.clone(), span };
+                    let state = input_state(&device.key, span);
                     let id = source_port(&source);
                     (port(id, EndDto::Source { source: source.clone() }, state, None), Flow::Source(source))
                 })
@@ -442,7 +462,7 @@ pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan, ctx: Context) -> Sc
     let mut nodes: Vec<Option<NodeDto>> = nodes.into_iter().map(Some).collect();
     let nodes = std::iter::once(0).chain(order).filter_map(|n| nodes[n].take()).collect();
 
-    let add_menu = [Shown::Booth, Shown::Mic, Shown::Aux, Shown::Simulated]
+    let add_menu = [Shown::Booth, Shown::Mic, Shown::Aux, Shown::Record, Shown::Simulated]
         .map(|item| AddDto { item, added: rig.shows(item) })
         .to_vec();
     let others =
@@ -652,6 +672,27 @@ mod tests {
         assert!(!node(&drawn, "device:UMC:inputs").present);
         assert!(drawn.cables.iter().any(|c| c.broken && c.from == "prisme|deck0"));
         assert!(!drawn.problems.is_empty());
+    }
+
+    #[test]
+    fn one_channel_of_a_pair_is_drawn_at_its_port_and_an_odd_channel_has_its_own() {
+        let devices = [card("Desk", 0, 4), card("USB microphone", 0, 1)];
+        let mut rig = Rig::default();
+        for device in &devices {
+            rig.reveal(&device.key);
+        }
+        let input = |device: &str, span| Source::Input { device: DeviceKey::new(device), span };
+        rig.connect(input("Desk", Span::mono(3)), Sink::Mic, 2).unwrap();
+        rig.connect(input("Desk", Span::pair(0)), Sink::Record, 2).unwrap();
+        let drawn = drawn(&rig, &devices);
+        assert_eq!(cable(&drawn, "device:Desk:inputs|pair1", "prisme|mic").kind, CableKindDto::Live);
+        assert_eq!(cable(&drawn, "device:Desk:inputs|pair0", "prisme|record").kind, CableKindDto::Record);
+        let desk = node(&drawn, "device:Desk:inputs");
+        assert_eq!(desk.ports.len(), 2);
+        assert!(desk.ports.iter().all(|p| p.state == PortStateDto::Linked));
+        let alone = &node(&drawn, "device:USB microphone:inputs").ports;
+        assert_eq!(alone.len(), 1);
+        assert_eq!(alone[0].targets, ["prisme|mic"], "a deck and a recording take a pair");
     }
 
     #[test]

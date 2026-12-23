@@ -21,16 +21,20 @@ import { ConnectionDrawer } from './connection-drawer';
 import { ConnectionIcon, IconName } from './connection-icon';
 import { ConnectionNode } from './connection-node';
 import { ConnectionsBoard } from './connections-board';
-import { AddEntry } from './connections-model';
+import { AddEntry, Status } from './connections-model';
 import { PrismeNode } from './prisme-node';
-import type { SchematicItem } from '../../core/models/backend';
+import type { DriverDevice, SchematicItem } from '../../core/models/backend';
 
 const ITEM_ICONS: Record<SchematicItem, IconName> = {
   booth: 'booth',
   mic: 'mic',
   aux: 'line',
+  record: 'rec',
   simulated: 'record',
 };
+
+/** The systems with drivers that reach sound cards on their own: ASIO, JACK. */
+const OTHER_DRIVERS = !PHONE && !/Mac/.test(navigator.platform);
 
 /**
  * The connections: where the sound goes from the turntables and the decks to the speakers and the
@@ -62,6 +66,18 @@ export class Connections {
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
 
   protected readonly menu = signal(false);
+  protected readonly OTHER_DRIVERS = OTHER_DRIVERS;
+  protected readonly DRIVER_NAMES = BACKEND_NAMES;
+  /** The devices only their driver knows, once they are asked for. */
+  protected readonly drivers = signal<'looking' | readonly DriverDevice[] | null>(null);
+  /** Nothing is heard: the audio stopped, or its engine failed. */
+  protected readonly silent = computed(() => {
+    const status = this.engine.status();
+    return !!status && (!status.audioRunning || !!status.health?.engineFailed);
+  });
+  protected readonly status = computed<Status>(() =>
+    this.silent() ? { ok: false, text: t('audio stopped') } : this.board.status(),
+  );
   protected readonly label = computed(() => t('Connections'));
   /** The sizes the styles take from the metrics of the board. */
   protected readonly vars = computed(() => {
@@ -115,7 +131,7 @@ export class Connections {
       () => this.board.shown() !== null,
       () => this.board.close(),
     );
-    overlay(this.menu, () => this.menu.set(false));
+    overlay(this.menu, () => this.closeMenu());
     const destroyed = inject(DestroyRef);
     afterNextRender(() => {
       const element = this.canvas().nativeElement;
@@ -141,8 +157,29 @@ export class Connections {
     return entry.kind === 'item' ? ITEM_ICONS[entry.item] : 'card';
   }
 
-  protected add(entry: AddEntry) {
+  protected closeMenu() {
     this.menu.set(false);
+    this.drivers.set(null);
+  }
+
+  /** Asks the drivers for the devices no sound card of the system stands for. */
+  protected async lookForDrivers() {
+    this.drivers.set('looking');
+    const found = await this.rig.driverDevices();
+    if (this.menu()) this.drivers.set(found);
+  }
+
+  protected addDriver(device: DriverDevice) {
+    this.closeMenu();
+    void this.rig.addDriver(device);
+  }
+
+  protected restart() {
+    void this.rig.restart();
+  }
+
+  protected add(entry: AddEntry) {
+    this.closeMenu();
     if (entry.kind === 'device') void this.rig.add(entry.device);
     else void (entry.added ? this.rig.hide(entry.item) : this.rig.show(entry.item));
   }

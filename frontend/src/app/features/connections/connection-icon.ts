@@ -2,7 +2,8 @@ import { Component, input } from '@angular/core';
 import type { NodeIcon } from '../../core/models/backend';
 
 /** What an icon of the connections can be: those of the nodes and of the menu that adds. */
-export type IconName = NodeIcon | 'booth' | 'mic' | 'line' | 'plus' | 'back' | 'close' | 'check';
+export type IconName =
+  NodeIcon | 'booth' | 'mic' | 'line' | 'rec' | 'tune' | 'plus' | 'back' | 'close' | 'check';
 
 /** The sign of a node, of an item of the menu that adds, or of a key of the screen. */
 @Component({
@@ -37,6 +38,15 @@ export type IconName = NodeIcon | 'booth' | 'mic' | 'line' | 'plus' | 'back' | '
         @case ('line') {
           <path d="M2 10h4M14 10h4" />
           <rect x="6" y="6" width="8" height="8" rx="1.5" />
+        }
+        @case ('rec') {
+          <circle cx="10" cy="10" r="7" />
+          <circle cx="10" cy="10" r="3" fill="currentColor" stroke="none" />
+        }
+        @case ('tune') {
+          <path d="M3 6h6M13 6h4M3 14h2M9 14h8" />
+          <circle cx="11" cy="6" r="2" />
+          <circle cx="7" cy="14" r="2" />
         }
         @case ('booth') {
           <rect x="5" y="2.5" width="10" height="15" rx="1.5" />

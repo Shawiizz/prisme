@@ -100,9 +100,14 @@
     }
     @if (engine.status()?.health; as h) {
       @if (h.engineFailed) {
-        <span class="pr-chip pr-chip--alert" [title]="'Apply the settings again to restart it' | t">
+        <button
+          type="button"
+          class="pr-chip pr-chip--alert"
+          [title]="'Press to start it again' | t"
+          (click)="engine.call('restart_audio', {})"
+        >
           {{ 'audio engine error' | t }}
-        </span>
+        </button>
       }
       @if (engine.audioRunning() && h.overBudget > 0) {
         <span

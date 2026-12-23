@@ -96,9 +96,13 @@ pub fn record_options(state: &AppState) -> Vec<RecordOptionDto> {
     master.into_iter().chain(pairs).collect()
 }
 
-/// What a recording started without asking takes on the running device (see
-/// [`preferred_source`]): its master if the software mixer mixes, else one of its input pairs.
+/// What a recording started without asking takes on the running audio: the inputs cabled to the
+/// recording, else see [`preferred_source`].
 fn preferred_on(state: &AppState) -> Option<RecordSource> {
+    let cabled = lock(&state.session).as_ref().and_then(|s| s.resolved.record);
+    if let Some(first) = cabled {
+        return Some(RecordSource::Input { first });
+    }
     let last = state.preferences.read(|p| p.mixer.record_source);
     preferred_source(&record_options(state), last)
 }

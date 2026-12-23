@@ -2,13 +2,13 @@
 
 use crate::commands::audio::apply_rig;
 use crate::commands::blocking;
-use crate::dto::{BufferSizeDto, DeviceSettingsDto, DriverChoiceDto, MixingDto};
+use crate::dto::{BufferSizeDto, DeviceSettingsDto, DriverChoiceDto, DriverDevice, MixingDto};
 use crate::error::{AppError, AppResult};
-use crate::rig::discovery::drivers_of;
+use crate::rig::discovery::{driver_devices, drivers_of};
 use crate::rig::view;
 use crate::state::AppState;
 use prisme_audio_io::Backend;
-use prisme_rig::{DeviceKey, Position, Refusal, Rig, Shown, Sink, Source, Style};
+use prisme_rig::{DeviceKey, Known, Position, Refusal, Rig, Shown, Sink, Source, Style};
 use std::mem::take;
 use tauri::{AppHandle, Manager, State};
 
@@ -85,6 +85,30 @@ pub async fn rig_set_mixing(app: AppHandle, mixing: MixingDto) -> AppResult<()> 
         MixingDto::Both => return Err(AppError::Other("the decks are heard one way or the other".into())),
     };
     edited(app, move |state| state.edit_rig(|rig, devices, ctx| rig.set_style(style, devices, ctx))).await
+}
+
+/// The devices only their driver knows (ASIO, JACK), of no sound card of the system. Off the
+/// window's thread: the drivers are loaded to be asked.
+#[tauri::command]
+pub async fn rig_driver_devices() -> AppResult<Vec<DriverDevice>> {
+    blocking(|| {
+        let devices = driver_devices().into_iter();
+        Ok(devices.map(|(d, backend)| DriverDevice { key: d.key, name: d.name, backend }).collect())
+    })
+    .await
+}
+
+/// Puts a device only its driver knows on the schematic, for the DJ to cable.
+#[tauri::command]
+pub async fn rig_add_driver(app: AppHandle, device: DriverDevice) -> AppResult<()> {
+    edited(app, move |state| {
+        state.edit_rig(|rig, _, _| {
+            rig.set_driver(&device.key, Some(device.backend));
+            rig.reveal(&device.key);
+            rig.know(Known { key: device.key, name: device.name });
+        });
+    })
+    .await
 }
 
 /// Brings in a device plugged in, for what it was offered for: the sound, or the inputs of the

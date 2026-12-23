@@ -8,7 +8,7 @@ import { PortView, SIGNALS } from './connections-model';
 /**
  * A row of a node holding a port: its dot, on the node's edge, where a cable is pulled from or
  * dropped; what it is called, what plays or takes there, and its level. A deck's name opens its
- * settings, the signal of its record beside it. The dot is a key: Enter holds its cable, Enter on
+ * settings, the signal of its record beside it, and so does that of a live source. The dot is a key: Enter holds its cable, Enter on
  * another port the cable can go to puts it there, Delete cuts it.
  */
 @Component({
@@ -82,6 +82,8 @@ export class ConnectionPort {
 
   protected open() {
     const deck = this.deck();
+    const { live } = this.port();
     if (deck !== null) this.board.open({ kind: 'deck', deck });
+    else if (live) this.board.open({ kind: 'live', source: live });
   }
 }

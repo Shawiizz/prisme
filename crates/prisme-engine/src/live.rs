@@ -38,6 +38,7 @@ pub enum LiveSource {
 
 pub(crate) struct LiveInput {
     channels: Option<InputChannels>,
+    centred: bool,
     level: f32,
     on: bool,
     cue: bool,
@@ -54,6 +55,7 @@ impl LiveInput {
     pub(crate) fn new(max_block_frames: usize, sample_rate: f32) -> Self {
         Self {
             channels: None,
+            centred: false,
             level: 1.0,
             on: false,
             cue: false,
@@ -62,6 +64,12 @@ impl LiveInput {
             audio: vec![0.0; max_block_frames * 2],
             peak: 0.0,
         }
+    }
+
+    /// A pair of channels is heard together in the middle, not each on its side.
+    pub(crate) fn centred(mut self) -> Self {
+        self.centred = true;
+        self
     }
 
     pub(crate) fn set_channels(&mut self, channels: Option<InputChannels>) {
@@ -113,6 +121,8 @@ impl LiveInput {
             let k = (offset + i) * in_ch + channels.first;
             let present = channels.first + right < in_ch && k + right < input.len();
             let (l, r) = if present { (input[k], input[k + right]) } else { (0.0, 0.0) };
+            // a microphone plugged into either of a pair is heard on both sides
+            let (l, r) = if self.centred && channels.stereo { (l + r, l + r) } else { (l, r) };
             frame[0] = l;
             frame[1] = r;
             peak = peak.max(l.abs()).max(r.abs());
@@ -194,6 +204,17 @@ mod tests {
     use super::*;
 
     const RATE: f32 = 48_000.0;
+
+    #[test]
+    fn a_microphone_on_either_of_a_pair_is_heard_in_the_middle() {
+        let mut mic = LiveInput::new(2, RATE).centred();
+        mic.set_channels(Some(InputChannels { first: 0, stereo: true }));
+        mic.read(&[0.5, 0.0, 0.0, 0.25], 2, 0, 2);
+        assert_eq!(mic.audio, [0.5, 0.5, 0.25, 0.25]);
+        mic.set_channels(Some(InputChannels { first: 1, stereo: false }));
+        mic.read(&[0.5, 0.0, 0.0, 0.25], 2, 0, 2);
+        assert_eq!(mic.audio, [0.0, 0.0, 0.25, 0.25]);
+    }
 
     #[test]
     fn a_mono_input_is_heard_in_the_middle_a_pair_as_it_is() {

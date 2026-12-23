@@ -25,6 +25,10 @@
   .pr-label {
     margin-left: auto;
   }
+  .tune {
+    margin: 0 calc(-1 * var(--pr-space-2)) 0 calc(-1 * var(--pr-space-1));
+    --icon: 18px;
+  }
 }
 :host(.is-moving) .head {
   cursor: grabbing;

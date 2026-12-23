@@ -204,6 +204,15 @@ pub struct SchematicDto {
     pub offers: Vec<OfferDto>,
 }
 
+/// A device only its driver knows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub struct DriverDevice {
+    pub key: DeviceKey,
+    pub name: String,
+    pub backend: Backend,
+}
+
 /// A device plugged in that the DJ is asked about, and what it would do.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "DeviceOffer"))]

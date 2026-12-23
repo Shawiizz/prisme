@@ -11,17 +11,26 @@
     }
   </button>
   <h2>{{ 'Connections' | t }}</h2>
-  @let status = board.status();
+  @let state = status();
   <span
     class="pr-chip status"
     role="status"
-    [class.pr-chip--warn]="!status.ok"
+    [class.pr-chip--warn]="!state.ok"
     [class.is-busy]="board.busy()"
   >
-    <span class="pr-sig" [class]="status.ok ? 'pr-sig--ok' : 'pr-sig--weak'"></span>
-    <span class="pr-chip__text">{{ status.text }}</span>
+    <span class="pr-sig" [class]="state.ok ? 'pr-sig--ok' : 'pr-sig--weak'"></span>
+    <span class="pr-chip__text">{{ state.text }}</span>
   </span>
-  @if (board.offer()) {
+  @if (silent()) {
+    <button
+      type="button"
+      class="pr-btn pr-btn--sm pr-btn--light pr-reach"
+      [disabled]="board.busy()"
+      (click)="restart()"
+    >
+      {{ 'Start the audio again' | t }}
+    </button>
+  } @else if (board.offer()) {
     <button
       type="button"
       class="pr-btn pr-btn--sm pr-btn--light pr-reach"
@@ -142,23 +151,44 @@
 </footer>
 
 @if (menu()) {
-  <div class="pr-veil" (dismiss)="menu.set(false)"></div>
+  <div class="pr-veil" (dismiss)="closeMenu()"></div>
   <div class="menu pr-popover" role="menu" animate.enter="pr-pop-in" animate.leave="pr-pop-out">
-    @for (entry of board.menu(); track $index) {
-      <button
-        type="button"
-        [attr.role]="entry.kind === 'item' ? 'menuitemcheckbox' : 'menuitem'"
-        [attr.aria-checked]="entry.kind === 'item' ? entry.added : null"
-        (click)="add(entry)"
-      >
-        <app-connection-icon [name]="iconOf(entry)" />
-        {{ entry.label }}
-        @if (entry.kind === 'item' && entry.added) {
-          <app-connection-icon class="check" name="check" />
-        } @else {
-          <small>{{ entry.note }}</small>
-        }
-      </button>
+    @let found = drivers();
+    @if (found === 'looking') {
+      <p class="note">{{ 'Looking for the drivers…' | t }}</p>
+    } @else if (found) {
+      @for (device of found; track device.key) {
+        <button type="button" role="menuitem" (click)="addDriver(device)">
+          <app-connection-icon name="card" />
+          {{ device.name }}
+          <small>{{ DRIVER_NAMES[device.backend] }}</small>
+        </button>
+      } @empty {
+        <p class="note">{{ 'No other driver' | t }}</p>
+      }
+    } @else {
+      @for (entry of board.menu(); track $index) {
+        <button
+          type="button"
+          [attr.role]="entry.kind === 'item' ? 'menuitemcheckbox' : 'menuitem'"
+          [attr.aria-checked]="entry.kind === 'item' ? entry.added : null"
+          (click)="add(entry)"
+        >
+          <app-connection-icon [name]="iconOf(entry)" />
+          {{ entry.label }}
+          @if (entry.kind === 'item' && entry.added) {
+            <app-connection-icon class="check" name="check" />
+          } @else {
+            <small>{{ entry.note }}</small>
+          }
+        </button>
+      }
+      @if (OTHER_DRIVERS) {
+        <button type="button" role="menuitem" (click)="lookForDrivers()">
+          <app-connection-icon name="card" />
+          {{ 'Other driver…' | t }}
+        </button>
+      }
     }
   </div>
 }

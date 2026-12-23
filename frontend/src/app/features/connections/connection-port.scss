@@ -29,28 +29,31 @@
 :host(.is-end) .pt {
   text-align: right;
 }
-// a deck: its letter as on the decks, its name, a key to its settings
-.deck {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pr-space-2);
+// a name that opens settings
+button.pt {
   height: auto;
   padding: 2px var(--pr-space-1);
-  margin-left: calc(-1 * var(--pr-space-1));
   font: inherit;
   font-size: var(--pr-size-small);
   background: none;
   border: 0;
   cursor: pointer;
+  &:hover {
+    color: var(--pr-text);
+  }
+}
+// a deck: its letter as on the decks, its name
+.deck {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pr-space-2);
+  margin-left: calc(-1 * var(--pr-space-1));
   .pr-tile {
     flex: none;
     width: 22px;
     height: 22px;
     font-size: var(--pr-size);
-  }
-  &:hover {
-    color: var(--pr-text);
   }
 }
 .bus {

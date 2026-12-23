@@ -1,12 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
-import type { DeckSettings, DeviceSettings, Schematic } from '../../core/models/backend';
+import type {
+  DeckSettings,
+  DeviceSettings,
+  EngineStatus,
+  Schematic,
+} from '../../core/models/backend';
 import type { ControlState } from '../../core/models/engine';
 import { EngineService } from '../../core/services/engine.service';
 import { NavigationService } from '../../core/services/navigation.service';
 import { RigService } from '../../core/services/rig.service';
 import { Connections } from './connections';
-import { flx4, vinyl } from './connections-fixtures';
+import { flx4, input, vinyl, withMic } from './connections-fixtures';
 
 type Call = [command: string, args: Record<string, unknown>];
 
@@ -164,6 +169,53 @@ describe('Connections', () => {
     expect(element().querySelector('app-connection-drawer h3')?.textContent).toContain('Deck A');
   });
 
+  it('takes one input of a pair for the microphone, or both', async () => {
+    await open(withMic(vinyl(), 3));
+    button('Microphone').click();
+    await tick();
+    expect(texts('app-live-drawer .pr-seg button')).toEqual(['3', '4', '3-4']);
+    expect(texts('app-live-drawer [aria-checked="true"]')).toEqual(['4']);
+    await press('app-live-drawer .pr-seg button:last-child');
+    expect(calls).toContainEqual([
+      'rig_connect',
+      { from: input('UMC', 1), to: { kind: 'mic' } },
+    ]);
+  });
+
+  it('opens the settings of the mixer from the head while the decks run through', async () => {
+    await open(vinyl());
+    await press('app-prisme-node .tune');
+    expect(texts('app-mixer-drawer .name')).toEqual(['Mixing', 'Recording format']);
+  });
+
+  it('starts the audio again once it has stopped or failed', async () => {
+    await open();
+    const status = TestBed.inject(EngineService).status;
+    status.set({ audioRunning: true, health: { engineFailed: true } } as EngineStatus);
+    await tick();
+    expect(texts('.status')).toEqual(['audio stopped']);
+    button('Start the audio again').click();
+    await tick();
+    expect(calls).toContainEqual(['restart_audio', {}]);
+    status.set({ audioRunning: true, health: { engineFailed: false } } as EngineStatus);
+    await tick();
+    expect(texts('.status')).toEqual(['Everything is cabled']);
+  });
+
+  it('asks the drivers for what no card stands for, only once told to', async () => {
+    const device = { key: 'asio:big', name: 'Big ASIO', backend: 'asio' };
+    await open(flx4(), (command) => (command === 'rig_driver_devices' ? [device] : null));
+    await press('.bar button[aria-haspopup="menu"]');
+    expect(calls.map(([command]) => command)).not.toContain('rig_driver_devices');
+    button('Other driver').click();
+    await tick();
+    expect(texts('.menu button')).toEqual(['Big ASIO ASIO']);
+    button('Big ASIO').click();
+    await tick();
+    expect(calls).toContainEqual(['rig_add_driver', { device }]);
+    expect(element().querySelector('.menu')).toBeNull();
+  });
+
   it('cuts a cable from the key in its middle, the control cable having none', async () => {
     await open();
     const keys = element().querySelectorAll('svg.cables .cut');
@@ -187,7 +239,9 @@ describe('Connections', () => {
       'Booth output',
       'Microphone input',
       'Aux line input',
+      'Recording input',
       'Simulated record to try',
+      'Other driver…',
     ]);
     button('Booth').click();
     await tick();

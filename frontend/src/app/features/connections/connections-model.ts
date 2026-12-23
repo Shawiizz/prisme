@@ -7,6 +7,7 @@ import type {
   CableSource,
   ChannelSpan,
   DeviceKey,
+  LiveSource,
   NodeColumn,
   NodeIcon,
   NodeKind,
@@ -44,6 +45,8 @@ export interface PortView {
   meter: PortMeter | null;
   /** The deck it is of: what comes into it, or where it plays. */
   deck: number | null;
+  /** The live source of the mixer it brings something into. */
+  live: LiveSource | null;
   /** The ports a cable from this one can go to. */
   targets: readonly string[];
   /** How many cables are on it, the control cable aside. */
@@ -158,7 +161,7 @@ function sinkLabel(sink: CableSink): string {
     case 'aux':
       return t('Aux line');
     case 'record':
-      return t('Record');
+      return t('Recording');
   }
 }
 
@@ -169,6 +172,12 @@ function deckOf(end: PortEnd): number | null {
     return end.sink.kind === 'deck' || end.sink.kind === 'mixer' ? end.sink.deck : null;
   }
   return null;
+}
+
+/** The live source a port brings something into, if it is of one. */
+function liveOf(end: PortEnd): LiveSource | null {
+  if (end.flow !== 'sink') return null;
+  return end.sink.kind === 'mic' || end.sink.kind === 'aux' ? end.sink.kind : null;
 }
 
 /** What a cable on `end` carries, where that does not depend on the other end. */
@@ -297,6 +306,7 @@ export function buildView(schematic: Schematic): ConnectionsView {
       carries: carriesOf(port.end),
       meter: port.meter ?? feeding ?? null,
       deck: deckOf(port.end),
+      live: liveOf(port.end),
       targets: port.targets,
       cables: on.length,
       description: t('{node}: {port}, {state}', {
@@ -374,6 +384,7 @@ const ITEMS: Record<SchematicItem, { label: () => string; note: () => string }> 
   booth: { label: () => t('Booth'), note: () => t('output') },
   mic: { label: () => t('Microphone'), note: () => t('input') },
   aux: { label: () => t('Aux line'), note: () => t('input') },
+  record: { label: () => t('Recording'), note: () => t('input') },
   simulated: { label: () => t('Simulated record'), note: () => t('to try') },
 };
 

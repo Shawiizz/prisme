@@ -32,6 +32,8 @@
         ></span>
       }
     </button>
+  } @else if (p.live && p.state === 'linked') {
+    <button type="button" class="pt" (click)="open()">{{ p.label }}</button>
   } @else {
     <span class="pt">{{ p.label }}</span>
   }

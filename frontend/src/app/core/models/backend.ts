@@ -916,6 +916,15 @@ export type DriverChoice = {
 };
 
 /**
+ * A device only its driver knows.
+ */
+export type DriverDevice = {
+  key: DeviceKey;
+  name: string;
+  backend: AudioBackend;
+};
+
+/**
  * Files and folders dropped from the computer's file manager: the tracks Prisme plays, the
  * rest taken for folders.
  */
@@ -2146,7 +2155,6 @@ export type RigRole =
   | { "kind": "deck"; deck: number }
   | { "kind": "master" }
   | { "kind": "headphones" }
-  | { "kind": "record" }
   | { "kind": "input"; deck: number };
 
 export type RigState = {
@@ -2315,7 +2323,7 @@ export type SchematicCable = {
 /**
  * What the DJ asked the schematic to show though no cable asks for it.
  */
-export type SchematicItem = "booth" | "mic" | "aux" | "simulated";
+export type SchematicItem = "booth" | "mic" | "aux" | "record" | "simulated";
 
 export type SchematicNode = {
   id: string;

@@ -4,7 +4,7 @@ use crate::auto::Context;
 use crate::device::{Device, DeviceKey, Driver, Setup};
 use crate::ports::{Sink, Source, Span};
 use crate::rig::Rig;
-use prisme_engine::{DeckRoute, InputChannels, OutputRouting, Pairs, RecordSource, MAX_DECKS};
+use prisme_engine::{DeckRoute, InputChannels, OutputRouting, Pairs, MAX_DECKS};
 use serde::Serialize;
 
 /// A device to open, for its outputs or its inputs.
@@ -46,13 +46,8 @@ pub struct Wiring {
     pub inputs: [Option<Slot>; MAX_DECKS],
     pub mic: Option<(Slot, bool)>,
     pub aux: Option<(Slot, bool)>,
-    pub record: Option<Recorded>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Recorded {
-    Master,
-    Input(Slot),
+    /// The inputs recorded in place of the master.
+    pub record: Option<Slot>,
 }
 
 /// What is wrong with a cable.
@@ -103,7 +98,8 @@ pub struct Resolved {
     pub deck_inputs: [Option<usize>; MAX_DECKS],
     pub mic: Option<InputChannels>,
     pub aux: Option<InputChannels>,
-    pub record: Option<RecordSource>,
+    /// The first of the two inputs recorded in place of the master.
+    pub record: Option<usize>,
 }
 
 impl Plan {
@@ -212,9 +208,7 @@ impl Plan {
         for live in [&mut wiring.mic, &mut wiring.aux] {
             *live = live.and_then(|(s, stereo)| slot(&in_to, s).map(|s| (s, stereo)));
         }
-        if let Some(Recorded::Input(s)) = wiring.record {
-            wiring.record = Some(slot(&in_to, s).map_or(Recorded::Master, Recorded::Input));
-        }
+        wiring.record = wiring.record.and_then(|s| slot(&in_to, s));
         self
     }
 
@@ -241,7 +235,7 @@ impl Plan {
                 deck_inputs: std::array::from_fn(|d| (d == 0).then_some(0)),
                 mic: None,
                 aux: None,
-                record: wiring.record.map(|_| RecordSource::Master),
+                record: None,
             };
         }
         let input = |slot: Slot| Some(inputs.get(slot.endpoint)? + slot.first);
@@ -251,12 +245,7 @@ impl Plan {
             deck_inputs: std::array::from_fn(|d| wiring.inputs[d].and_then(input)),
             mic: wiring.mic.and_then(live),
             aux: wiring.aux.and_then(live),
-            record: wiring.record.map(|r| match r {
-                Recorded::Input(slot) => {
-                    input(slot).map_or(RecordSource::Master, |first| RecordSource::Input { first })
-                }
-                Recorded::Master => RecordSource::Master,
-            }),
+            record: wiring.record.and_then(input),
         }
     }
 
@@ -384,7 +373,6 @@ pub fn plan(rig: &Rig, devices: &[Device], ctx: Context) -> Plan {
                     }
                 }
             }
-            (Source::Master, Sink::Record) => builder.plan.wiring.record = Some(Recorded::Master),
             (Source::Input { device, span }, to) => {
                 let Some(slot) = builder.slot(device, *span, false) else { continue };
                 let wiring = &mut builder.plan.wiring;
@@ -392,7 +380,7 @@ pub fn plan(rig: &Rig, devices: &[Device], ctx: Context) -> Plan {
                     Sink::Deck { deck } => wiring.inputs[usize::from(*deck)] = Some(slot),
                     Sink::Mic => wiring.mic = Some((slot, span.stereo)),
                     Sink::Aux => wiring.aux = Some((slot, span.stereo)),
-                    Sink::Record => wiring.record = Some(Recorded::Input(slot)),
+                    Sink::Record => wiring.record = Some(slot),
                     _ => {}
                 }
             }
@@ -434,7 +422,7 @@ mod tests {
         assert!(plan.inputs.is_empty() && plan.problems.is_empty());
         let resolved = plan.resolve_whole();
         assert_eq!(resolved.routing, OutputRouting::default());
-        assert_eq!(resolved.record, Some(RecordSource::Master));
+        assert_eq!(resolved.record, None);
     }
 
     #[test]
@@ -539,10 +527,10 @@ mod tests {
         let resolved = plan.resolve_whole();
         assert_eq!(resolved.mic, Some(InputChannels { first: 4, stereo: false }));
         assert_eq!(resolved.aux, Some(InputChannels { first: 6, stereo: true }));
-        assert_eq!(resolved.record, Some(RecordSource::Input { first: 4 }));
+        assert_eq!(resolved.record, Some(4));
         assert_eq!(resolved.deck_inputs, [None; MAX_DECKS]);
         let unopened = plan.resolve(&[], &[]);
-        assert_eq!((unopened.mic, unopened.record), (None, Some(RecordSource::Master)));
+        assert_eq!((unopened.mic, unopened.record), (None, None));
     }
 
     #[test]
@@ -557,7 +545,7 @@ mod tests {
         let resolved = plan.resolve_whole();
         assert_eq!(resolved.deck_inputs, [Some(0), None, None, None], "deck A reads its signal");
         assert_eq!((resolved.mic, resolved.aux), (None, None), "no input is opened with it");
-        assert_eq!(resolved.record, Some(RecordSource::Master));
+        assert_eq!(resolved.record, None);
     }
 
     #[test]

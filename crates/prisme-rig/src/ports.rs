@@ -72,6 +72,7 @@ pub enum Sink {
     },
     Mic,
     Aux,
+    /// The recording, in place of Prisme's own master: what a mixer of the DJ's sends back.
     Record,
 }
 
@@ -120,7 +121,6 @@ impl Cable {
             (Source::Master | Source::Headphones | Source::Booth, Sink::Output { span, .. }) => {
                 span.stereo.then_some(()).ok_or(Refusal::NeedsAPair)
             }
-            (Source::Master, Sink::Record) => Ok(()),
             (Source::Input { span, .. }, Sink::Deck { deck }) => {
                 if !deck_ok(*deck) {
                     return Err(Refusal::NoDeck);
@@ -167,7 +167,6 @@ mod tests {
         assert_eq!(ok(input(Span::mono(2)), Sink::Mic), Ok(()));
         assert_eq!(ok(input(Span::pair(2)), Sink::Aux), Ok(()));
         assert_eq!(ok(input(Span::pair(2)), Sink::Record), Ok(()));
-        assert_eq!(ok(Source::Master, Sink::Record), Ok(()));
         assert_eq!(ok(Source::Simulated, Sink::Deck { deck: 0 }), Ok(()));
     }
 
@@ -177,6 +176,7 @@ mod tests {
         let input = Source::Input { device: key("card"), span: Span::pair(0) };
         let refused = |from, to| cable(from, to).check(2);
         assert_eq!(refused(Source::Master, Sink::Mic), Err(Refusal::Incompatible));
+        assert_eq!(refused(Source::Master, Sink::Record), Err(Refusal::Incompatible), "by itself");
         assert_eq!(
             refused(input.clone(), out.clone()),
             Err(Refusal::Incompatible),

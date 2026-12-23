@@ -23,6 +23,17 @@
       {{ 'External' | t }}
     </button>
   </div>
+  @if (through()) {
+    <button
+      type="button"
+      class="pr-btn pr-btn--ghost pr-btn--icon tune"
+      [attr.aria-label]="'Mixer settings' | t"
+      [title]="'Mixer settings' | t"
+      (click)="board.open({ kind: 'mixer' })"
+    >
+      <app-connection-icon name="tune" />
+    </button>
+  }
 </header>
 <div class="body" [class.is-through]="through()">
   <div class="ins">

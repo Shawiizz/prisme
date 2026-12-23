@@ -259,6 +259,11 @@ g:hover > .cut {
     }
   }
 }
+.menu .note {
+  margin: 0;
+  padding: var(--pr-space-3);
+  color: var(--pr-text-3);
+}
 :host(.phone) .menu button {
   height: var(--pr-h-touch);
 }

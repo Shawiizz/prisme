@@ -21,7 +21,6 @@ pub enum Role {
     },
     Master,
     Headphones,
-    Record,
     /// What comes into a deck.
     Input {
         deck: u8,
@@ -37,6 +36,8 @@ pub enum Shown {
     Booth,
     Mic,
     Aux,
+    /// Inputs to record in place of the master.
+    Record,
     /// The simulated record.
     Simulated,
 }
@@ -98,7 +99,6 @@ impl Cable {
             }
             (Source::Master, Sink::Output { .. }) => Some(Role::Master),
             (Source::Headphones, Sink::Output { .. }) => Some(Role::Headphones),
-            (Source::Master | Source::Input { .. }, Sink::Record) => Some(Role::Record),
             (Source::Input { .. } | Source::Simulated, Sink::Deck { deck }) => {
                 Some(Role::Input { deck: *deck })
             }
@@ -189,6 +189,7 @@ impl Rig {
             (Source::Booth, _, Shown::Booth)
                 | (_, Sink::Mic, Shown::Mic)
                 | (_, Sink::Aux, Shown::Aux)
+                | (_, Sink::Record, Shown::Record)
                 | (Source::Simulated, _, Shown::Simulated)
         )
     }
@@ -306,8 +307,7 @@ impl Rig {
     pub fn observe(&mut self, devices: &[Device]) {
         self.passed.retain(|key| devices.iter().any(|d| d.key == *key));
         for device in devices.iter().rev() {
-            self.known.retain(|k| k.key != device.key);
-            self.known.insert(0, device.known());
+            self.know(device.known());
         }
         let mut kept = 0;
         let cables = self.cables.clone();
@@ -316,6 +316,12 @@ impl Rig {
             kept += 1;
             kept <= KNOWN_KEPT || used(&k.key)
         });
+    }
+
+    /// Remembers a device, as the last met.
+    pub fn know(&mut self, device: Known) {
+        self.known.retain(|k| k.key != device.key);
+        self.known.insert(0, device);
     }
 
     /// The devices known and not plugged in among `devices`.

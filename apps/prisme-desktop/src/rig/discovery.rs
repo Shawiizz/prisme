@@ -36,6 +36,12 @@ pub fn discover(controllers: &[Plugged], rig: &Rig) -> Vec<Device> {
             }),
         }
     }
+    for known in &rig.known {
+        let added = rig.setup_of(&known.key).driver.filter(|b| known.key == key_alone(*b, &known.name));
+        if let Some(backend) = added {
+            devices.extend(alone(backend).into_iter().find(|d| d.key == known.key));
+        }
+    }
     for device in &mut devices {
         if let Some(backend) = rig.setup_of(&device.key).driver {
             if !device.drivers.iter().any(|d| d.backend == backend) {
@@ -177,6 +183,46 @@ pub fn driver_of_device(device: &Device, backend: Backend) -> Option<Driver> {
         add_side(&mut found, info);
     }
     found.drivers.into_iter().find(|d| d.backend == backend)
+}
+
+/// The key of a device that only its driver `backend` knows, `name` there.
+fn key_alone(backend: Backend, name: &str) -> DeviceKey {
+    DeviceKey::new(format!("{}:{}", backend.to_string().to_lowercase(), base_device_name(name)))
+}
+
+/// The devices of `backend` that are of no card the system shows (an ASIO driver that plays on
+/// several cards or on none, the JACK server).
+fn alone(backend: Backend) -> Vec<Device> {
+    let cards = cards();
+    let mut found: BTreeMap<DeviceKey, Device> = BTreeMap::new();
+    for info in listed(backend).iter().filter(|i| i.channels > 0) {
+        let of_a_card = |d: &Device| {
+            same_card(&info.card.name, &d.name)
+                || same_card(&info.name, &d.name)
+                || driver_of(&info.name, &d.name)
+        };
+        if cards.iter().any(of_a_card) {
+            continue;
+        }
+        let key = key_alone(backend, &info.name);
+        let device = found.entry(key.clone()).or_insert_with(|| Device {
+            key,
+            name: info.name.clone(),
+            drivers: Vec::new(),
+            controller: None,
+            is_default: false,
+        });
+        add_side(device, info);
+        device.is_default = false;
+    }
+    found.into_values().collect()
+}
+
+/// The devices of the other drivers of this system that are of no card it shows, each with its
+/// driver: all of them are listed, which may load them.
+pub fn driver_devices() -> Vec<(Device, Backend)> {
+    let others = Backend::available().into_iter().filter(|b| *b != Backend::SYSTEM && *b != Backend::Usb);
+    others.flat_map(|backend| alone(backend).into_iter().map(move |device| (device, backend))).collect()
 }
 
 /// Every driver `device` can be reached through, the system's first: each other driver of this

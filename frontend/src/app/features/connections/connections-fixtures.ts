@@ -124,6 +124,7 @@ export function schematic(parts: Partial<Schematic>): Schematic {
       { item: 'booth', added: false },
       { item: 'mic', added: false },
       { item: 'aux', added: false },
+      { item: 'record', added: false },
       { item: 'simulated', added: false },
     ],
     others: [],
@@ -132,6 +133,22 @@ export function schematic(parts: Partial<Schematic>): Schematic {
     decks: 2,
     offers: [],
     ...parts,
+  };
+}
+
+/** `found` with one input of the pair `n` of the card UMC plugged into the microphone. */
+export function withMic(found: Schematic, first: number): Schematic {
+  const span: ChannelSpan = { first, stereo: false };
+  const from: CableSource = { kind: 'input', device: 'UMC', span };
+  const at = `device:UMC:inputs|pair${Math.floor(first / 2)}`;
+  return {
+    ...found,
+    nodes: found.nodes.map((n) =>
+      n.kind === 'prisme'
+        ? { ...n, ports: [...n.ports, sink('prisme|mic', { kind: 'mic' }, { state: 'linked' })] }
+        : n,
+    ),
+    cables: [...found.cables, cable(at, 'prisme|mic', 'live', cableOf(from, { kind: 'mic' }))],
   };
 }
 

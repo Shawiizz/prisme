@@ -4,7 +4,7 @@ import { PHONE } from '../../core/platform';
 import { RigService } from '../../core/services/rig.service';
 import { ConfirmService } from '../../shared/confirm/confirm';
 import { NoticeService } from '../../shared/notice/notice';
-import type { DeviceKey, NodePosition } from '../../core/models/backend';
+import type { DeviceKey, LiveSource, NodePosition, RigCable } from '../../core/models/backend';
 import {
   DESKTOP,
   Metrics,
@@ -24,7 +24,10 @@ import { Pull, beginPull, cableName, dropOutcome, soleCable, staysAt } from './c
 
 /** What the side drawer shows the settings of. */
 export type Drawer =
-  { kind: 'device'; device: DeviceKey } | { kind: 'mixer' } | { kind: 'deck'; deck: number };
+  | { kind: 'device'; device: DeviceKey }
+  | { kind: 'mixer' }
+  | { kind: 'deck'; deck: number }
+  | { kind: 'live'; source: LiveSource };
 
 /** A cable held: by a pointer, or armed from the keyboard until a port is chosen. */
 interface Held {
@@ -173,14 +176,20 @@ export class ConnectionsBoard {
   }
 
   /** The drawer that has something to show: its device is still on the schematic, its deck is
-   * one of those there are. */
+   * one of those there are, something is still plugged into its live source. */
   readonly shown = computed(() => {
     const drawer = this.drawer();
     if (drawer?.kind === 'device') {
       return this.nodes().some((n) => n.device === drawer.device) ? drawer : null;
     }
+    if (drawer?.kind === 'live') return this.liveCable(drawer.source) ? drawer : null;
     return drawer?.kind === 'deck' && drawer.deck >= this.decks() ? null : drawer;
   });
+
+  /** The cable plugged into a live source of the mixer. */
+  liveCable(source: LiveSource): RigCable | null {
+    return this.rig.schematic().cables.find((c) => c.cable?.to.kind === source)?.cable ?? null;
+  }
 
   open(drawer: Drawer) {
     this.drawer.set(drawer);
