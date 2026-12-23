@@ -13,7 +13,7 @@
 use crate::command::{Chain, Command, DeckId, Garbage, RecordSource};
 use crate::deck::Deck;
 use crate::grid::BeatGrid;
-use crate::mixer::{DeckMix, MixMode, Mixer};
+use crate::mixer::{DeckMix, Mixer};
 use crate::preview::Preview;
 use crate::recording::{input_pair, Recording};
 use crate::scope::{self, ScopeTap};
@@ -81,6 +81,7 @@ pub fn create(config: EngineConfig) -> (Engine, EngineController) {
         commands: cmd_rx,
         status: status_tx,
         garbage: garbage_tx,
+        deck_inputs: config.deck_inputs,
         deck_in: vec![0.0; config.max_block_frames * 2],
         scope_taps,
         deck_out: vec![0.0; config.max_block_frames * 2],
@@ -113,6 +114,8 @@ pub struct Engine {
     commands: rtrb::Consumer<Command>,
     status: triple_buffer::Input<EngineStatus>,
     garbage: rtrb::Producer<Garbage>,
+    /// The first input channel of each deck's turntable, if it has one.
+    deck_inputs: [Option<usize>; MAX_DECKS],
     deck_in: Vec<f32>,
     scope_taps: Vec<ScopeTap>,
     deck_out: Vec<f32>,
@@ -199,16 +202,17 @@ impl Engine {
                 _ => None,
             };
             let deck_in = &mut self.deck_in[..frames * 2];
-            fill_deck_input(deck_in, input, in_ch, offset, self.config.deck_inputs[d]);
+            fill_deck_input(deck_in, input, in_ch, offset, self.deck_inputs[d]);
             self.scope_taps[d].push(deck_in);
             let deck_out = &mut self.deck_out[..frames * 2];
             let deck = &mut self.decks[d];
             let beat = deck.effect_beat();
             deck.render(deck_in, deck_out, rate, target, beat);
             deck.sampler.render(deck_out, rate);
-            match self.mixer.routing.mode {
-                MixMode::Internal => deck.strip.process(deck_out),
-                MixMode::External => deck.strip.filter(deck_out),
+            if self.mixer.routing.decks[d].mixer {
+                deck.strip.process(deck_out);
+            } else {
+                deck.strip.filter(deck_out);
             }
             deck.fx_on_deck(deck_out, beat);
             deck.cut.gate(deck_out);
@@ -402,6 +406,7 @@ impl Engine {
             SetCrossfader { position } => self.mixer.crossfader = position,
             SetMasterGain { gain } => self.mixer.master_gain = gain,
             SetRouting { routing } => self.mixer.routing = routing,
+            SetDeckInput { deck, first } if valid(deck) => self.deck_inputs[deck] = first,
             SetDeckCue { deck, enabled } if valid(deck) => self.decks[deck].cue = enabled,
             SetMute { deck, muted } if valid(deck) => self.mixer.set_mute(deck, muted),
             SetCueMix { mix } => self.mixer.cue_mix = mix,

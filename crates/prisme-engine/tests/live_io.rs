@@ -4,7 +4,7 @@
 mod common;
 
 use common::{constant_track, Rig};
-use prisme_engine::{Command, InputChannels, LiveSource, MixMode, OutputRouting};
+use prisme_engine::{Command, InputChannels, LiveSource, MixMode, OutputRouting, Pairs};
 
 #[track_caller]
 fn assert_frame(actual: &[f32], expected: &[f32]) {
@@ -15,7 +15,7 @@ fn assert_frame(actual: &[f32], expected: &[f32]) {
 /// Deck 1 plays a constant `level` through the software mixer, master on 1-2, headphones on
 /// 3-4, booth on 5-6.
 fn deck_playing(rig: &mut Rig, level: f32) {
-    let routing = OutputRouting { booth: Some(4), ..OutputRouting::default() };
+    let routing = OutputRouting { booth: Pairs::one(4), ..OutputRouting::default() };
     rig.send(Command::SetRouting { routing });
     rig.send(Command::LoadTrack { deck: 0, track: constant_track(10.0, level) });
     rig.send(Command::Seek { deck: 0, seconds: 1.0 });
@@ -115,7 +115,11 @@ fn a_deck_in_passthrough_plays_its_input_instead_of_its_track() {
     for mode in [MixMode::Internal, MixMode::External] {
         let mut rig = Rig::with_outputs(4);
         deck_playing(&mut rig, 0.5);
-        rig.send(Command::SetRouting { routing: OutputRouting { mode, ..OutputRouting::default() } });
+        let routing = match mode {
+            MixMode::External => OutputRouting::external([Some(0), Some(2), Some(4), Some(6)], Pairs::NONE),
+            MixMode::Internal => OutputRouting::default(),
+        };
+        rig.send(Command::SetRouting { routing });
         rig.set_input_level(0, 0.3);
         rig.set_input_level(1, -0.3);
         rig.run(0.1);

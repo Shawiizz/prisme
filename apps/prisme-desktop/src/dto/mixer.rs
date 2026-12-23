@@ -212,11 +212,11 @@ impl RoutingStateDto {
             }
         };
         let outputs = info.as_ref().map_or(0, |info| info.output_channels);
-        let internal = routing.map_or(mixer.mode, |r| r.mode) == MixMode::Internal;
+        let internal = routing.map_or(mixer.mode, |r| r.mode()) == MixMode::Internal;
         let all_in_one = state.all_in_one();
         let mixes_for_it = all_in_one.is_some() && mixer.all_in_one_mixes;
-        let headphones_in_use = routing.and_then(|r| r.headphones);
-        let booth_in_use = routing.and_then(|r| r.booth);
+        let headphones_in_use = routing.and_then(|r| r.headphones.iter().next());
+        let booth_in_use = routing.and_then(|r| r.booth.iter().next());
         Self {
             mode: mixer.mode,
             internal,

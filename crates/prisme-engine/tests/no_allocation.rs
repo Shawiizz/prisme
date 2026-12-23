@@ -4,7 +4,7 @@
 mod common;
 
 use common::{constant_track, Rig};
-use prisme_engine::{Command, InputChannels, LiveSource, OutputRouting};
+use prisme_engine::{Command, InputChannels, LiveSource, OutputRouting, Pairs};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
@@ -45,7 +45,7 @@ fn the_live_mixer_allocates_nothing_on_the_audio_thread() {
     rig.set_input_level(0, 0.3);
     rig.set_input_level(4, 0.2);
     rig.set_input_level(6, 0.1);
-    let routing = OutputRouting { booth: Some(4), ..OutputRouting::default() };
+    let routing = OutputRouting { booth: Pairs::one(4), ..OutputRouting::default() };
     let mic = Some(InputChannels { first: 4, stereo: false });
     let aux = Some(InputChannels { first: 6, stereo: true });
     let commands = [

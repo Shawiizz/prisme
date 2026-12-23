@@ -3,11 +3,16 @@
 mod common;
 
 use common::{constant_track, Rig};
-use prisme_engine::{Command, MixMode, OutputRouting, RecordSource};
+use prisme_engine::{Command, MixMode, OutputRouting, Pairs, RecordSource};
 
 fn rig(outputs: usize, mode: MixMode, headphones: Option<usize>) -> Rig {
     let mut rig = Rig::with_outputs(outputs);
-    rig.send(Command::SetRouting { routing: OutputRouting { mode, headphones, ..OutputRouting::default() } });
+    let headphones = headphones.map_or(Pairs::NONE, Pairs::one);
+    let routing = match mode {
+        MixMode::External => OutputRouting::external([Some(0), Some(2), Some(4), Some(6)], headphones),
+        MixMode::Internal => OutputRouting { headphones, ..OutputRouting::default() },
+    };
+    rig.send(Command::SetRouting { routing });
     rig
 }
 

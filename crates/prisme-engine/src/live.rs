@@ -93,6 +93,12 @@ impl LiveInput {
         self.on && self.channels.is_some()
     }
 
+    /// Heard in the master or the headphones, or fading out of either.
+    pub(crate) fn is_active(&self) -> bool {
+        let silent = |gain: &Smoothed| gain.is_settled() && gain.target() == 0.0;
+        !(silent(&self.main) && silent(&self.cued))
+    }
+
     /// Takes a block of `frames` out of the interleaved input, from frame `offset` (silence
     /// where its channels are absent).
     pub(crate) fn read(&mut self, input: &[f32], in_ch: usize, offset: usize, frames: usize) {

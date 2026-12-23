@@ -348,6 +348,11 @@ pub enum Command {
     SetRouting {
         routing: OutputRouting,
     },
+    /// The input channels a deck's turntable comes in on (the first of a pair), or none.
+    SetDeckInput {
+        deck: DeckId,
+        first: Option<usize>,
+    },
     /// Internal mixer: sends the deck to the headphones.
     SetDeckCue {
         deck: DeckId,

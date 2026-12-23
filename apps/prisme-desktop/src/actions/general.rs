@@ -95,7 +95,7 @@ pub fn record_options(internal: bool, info: Option<&AudioInfo>) -> Vec<RecordOpt
 fn preferred_on(state: &AppState) -> Option<RecordSource> {
     let info = state.running_info();
     let mixer = state.preferences.read(|p| p.mixer);
-    let mode = info.as_ref().map_or(mixer.mode, |info| state.routing(info).mode);
+    let mode = info.as_ref().map_or(mixer.mode, |info| state.routing(info).mode());
     let options = record_options(mode == MixMode::Internal, info.as_ref());
     preferred_source(&options, mixer.record_source)
 }

@@ -259,7 +259,7 @@ impl Decks {
             let session = session.as_mut()?;
             (session.controller.status(), session.info.clone())
         };
-        let software_mixer = state.routing(&info).mode == MixMode::Internal;
+        let software_mixer = state.routing(&info).mode() == MixMode::Internal;
         let settings = *lock(&state.decks);
         let tracks = lock(&state.tracks);
         let decks = std::array::from_fn(|d| {

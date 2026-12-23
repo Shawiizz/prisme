@@ -23,7 +23,7 @@ use prisme_analysis::TrackAnalysis;
 use prisme_audio_io::Backend;
 use prisme_engine::{
     BeatGrid, Command, DeckStatus, EngineConfig, EngineController, EngineStatus, LoopRegion, MixMode,
-    OutputRouting, StemTracks, MAX_DECKS,
+    OutputRouting, Pairs, StemTracks, MAX_DECKS,
 };
 use prisme_engine::{Chain, InputChannels, Rpm, VinylMode, FX_SLOTS};
 use prisme_library::{Cue, CueSlot, TrackEdits};
@@ -973,14 +973,14 @@ impl AppState {
     /// Whether the software mixer runs: the channel faders are Prisme's.
     pub fn mixes_itself(&self) -> bool {
         let info = self.running_info();
-        info.is_some_and(|info| self.routing(&info).mode == MixMode::Internal)
+        info.is_some_and(|info| self.routing(&info).mode() == MixMode::Internal)
     }
 
     /// Whether the mixing is the software mixer's: on the running device (one too small for an
     /// external mixer has it whatever was chosen), else as chosen.
     pub fn software_mixer(&self) -> bool {
         match self.running_info() {
-            Some(info) => self.routing(&info).mode == MixMode::Internal,
+            Some(info) => self.routing(&info).mode() == MixMode::Internal,
             None => self.preferences.read(|p| p.mixer.mode) == MixMode::Internal,
         }
     }
@@ -1000,7 +1000,7 @@ impl AppState {
     /// they are apart from what the audience hears.
     pub fn preview_output(&self) -> AppResult<usize> {
         let info = self.running_info().ok_or(AppError::AudioNotRunning)?;
-        self.routing(&info).preview_output(info.decks).ok_or(AppError::NoPreviewOutput)
+        self.routing(&info).preview_outputs(info.decks).iter().next().ok_or(AppError::NoPreviewOutput)
     }
 
     /// Where `source` comes in on the device of `info`: the inputs chosen, if the turntables
@@ -1337,13 +1337,11 @@ fn routing_for(mixer: MixerPreferences, info: &AudioInfo, all_in_one: bool) -> O
     if mixer.mode != MixMode::External || outputs < EXTERNAL_MIXER_OUTPUTS || mixes_itself {
         let headphones = headphones_output(mixer.headphones, info.backend, outputs);
         let booth = booth_output(mixer.booth, headphones, outputs);
-        return OutputRouting {
-            mode: MixMode::Internal,
-            deck_outputs,
-            headphones,
-            booth,
-            ..Default::default()
-        };
+        return OutputRouting::software(
+            Pairs::one(0),
+            headphones.map_or(Pairs::NONE, Pairs::one),
+            booth.map_or(Pairs::NONE, Pairs::one),
+        );
     }
     let after_decks = 2 * (deck_pair(info.decks - 1, info.decks, outputs) + 1);
     let headphones = match mixer.headphones {
@@ -1351,13 +1349,9 @@ fn routing_for(mixer: MixerPreferences, info: &AudioInfo, all_in_one: bool) -> O
         HeadphonesOutputDto::Off => None,
         HeadphonesOutputDto::Pair { first } => Some(first),
     };
-    let routing = OutputRouting {
-        mode: MixMode::External,
-        deck_outputs,
-        headphones: headphones.filter(|first| first + 2 <= outputs),
-        ..Default::default()
-    };
-    OutputRouting { headphones: routing.preview_output(info.decks), ..routing }
+    let headphones = headphones.filter(|first| first + 2 <= outputs).map_or(Pairs::NONE, Pairs::one);
+    let routing = OutputRouting::external(deck_outputs, headphones);
+    OutputRouting { headphones: routing.preview_outputs(info.decks), ..routing }
 }
 
 /// The first output of the headphones on a device with `outputs`, reached through
@@ -1428,10 +1422,10 @@ mod tests {
             missing: None,
         };
         let external = MixerPreferences { mode: MixMode::External, ..Default::default() };
-        assert_eq!(routing_for(external, &info, false).mode, MixMode::External, "a DJ interface");
-        assert_eq!(routing_for(external, &info, true).mode, MixMode::Internal);
+        assert_eq!(routing_for(external, &info, false).mode(), MixMode::External, "a DJ interface");
+        assert_eq!(routing_for(external, &info, true).mode(), MixMode::Internal);
         let as_chosen = MixerPreferences { all_in_one_mixes: false, ..external };
-        assert_eq!(routing_for(as_chosen, &info, true).mode, MixMode::External, "the DJ's choice");
+        assert_eq!(routing_for(as_chosen, &info, true).mode(), MixMode::External, "the DJ's choice");
     }
 
     #[test]
@@ -1451,8 +1445,8 @@ mod tests {
                 missing: None,
             };
             let routing = routing_for(mixer, &info, false);
-            assert_eq!(routing.mode, MixMode::External);
-            routing.headphones
+            assert_eq!(routing.mode(), MixMode::External);
+            routing.headphones.iter().next()
         };
         assert_eq!(headphones(Asio, 4, 2, Auto), None, "both pairs go to the mixer");
         assert_eq!(headphones(Asio, 6, 2, Auto), Some(4));
