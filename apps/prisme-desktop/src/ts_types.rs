@@ -119,10 +119,6 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<ControlStateDto>()
         .of::<AppError>()
         // what the commands take and answer
-        .of::<AudioDraftDto>()
-        .of::<AudioChangeDto>()
-        .of::<BackendChoiceDto>()
-        .of::<DeviceDto>()
         .of::<LatencyChannelsDto>()
         .of::<LatencyDto>()
         .of::<TimecodeMakerDto>()
@@ -152,7 +148,6 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<TargetDto>()
         .of::<PadPageDto>()
         // what the events tell
-        .of::<CardOffer>()
         .of::<SchematicDto>()
         .of::<DeviceSettingsDto>()
         .of::<prisme_rig::Rig>()

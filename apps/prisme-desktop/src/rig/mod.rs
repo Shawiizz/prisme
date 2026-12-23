@@ -1,6 +1,7 @@
 //! The connections: the devices there are, the rig the DJ keeps of them, and the schematic the
 //! page draws.
 
+pub mod audio;
 pub mod discovery;
 mod matching;
 pub mod view;

@@ -1,223 +1,87 @@
 use crate::audio_host;
 use crate::commands::blocking;
-use crate::dto::{
-    AudioChangeDto, AudioDraftDto, AudioInfo, AudioSettings, BackendChoiceDto, BufferSizeDto, DeviceChoice,
-    DeviceDto, LatencyChannelsDto, LatencyDto, TimecodeMakerDto,
-};
+use crate::dto::{AudioInfo, AudioSettings, LatencyChannelsDto, LatencyDto, TimecodeMakerDto};
 use crate::error::{AppError, AppResult};
+use crate::rig::audio::settings_of;
 use crate::state::{lock, AppState, Section};
-use prisme_audio_io::{latency, usb_asks, Backend, DeviceKind};
-use prisme_engine::MixMode;
-use std::sync::Mutex;
+use prisme_audio_io::{latency, usb_asks};
+use prisme_rig::{Plan, Shown};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, State};
-use tracing::{error, warn};
-
-/// Backends this computer offers (ASIO only with an ASIO driver installed).
-#[tauri::command]
-pub fn audio_backends() -> Vec<BackendChoiceDto> {
-    Backend::available()
-        .into_iter()
-        .map(|backend| BackendChoiceDto { backend, one_device: backend.one_device() })
-        .collect()
-}
-
-/// The devices of the driver listed last, which the settings window's drafts are read against:
-/// listed again as the window lists them (it opens, the audio moves, another driver is
-/// drafted), not at each change of a draft (a driver may take a moment to list).
-#[derive(Default)]
-pub struct ListedDevices(Mutex<Option<(Backend, Vec<DeviceDto>)>>);
-
-impl ListedDevices {
-    /// The devices of `backend`, from `list` unless they were listed last: none if they could
-    /// not be, asked again next time.
-    fn of(&self, backend: Backend, list: impl FnOnce() -> AppResult<Vec<DeviceDto>>) -> Vec<DeviceDto> {
-        if let Some((_, devices)) = lock(&self.0).as_ref().filter(|(b, _)| *b == backend) {
-            return devices.clone();
-        }
-        match list() {
-            Ok(devices) => {
-                *lock(&self.0) = Some((backend, devices.clone()));
-                devices
-            }
-            Err(e) => {
-                warn!("the devices of {backend:?} not listed: {e}");
-                Vec::new()
-            }
-        }
-    }
-}
-
-/// The devices of `backend`, listed now.
-#[tauri::command]
-pub fn list_devices(listed: State<'_, ListedDevices>, backend: Backend) -> AppResult<Vec<DeviceDto>> {
-    let devices = devices_of(backend)?;
-    *lock(&listed.0) = Some((backend, devices.clone()));
-    Ok(devices)
-}
-
-fn devices_of(backend: Backend) -> AppResult<Vec<DeviceDto>> {
-    let devices = prisme_audio_io::list_devices(backend)?
-        .into_iter()
-        .map(|d| DeviceDto {
-            kind: d.kind,
-            id: d.id,
-            name: d.name,
-            card: d.card.id,
-            channels: d.channels,
-            sample_rate: d.sample_rate,
-            buffer_sizes: BufferSizeDto::offered(d.buffer_range, d.sample_rate),
-            is_default: d.is_default,
-        })
-        .collect();
-    Ok(devices)
-}
-
-/// The DJ chose not to use the sound card `card` just plugged in (as its system tells it apart):
-/// it is not offered again.
-#[tauri::command]
-pub fn decline_card(state: State<'_, AppState>, card: String) {
-    state.update_preferences(|p| {
-        if !p.declined_sound_cards.contains(&card) {
-            p.declined_sound_cards.push(card);
-        }
-    });
-}
+use tracing::error;
 
 #[tauri::command]
 pub fn timecode_formats() -> Vec<TimecodeMakerDto> {
     TimecodeMakerDto::of(prisme_timecode::FORMATS)
 }
 
-/// The audio settings drafted in the settings window, `change` made if any (see
-/// `AudioSettings::changed`), against those kept. Off the window's thread: a driver's devices
-/// may take a moment to list.
-#[tauri::command(async)]
-pub fn change_audio_draft(
-    state: State<'_, AppState>,
-    listed: State<'_, ListedDevices>,
-    draft: AudioSettings,
-    change: Option<AudioChangeDto>,
-) -> AudioDraftDto {
-    let listed_of = |backend: Backend| listed.of(backend, || devices_of(backend));
-    let backend = draft.backend;
-    let first_output =
-        || listed_of(backend).iter().find(|d| d.kind == DeviceKind::Output).map(DeviceChoice::from);
-    let draft = match change {
-        Some(change) => draft.changed(change, first_output),
-        None => draft,
-    };
-    let devices = listed_of(draft.backend);
-    AudioDraftDto::of(draft, &state.preferences.read(|p| p.audio.clone()), &devices)
-}
-
-/// Restarts the audio with new settings, if they changed, and keeps them for the next start; then
-/// uses the mixer `mix_mode`, if given. Off the commands' threads: a USB card may wait for the DJ
-/// to let Prisme open it.
-#[tauri::command]
-pub async fn apply_audio_settings(
-    app: AppHandle,
-    settings: AudioSettings,
-    mix_mode: Option<MixMode>,
-) -> AppResult<()> {
-    blocking(move || {
-        let state = app.state::<AppState>();
-        apply(&state, settings)?;
-        if let Some(mode) = mix_mode.filter(|&mode| state.preferences.read(|p| p.mixer.mode) != mode) {
-            crate::actions::mixer::set_mix_mode(&state, mode)?;
-        }
-        Ok(())
-    })
-    .await
-}
-
-/// How long the settings wait for the DJ to let Prisme open the USB card chosen.
+/// How long the connections wait for the DJ to let Prisme open the USB card chosen.
 const ANSWER: Duration = Duration::from_secs(120);
 
-/// Restarts the audio with `settings` if they changed or it does not run, and keeps them for
-/// the next start, and as the setup of the card they play on. A USB card chosen is asked for
-/// again, even refused, and the DJ's answer awaited.
-fn apply(state: &AppState, settings: AudioSettings) -> AppResult<()> {
-    let saved = state.preferences.read(|p| p.audio.clone());
-    let running = lock(&state.session).is_some();
-    if settings == saved && running {
-        return Ok(());
-    }
-    // kept as they start: no other start comes between
+/// Puts the audio as the rig says: its cables moved on the devices it runs on, or the audio
+/// started on the devices the rig asks for now. A USB card chosen is asked for again, even
+/// refused, and the DJ's answer awaited.
+pub fn apply_rig(state: &AppState) -> AppResult<()> {
     let _starting = lock(&state.audio_start);
+    let plan = state.rig_plan();
+    let wanted = settings_of(&plan, false);
+    let running = lock(&state.session).as_ref().map(|s| (s.plan.clone(), s.settings.clone()));
+    if let Some((running_plan, settings)) = &running {
+        if running_plan.same_devices(&plan) && settings.same_devices(&wanted) {
+            state.rewire(plan);
+            return Ok(());
+        }
+    }
     usb_asks::ask_again();
     state.moved(Section::Audio);
     let deadline = Instant::now() + ANSWER;
-    let mut on_them = false;
+    let wanted = AudioSettings {
+        simulate: running.as_ref().is_some_and(|r| r.1.simulate) || wanted.simulate,
+        ..wanted
+    };
     loop {
         let answers = usb_asks::answers();
-        match start(state, &settings) {
+        match start(state, &wanted) {
             Err(AppError::UsbAsked { .. }) if Instant::now() < deadline => {
                 usb_asks::wait_for_answer(answers, deadline.saturating_duration_since(Instant::now()));
             }
-            // devices missing since the start stay chosen, the defaults playing meanwhile
-            Err(AppError::DeviceNotFound { .. }) if settings.same_devices(&saved) => {
-                start(state, &settings.on_default_devices())?;
+            // the devices of the rig are not there to open: the defaults play meanwhile
+            Err(AppError::DeviceNotFound { .. }) => {
+                start(state, &wanted.on_default_devices())?;
                 break;
             }
             started => {
                 started?;
-                on_them = true;
                 break;
             }
         }
-    }
-    state.update_preferences(|p| p.audio = settings.clone());
-    if on_them {
-        remember_setup(state, &settings);
     }
     *lock(&state.busy_output) = None;
     state.moved(Section::Audio);
     Ok(())
 }
 
-/// Keeps `settings`, running on their devices, as the setup of the card they play on, unless
-/// they choose nothing (the system's default output) or it is kept already.
-pub fn remember_setup(state: &AppState, settings: &AudioSettings) {
-    let chosen = settings.backend != Backend::SYSTEM || settings.output.is_some() || settings.input.is_some();
-    let Some(output) = lock(&state.session).as_ref().map(|s| s.output.clone()).filter(|_| chosen) else {
-        return;
-    };
-    let card = crate::audio_watchdog::card_of(&output);
-    let setup = AudioSettings { simulate: false, ..settings.clone() };
-    let kept = state.preferences.read(|p| {
-        p.audio_setups.first().is_some_and(|s| s.audio == setup && p.setup_of(&card) == Some(&setup))
+/// The turntables turned on: put on the inputs of the device the sound plays on if it has some,
+/// else on the device that has the most. The audio restarts if it must.
+pub fn turn_turntables_on(state: &AppState) -> AppResult<()> {
+    let driver = lock(&state.session).as_ref().map_or_else(Default::default, |s| s.settings.backend);
+    let wired = state.edit_rig(|rig, devices, ctx| {
+        let device = rig.turntable_device(devices)?;
+        rig.show(Shown::Turntables);
+        Some(rig.turntables_on(device, ctx))
     });
-    if !kept {
-        state.update_preferences(|p| p.remember_setup(&card, &setup));
+    if wired != Some(true) {
+        return Err(AppError::NoTurntableInput { driver });
     }
+    apply_rig(state)
 }
 
-/// The turntables turned on for the driver of the settings kept (`saved`), as the settings
-/// would turn them on: the audio restarts.
-pub fn turn_turntables_on(state: &AppState, saved: &AudioSettings) -> AppResult<()> {
-    let devices = devices_of(saved.backend)?;
-    let settings =
-        saved.with_turntables(&devices).ok_or(AppError::NoTurntableInput { driver: saved.backend })?;
-    apply(state, settings)
-}
-
-/// The channels of the audio's devices a latency measurement may join (two each at least). Off
-/// the window's thread: a driver's devices may take a moment to list.
-#[tauri::command(async)]
+/// The channels of the audio's devices a latency measurement may join (two each at least).
+#[tauri::command]
 pub fn latency_channels(state: State<'_, AppState>) -> LatencyChannelsDto {
-    let running = lock(&state.session).as_ref().map(|s| (s.settings.clone(), s.info.clone()));
-    let settings =
-        running.as_ref().map_or_else(|| state.preferences.read(|p| p.audio.clone()), |r| r.0.clone());
-    let (outputs, inputs) = running.map_or((0, 0), |(_, info)| (info.output_channels, info.input_channels));
-    let input = settings.input.clone().or_else(|| settings.output.clone());
-    let devices = prisme_audio_io::list_devices(settings.backend).unwrap_or_default();
-    let listed =
-        devices.iter().find(|d| d.kind == DeviceKind::Input && input.as_ref().is_some_and(|i| i.id == d.id));
-    LatencyChannelsDto {
-        outputs: outputs.max(2),
-        inputs: inputs.max(listed.map_or(0, |d| usize::from(d.channels))).max(2),
-    }
+    let (outputs, inputs) =
+        lock(&state.session).as_ref().map_or((0, 0), |s| (s.info.output_channels, s.info.input_channels));
+    LatencyChannelsDto { outputs: outputs.max(2), inputs: inputs.max(2) }
 }
 
 /// (Re)starts the audio and restores the decks where they were, playing if they were.
@@ -254,17 +118,17 @@ pub fn start_audio_instead_of(
     start(state, settings).map(Some)
 }
 
-/// Starts the saved audio again unless it is what runs (the inputs it was refused were allowed
-/// meanwhile); whether it started.
-pub fn restart_saved_audio(state: &AppState) -> AppResult<bool> {
+/// Starts the audio the rig asks for again unless it is what runs (the inputs it was refused
+/// were allowed meanwhile); whether it started.
+pub fn restart_planned_audio(state: &AppState) -> AppResult<bool> {
     let _starting = lock(&state.audio_start);
-    let saved = state.preferences.get().audio;
     let running = lock(&state.session).as_ref().map(|s| s.settings.clone());
-    let saved = AudioSettings { simulate: running.as_ref().map_or(saved.simulate, |r| r.simulate), ..saved };
-    if running.as_ref() == Some(&saved) {
+    let wanted =
+        AudioSettings { simulate: running.as_ref().is_some_and(|r| r.simulate), ..state.rig_settings() };
+    if running.as_ref() == Some(&wanted) {
         return Ok(false);
     }
-    start(state, &saved).map(|_| true)
+    start(state, &wanted).map(|_| true)
 }
 
 /// How long the clicks of a latency measurement play.
@@ -278,8 +142,8 @@ pub async fn measure_latency(app: AppHandle, output: usize, input: usize) -> App
     blocking(move || {
         let state = app.state::<AppState>();
         let _starting = lock(&state.audio_start);
-        let running = lock(&state.session).as_ref().map(|s| s.settings.clone());
-        let settings = running.unwrap_or_else(|| state.preferences.read(|p| p.audio.clone()));
+        let settings =
+            lock(&state.session).as_ref().map(|s| s.settings.clone()).unwrap_or_else(|| state.rig_settings());
         let mut devices = audio_host::stream_settings(&settings);
         // a card or a driver both ways listens where it plays
         if settings.backend.one_device() {
@@ -301,6 +165,17 @@ fn start(state: &AppState, settings: &AudioSettings) -> AppResult<AudioInfo> {
     restart(state, settings, || ()).map(|(info, ())| info)
 }
 
+/// The plan the audio of `settings` plays by: the rig's if the devices are those it asks for, else
+/// the software mixer on the default devices.
+fn plan_for(state: &AppState, settings: &AudioSettings) -> Plan {
+    let plan = state.rig_plan();
+    if settings.same_devices(&settings_of(&plan, false)) {
+        plan
+    } else {
+        Plan { decks: state.decks_in_use(), ..Plan::default() }
+    }
+}
+
 /// Starts the audio with `settings`, the one running stopped; `between` runs in the meantime,
 /// the devices free.
 fn restart<T>(
@@ -319,12 +194,13 @@ fn restart<T>(
     }
     let timecodes = lock(&state.decks).map(|d| d.timecode);
     let asked = usb_asks::asked();
-    let started = audio_host::start(settings, state.decks_in_use(), timecodes);
+    let plan = plan_for(state, settings);
+    let started = audio_host::start(settings, &plan, state.decks_in_use(), timecodes);
     if usb_asks::asked() != asked {
         state.moved(Section::Audio);
     }
     let mut session = started?;
-    state.share_turntable_records(&session.info);
+    state.share_turntable_records(&session.layout());
     state.restore(&mut session, &places);
     let info = session.info.clone();
     // held from before the session is in place: a recording started on it meanwhile would
@@ -339,45 +215,4 @@ fn restart<T>(
         }
     }
     Ok((info, between))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_drivers_devices_are_listed_once_until_another_is_drafted() {
-        let listed = ListedDevices::default();
-        let lists = std::cell::Cell::new(0);
-        let of = |backend| {
-            listed.of(backend, || {
-                lists.set(lists.get() + 1);
-                Ok(Vec::new())
-            })
-        };
-        of(Backend::Wasapi);
-        of(Backend::Wasapi);
-        assert_eq!(lists.get(), 1, "a change of the draft on the same driver");
-        of(Backend::Asio);
-        of(Backend::Wasapi);
-        assert_eq!(lists.get(), 3);
-    }
-
-    #[test]
-    fn a_driver_whose_devices_could_not_be_listed_is_asked_again() {
-        let listed = ListedDevices::default();
-        let failed = listed.of(Backend::Asio, || Err(AppError::Other("busy".into())));
-        assert!(failed.is_empty());
-        let device = DeviceDto {
-            id: "asio:Card".into(),
-            name: "Card".into(),
-            card: "asio:Card".into(),
-            kind: DeviceKind::Output,
-            channels: 2,
-            sample_rate: 48_000,
-            buffer_sizes: Vec::new(),
-            is_default: true,
-        };
-        assert_eq!(listed.of(Backend::Asio, || Ok(vec![device])).len(), 1);
-    }
 }

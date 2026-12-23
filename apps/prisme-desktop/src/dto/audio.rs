@@ -1,51 +1,9 @@
 //! The audio: its settings, the devices, the audio running and how well it keeps up.
 
 use crate::state::{lock, AppState};
-use prisme_audio_io::{usb_asks, Backend, DeviceKind, DeviceRef, StreamStats};
-use serde::{Deserialize, Serialize};
+use prisme_audio_io::{usb_asks, Backend, DeviceRef, StreamStats};
+use serde::Serialize;
 use std::sync::atomic::Ordering;
-
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "AudioDevice"))]
-pub struct DeviceDto {
-    /// What its system calls it, by which it is chosen ([`DeviceChoice`]).
-    pub id: String,
-    pub name: String,
-    /// The sound card it is a side of: an interface's outputs and inputs share it.
-    pub card: String,
-    pub kind: DeviceKind,
-    pub channels: u16,
-    pub sample_rate: u32,
-    /// The periods the settings offer that the driver accepts.
-    pub buffer_sizes: Vec<BufferSizeDto>,
-    pub is_default: bool,
-}
-
-/// The audio settings drafted in the settings, as the backend shapes them.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "AudioDraft"))]
-pub struct AudioDraftDto {
-    pub draft: AudioSettings,
-    /// It differs from the settings kept: Apply restarts the audio.
-    pub changed: bool,
-    /// The periods offered: the output chosen's, else the default output's, else every one at
-    /// 48 kHz.
-    pub buffer_sizes: Vec<BufferSizeDto>,
-}
-
-impl AudioDraftDto {
-    /// `draft` against the settings `kept`, `devices` those of its driver.
-    pub fn of(draft: AudioSettings, kept: &AudioSettings, devices: &[DeviceDto]) -> Self {
-        let outputs = || devices.iter().filter(|d| d.kind == DeviceKind::Output);
-        let output = outputs()
-            .find(|d| draft.output.as_ref().is_some_and(|chosen| chosen.id == d.id))
-            .or_else(|| outputs().find(|d| d.is_default));
-        let buffer_sizes = output.map_or_else(|| BufferSizeDto::offered(None, 0), |d| d.buffer_sizes.clone());
-        Self { changed: draft != *kept, draft, buffer_sizes }
-    }
-}
 
 /// A period of the audio: so many frames, so long at the device's rate.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -79,31 +37,13 @@ impl BufferSizeDto {
     }
 }
 
-/// An audio driver the settings offer.
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "BackendChoice"))]
-pub struct BackendChoiceDto {
-    pub backend: Backend,
-    /// One device for the outputs and, with turntables on it, the inputs (an ASIO driver, a USB
-    /// card Prisme drives itself).
-    pub one_device: bool,
-}
-
 /// A device chosen in the settings: the id its system gives it, by which it is found again, and
 /// its name, shown, and by which the same model is found when its id is not there (see
 /// [`DeviceRef`]).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "DeviceChoice"))]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeviceChoice {
     pub id: String,
     pub name: String,
-}
-
-impl From<&DeviceDto> for DeviceChoice {
-    fn from(device: &DeviceDto) -> Self {
-        Self { id: device.id.clone(), name: device.name.clone() }
-    }
 }
 
 #[cfg(test)]
@@ -119,88 +59,19 @@ impl From<&DeviceChoice> for DeviceRef {
     }
 }
 
-/// Audio settings chosen by the user.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-#[serde(default, rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS))]
+/// What the audio opens: the devices of the rig, as the engine takes them.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct AudioSettings {
     pub backend: Backend,
+    /// The output; none for what the system plays on by default.
     pub output: Option<DeviceChoice>,
-    /// Turntable input (DVS interface). None = no turntables.
     pub input: Option<DeviceChoice>,
-    /// Feed deck 1 with a simulated turntable instead of the input.
+    /// Deck 1 is fed by a simulated turntable instead of the input.
     pub simulate: bool,
     pub buffer_frames: Option<u32>,
-    /// The record of every turntable, in files from before each had its own (see
-    /// [`Preferences::settle`](crate::preferences::Preferences::settle)).
-    #[serde(rename = "timecodeFormat", skip_serializing)]
-    #[cfg_attr(test, ts(skip))]
-    pub(crate) timecode_before: Option<String>,
-}
-
-/// A change of the audio settings, drafted in the settings window until applied.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase", tag = "setting", content = "value")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "AudioChange"))]
-pub enum AudioChangeDto {
-    /// Another driver has other devices: its defaults, its buffer size.
-    Backend(Backend),
-    /// The one device of a driver that has one for the outputs and the inputs (`oneDevice`):
-    /// its turntables, if they are on, on it too.
-    Driver(Option<DeviceChoice>),
-    Output(Option<DeviceChoice>),
-    Input(Option<DeviceChoice>),
-    /// The turntables on the one device of the driver, or none.
-    TurntablesOnDriver(bool),
-    Buffer(Option<u32>),
-    Simulate(bool),
 }
 
 impl AudioSettings {
-    /// These settings with `change`; the turntables put on a driver with no device chosen go on
-    /// its `first` output device.
-    pub fn changed(&self, change: AudioChangeDto, first: impl FnOnce() -> Option<DeviceChoice>) -> Self {
-        let mut next = self.clone();
-        match change {
-            AudioChangeDto::Backend(backend) => {
-                next = Self { backend, output: None, input: None, buffer_frames: None, ..next }
-            }
-            AudioChangeDto::Driver(device) => {
-                next.input = next.input.and(device.clone());
-                next.output = device;
-            }
-            AudioChangeDto::Output(device) => next.output = device,
-            AudioChangeDto::Input(device) => next.input = device,
-            AudioChangeDto::TurntablesOnDriver(on) => {
-                next.input = if on { next.output.clone().or_else(first) } else { None }
-            }
-            AudioChangeDto::Buffer(frames) => next.buffer_frames = frames,
-            AudioChangeDto::Simulate(on) => next.simulate = on,
-        }
-        next
-    }
-
-    /// These settings with the turntables on, `devices` those of their driver: on its one
-    /// device if it has one (as [`AudioChangeDto::TurntablesOnDriver`]), else on the inputs of
-    /// the output's sound card, or its default inputs. None if the driver has no input.
-    pub fn with_turntables(&self, devices: &[DeviceDto]) -> Option<Self> {
-        let of_kind = |kind| devices.iter().filter(move |d| d.kind == kind);
-        if self.backend.one_device() {
-            let first = || of_kind(DeviceKind::Output).next().map(DeviceChoice::from);
-            return Some(self.changed(AudioChangeDto::TurntablesOnDriver(true), first))
-                .filter(|on| on.input.is_some());
-        }
-        let output = match &self.output {
-            Some(chosen) => of_kind(DeviceKind::Output).find(|d| chosen.id == d.id),
-            None => of_kind(DeviceKind::Output).find(|d| d.is_default),
-        };
-        let input = of_kind(DeviceKind::Input)
-            .find(|d| output.is_some_and(|o| o.card == d.card))
-            .or_else(|| of_kind(DeviceKind::Input).find(|d| d.is_default))
-            .or_else(|| of_kind(DeviceKind::Input).next())?;
-        Some(Self { input: Some(input.into()), ..self.clone() })
-    }
-
     /// These settings on the computer's default devices: what plays while the chosen ones are
     /// missing (an interface unplugged).
     pub fn on_default_devices(&self) -> Self {
@@ -213,20 +84,6 @@ impl AudioSettings {
         (self.backend, id(&self.output), id(&self.input))
             == (other.backend, id(&other.output), id(&other.input))
     }
-}
-
-/// A sound card just plugged in, offered to the DJ with the settings that use it.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS))]
-pub struct CardOffer {
-    /// A controller plugged in with no mixer of its own, that Prisme mixes for: its card is
-    /// likely this one.
-    pub controller: Option<String>,
-    /// The card, as its system tells it apart: what the DJ declines.
-    pub card: String,
-    pub name: String,
-    pub settings: AudioSettings,
 }
 
 /// A round trip measured from an output to an input.
@@ -255,13 +112,6 @@ pub struct AudioInfo {
     pub missing: Option<String>,
 }
 
-impl AudioInfo {
-    /// Its decks and input channels: how it lays the decks on its turntables.
-    pub fn layout(&self) -> (usize, usize) {
-        (self.decks, self.input_channels)
-    }
-}
-
 /// The audio running, as the settings show it.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -280,13 +130,10 @@ impl From<AudioInfo> for AudioInfoDto {
     }
 }
 
-/// The audio as the settings show it.
+/// The audio as the interface shows it.
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "AudioState"))]
 pub struct AudioStateDto {
-    /// The settings the DJ chose: the audio runs on the default devices while one of theirs is
-    /// missing.
-    pub settings: AudioSettings,
     /// The audio running, if it does.
     pub info: Option<AudioInfoDto>,
     /// The USB card the DJ is asked to let Prisme open, or refused it.
@@ -305,16 +152,16 @@ pub struct CardAskedDto {
 
 impl AudioStateDto {
     pub fn of(state: &AppState) -> Self {
-        let settings = state.preferences.read(|p| p.audio.clone());
+        let wanted = state.rig_settings();
         let busy = lock(&state.busy_output).clone();
         let info = lock(&state.session).as_ref().map(|s| {
             // a default output held by another application is there, not missing
-            let missing = (busy.is_none() && !s.settings.same_devices(&settings))
-                .then(|| settings.output.as_ref().map(|d| d.name.clone()).unwrap_or_default());
+            let missing = (busy.is_none() && !s.settings.same_devices(&wanted))
+                .then(|| wanted.output.as_ref().map(|d| d.name.clone()).unwrap_or_default());
             AudioInfo { missing, ..s.info.clone() }.into()
         });
         let asked = usb_asks::asked().map(|a| CardAskedDto { card: a.card, refused: a.refused });
-        Self { settings, info, asked, busy }
+        Self { info, asked, busy }
     }
 }
 

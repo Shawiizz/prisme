@@ -1,31 +1,13 @@
 //! The mixer: its knobs and switches, the routing, the live sources, the recording.
 
 use crate::actions::{fx, general};
-use crate::choices::{self, BoothChoice, LiveNote, OutputNote};
 use crate::dto::{FxChainName, FxUnitDto};
-use crate::state::{free_inputs, live_channels, live_preferences, lock, AppState, EXTERNAL_MIXER_OUTPUTS};
+use crate::state::{lock, AppState};
 use prisme_actions::knobs::{self, MixerKnobs};
 use prisme_actions::switch::LiveSource;
 use prisme_actions::view::View;
-use prisme_engine::{CrossfaderCurve, InputChannels, MixMode, RecordSource};
+use prisme_engine::{CrossfaderCurve, RecordSource, MAX_DECKS};
 use serde::{Deserialize, Serialize};
-
-/// Where the headphones go: those of the software mixer, or with an external mixer those of
-/// the preview.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "HeadphonesOutput"))]
-pub enum HeadphonesOutputDto {
-    /// Outputs 3-4 of a DJ interface (four outputs, or ASIO); nowhere on a computer's
-    /// surround outputs, where 3-4 are the centre and the subwoofer of the room.
-    #[default]
-    Auto,
-    Off,
-    /// The pair from output `first` (0-based).
-    Pair {
-        first: usize,
-    },
-}
 
 /// A recording ended: where it went, and what could not be written.
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -101,14 +83,8 @@ impl Default for ChannelStripDto {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "LiveState"))]
 pub struct LiveStateDto {
-    /// The input channels chosen.
-    pub input: Option<InputChannels>,
-    /// They are on the running device, left free by the turntables.
-    pub in_use: bool,
-    /// What it can come in on: the inputs the turntables and the other source leave.
-    pub choices: Vec<InputChannels>,
-    /// Why it is not heard on the running device.
-    pub note: Option<LiveNote>,
+    /// An input comes into it: a cable goes from a card's inputs to it.
+    pub wired: bool,
     pub on: bool,
     pub cue: bool,
 }
@@ -154,93 +130,41 @@ impl MixerStateDto {
     }
 }
 
-/// Where the mixer is heard on the running device, and the live inputs it takes.
+/// How the decks are heard on the running audio, and the live inputs the mixer takes.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "RoutingState"))]
 pub struct RoutingStateDto {
-    /// The mode the user chose.
-    pub mode: MixMode,
-    /// The software mixer is in use (or would be, the audio off).
+    /// The software mixer is in use for some deck (or would be, the audio off).
     pub internal: bool,
-    /// An external mixer chosen, the device too small for it: the outputs it needs.
-    pub fallback: Option<usize>,
-    /// A controller plugged in with no mixer of its own: Prisme mixes for it (unless the DJ
-    /// chose otherwise, `all_in_one_mixes`).
-    pub all_in_one: Option<String>,
-    pub all_in_one_mixes: bool,
-    pub headphones: HeadphonesOutputDto,
-    /// The first output of the headphones in use, if they are heard: with an external mixer,
-    /// a pair no deck uses, for the preview alone.
-    pub headphones_in_use: Option<usize>,
-    /// The pairs the headphones can take, with the one chosen (first outputs).
-    pub headphones_choices: Vec<usize>,
-    /// Where the headphones are heard on the running device.
-    pub headphones_note: Option<OutputNote>,
-    /// The first output of the booth chosen, and the one in use if it is heard.
-    pub booth: Option<usize>,
-    pub booth_in_use: Option<usize>,
-    pub booth_choices: Vec<BoothChoice>,
-    /// Where the booth chosen is heard, or why not, on the software mixer of the running device.
-    pub booth_note: Option<OutputNote>,
+    /// Each deck goes through the software mixer: its channel is Prisme's.
+    pub mixed: [bool; MAX_DECKS],
     pub mic: LiveStateDto,
     pub aux: LiveStateDto,
-    /// What can be recorded on the running device.
+    /// What can be recorded on the running audio.
     pub record_options: Vec<RecordOptionDto>,
 }
 
 impl RoutingStateDto {
-    /// Where the mixer of `state` is heard on the running device, and the live inputs it takes.
+    /// How the decks of `state` are heard on the running audio, and the live inputs it takes.
     pub fn of(state: &AppState) -> Self {
-        let mixer = state.preferences.read(|p| p.mixer);
-        let info = state.running_info();
-        let routing = info.as_ref().map(|info| state.routing(info));
+        let routing = state.routing();
+        let resolved = lock(&state.session).as_ref().map(|s| s.resolved);
         let switches = *lock(&state.live);
-        let free = info.as_ref().map(free_inputs).unwrap_or_default();
         let live = |source: LiveSource| {
-            let chosen = live_preferences(&mixer, source).input;
-            let other = live_preferences(&mixer, source.other()).input;
             let switches = switches[source as usize];
-            let in_use = live_channels(chosen, &free).is_some();
-            LiveStateDto {
-                input: chosen,
-                in_use,
-                choices: choices::inputs(&free, other, chosen, source == LiveSource::Mic),
-                note: info.as_ref().and_then(|_| choices::live_note(chosen, in_use, &free)),
-                on: switches.on,
-                cue: switches.cue,
-            }
+            let wired = resolved.is_some_and(|r| match source {
+                LiveSource::Mic => r.mic.is_some(),
+                LiveSource::Aux => r.aux.is_some(),
+            });
+            LiveStateDto { wired, on: switches.on, cue: switches.cue }
         };
-        let outputs = info.as_ref().map_or(0, |info| info.output_channels);
-        let internal = routing.map_or(mixer.mode, |r| r.mode()) == MixMode::Internal;
-        let all_in_one = state.all_in_one();
-        let mixes_for_it = all_in_one.is_some() && mixer.all_in_one_mixes;
-        let headphones_in_use = routing.and_then(|r| r.headphones.iter().next());
-        let booth_in_use = routing.and_then(|r| r.booth.iter().next());
         Self {
-            mode: mixer.mode,
-            internal,
-            fallback: (mixer.mode == MixMode::External && internal && info.is_some() && !mixes_for_it)
-                .then_some(EXTERNAL_MIXER_OUTPUTS),
-            all_in_one,
-            all_in_one_mixes: mixer.all_in_one_mixes,
-            headphones: mixer.headphones,
-            headphones_in_use,
-            headphones_choices: choices::headphones(outputs, mixer.headphones),
-            headphones_note: info.as_ref().map(|_| match headphones_in_use {
-                Some(first) => OutputNote::On { first },
-                None => OutputNote::NotHeard,
-            }),
-            booth: mixer.booth,
-            booth_in_use,
-            booth_choices: choices::booth(outputs, headphones_in_use.filter(|_| internal), mixer.booth),
-            booth_note: info
-                .as_ref()
-                .filter(|_| internal)
-                .and_then(|_| choices::booth_note(booth_in_use, mixer.booth, headphones_in_use)),
+            internal: state.software_mixer(),
+            mixed: std::array::from_fn(|deck| routing.decks[deck].mixer),
             mic: live(LiveSource::Mic),
             aux: live(LiveSource::Aux),
-            record_options: general::record_options(internal, info.as_ref()),
+            record_options: general::record_options(state),
         }
     }
 }

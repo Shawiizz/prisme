@@ -1,9 +1,8 @@
 //! What the user chooses once and finds again at the next start.
 
-use crate::dto::{AudioSettings, HeadphonesOutputDto, SavedFxChain};
-use prisme_audio_io::base_device_name;
+use crate::dto::SavedFxChain;
 use prisme_engine::MAX_DECKS;
-use prisme_engine::{CrossfaderCurve, InputChannels, MixMode, RecordSource, Rpm, VinylMode};
+use prisme_engine::{CrossfaderCurve, RecordSource, Rpm, VinylMode};
 use prisme_timecode::{TimecodeFormat, SERATO_CV02_A};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeMap;
@@ -13,7 +12,6 @@ use std::path::Path;
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Preferences {
-    pub audio: AudioSettings,
     /// How the sound, the turntables and the controllers are wired.
     pub rig: prisme_rig::Rig,
     #[serde(deserialize_with = "decks_of")]
@@ -25,36 +23,10 @@ pub struct Preferences {
     /// The keyboard keys the DJ changed, by action (the interface's control ids): the actions
     /// left out keep the keys Prisme gives them, an empty list takes them off.
     pub keys: BTreeMap<String, Vec<KeyPreference>>,
-    /// Sound cards the DJ chose not to use when plugged in, as their system tells them apart
-    /// ([`Card::id`](prisme_audio_io::Card)): not offered again.
-    pub declined_sound_cards: Vec<String>,
     pub ui: UiPreferences,
     pub updates: UpdatePreferences,
     /// The chains of effects the DJ saved, in the order saved.
     pub fx_chains: Vec<SavedFxChain>,
-    /// The audio set up on each sound card, the last first: put back when the card is plugged in
-    /// again, or at the start when the one saved is not there.
-    pub audio_setups: Vec<AudioSetup>,
-}
-
-/// The audio the DJ set up on a sound card.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AudioSetup {
-    /// The card, by the name of its model wherever it is plugged (see [`base_device_name`]).
-    pub card: String,
-    pub audio: AudioSettings,
-}
-
-/// The sound cards whose setups are kept, the last set up.
-const SETUPS_KEPT: usize = 8;
-
-/// Whether the cards named `a` and `b` are one model: the same name wherever they are plugged, or
-/// one inside the other ("UMC404HD 192k", "USB Audio (UMC404HD 192k)").
-fn same_card(a: &str, b: &str) -> bool {
-    let (a, b) = (base_device_name(a), base_device_name(b));
-    let (short, long) = if a.len() <= b.len() { (&a, &b) } else { (&b, &a) };
-    short.len() >= 3 && long.contains(short.as_str())
 }
 
 /// How a computer brings Prisme's new versions.
@@ -360,51 +332,11 @@ impl QuantizeStep {
 }
 
 /// The words of a driver's name that say nothing of its card.
-const DRIVER_WORDS: [&str; 7] = ["asio", "driver", "audio", "usb", "sound", "device", "interface"];
-
-/// Whether the driver named `driver` is likely the card `card`'s own: a word of its name
-/// begins one of the card's ("UMC ASIO Driver", "UMC404HD 192k").
-fn driver_of(driver: &str, card: &str) -> bool {
-    let words = |name: &str| -> Vec<String> {
-        let lower = name.to_lowercase();
-        lower
-            .split(|c: char| !c.is_alphanumeric())
-            .filter(|w| w.len() >= 3 && !DRIVER_WORDS.contains(w))
-            .map(str::to_owned)
-            .collect()
-    };
-    let card = words(card);
-    words(driver).iter().any(|w| card.iter().any(|c| c.starts_with(w.as_str())))
-}
-
 impl Preferences {
-    /// Keeps `audio` as the setup of the card `card` (its name).
-    pub fn remember_setup(&mut self, card: &str, audio: &AudioSettings) {
-        let card = base_device_name(card);
-        self.audio_setups.retain(|s| s.card != card);
-        let audio = AudioSettings { simulate: false, ..audio.clone() };
-        self.audio_setups.insert(0, AudioSetup { card, audio });
-        self.audio_setups.truncate(SETUPS_KEPT);
-    }
-
-    /// The setup kept for the card `card` (its name): of the card itself, else of a driver of
-    /// its own, named apart from it ("UMC ASIO Driver" for "UMC404HD 192k").
-    pub fn setup_of(&self, card: &str) -> Option<&AudioSettings> {
-        let own_driver = |s: &AudioSetup| s.audio.backend.one_device() && driver_of(&s.card, card);
-        let setup = self.audio_setups.iter().find(|s| same_card(&s.card, card));
-        setup.or_else(|| self.audio_setups.iter().find(|s| own_driver(s))).map(|s| &s.audio)
-    }
-
-    /// Takes over what a file from an older Prisme kept elsewhere: the record every turntable
-    /// had goes to each without one of its own, the separation on load is settled (see
-    /// [`LibraryPreferences::settle`]). `true` if something changed.
+    /// Takes over what a file from an older Prisme kept elsewhere: the separation on load is
+    /// settled (see [`LibraryPreferences::settle`]). `true` if something changed.
     pub fn settle(&mut self) -> bool {
-        let library = self.library.settle();
-        let timecode = self.audio.timecode_before.take();
-        for deck in self.decks.iter_mut().filter(|d| d.timecode.is_none()) {
-            deck.timecode.clone_from(&timecode);
-        }
-        library || timecode.is_some()
+        self.library.settle()
     }
 
     /// The range of the tempo fader of `deck`: its own, else the general one.
@@ -521,11 +453,6 @@ impl Default for AutoDjPreferences {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct MixerPreferences {
-    pub mode: MixMode,
-    /// On the sound card of a controller with no mixer of its own (a DDJ-SB2), Prisme mixes,
-    /// whatever `mode` says.
-    pub all_in_one_mixes: bool,
-    pub headphones: HeadphonesOutputDto,
     /// Headphones: 0 = cued decks only, 1 = master only.
     pub cue_mix: f32,
     /// Headphones: the cue on the left and the master on the right, each in mono.
@@ -540,8 +467,6 @@ pub struct MixerPreferences {
     pub main_gain: f32,
     /// -1 = the master on the left only, 1 = on the right only.
     pub balance: f32,
-    /// The first output of the booth monitors, if they are plugged in.
-    pub booth: Option<usize>,
     pub booth_gain: f32,
     pub mic: LivePreferences,
     pub aux: LivePreferences,
@@ -552,28 +477,22 @@ pub struct MixerPreferences {
     pub record_source: Option<RecordSource>,
 }
 
-/// Where a live source comes in, and how loud. Off again at each start.
+/// How loud a live source is. Off again at each start.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct LivePreferences {
-    pub input: Option<InputChannels>,
     pub level: f32,
 }
 
 impl Default for LivePreferences {
     fn default() -> Self {
-        Self { input: None, level: 1.0 }
+        Self { level: 1.0 }
     }
 }
 
 impl Default for MixerPreferences {
     fn default() -> Self {
         Self {
-            // a phone mixes itself: the controller plugged into it only sends what its
-            // faders and knobs do
-            mode: if cfg!(mobile) { MixMode::Internal } else { MixMode::External },
-            all_in_one_mixes: true,
-            headphones: HeadphonesOutputDto::Auto,
             cue_mix: 0.0,
             split_cue: false,
             headphone_gain: 1.0,
@@ -582,7 +501,6 @@ impl Default for MixerPreferences {
             limiter: true,
             main_gain: 1.0,
             balance: 0.0,
-            booth: None,
             booth_gain: 1.0,
             mic: LivePreferences::default(),
             aux: LivePreferences::default(),
@@ -679,7 +597,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_file_of_0_6_keeps_its_settings_its_sound_card_chosen_again() {
+    fn a_file_of_0_6_keeps_its_settings_and_forgets_its_sound_card() {
         let p: Preferences = serde_json::from_str(
             r#"{
                 "audio": { "outputDevice": "Speakers", "inputDevice": "Line In", "bufferFrames": 256 },
@@ -689,8 +607,6 @@ mod tests {
             }"#,
         )
         .unwrap();
-        assert_eq!((p.audio.output, p.audio.input, p.audio.buffer_frames), (None, None, Some(256)));
-        assert!(p.declined_sound_cards.is_empty());
         assert_eq!(p.dj.vinyl_sync, VinylSync::Locked);
         assert_eq!(p.ui.language, Some(Language::Fr));
     }
@@ -737,7 +653,6 @@ mod tests {
         assert!(p.dj.quantize);
         assert!(p.dj.auto_gain);
         assert_eq!(p.dj.pitch_range, 0.08);
-        assert_eq!(p.audio, AudioSettings::default());
         assert_eq!(p.ui, UiPreferences::default(), "a file from before the interface kept its own");
         assert!(p.library.pause_while_playing);
         assert!(!p.library.import_offered);
@@ -748,46 +663,6 @@ mod tests {
         assert!(!p.dj.cue_on_load, "the headphones stay where they are at a load");
         assert!(!p.dj.protect_playing, "a load onto a deck that plays is asked about");
         assert!(p.keys.is_empty(), "every action keeps the keys Prisme gives it");
-    }
-
-    #[test]
-    fn a_card_set_up_is_found_again_by_its_model_the_last_setup_kept() {
-        use crate::dto::DeviceChoice;
-        use prisme_audio_io::Backend;
-        let usb = |input: &str| AudioSettings {
-            backend: Backend::Usb,
-            input: Some(DeviceChoice { id: "usb:1397:0509".into(), name: input.into() }),
-            simulate: true,
-            ..AudioSettings::default()
-        };
-        let mut p = Preferences::default();
-        p.remember_setup("UMC404HD 192k", &usb("first"));
-        p.remember_setup("Speakers (2- Realtek Audio)", &AudioSettings::default());
-        p.remember_setup("UMC404HD 192k", &usb("second"));
-        assert_eq!(p.audio_setups.len(), 2, "one setup a card");
-        assert_eq!(p.audio_setups[0].card, "umc404hd 192k", "the last set up first");
-        let found = p.setup_of("USB Audio (UMC404HD 192k)").expect("the card under another name");
-        assert_eq!(found.input.as_ref().map(|i| i.name.as_str()), Some("second"));
-        assert!(!found.simulate, "a simulated turntable is no part of a setup");
-        assert!(p.setup_of("Speakers (Realtek Audio)").is_some(), "plugged into another port");
-        assert!(p.setup_of("SL3").is_none());
-        assert!(p.setup_of("").is_none(), "no name is no card");
-        for n in 0..SETUPS_KEPT + 2 {
-            p.remember_setup(&format!("Card {n}"), &AudioSettings::default());
-        }
-        assert_eq!(p.audio_setups.len(), SETUPS_KEPT, "the oldest forgotten");
-    }
-
-    #[test]
-    fn a_driver_of_its_own_is_found_by_its_card() {
-        use prisme_audio_io::Backend;
-        let asio = AudioSettings { backend: Backend::Asio, ..AudioSettings::default() };
-        let mut p = Preferences::default();
-        p.remember_setup("UMC ASIO Driver", &asio);
-        p.remember_setup("Focusrite USB ASIO", &AudioSettings::default());
-        assert_eq!(p.setup_of("UMC404HD 192k"), Some(&asio), "the card of the driver");
-        assert_eq!(p.setup_of("Scarlett 2i2 USB"), None, "the words of every driver tell nothing");
-        assert_eq!(p.setup_of("Focusrite Scarlett"), None, "a shared word, but no driver of its own");
     }
 
     #[test]
@@ -802,7 +677,7 @@ mod tests {
     fn a_file_from_before_the_live_inputs_reads_them_off() {
         let p: Preferences = serde_json::from_str(r#"{ "mixer": { "limiter": false } }"#).unwrap();
         assert!(!p.mixer.limiter);
-        assert_eq!((p.mixer.balance, p.mixer.booth, p.mixer.booth_gain), (0.0, None, 1.0));
+        assert_eq!((p.mixer.balance, p.mixer.booth_gain), (0.0, 1.0));
         assert_eq!(p.mixer.mic, LivePreferences::default());
         assert!(!p.mixer.talkover);
         assert!(!p.mixer.split_cue, "the headphones blend unless split");
@@ -829,21 +704,6 @@ mod tests {
         assert!(!p.library.settle());
         let json = serde_json::to_string(&p).unwrap();
         assert!(json.contains(r#""stemsOnLoad":false"#) && !json.contains("separateOnLoad"));
-    }
-
-    #[test]
-    fn the_one_record_of_a_file_from_before_each_turntable_had_its_own_goes_to_every_turntable() {
-        let mut p: Preferences = serde_json::from_str(
-            r#"{ "audio": { "timecodeFormat": "serato_cd" }, "decks": [{}, { "timecode": "serato_cv02_b" }] }"#,
-        )
-        .unwrap();
-        assert!(p.settle());
-        assert_eq!(
-            p.decks.each_ref().map(|d| d.timecode_format().id),
-            ["serato_cd", "serato_cv02_b", "serato_cd", "serato_cd"]
-        );
-        assert!(!serde_json::to_string(&p).unwrap().contains("timecodeFormat"));
-        assert!(!p.settle());
     }
 
     #[test]
@@ -951,12 +811,12 @@ mod tests {
         p.library.folders = vec!["E:/".into(), "D:/Sets".into()];
         p.library.folders_seeded = true;
         p.library.last_folder = Some("C:/Music/House".into());
-        p.mixer.booth = Some(4);
+        p.rig.show(prisme_rig::Shown::Booth);
         p.auto_dj = AutoDjPreferences { fade_beats: 32, fade_s: 15.0 };
         p.mixer.split_cue = true;
         p.mixer.record_source = Some(RecordSource::Input { first: 4 });
         p.mixer.crossfader_reverse = true;
-        p.mixer.mic = LivePreferences { input: Some(InputChannels { first: 4, stereo: false }), level: 0.5 };
+        p.mixer.mic = LivePreferences { level: 0.5 };
         p.keys = BTreeMap::from([
             ("deck1.play".into(), vec![KeyPreference { code: "KeyG".into(), ctrl: true, shift: false }]),
             ("library.search".into(), Vec::new()),

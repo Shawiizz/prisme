@@ -34,7 +34,6 @@ mod android_jni;
 mod audio_host;
 mod audio_watchdog;
 mod auto_dj;
-mod choices;
 mod clock;
 mod commands;
 mod controller_hid;
@@ -100,7 +99,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use tauri::Manager;
-use tracing::{error, info, warn};
+use tracing::{error, warn};
 
 /// How long quitting waits for the actions sent before to be done.
 const CLOSE_WAIT: Duration = Duration::from_secs(2);
@@ -285,7 +284,6 @@ fn manage_states(app: &tauri::App, data_dir: Option<&Path>) -> Arc<LibraryServic
     app.manage(Actions::start());
     #[cfg(desktop)]
     app.manage(decks_window::DecksWindow::default());
-    app.manage(commands::audio::ListedDevices::default());
     app.manage(status_stream::StatusStream::default());
     if let Some(data_dir) = data_dir {
         controller_profiles::install(data_dir);
@@ -332,7 +330,8 @@ fn restore_decks(app: &tauri::App, library: &LibraryService) -> Vec<Option<Saved
 /// The audio started, the decks `restored` put where they were, then kept in case of a crash.
 fn start_audio(app: &tauri::AppHandle, restored: &[Option<SavedDeck>]) {
     let state = app.state::<AppState>();
-    start_saved_audio(&state);
+    app.state::<Controllers>().look(&state);
+    start_rig_audio(&state);
     CrashRecovery::seek(&state, restored);
     CrashRecovery::start(app.clone());
     if let Some(gain) = dev_startup::master_gain() {
@@ -381,15 +380,11 @@ fn start_services(app: &tauri::App, library: &Arc<LibraryService>) {
 /// The commands the page may invoke, by module.
 fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
-        commands::audio::apply_audio_settings,
-        commands::audio::audio_backends,
-        commands::audio::change_audio_draft,
-        commands::audio::decline_card,
         commands::audio::latency_channels,
-        commands::audio::list_devices,
         commands::audio::measure_latency,
         commands::audio::timecode_formats,
         commands::rig::rig_accept,
+        commands::rig::rig_adopt,
         commands::rig::rig_connect,
         commands::rig::rig_decline,
         commands::rig::rig_device,
@@ -482,13 +477,10 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::library::search_library,
         commands::library::separate_tracks,
         commands::library::track_overviews,
-        commands::live::set_live_input,
         commands::live::set_talkover_depth,
         commands::marks::rate_track,
         commands::marks::set_track_color,
         commands::marks::set_track_genre,
-        commands::mixer::set_booth_output,
-        commands::mixer::set_headphones_output,
         commands::mixer::set_limiter,
         #[cfg(mobile)]
         commands::new_version::check_update,
@@ -600,43 +592,23 @@ fn open_json<T: Serialize + DeserializeOwned + Default + Clone + Send + 'static>
     file
 }
 
-/// The audio set up on a card there now, the last set up first, in place of the one saved
-/// (`saved`) that is not: saved from then on. Whether one started.
-fn start_a_setup_kept(state: &AppState, saved: &AudioSettings) -> bool {
-    for setup in state.preferences.read(|p| p.audio_setups.clone()) {
-        let audio = AudioSettings { simulate: saved.simulate, ..setup.audio };
-        if audio.same_devices(saved) || !audio_host::devices_available(&audio) {
-            continue;
-        }
-        if commands::audio::start_audio_unless_running(state, &audio).is_ok() {
-            info!("the audio set up on {} started in place of the saved one", setup.card);
-            state.update_preferences(|p| p.audio = AudioSettings { simulate: p.audio.simulate, ..audio });
-            return true;
-        }
-    }
-    false
-}
-
-/// The saved devices, or those set up on a card there if they are missing (interface unplugged),
-/// else the default ones, or another output if another application holds the default one; none
-/// if the audio runs already, the DJ having chosen devices meanwhile.
-fn start_saved_audio(state: &AppState) {
-    let mut settings = state.preferences.get().audio;
-    settings.simulate |= dev_startup::simulate_requested();
+/// The audio the rig asks for, its cables laid first where the devices there lack them; else the
+/// default devices, or another output if another application holds the default one; none if the
+/// audio runs already, the DJ having changed the rig meanwhile.
+fn start_rig_audio(state: &AppState) {
+    state.rig_autowire();
+    let settings = state.rig_settings();
     let start = |settings: &AudioSettings| commands::audio::start_audio_unless_running(state, settings);
     let e = match start(&settings) {
-        Ok(Some(_)) => return commands::audio::remember_setup(state, &settings),
-        Ok(None) => return,
+        Ok(_) => return,
         Err(e) => e,
     };
-    warn!("saved audio settings unusable ({e})");
+    warn!("the audio of the rig could not start ({e})");
     // the card chosen is there but does not open: another application holds it
     let held = settings.output.as_ref().filter(|_| audio_host::devices_available(&settings));
     if let Some(output) = held {
         *lock(&state.busy_output) = Some(audio_watchdog::card_of(&output.into()));
         state.moved(Section::Audio);
-    } else if start_a_setup_kept(state, &settings) {
-        return;
     }
     let defaults = settings.on_default_devices();
     let e = match start(&defaults) {

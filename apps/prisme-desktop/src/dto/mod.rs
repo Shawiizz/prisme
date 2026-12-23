@@ -37,75 +37,8 @@ mod tests {
     use super::*;
     use crate::state::{lock, AppState, Section};
     use prisme_actions::view::View;
-    use prisme_audio_io::{Backend, DeviceKind};
     use prisme_engine::Rpm;
     use prisme_timecode::SignalState;
-
-    #[test]
-    fn a_draft_of_the_audio_settings_follows_the_rules_of_its_driver() {
-        let asio = AudioSettings {
-            backend: Backend::Asio,
-            output: Some("Card".into()),
-            input: Some("Card".into()),
-            buffer_frames: Some(256),
-            ..AudioSettings::default()
-        };
-        let none = || None;
-        let other = asio.changed(AudioChangeDto::Driver(Some("Other".into())), none);
-        assert_eq!((named(&other.output), named(&other.input)), (Some("Other"), Some("Other")));
-        let off = asio.changed(AudioChangeDto::TurntablesOnDriver(false), none);
-        assert_eq!(off.input, None);
-        let alone = off.changed(AudioChangeDto::Driver(Some("Other".into())), none);
-        assert_eq!(alone.input, None, "no turntables: none on the new driver");
-        let first = AudioSettings { output: None, ..off }
-            .changed(AudioChangeDto::TurntablesOnDriver(true), || Some("First".into()));
-        assert_eq!(named(&first.input), Some("First"));
-        let wasapi = asio.changed(AudioChangeDto::Backend(Backend::Wasapi), none);
-        assert_eq!(wasapi, AudioSettings { backend: Backend::Wasapi, ..AudioSettings::default() });
-    }
-
-    fn named(device: &Option<DeviceChoice>) -> Option<&str> {
-        device.as_ref().map(|d| d.name.as_str())
-    }
-
-    fn device(name: &str, card: &str, kind: DeviceKind, is_default: bool) -> DeviceDto {
-        DeviceDto {
-            id: name.into(),
-            name: name.into(),
-            card: card.into(),
-            kind,
-            channels: 2,
-            sample_rate: 48_000,
-            buffer_sizes: Vec::new(),
-            is_default,
-        }
-    }
-
-    #[test]
-    fn the_turntables_turned_on_read_the_driver_or_the_inputs_of_the_card_played_on() {
-        let usb = AudioSettings { backend: Backend::Usb, output: Some("DJM".into()), ..Default::default() };
-        assert_eq!(named(&usb.with_turntables(&[]).unwrap().input), Some("DJM"));
-        let listed =
-            [device("UMC", "umc", DeviceKind::Output, false), device("DJM", "djm", DeviceKind::Output, true)];
-        let first = AudioSettings { output: None, ..usb.clone() }.with_turntables(&listed);
-        assert_eq!(named(&first.unwrap().input), Some("UMC"), "as the settings' switch");
-        assert_eq!(AudioSettings { output: None, ..usb }.with_turntables(&[]), None);
-
-        let card = "Speakers (UMC404HD 192k)";
-        let wasapi =
-            AudioSettings { backend: Backend::Wasapi, output: Some(card.into()), ..Default::default() };
-        let listed = [
-            device(card, "umc", DeviceKind::Output, false),
-            device("Microphone (Realtek Audio)", "realtek", DeviceKind::Input, true),
-            device("Line (UMC404HD 192k)", "umc", DeviceKind::Input, false),
-        ];
-        let on = wasapi.with_turntables(&listed).unwrap();
-        assert_eq!(on, AudioSettings { input: Some("Line (UMC404HD 192k)".into()), ..wasapi.clone() });
-        let default = AudioSettings { output: Some("Speakers (Realtek Audio)".into()), ..wasapi.clone() };
-        let on = default.with_turntables(&listed[1..]).unwrap();
-        assert_eq!(named(&on.input), Some("Microphone (Realtek Audio)"), "no card of its own: the default");
-        assert_eq!(wasapi.with_turntables(&listed[..1]), None, "no input");
-    }
 
     #[test]
     fn a_decks_signal_light_shows_the_record_driving_it_and_none_with_its_cables_crossed() {
@@ -133,12 +66,8 @@ mod tests {
         assert_eq!(state.moved_since(eq), [Section::Mixer]);
         state.update_preferences(|p| p.dj.quantize = true);
         assert_eq!(state.moved_since(eq), [Section::Mixer, Section::Decks], "the routing as it was");
-        state.update_preferences(|p| p.mixer.booth = Some(4));
+        state.update_preferences(|p| p.rig.show(prisme_rig::Shown::Booth));
         assert_eq!(state.moved_since(eq), [Section::Mixer, Section::Routing, Section::Decks]);
-        assert_eq!(
-            ControlStateDto::of(&state, &view_of(&state), [Section::Routing]).routing.unwrap().booth,
-            Some(4)
-        );
         let controls = ControlStateDto::of(&state, &view_of(&state), Section::ALL);
         assert_eq!(controls.decks.unwrap()[1].strip.eq[0], 0.5);
         assert_eq!(controls.mixer.unwrap().knobs.crossfader.at, 0.0);
@@ -174,26 +103,6 @@ mod tests {
         assert_eq!(frames(Some((144, 4096))), [144, 256, 512, 1024, 2048], "the shortest first, between two");
         assert_eq!(frames(Some((16, 4096)))[0], 32, "below those offered, the shortest of them");
         assert!(frames(Some((480, 480))).is_empty(), "a period the system sets is not offered");
-        let kept = AudioSettings::default();
-        let draft =
-            |output: Option<&str>| AudioSettings { output: output.map(DeviceChoice::from), ..kept.clone() };
-        let drafted = |output, devices: &[DeviceDto]| AudioDraftDto::of(draft(output), &kept, devices);
-        assert_eq!(drafted(None, &[]).buffer_sizes, BufferSizeDto::offered(None, 0), "no device");
-        assert!(!drafted(None, &[]).changed);
-        let output = |name: &str, is_default| DeviceDto {
-            id: name.into(),
-            name: name.into(),
-            card: name.into(),
-            kind: DeviceKind::Output,
-            channels: 2,
-            sample_rate: 44_100,
-            buffer_sizes: if is_default { sizes.clone() } else { BufferSizeDto::offered(None, 96_000) },
-            is_default,
-        };
-        let devices = [output("Default", true), output("Card", false)];
-        assert_eq!(drafted(None, &devices).buffer_sizes, sizes, "the default output's");
-        let chosen = drafted(Some("Card"), &devices);
-        assert_eq!((chosen.changed, chosen.buffer_sizes), (true, BufferSizeDto::offered(None, 96_000)));
         assert_eq!(BufferSizeDto::offered(None, 0)[1].ms, 64_000.0 / 48_000.0);
     }
 

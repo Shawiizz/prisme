@@ -71,7 +71,9 @@ pub enum Problem {
 impl Problem {
     pub fn device(&self) -> &DeviceKey {
         match self {
-            Problem::Absent { device, .. } | Problem::Beyond { device, .. } | Problem::Unused { device, .. } => device,
+            Problem::Absent { device, .. }
+            | Problem::Beyond { device, .. }
+            | Problem::Unused { device, .. } => device,
         }
     }
 }
@@ -481,7 +483,10 @@ mod tests {
         assert_eq!((one.outputs.len(), one.inputs.len()), (1, 1));
         assert_eq!(one.outputs[0].device.as_str(), "DDJ-FLX4");
         assert!(one.wiring.decks[1].direct.is_empty(), "deck B's direct pair was on the UMC");
-        assert_eq!(one.problems, [Problem::Unused { device: DeviceKey::new("UMC404HD"), name: "UMC404HD".into() }]);
+        assert_eq!(
+            one.problems,
+            [Problem::Unused { device: DeviceKey::new("UMC404HD"), name: "UMC404HD".into() }]
+        );
         let none = full.limited(1, 0);
         assert!(none.inputs.is_empty() && none.wiring.turntables == [None; MAX_DECKS], "no input is opened");
     }

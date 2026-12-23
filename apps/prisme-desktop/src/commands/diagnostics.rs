@@ -32,7 +32,7 @@ pub fn save_diagnostics(
         std::env::consts::OS,
         std::env::consts::ARCH
     );
-    section(&mut report, "Audio settings saved", &state.preferences.get().audio);
+    section(&mut report, "Connections", &state.preferences.get().rig);
     let records = lock(&state.decks).map(|d| d.timecode.id);
     let _ = writeln!(
         report,
@@ -41,7 +41,7 @@ Timecode records: {records:?}"
     );
     match lock(&state.session).as_ref() {
         Some(AudioSession { settings, info, stats, .. }) => {
-            section(&mut report, "Audio running with", settings);
+            let _ = writeln!(report, "\nAudio running with {settings:?}");
             section(&mut report, "Audio devices", info);
             section(&mut report, "Audio health", &AudioHealthDto::from(&**stats));
         }

@@ -39,54 +39,6 @@ export type AudioBackend =
   | "usb";
 
 /**
- * A change of the audio settings, drafted in the settings window until applied.
- */
-export type AudioChange =
-  | { "setting": "backend"; "value": AudioBackend }
-  | { "setting": "driver"; "value": DeviceChoice | null }
-  | { "setting": "output"; "value": DeviceChoice | null }
-  | { "setting": "input"; "value": DeviceChoice | null }
-  | { "setting": "turntablesOnDriver"; "value": boolean }
-  | { "setting": "buffer"; "value": number | null }
-  | { "setting": "simulate"; "value": boolean };
-
-export type AudioDevice = {
-  /**
-   * What its system calls it, by which it is chosen ([`DeviceChoice`]).
-   */
-  id: string;
-  name: string;
-  /**
-   * The sound card it is a side of: an interface's outputs and inputs share it.
-   */
-  card: string;
-  kind: DeviceKind;
-  channels: number;
-  sampleRate: number;
-  /**
-   * The periods the settings offer that the driver accepts.
-   */
-  bufferSizes: Array<BufferSize>;
-  isDefault: boolean;
-};
-
-/**
- * The audio settings drafted in the settings, as the backend shapes them.
- */
-export type AudioDraft = {
-  draft: AudioSettings;
-  /**
-   * It differs from the settings kept: Apply restarts the audio.
-   */
-  changed: boolean;
-  /**
-   * The periods offered: the output chosen's, else the default output's, else every one at
-   * 48 kHz.
-   */
-  bufferSizes: Array<BufferSize>;
-};
-
-/**
  * How well the audio keeps up.
  */
 export type AudioHealth = {
@@ -142,31 +94,9 @@ export type AudioInfo = {
 };
 
 /**
- * Audio settings chosen by the user.
- */
-export type AudioSettings = {
-  backend: AudioBackend;
-  output: DeviceChoice | null;
-  /**
-   * Turntable input (DVS interface). None = no turntables.
-   */
-  input: DeviceChoice | null;
-  /**
-   * Feed deck 1 with a simulated turntable instead of the input.
-   */
-  simulate: boolean;
-  bufferFrames: number | null;
-};
-
-/**
- * The audio as the settings show it.
+ * The audio as the interface shows it.
  */
 export type AudioState = {
-  /**
-   * The settings the DJ chose: the audio runs on the default devices while one of theirs is
-   * missing.
-   */
-  settings: AudioSettings;
   /**
    * The audio running, if it does.
    */
@@ -211,18 +141,6 @@ export type AutoDjStatus = {
   fadeS: number;
 };
 
-/**
- * An audio driver the settings offer.
- */
-export type BackendChoice = {
-  backend: AudioBackend;
-  /**
-   * One device for the outputs and, with turntables on it, the inputs (an ASIO driver, a USB
-   * card Prisme drives itself).
-   */
-  oneDevice: boolean;
-};
-
 export type BackendError =
   | { "code": "audioNotRunning" }
   | { "code": "noStemsModel" }
@@ -244,7 +162,6 @@ export type BackendError =
   | { "code": "silentMaster" }
   | { "code": "noPreviewOutput" }
   | { "code": "noRecordSource" }
-  | { "code": "inputTaken"; live: LiveSource }
   | { "code": "deckPlays"; deck: number; eject: boolean }
   | {
     "code": "confirmReplace";
@@ -295,11 +212,6 @@ export type BackendError =
 export type Band = "low" | "mid" | "high";
 
 /**
- * A pair of outputs the booth can be on: heard there, or `taken` by the headphones.
- */
-export type BoothChoice = { first: number; taken: boolean };
-
-/**
  * A period of the audio: so many frames, so long at the device's rate.
  */
 export type BufferSize = { frames: number; ms: number };
@@ -343,23 +255,6 @@ export type CableSource =
  * A USB card the DJ is asked to let Prisme open (Android asks), or refused it.
  */
 export type CardAsked = { card: string; refused: boolean };
-
-/**
- * A sound card just plugged in, offered to the DJ with the settings that use it.
- */
-export type CardOffer = {
-  /**
-   * A controller plugged in with no mixer of its own, that Prisme mixes for: its card is
-   * likely this one.
-   */
-  controller: string | null;
-  /**
-   * The card, as its system tells it apart: what the DJ declines.
-   */
-  card: string;
-  name: string;
-  settings: AudioSettings;
-};
 
 /**
  * Channels of a device: a stereo pair, or one channel.
@@ -884,19 +779,10 @@ export type DeckStatus = {
 export type DecksContent = "wavesAndDecks" | "waves";
 
 /**
- * A device chosen in the settings: the id its system gives it, by which it is found again, and
- * its name, shown, and by which the same model is found when its id is not there (see
- * [`DeviceRef`]).
- */
-export type DeviceChoice = { id: string; name: string };
-
-/**
  * What tells a device from another, kept from one plug to the next: its card as the system
  * tells it apart (see `prisme_audio_io::Card`).
  */
 export type DeviceKey = string;
-
-export type DeviceKind = "input" | "output";
 
 export type DeviceMappings = {
   device: string;
@@ -1230,15 +1116,6 @@ export type GridChange =
   | { "kind": "reset" };
 
 /**
- * Where the headphones go: those of the software mixer, or with an external mixer those of
- * the preview.
- */
-export type HeadphonesOutput = { "kind": "auto" } | { "kind": "off" } | {
-  "kind": "pair";
-  first: number;
-};
-
-/**
  * A value in a report: a key's bit, a fader's 12 bits, a counter's byte, a light's.
  */
 export type HidField = {
@@ -1287,17 +1164,6 @@ export type ImportSummary = {
   grids: number;
   crates: number;
   missing: number;
-};
-
-/**
- * The input channels a live source comes in on: one, heard in the middle, or a stereo pair.
- */
-export type InputChannels = {
-  /**
-   * The first (0-based).
-   */
-  first: number;
-  stereo: boolean;
 };
 
 /**
@@ -1634,11 +1500,6 @@ export type LightValue =
 export type LightValues = { [key in string]: LightValue };
 
 /**
- * Why a live source is not heard on the running device.
- */
-export type LiveNote = "notOnDevice" | "turntablesTakeAll";
-
-/**
  * A live source of the software mixer.
  */
 export type LiveSource = "mic" | "aux";
@@ -1648,21 +1509,9 @@ export type LiveSource = "mic" | "aux";
  */
 export type LiveState = {
   /**
-   * The input channels chosen.
+   * An input comes into it: a cable goes from a card's inputs to it.
    */
-  input: InputChannels | null;
-  /**
-   * They are on the running device, left free by the turntables.
-   */
-  inUse: boolean;
-  /**
-   * What it can come in on: the inputs the turntables and the other source leave.
-   */
-  choices: Array<InputChannels>;
-  /**
-   * Why it is not heard on the running device.
-   */
-  note: LiveNote | null;
+  wired: boolean;
   on: boolean;
   cue: boolean;
 };
@@ -1736,8 +1585,6 @@ export type Midi = {
    */
   number: number;
 };
-
-export type MixMode = "external" | "internal";
 
 /**
  * The knobs of the mixer beside its channels, and its crossfader.
@@ -1920,15 +1767,6 @@ export type Opened = { device: string; model: string };
  * channel it gave: what it gives, or why it failed.
  */
 export type Outcome<R> = { "done": R } | { "failed": BackendError };
-
-/**
- * Why an output chosen is heard or not on the running device.
- */
-export type OutputNote =
-  | { "kind": "on"; first: number }
-  | { "kind": "notHeard" }
-  | { "kind": "takenByHeadphones"; first: number }
-  | { "kind": "notOnDevice" };
 
 export type PadName = {
   /**
@@ -2289,7 +2127,8 @@ export type RigController = {
  */
 export type RigProblem =
   | { "kind": "absent"; device: DeviceKey; name: string }
-  | { "kind": "beyond"; device: DeviceKey; name: string };
+  | { "kind": "beyond"; device: DeviceKey; name: string }
+  | { "kind": "unused"; device: DeviceKey; name: string };
 
 /**
  * What the automatic wiring sees to: a hole there is filled, unless the DJ left it.
@@ -2333,55 +2172,21 @@ export type RigState = {
 };
 
 /**
- * Where the mixer is heard on the running device, and the live inputs it takes.
+ * How the decks are heard on the running audio, and the live inputs the mixer takes.
  */
 export type RoutingState = {
   /**
-   * The mode the user chose.
-   */
-  mode: MixMode;
-  /**
-   * The software mixer is in use (or would be, the audio off).
+   * The software mixer is in use for some deck (or would be, the audio off).
    */
   internal: boolean;
   /**
-   * An external mixer chosen, the device too small for it: the outputs it needs.
+   * Each deck goes through the software mixer: its channel is Prisme's.
    */
-  fallback: number | null;
-  /**
-   * A controller plugged in with no mixer of its own: Prisme mixes for it (unless the DJ
-   * chose otherwise, `all_in_one_mixes`).
-   */
-  allInOne: string | null;
-  allInOneMixes: boolean;
-  headphones: HeadphonesOutput;
-  /**
-   * The first output of the headphones in use, if they are heard: with an external mixer,
-   * a pair no deck uses, for the preview alone.
-   */
-  headphonesInUse: number | null;
-  /**
-   * The pairs the headphones can take, with the one chosen (first outputs).
-   */
-  headphonesChoices: Array<number>;
-  /**
-   * Where the headphones are heard on the running device.
-   */
-  headphonesNote: OutputNote | null;
-  /**
-   * The first output of the booth chosen, and the one in use if it is heard.
-   */
-  booth: number | null;
-  boothInUse: number | null;
-  boothChoices: Array<BoothChoice>;
-  /**
-   * Where the booth chosen is heard, or why not, on the software mixer of the running device.
-   */
-  boothNote: OutputNote | null;
+  mixed: [boolean, boolean, boolean, boolean];
   mic: LiveState;
   aux: LiveState;
   /**
-   * What can be recorded on the running device.
+   * What can be recorded on the running audio.
    */
   recordOptions: Array<RecordOption>;
 };
@@ -2586,7 +2391,6 @@ export type Setting =
     "setting": "waveColour";
     "value": { style: WaveStyle; band: WaveBand; colour: string | null };
   }
-  | { "setting": "allInOneMixes"; "value": boolean }
   | { "setting": "automaticUpdates"; "value": boolean };
 
 /**

@@ -115,6 +115,21 @@ impl Rig {
         true
     }
 
+    /// The device the turntables are put on: the one the master goes to if it has inputs, else
+    /// the one with the most.
+    pub fn turntable_device<'a>(&self, devices: &'a [Device]) -> Option<&'a Device> {
+        let inputs = |d: &&Device| d.inputs(self.setup_of(&d.key).driver);
+        let master_on = self.cables.iter().find_map(|c| match (&c.from, &c.to) {
+            (Source::Master | Source::Deck { .. }, Sink::Output { device, .. }) => {
+                devices.iter().find(|d| d.key == *device)
+            }
+            _ => None,
+        });
+        master_on.filter(|d| inputs(d) >= 2).or_else(|| {
+            devices.iter().filter(|d| inputs(d) >= 2).max_by_key(|d| (inputs(d), Reverse(d.key.clone())))
+        })
+    }
+
     /// The device the sound goes to: the one the master goes to already, else the best one
     /// there is: the card already wired for the turntables, a controller with no mixer of its
     /// own, an interface made for DJs, the system's default.
@@ -418,6 +433,22 @@ mod tests {
     }
 
     #[test]
+    fn the_turntables_go_on_the_card_the_sound_plays_on_if_it_has_inputs_else_the_one_with_most() {
+        let umc = card("UMC404HD", 4, 4);
+        let big = card("Big", 8, 8);
+        let speakers = card("Speakers", 2, 0);
+        let devices = [speakers.clone(), umc.clone(), big.clone()];
+        let mut rig = Rig::default();
+        assert_eq!(rig.turntable_device(&devices).map(|d| d.name.as_str()), Some("Big"));
+        rig.autowire(std::slice::from_ref(&umc), TWO);
+        assert_eq!(rig.turntable_device(&devices).map(|d| d.name.as_str()), Some("UMC404HD"));
+        let mut only_out = Rig::default();
+        only_out.autowire(std::slice::from_ref(&speakers), TWO);
+        assert_eq!(only_out.turntable_device(&devices).map(|d| d.name.as_str()), Some("Big"));
+        assert_eq!(only_out.turntable_device(&[speakers]).map(|d| d.name.as_str()), None);
+    }
+
+    #[test]
     fn the_turntables_go_on_the_inputs_of_a_device() {
         let umc = card("UMC404HD", 4, 4);
         let mut rig = Rig::default();
@@ -447,7 +478,10 @@ mod tests {
         assert!(!mixed(&rig, 0));
         rig.adopt(&flx4, &devices, TWO);
         assert!(mixed(&rig, 0) && has(&rig, Source::Master, out("DDJ-FLX4", 0)));
-        assert!(rig.cables.iter().all(|c| c.device() != Some(&key("UMC404HD"))), "its cables were the table's");
+        assert!(
+            rig.cables.iter().all(|c| c.device() != Some(&key("UMC404HD"))),
+            "its cables were the table's"
+        );
         rig.adopt(&umc, &devices, TWO);
         assert!(has(&rig, Source::Deck { deck: 1 }, out("UMC404HD", 1)) && !mixed(&rig, 1));
     }

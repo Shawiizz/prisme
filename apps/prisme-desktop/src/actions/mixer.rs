@@ -11,21 +11,8 @@ use prisme_actions::switch::LiveSource;
 use prisme_actions::{engine_band, engine_live, engine_side};
 use prisme_control::{Band, Side};
 use prisme_engine::Command;
-use prisme_engine::{CrossfaderCurve, MixMode};
+use prisme_engine::CrossfaderCurve;
 use prisme_library::CueSlot;
-
-/// External or software mixer, kept for the next start: the mode in use follows (an external
-/// mixer needs an output pair per deck). Applied with the audio settings.
-pub fn set_mix_mode(state: &AppState, mode: MixMode) -> AppResult<()> {
-    state.update_preferences(|p| p.mixer.mode = mode);
-    route(state)
-}
-
-/// Applies the routing the preferences give to the running audio, if any.
-pub fn route(state: &AppState) -> AppResult<()> {
-    let Some(info) = state.running_info() else { return Ok(()) };
-    state.send(Command::SetRouting { routing: state.routing(&info) })
-}
 
 /// A channel fader this low is closed: fader start stops its deck there.
 const FADER_CLOSED: f32 = 1e-3;

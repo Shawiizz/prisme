@@ -7,28 +7,26 @@ use crate::error::{AppError, AppResult};
 use crate::input_access;
 use prisme_audio_io::{is_available, AudioCallback, DeviceKind, DeviceRef, StreamSettings, StreamStats};
 use prisme_engine::{Engine, EngineConfig, EngineController, MAX_DECKS};
+use prisme_rig::{Plan, Resolved};
 use prisme_timecode::testing::{Pattern, SimulatedTurntable};
 use prisme_timecode::TimecodeFormat;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;
 
-/// The stereo pair of deck `deck` on a device with `channels` (the inputs, for its
-/// turntable; the outputs, to an external mixer): its own when each of the `decks` has one,
-/// else that of the deck it is layered over, C over A and D over B, as the layers of a
-/// controller with two jogs.
-pub fn deck_pair(deck: usize, decks: usize, channels: usize) -> usize {
-    if channels >= 2 * decks {
-        deck
-    } else {
-        deck % 2
-    }
+/// How many decks there are, and the input each reads (its first channel): what tells the decks
+/// layered on one turntable.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Layout {
+    pub decks: usize,
+    pub inputs: [Option<usize>; MAX_DECKS],
 }
 
-/// The deck layered with `deck` on a device with `channels`, if the decks share their pairs.
-pub fn layer_partner(deck: usize, decks: usize, channels: usize) -> Option<usize> {
-    let partner = deck ^ 2;
-    (channels < 2 * decks && partner < decks).then_some(partner)
+/// The deck layered with `deck`, if another reads the same turntable: C over A and D over B, as
+/// the layers of a controller with two jogs.
+pub fn layer_partner(deck: usize, layout: &Layout) -> Option<usize> {
+    let input = layout.inputs[deck]?;
+    (0..layout.decks.min(MAX_DECKS)).find(|&other| other != deck && layout.inputs[other] == Some(input))
 }
 
 /// Connects the engine to the sound card; optionally replaces deck 1's turntable input
@@ -62,6 +60,10 @@ pub struct AudioSession {
     pub info: AudioInfo,
     /// What it was started with, to start it again.
     pub settings: AudioSettings,
+    /// The devices and the cables it plays by: the cables change while it runs, the devices
+    /// do not.
+    pub plan: Plan,
+    pub resolved: Resolved,
     /// The output it opened, as its system knows it.
     pub output: DeviceRef,
     /// The commands sent to restore the decks (`AppState::restore`): until the engine's status
@@ -72,6 +74,11 @@ pub struct AudioSession {
 }
 
 impl AudioSession {
+    /// How its decks are laid out on its turntables.
+    pub fn layout(&self) -> Layout {
+        Layout { decks: self.info.decks, inputs: self.resolved.deck_inputs }
+    }
+
     /// The device went away (unplugged): the session must be restarted.
     pub fn device_lost(&self) -> bool {
         self.stats.device_lost.load(Ordering::Relaxed)
@@ -97,6 +104,8 @@ impl AudioSession {
             engine_config,
             info,
             settings: AudioSettings::default(),
+            plan: Plan::default(),
+            resolved: Plan::default().resolve_whole(),
             output: DeviceRef { id: "test".into(), name: "Test".into() },
             restored: 0,
             stop: None,
@@ -135,9 +144,11 @@ pub fn stream_settings(settings: &AudioSettings) -> StreamSettings {
     }
 }
 
-/// Starts the audio with `settings`, for `decks` decks, each turntable with its record.
+/// Starts the audio with `settings`, for `decks` decks, each turntable with its record, the
+/// engine wired as `plan` says.
 pub fn start(
     settings: &AudioSettings,
+    plan: &Plan,
     decks: usize,
     timecodes: [&'static TimecodeFormat; MAX_DECKS],
 ) -> AppResult<AudioSession> {
@@ -147,6 +158,8 @@ pub fn start(
     }
     let simulate = settings.simulate;
     let backend = settings.backend;
+    let resolved = plan.resolve_whole();
+    let deck_inputs = resolved.deck_inputs;
 
     type Ready = (EngineController, EngineConfig, AudioInfo, Arc<StreamStats>, DeviceRef);
     let (ready_tx, ready_rx) = mpsc::channel::<AppResult<Ready>>();
@@ -156,8 +169,7 @@ pub fn start(
         let started = prisme_audio_io::start(&stream_settings, |f| {
             let mut config =
                 EngineConfig { timecodes, ..EngineConfig::new(f.sample_rate, decks, timecodes[0]) };
-            config.deck_inputs =
-                std::array::from_fn(|deck| Some(2 * deck_pair(deck, config.decks, f.input_channels)));
+            config.deck_inputs = deck_inputs;
             let (engine, controller) = prisme_engine::create(config);
             created = Some((controller, config));
             let turntable =
@@ -198,6 +210,8 @@ pub fn start(
         engine_config,
         info,
         settings: settings.clone(),
+        plan: plan.clone(),
+        resolved,
         output,
         restored: 0,
         stop: Some(stop_tx),
@@ -210,15 +224,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn decks_without_a_pair_of_their_own_are_layered() {
-        // an interface with four channels: two decks each on their pair
-        assert_eq!([0, 1].map(|d| deck_pair(d, 2, 4)), [0, 1]);
-        assert_eq!(layer_partner(0, 2, 4), None);
-        // four decks on it: C over A, D over B
-        assert_eq!([0, 1, 2, 3].map(|d| deck_pair(d, 4, 4)), [0, 1, 0, 1]);
-        assert_eq!([0, 1, 2, 3].map(|d| layer_partner(d, 4, 4)), [Some(2), Some(3), Some(0), Some(1)]);
-        // and on one with eight: each its own
-        assert_eq!([0, 1, 2, 3].map(|d| deck_pair(d, 4, 8)), [0, 1, 2, 3]);
-        assert_eq!(layer_partner(2, 4, 8), None);
+    fn decks_on_the_same_turntable_are_layered() {
+        let layout = |decks, inputs| Layout { decks, inputs };
+        let layered = layout(4, [Some(0), Some(2), Some(0), Some(2)]);
+        assert_eq!([0, 1, 2, 3].map(|d| layer_partner(d, &layered)), [Some(2), Some(3), Some(0), Some(1)]);
+        assert_eq!(layer_partner(0, &Layout { decks: 2, ..layered }), None, "deck C is not in use");
+        let own = layout(4, [Some(0), Some(2), Some(4), Some(6)]);
+        assert_eq!([0, 1, 2, 3].map(|d| layer_partner(d, &own)), [None; 4]);
+        assert_eq!(layer_partner(0, &layout(2, [None; MAX_DECKS])), None, "no turntable");
     }
 }

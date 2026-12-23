@@ -3,7 +3,7 @@ use crate::audio_host::layer_partner;
 use crate::auto_dj::AutoDj;
 use crate::commands::audio::{start_audio, turn_turntables_on};
 use crate::commands::{blocking, replying, Outcome};
-use crate::dto::{AudioSettings, VinylChangeDto};
+use crate::dto::VinylChangeDto;
 use crate::error::{AppError, AppResult};
 use crate::state::{lock, AppState};
 use prisme_actions::screen::Drive;
@@ -86,7 +86,7 @@ pub fn set_vinyl_swap(state: State<'_, AppState>, deck: usize, swap: bool) -> Ap
 pub async fn set_deck_mode(app: AppHandle, deck: usize, mode: Drive, confirmed: bool) -> AppResult<()> {
     blocking(move || {
         let state = app.state::<AppState>();
-        let turn_on = |saved: &AudioSettings| turn_turntables_on(&state, saved);
+        let turn_on = || turn_turntables_on(&state);
         deck::set_mode(&state, deck, mode, confirmed.then_some(&turn_on as deck::TurnOn))
     })
     .await
@@ -119,10 +119,7 @@ pub async fn set_timecode(app: AppHandle, deck: usize, format: String) -> AppRes
     blocking(move || {
         let state = app.state::<AppState>();
         let (partner, simulated) = match lock(&state.session).as_ref() {
-            Some(s) => (
-                layer_partner(deck, s.info.decks, s.info.input_channels),
-                s.info.simulated.then(|| s.settings.clone()),
-            ),
+            Some(s) => (layer_partner(deck, &s.layout()), s.info.simulated.then(|| s.settings.clone())),
             None => (None, None),
         };
         let decks: Vec<usize> = std::iter::once(deck).chain(partner).collect();

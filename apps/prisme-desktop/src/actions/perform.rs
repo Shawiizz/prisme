@@ -5,7 +5,6 @@ use super::cues::mark_slot;
 use super::loops::Edge;
 use super::{deck, fx, general, mixer, sampler, transport, Performing, Source};
 use crate::commands::audio::turn_turntables_on;
-use crate::dto::AudioSettings;
 use crate::error::{AppError, AppResult};
 use crate::state::{lock, Section};
 use prisme_actions::available::available;
@@ -395,7 +394,7 @@ impl Performing<'_> {
     /// Before `deck` is put on its record or its input by `action`: the turntables turned on if
     /// they must be and the DJ said yes, else the DJ asked (see `deck::read_turntables`).
     fn read_turntables(&self, deck: usize, action: DeckAction) -> AppResult<()> {
-        let turn_on = |saved: &AudioSettings| turn_turntables_on(self.state, saved);
+        let turn_on = || turn_turntables_on(self.state);
         let yes = matches!(self.source(), Source::Interface { confirmed: true });
         let target = Target::Deck(deck, action);
         deck::read_turntables(self.state, deck, Some(&target), yes.then_some(&turn_on as deck::TurnOn))
@@ -735,7 +734,7 @@ mod faders {
     use crate::state::lock;
     use prisme_actions::input::Input;
     use prisme_actions::scales::eq_knob;
-    use prisme_engine::CrossfaderCurve;
+    use prisme_engine::{CrossfaderCurve, OutputRouting, Pairs};
 
     fn close(a: f32, b: f32) -> bool {
         (a - b).abs() < 1e-5
@@ -785,12 +784,12 @@ mod faders {
     }
 
     #[test]
-    fn the_software_mixer_s_knobs_turn_on_a_card_too_small_for_the_external_mixer_chosen() {
+    fn the_knobs_are_the_external_mixers_until_a_deck_goes_through_the_software_mixer() {
         let bench = Bench::new();
-        bench.state.update_preferences(|p| p.mixer.mode = prisme_engine::MixMode::External);
+        bench.route(OutputRouting::external([Some(0), Some(1), None, None], Pairs::one(2)));
         set(&bench, "deck1.trim", 0.9);
         assert_eq!(lock(&bench.state.decks)[0].strip.trim, 1.0, "the external mixer's");
-        lock(&bench.state.session).as_mut().unwrap().info.output_channels = 2;
+        bench.route(OutputRouting::software(Pairs::one(0), Pairs::one(2), Pairs::NONE));
         set(&bench, "deck1.trim", 0.9);
         assert!(lock(&bench.state.decks)[0].strip.trim > 1.0, "the software mixer's, in its place");
     }
@@ -950,7 +949,7 @@ mod switches {
     fn the_vinyl_key_turns_the_vinyl_control_from_what_the_deck_shows() {
         let bench = Bench::new();
         bench.state.update_preferences(|p| p.dj.deck_count = crate::preferences::DeckCount::Four);
-        lock(&bench.state.session).as_mut().unwrap().info.decks = 4;
+        bench.layer_four_decks();
         // decks A and C on one turntable, both kept on: C shows off, A has the record
         for deck in [0, 2] {
             lock(&bench.state.decks)[deck].vinyl_enabled = true;

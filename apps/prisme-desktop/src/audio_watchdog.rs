@@ -3,20 +3,17 @@
 //! moves it to the saved devices once they appear (the audio started on the default ones
 //! because the interface was off), follows Windows' default output when it plays on it,
 //! starts it when devices appear if there was none, and on the saved devices once the DJ lets
-//! Prisme listen to their inputs or open their USB card. A sound card plugged in meanwhile is
-//! offered to the DJ.
+//! Prisme listen to their inputs or open their USB card.
 
 use crate::audio_host::{devices_available, stream_settings};
-use crate::commands::audio::{restart_saved_audio, start_audio_instead_of, start_audio_unless_running};
-use crate::dto::{AudioSettings, CardOffer, DeviceChoice};
+use crate::commands::audio::{restart_planned_audio, start_audio_instead_of, start_audio_unless_running};
+use crate::dto::AudioSettings;
 use crate::input_access;
 use crate::state::{lock, AppState};
-use prisme_audio_io::{
-    default_output, output_opens, system_devices, usb_asks, Backend, Card, DeviceKind, DeviceRef, Present,
-};
+use prisme_audio_io::{default_output, output_opens, system_devices, usb_asks, Backend, DeviceRef, Present};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 use tracing::{error, info, warn};
 
 const CHECK: Duration = Duration::from_millis(500);
@@ -31,8 +28,6 @@ const MAX_RESTARTS: usize = 3;
 const RESTART_WINDOW: Duration = Duration::from_secs(60);
 /// Looks for the saved devices after the system's devices changed.
 const LOOKS_AFTER_A_CHANGE: u32 = 5;
-/// Sent with a [`CardOffer`] when a sound card is plugged in.
-pub const CARD_PLUGGED_EVENT: &str = "card-plugged";
 
 pub fn start(app: AppHandle) {
     std::thread::Builder::new()
@@ -94,17 +89,11 @@ pub fn start(app: AppHandle) {
                 if answered || last_look.elapsed() >= RETRY {
                     last_look = Instant::now();
                     let now = system_devices();
-                    let before = plugged.replace(now.clone());
-                    let fresh = before.as_deref().map(|before| cards_plugged(before, &now, &device));
-                    if put_back_setup(&state, id, &settings, fresh.as_deref().unwrap_or_default()) {
-                        last_periods = None;
-                        continue;
+                    if plugged.replace(now.clone()).is_some_and(|before| before != now) {
+                        state.rig_forget_devices();
+                        state.moved(crate::state::Section::Rig);
                     }
-                    let saved =
-                        AudioSettings { simulate: settings.simulate, ..state.preferences.get().audio };
-                    if let Some(fresh) = &fresh {
-                        offer_cards_plugged(&state, &app, &settings, &saved, fresh, &now);
-                    }
+                    let saved = AudioSettings { simulate: settings.simulate, ..state.rig_settings() };
                     if take_the_card_let_go(&state, id, &saved, &settings) {
                         last_periods = None;
                         continue;
@@ -206,7 +195,7 @@ fn move_to_saved(
     *looks_left = 0;
     info!("saved audio devices found, moving to them");
     match start_audio_instead_of(state, id, saved) {
-        Ok(_) => crate::commands::audio::remember_setup(state, saved),
+        Ok(_) => {}
         Err(e) => {
             warn!("saved audio devices unusable ({e}), back to the previous ones");
             if let Err(e) = start_audio_unless_running(state, current) {
@@ -247,93 +236,6 @@ fn follow_default_output(
     }
 }
 
-/// The cards of the system's devices `now` that were not among those `before`, but the one of
-/// the device `playing`.
-fn cards_plugged(before: &[Present], now: &[Present], playing: &DeviceRef) -> Vec<Card> {
-    let playing_card = now.iter().find(|p| p.device.id == playing.id).map(|p| &p.card.id);
-    let mut fresh: Vec<Card> = Vec::new();
-    for card in now.iter().map(|p| &p.card) {
-        let new = !before.iter().any(|p| p.card.id == card.id) && Some(&card.id) != playing_card;
-        if new && !fresh.contains(card) {
-            fresh.push(card.clone());
-        }
-    }
-    fresh
-}
-
-/// A card plugged in (of those `fresh`) that the DJ set up before: the audio moves to its
-/// setup, saved from then on, unless a deck plays (the card is offered then). True once the
-/// audio of session `id` moved, or other audio took its place.
-fn put_back_setup(state: &AppState, id: u64, settings: &AudioSettings, fresh: &[Card]) -> bool {
-    let kept = |card: &Card| state.preferences.read(|p| p.setup_of(&card.name).cloned());
-    let Some((card, setup)) = fresh.iter().find_map(|card| Some((card, kept(card)?))) else {
-        return false;
-    };
-    let setup = AudioSettings { simulate: settings.simulate, ..setup };
-    if setup == *settings || state.is_playing() {
-        return false;
-    }
-    info!("{} plugged in, the audio set up on it put back", card.name);
-    state.update_preferences(|p| p.audio = AudioSettings { simulate: p.audio.simulate, ..setup.clone() });
-    match start_audio_instead_of(state, id, &setup) {
-        Ok(_) => state.moved(crate::state::Section::Audio),
-        Err(e) => {
-            warn!("the audio set up on {} does not start yet ({e}): looked for as the saved one", card.name);
-            if let Err(e) = start_audio_unless_running(state, settings) {
-                error!("audio could not restart: {e}");
-            }
-        }
-    }
-    true
-}
-
-/// Offers the DJ a sound card plugged in since the last look (of those `fresh`, the system's
-/// devices being `now`), unless the audio plays on the system's default output (which a card
-/// plugged in may take) and the card was never set up, the saved devices are back (the audio
-/// moves to them), or the DJ chose not to use it. Using it puts back its setup, else plays on it
-/// and listens to it for the turntables if they are listened to.
-fn offer_cards_plugged(
-    state: &AppState,
-    app: &AppHandle,
-    settings: &AudioSettings,
-    saved: &AudioSettings,
-    fresh: &[Card],
-    now: &[Present],
-) {
-    if !saved.same_devices(settings) && devices_available(saved) {
-        return;
-    }
-    let declined = state.preferences.read(|p| p.declined_sound_cards.clone());
-    let Some(card) = fresh.iter().find(|card| !declined.contains(&card.id)).cloned() else { return };
-    let kept = state.preferences.read(|p| p.setup_of(&card.name).cloned());
-    // on the system's default output, a card is offered while a controller with no mixer of
-    // its own is plugged in (its own, most likely), or once set up; any other may become the
-    // default, which the audio follows
-    let controller = state.all_in_one();
-    if settings.output.is_none() && controller.is_none() && kept.is_none() {
-        return;
-    }
-    let side = |kind: DeviceKind| {
-        now.iter()
-            .find(|p| p.card.id == card.id && p.kind == kind)
-            .map(|p| DeviceChoice { id: p.device.id.clone(), name: p.device.name.clone() })
-    };
-    let input = side(DeviceKind::Input).filter(|_| settings.input.is_some());
-    let settings = match kept {
-        Some(kept) => AudioSettings { simulate: settings.simulate, ..kept },
-        None => AudioSettings {
-            backend: Backend::SYSTEM,
-            output: side(DeviceKind::Output).or_else(|| settings.output.clone()),
-            input: input.or_else(|| settings.input.clone()),
-            buffer_frames: None,
-            ..settings.clone()
-        },
-    };
-    let offer = CardOffer { controller, card: card.id, name: card.name, settings };
-    info!("sound card {} plugged in, offered", offer.name);
-    let _ = app.emit(CARD_PLUGGED_EVENT, offer);
-}
-
 /// The name of the card `device` is a side of ("PIONEER DDJ-SB2"), else its own.
 pub fn card_of(device: &DeviceRef) -> String {
     let present = system_devices().into_iter().find(|p| p.device.id == device.id);
@@ -348,7 +250,9 @@ fn start_when_devices_change(state: &AppState, devices: &mut Option<Vec<Present>
         return;
     }
     *devices = Some(now);
-    let saved = state.preferences.get().audio;
+    state.rig_forget_devices();
+    state.rig_autowire();
+    let saved = state.rig_settings();
     let defaults = AudioSettings { simulate: saved.simulate, ..Default::default() };
     let started =
         start_audio_unless_running(state, &saved).or_else(|_| start_audio_unless_running(state, &defaults));
@@ -360,7 +264,7 @@ fn start_when_devices_change(state: &AppState, devices: &mut Option<Vec<Present>
 /// The DJ let Prisme listen to the inputs: the saved audio, which was refused them, starts
 /// unless it runs.
 fn take_the_inputs(state: &AppState) {
-    match restart_saved_audio(state) {
+    match restart_planned_audio(state) {
         Ok(false) => {}
         Ok(true) => {
             info!("the inputs allowed, the saved audio starts");

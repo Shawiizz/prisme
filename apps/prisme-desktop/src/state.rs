@@ -3,11 +3,10 @@
 //! restarts).
 
 use crate::actions::browse::Library;
-use crate::audio_host::{deck_pair, layer_partner, AudioSession};
+use crate::audio_host::{layer_partner, AudioSession, Layout};
 use crate::dto::{
     AudioInfo, AutoDjStatusDto, ChannelStripDto, CueDto, DeckStemsDto, FoldersStateDto, FxChainDto, FxDto,
-    FxUnitDto, HeadphonesOutputDto, KeyDto, PreviewStateDto, RecordingDto, SeparationDto, StemMixDto,
-    TempoDto, TrackInfoDto,
+    FxUnitDto, KeyDto, PreviewStateDto, RecordingDto, SeparationDto, StemMixDto, TempoDto, TrackInfoDto,
 };
 use crate::error::{AppError, AppResult};
 use crate::folders;
@@ -20,14 +19,14 @@ use prisme_actions::screen::Drive;
 use prisme_actions::switch::LiveSource;
 use prisme_actions::view::plays;
 use prisme_analysis::TrackAnalysis;
-use prisme_audio_io::Backend;
 use prisme_engine::{
-    BeatGrid, Command, DeckStatus, EngineConfig, EngineController, EngineStatus, LoopRegion, MixMode,
-    OutputRouting, Pairs, StemTracks, MAX_DECKS,
+    BeatGrid, Command, DeckStatus, EngineConfig, EngineController, EngineStatus, LoopRegion, OutputRouting,
+    StemTracks, MAX_DECKS,
 };
-use prisme_engine::{Chain, InputChannels, Rpm, VinylMode, FX_SLOTS};
+use prisme_engine::{Chain, Rpm, VinylMode, FX_SLOTS};
 use prisme_library::{Cue, CueSlot, TrackEdits};
 use prisme_media::{TrackAudio, TrackTags};
+use prisme_rig::Resolved;
 use prisme_session::JsonFile;
 use prisme_timecode::TimecodeFormat;
 use std::ops::{Deref, DerefMut};
@@ -317,8 +316,7 @@ pub struct LiveSwitches {
 
 /// What the routing reads of the preferences (see `RoutingStateDto::of`).
 fn routed(p: &Preferences) -> impl PartialEq {
-    let MixerPreferences { mode, all_in_one_mixes, headphones, booth, mic, aux, .. } = p.mixer;
-    (mode, all_in_one_mixes, headphones, booth, mic.input, aux.input, p.dj.decks())
+    (p.rig.clone(), p.dj.decks())
 }
 
 /// The analysis of a track loaded on a deck, awaited while this lives (see
@@ -353,9 +351,6 @@ pub struct AppState {
     /// The default output another application held as the audio started (a mixer such as
     /// VoiceMeeter takes the speakers for itself), until the DJ chooses devices.
     pub busy_output: Mutex<Option<String>>,
-    /// The models plugged in whose faders drive Prisme's channels: they have no mixer of their
-    /// own, Prisme mixes for them (see [`AppState::all_in_one`]).
-    pub all_in_one: Mutex<Vec<String>>,
     /// The controllers plugged in, as the connections have them.
     pub rig_controllers: Mutex<Vec<crate::rig::discovery::Plugged>>,
     /// The devices plugged in, listed (see [`AppState::rig_devices`]).
@@ -640,7 +635,6 @@ impl AppState {
             recorded: Mirrored::new(None, &revisions, Section::Mixer),
             audio_start: Mutex::new(()),
             busy_output: Mutex::new(None),
-            all_in_one: Mutex::default(),
             rig_controllers: Mutex::default(),
             rig_listed: Mutex::default(),
             awaited_analyses: AtomicUsize::new(0),
@@ -981,47 +975,42 @@ impl AppState {
 
     /// Whether the software mixer runs: the channel faders are Prisme's.
     pub fn mixes_itself(&self) -> bool {
-        let info = self.running_info();
-        info.is_some_and(|info| self.routing(&info).mode() == MixMode::Internal)
+        lock(&self.session).as_ref().is_some_and(|s| s.resolved.routing.any_mixed())
     }
 
-    /// Whether the mixing is the software mixer's: on the running device (one too small for an
-    /// external mixer has it whatever was chosen), else as chosen.
+    /// Whether the mixing is the software mixer's: on the running audio, else as the rig is
+    /// cabled.
     pub fn software_mixer(&self) -> bool {
-        match self.running_info() {
-            Some(info) => self.routing(&info).mode() == MixMode::Internal,
-            None => self.preferences.read(|p| p.mixer.mode) == MixMode::Internal,
+        match lock(&self.session).as_ref() {
+            Some(session) => session.resolved.routing.any_mixed(),
+            None => {
+                crate::rig::view::mixing(&self.rig(), self.decks_in_use()) != crate::dto::MixingDto::External
+            }
         }
     }
 
-    /// The routing for the running device (see [`routing_for`]).
-    pub fn routing(&self, info: &AudioInfo) -> OutputRouting {
-        routing_for(self.preferences.read(|p| p.mixer), info, self.all_in_one().is_some())
-    }
-
-    /// The model of a controller plugged in with no mixer of its own, whose faders and crossfader
-    /// drive Prisme's (a DDJ-SB2): Prisme mixes for it, or they would do nothing.
-    pub fn all_in_one(&self) -> Option<String> {
-        lock(&self.all_in_one).first().cloned()
+    /// Where everything is played on the running audio.
+    pub fn routing(&self) -> OutputRouting {
+        lock(&self.session).as_ref().map_or_else(OutputRouting::default, |s| s.resolved.routing)
     }
 
     /// The first output the preview is heard on: the headphones, on the running device, if
     /// they are apart from what the audience hears.
     pub fn preview_output(&self) -> AppResult<usize> {
-        let info = self.running_info().ok_or(AppError::AudioNotRunning)?;
-        self.routing(&info).preview_outputs(info.decks).iter().next().ok_or(AppError::NoPreviewOutput)
-    }
-
-    /// Where `source` comes in on the device of `info`: the inputs chosen, if the turntables
-    /// leave them free.
-    pub fn live_input(&self, source: LiveSource, info: Option<&AudioInfo>) -> Option<InputChannels> {
-        let chosen = self.preferences.read(|p| live_preferences(&p.mixer, source).input);
-        live_channels(chosen, &free_inputs(info?))
+        let session = lock(&self.session);
+        let session = session.as_ref().ok_or(AppError::AudioNotRunning)?;
+        session
+            .resolved
+            .routing
+            .preview_outputs(session.info.decks)
+            .iter()
+            .next()
+            .ok_or(AppError::NoPreviewOutput)
     }
 
     /// Commands that put the master's balance, the booth and the live sources as the DJ left
-    /// them, on the device of `info`.
-    pub fn live_commands(&self, info: Option<&AudioInfo>) -> Vec<Command> {
+    /// them, on the inputs `resolved` gives them.
+    pub fn live_commands(&self, resolved: Option<&Resolved>) -> Vec<Command> {
         let mixer = self.preferences.read(|p| p.mixer);
         let switches = *lock(&self.live);
         let mut commands = vec![
@@ -1031,7 +1020,10 @@ impl AppState {
             Command::SetTalkover { enabled: mixer.talkover, depth_db: mixer.talkover_depth_db },
         ];
         for (source, switches) in LiveSource::ALL.into_iter().zip(switches) {
-            let channels = self.live_input(source, info);
+            let channels = resolved.and_then(|r| match source {
+                LiveSource::Mic => r.mic,
+                LiveSource::Aux => r.aux,
+            });
             let gain = live_preferences(&mixer, source).level;
             let source = prisme_actions::engine_live(source);
             commands.extend([
@@ -1047,9 +1039,7 @@ impl AppState {
     /// Gives the turntable of `deck` to it alone: the deck layered with it on the running
     /// device, if a record drove it, goes on by itself.
     pub fn take_turntable(&self, deck: usize) {
-        let partner = lock(&self.session)
-            .as_ref()
-            .and_then(|s| layer_partner(deck, s.info.decks, s.info.input_channels));
+        let partner = lock(&self.session).as_ref().and_then(|s| layer_partner(deck, &s.layout()));
         let Some(partner) = partner else { return };
         if !std::mem::take(&mut lock(&self.decks)[partner].vinyl_enabled) {
             return;
@@ -1081,11 +1071,11 @@ impl AppState {
         }
     }
 
-    /// Gives the decks layered on one turntable of the device of `info` its one record (see
-    /// [`share_records`]), kept for the next start.
-    pub fn share_turntable_records(&self, info: &AudioInfo) {
+    /// Gives the decks layered on one turntable its one record (see [`share_records`]), kept for
+    /// the next start.
+    pub fn share_turntable_records(&self, layout: &Layout) {
         let mut decks = lock(&self.decks);
-        let changed = share_records(&mut decks, info);
+        let changed = share_records(&mut decks, layout);
         let records = decks.map(|d| d.timecode.id);
         drop(decks);
         if !changed.is_empty() {
@@ -1097,20 +1087,19 @@ impl AppState {
         }
     }
 
-    /// The decks and input channels of the running device (see [`AudioInfo::layout`]).
-    pub fn layout(&self) -> Option<(usize, usize)> {
-        lock(&self.session).as_ref().map(|s| s.info.layout())
+    /// The decks and the inputs of the running audio (see [`AudioSession::layout`]).
+    pub fn layout(&self) -> Option<Layout> {
+        lock(&self.session).as_ref().map(|s| s.layout())
     }
 
-    /// The settings of the decks as a device of so many decks and inputs (`layout`, none
-    /// without audio) lays them out, as the interface and the lights show them: of two decks
-    /// layered on a turntable and both asked to follow it, the first does. What was asked
-    /// stays, for a device with a turntable each.
-    pub fn decks_laid_out(&self, layout: Option<(usize, usize)>) -> [DeckSettings; MAX_DECKS] {
+    /// The settings of the decks as the turntables there are (`layout`, none without audio) lay
+    /// them out, as the interface and the lights show them: of two decks layered on a turntable
+    /// and both asked to follow it, the first does. What was asked stays, for a turntable each.
+    pub fn decks_laid_out(&self, layout: Option<Layout>) -> [DeckSettings; MAX_DECKS] {
         let mut decks = *lock(&self.decks);
-        let Some((count, inputs)) = layout else { return decks };
-        for deck in 0..count {
-            let first = layer_partner(deck, count, inputs).filter(|&partner| partner < deck);
+        let Some(layout) = layout else { return decks };
+        for deck in 0..layout.decks {
+            let first = layer_partner(deck, &layout).filter(|&partner| partner < deck);
             if first.is_some_and(|first| decks[first].vinyl_enabled) {
                 decks[deck].vinyl_enabled = false;
             }
@@ -1142,7 +1131,8 @@ impl AppState {
     /// Re-applies tracks, deck and mixer settings to a freshly started engine, the tracks at
     /// their `places`.
     pub fn restore(&self, session: &mut AudioSession, places: &[Option<Place>; MAX_DECKS]) {
-        let commands = self.restore_commands(&session.info, &session.engine_config, places);
+        let commands =
+            self.restore_commands(&session.info, &session.resolved, &session.engine_config, places);
         send_all(&mut session.controller, commands, RESTORE_WAIT);
         session.restored = session.controller.sent();
     }
@@ -1151,11 +1141,13 @@ impl AppState {
     fn restore_commands(
         &self,
         info: &AudioInfo,
+        resolved: &Resolved,
         config: &EngineConfig,
         places: &[Option<Place>; MAX_DECKS],
     ) -> Vec<Command> {
         let auto_gain = self.preferences.read(|p| p.dj.auto_gain);
-        let decks = self.decks_laid_out(Some(info.layout()));
+        let layout = Layout { decks: info.decks, inputs: resolved.deck_inputs };
+        let decks = self.decks_laid_out(Some(layout));
         let mut commands = Vec::new();
         for (deck, (track, settings)) in lock(&self.tracks).iter().zip(&decks).enumerate().take(info.decks) {
             commands.extend(track.iter().flat_map(|t| t.load_commands(deck, auto_gain)));
@@ -1181,7 +1173,7 @@ impl AppState {
             Command::SetQuantize { enabled: preferences.dj.quantize },
             Command::SetQuantizeStep { beats: preferences.dj.quantize_step.beats() },
             Command::PlayOnPastEnd { enabled: preferences.dj.play_on_past_end },
-            Command::SetRouting { routing: self.routing(info) },
+            Command::SetRouting { routing: resolved.routing },
             Command::SetCueMix { mix: preferences.mixer.cue_mix },
             Command::SetHeadphoneGain { gain: preferences.mixer.headphone_gain },
             Command::SetSplitCue { enabled: preferences.mixer.split_cue },
@@ -1189,7 +1181,7 @@ impl AppState {
             Command::SetLimiter { enabled: preferences.mixer.limiter },
             Command::SetCrossfaderReverse { enabled: preferences.mixer.crossfader_reverse },
         ]);
-        commands.extend(self.live_commands(Some(info)));
+        commands.extend(self.live_commands(Some(resolved)));
         for (deck, place) in places.iter().enumerate().take(info.decks) {
             commands.extend(place.iter().flat_map(|place| place.commands(deck)));
         }
@@ -1239,27 +1231,13 @@ pub fn live_preferences(mixer: &MixerPreferences, source: LiveSource) -> &LivePr
     }
 }
 
-/// The input channels of the device of `info` the turntables do not take (0-based): where a
-/// microphone or a line can come in.
-pub fn free_inputs(info: &AudioInfo) -> Vec<usize> {
-    let taken: Vec<usize> =
-        (0..info.decks).map(|deck| 2 * deck_pair(deck, info.decks, info.input_channels)).collect();
-    (0..info.input_channels).filter(|c| !taken.contains(&(c - c % 2))).collect()
-}
-
-/// The channels chosen for a live source, if they are all `free`.
-pub fn live_channels(chosen: Option<InputChannels>, free: &[usize]) -> Option<InputChannels> {
-    chosen.filter(|c| c.channels().all(|channel| free.contains(&channel)))
-}
-
-/// Decks layered on one turntable of the device of `info` (see `layer_partner`) read its one
-/// record: that of the deck that has the turntable, the one on the record, else the first.
-/// Returns the decks whose record changed.
-pub fn share_records(decks: &mut [DeckSettings; MAX_DECKS], info: &AudioInfo) -> Vec<usize> {
+/// Decks layered on one turntable (see `layer_partner`) read its one record: that of the deck
+/// that has the turntable, the one on the record, else the first. Returns the decks whose record
+/// changed.
+pub fn share_records(decks: &mut [DeckSettings; MAX_DECKS], layout: &Layout) -> Vec<usize> {
     let mut changed = Vec::new();
-    for first in 0..info.decks {
-        let Some(second) = layer_partner(first, info.decks, info.input_channels).filter(|&d| d > first)
-        else {
+    for first in 0..layout.decks {
+        let Some(second) = layer_partner(first, layout).filter(|&d| d > first) else {
             continue;
         };
         let holder = if decks[second].vinyl_enabled && !decks[first].vinyl_enabled { second } else { first };
@@ -1332,58 +1310,6 @@ pub(crate) fn fx_commands(chain: Chain, slots: &[FxDto; FX_SLOTS], enabled: bool
     commands
 }
 
-/// The outputs an external mixer needs: two pairs.
-pub const EXTERNAL_MIXER_OUTPUTS: usize = 4;
-
-/// The routing `mixer` asks for on the device of `info`: an external mixer needs two output
-/// pairs (four decks share them if there are no more, see `deck_pair`), its headphones a pair
-/// of their own for the preview, after the decks' on an ASIO interface by default; else the
-/// software mixer is used, its headphones and booth where the DJ wants them.
-fn routing_for(mixer: MixerPreferences, info: &AudioInfo, all_in_one: bool) -> OutputRouting {
-    let outputs = info.output_channels;
-    let deck_outputs = std::array::from_fn(|deck| Some(2 * deck_pair(deck, info.decks, outputs)));
-    let mixes_itself = all_in_one && mixer.all_in_one_mixes;
-    if mixer.mode != MixMode::External || outputs < EXTERNAL_MIXER_OUTPUTS || mixes_itself {
-        let headphones = headphones_output(mixer.headphones, info.backend, outputs);
-        let booth = booth_output(mixer.booth, headphones, outputs);
-        return OutputRouting::software(
-            Pairs::one(0),
-            headphones.map_or(Pairs::NONE, Pairs::one),
-            booth.map_or(Pairs::NONE, Pairs::one),
-        );
-    }
-    let after_decks = 2 * (deck_pair(info.decks - 1, info.decks, outputs) + 1);
-    let headphones = match mixer.headphones {
-        HeadphonesOutputDto::Auto => (info.backend == Backend::Asio).then_some(after_decks),
-        HeadphonesOutputDto::Off => None,
-        HeadphonesOutputDto::Pair { first } => Some(first),
-    };
-    let headphones = headphones.filter(|first| first + 2 <= outputs).map_or(Pairs::NONE, Pairs::one);
-    let routing = OutputRouting::external(deck_outputs, headphones);
-    OutputRouting { headphones: routing.preview_outputs(info.decks), ..routing }
-}
-
-/// The first output of the headphones on a device with `outputs`, reached through
-/// `backend`: the pair chosen if the device has it, by default 3-4 of a DJ interface (four
-/// outputs, or ASIO) and none on the surround outputs of a computer, where 3-4 are the
-/// centre and the subwoofer of the room.
-fn headphones_output(choice: HeadphonesOutputDto, backend: Backend, outputs: usize) -> Option<usize> {
-    let first = match choice {
-        HeadphonesOutputDto::Auto => (outputs == 4 || backend == Backend::Asio).then_some(2),
-        HeadphonesOutputDto::Off => None,
-        HeadphonesOutputDto::Pair { first } => Some(first),
-    };
-    first.filter(|first| first + 2 <= outputs)
-}
-
-/// The first output of the booth on a device with `outputs`: the pair chosen if the device has
-/// it, apart from the master (1-2) and the headphones.
-fn booth_output(chosen: Option<usize>, headphones: Option<usize>, outputs: usize) -> Option<usize> {
-    chosen.filter(|&first| {
-        first >= 2 && first + 2 <= outputs && headphones.is_none_or(|h| first.abs_diff(h) >= 2)
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1403,83 +1329,9 @@ mod tests {
         assert_eq!([0, 1, 2, 3].map(side), [Left, Right, Left, Right].map(Some));
     }
 
-    #[test]
-    fn the_headphones_stay_off_the_surround_channels_of_a_computer() {
-        use Backend::{Asio, Wasapi};
-        use HeadphonesOutputDto::{Auto, Off, Pair};
-        assert_eq!(headphones_output(Auto, Wasapi, 4), Some(2), "a DJ interface");
-        assert_eq!(headphones_output(Auto, Wasapi, 2), None);
-        assert_eq!(headphones_output(Auto, Wasapi, 6), None, "5.1");
-        assert_eq!(headphones_output(Auto, Wasapi, 8), None, "7.1");
-        assert_eq!(headphones_output(Auto, Asio, 10), Some(2));
-        assert_eq!(headphones_output(Auto, Asio, 2), None);
-        assert_eq!(headphones_output(Pair { first: 4 }, Wasapi, 8), Some(4), "chosen on purpose");
-        assert_eq!(headphones_output(Pair { first: 4 }, Wasapi, 4), None, "not on this device");
-        assert_eq!(headphones_output(Off, Wasapi, 4), None);
-    }
-
-    #[test]
-    fn with_a_controller_that_has_no_mixer_of_its_own_prisme_mixes() {
-        let info = AudioInfo {
-            backend: Backend::Wasapi,
-            device: "PIONEER DDJ-SB2".into(),
-            sample_rate: 44_100,
-            output_channels: 4,
-            input_channels: 0,
-            decks: 2,
-            simulated: false,
-            missing: None,
-        };
-        let external = MixerPreferences { mode: MixMode::External, ..Default::default() };
-        assert_eq!(routing_for(external, &info, false).mode(), MixMode::External, "a DJ interface");
-        assert_eq!(routing_for(external, &info, true).mode(), MixMode::Internal);
-        let as_chosen = MixerPreferences { all_in_one_mixes: false, ..external };
-        assert_eq!(routing_for(as_chosen, &info, true).mode(), MixMode::External, "the DJ's choice");
-    }
-
-    #[test]
-    fn with_an_external_mixer_the_headphones_take_a_pair_no_deck_uses() {
-        use Backend::{Asio, Wasapi};
-        use HeadphonesOutputDto::{Auto, Pair};
-        let headphones = |backend, outputs, decks, headphones| {
-            let mixer = MixerPreferences { mode: MixMode::External, headphones, ..Default::default() };
-            let info = AudioInfo {
-                backend,
-                device: String::new(),
-                sample_rate: 48_000,
-                output_channels: outputs,
-                input_channels: 4,
-                decks,
-                simulated: false,
-                missing: None,
-            };
-            let routing = routing_for(mixer, &info, false);
-            assert_eq!(routing.mode(), MixMode::External);
-            routing.headphones.iter().next()
-        };
-        assert_eq!(headphones(Asio, 4, 2, Auto), None, "both pairs go to the mixer");
-        assert_eq!(headphones(Asio, 6, 2, Auto), Some(4));
-        assert_eq!(headphones(Asio, 8, 4, Auto), None);
-        assert_eq!(headphones(Asio, 10, 4, Auto), Some(8));
-        assert_eq!(headphones(Wasapi, 6, 2, Auto), None, "maybe a computer's surround");
-        assert_eq!(headphones(Wasapi, 6, 2, Pair { first: 4 }), Some(4), "chosen on purpose");
-        assert_eq!(headphones(Asio, 6, 2, Pair { first: 2 }), None, "deck B's");
-        assert_eq!(headphones(Asio, 4, 4, Pair { first: 2 }), None, "decks B and D's");
-    }
-
-    #[test]
-    fn the_booth_takes_a_pair_of_its_own() {
-        assert_eq!(booth_output(Some(4), Some(2), 6), Some(4));
-        assert_eq!(booth_output(Some(2), None, 4), Some(2), "no headphones: 3-4 are free");
-        assert_eq!(booth_output(Some(2), Some(2), 4), None, "the headphones are there");
-        assert_eq!(booth_output(Some(4), Some(2), 4), None, "not on this device");
-        assert_eq!(booth_output(Some(0), None, 4), None, "the master is there");
-        assert_eq!(booth_output(None, None, 8), None);
-    }
-
     fn info(decks: usize, input_channels: usize) -> AudioInfo {
         AudioInfo {
-            backend: Backend::Asio,
+            backend: prisme_audio_io::Backend::Asio,
             device: String::new(),
             sample_rate: 48_000,
             output_channels: 4,
@@ -1488,6 +1340,13 @@ mod tests {
             simulated: false,
             missing: None,
         }
+    }
+
+    /// Where the turntables of `decks` decks are on a device with `inputs` input channels: each
+    /// its own pair, the decks after the pairs layered over the first ones.
+    fn layout(decks: usize, inputs: usize) -> Layout {
+        let pairs = inputs / 2;
+        Layout { decks, inputs: std::array::from_fn(|d| (pairs > 0).then(|| 2 * (d % pairs))) }
     }
 
     #[test]
@@ -1508,31 +1367,15 @@ mod tests {
 
         // C is on the record and A is not: C has turntable A; B has turntable B
         let mut decks = saved;
-        assert_eq!(share_records(&mut decks, &info(4, 4)), [0, 3]);
+        assert_eq!(share_records(&mut decks, &layout(4, 4)), [0, 3]);
         assert_eq!(ids(&decks), ["serato_cd", "serato_cv02_b", "serato_cd", "serato_cv02_b"]);
-        assert!(share_records(&mut decks, &info(4, 4)).is_empty());
+        assert!(share_records(&mut decks, &layout(4, 4)).is_empty());
 
         // a turntable each: every deck keeps its own
         let mut decks = saved;
-        assert!(share_records(&mut decks, &info(4, 8)).is_empty());
-        assert!(share_records(&mut decks, &info(2, 4)).is_empty());
+        assert!(share_records(&mut decks, &layout(4, 8)).is_empty());
+        assert!(share_records(&mut decks, &layout(2, 4)).is_empty());
         assert_eq!(ids(&decks), ids(&saved));
-    }
-
-    #[test]
-    fn the_live_inputs_are_those_the_turntables_leave() {
-        assert_eq!(free_inputs(&info(2, 4)), Vec::<usize>::new(), "a turntable on each pair");
-        assert_eq!(free_inputs(&info(2, 8)), [4, 5, 6, 7]);
-        assert_eq!(free_inputs(&info(4, 8)), Vec::<usize>::new());
-        assert_eq!(free_inputs(&info(4, 4)), Vec::<usize>::new(), "C and D layered on A and B");
-        assert_eq!(free_inputs(&info(2, 6)), [4, 5]);
-        let mono = |first| Some(InputChannels { first, stereo: false });
-        let pair = |first| Some(InputChannels { first, stereo: true });
-        let free = free_inputs(&info(2, 7));
-        assert_eq!(live_channels(mono(6), &free), mono(6));
-        assert_eq!(live_channels(pair(4), &free), pair(4));
-        assert_eq!(live_channels(pair(6), &free), None, "input 8 is not there");
-        assert_eq!(live_channels(mono(1), &free), None, "a turntable is there");
     }
 
     fn place(load_id: u64, position_s: f64, playing: bool) -> Option<Place> {
@@ -1608,7 +1451,8 @@ mod tests {
         // deck B stopped, deck A led in its place
         let leading = place(1, 10.0, true).map(|p| Place { leader: true, ..p });
         let places = [leading, place(2, 20.0, false), None, None];
-        let commands = state.restore_commands(&info(2, 4), &config, &places);
+        let resolved = prisme_rig::Plan::default().resolve_whole();
+        let commands = state.restore_commands(&info(2, 4), &resolved, &config, &places);
         assert!(commands.iter().any(|c| matches!(c, Command::SetSyncLeader { deck: Some(1) })));
         let resumed: Vec<usize> = commands
             .iter()

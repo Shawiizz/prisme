@@ -1,7 +1,7 @@
 //! The decks: their tracks, their settings, what the screen shows of them at each frame.
 
-use super::{AudioInfo, ChannelStripDto, FxChainDto, VinylDto};
-use crate::audio_host::{deck_pair, layer_partner};
+use super::{ChannelStripDto, FxChainDto, VinylDto};
+use crate::audio_host::layer_partner;
 use crate::sampler;
 use crate::state::{lock, AppState};
 use prisme_actions::knobs::{self, StripKnobs};
@@ -239,11 +239,10 @@ impl DeckSettingsDto {
         let ranges = state.preferences.read(|p| std::array::from_fn::<_, MAX_DECKS, _>(|d| p.tempo_range(d)));
         let info = state.running_info();
         let samplers = lock(&state.samplers);
-        let laid_out = info.as_ref().map_or(view.decks_in_use, |info| info.decks);
-        let inputs = info.as_ref().map(|info| info.input_channels);
-        let turntables = info.as_ref().is_some_and(|info| info.simulated || info.input_channels >= 2);
+        let layout = state.layout();
+        let simulated = info.as_ref().is_some_and(|info| info.simulated);
         state
-            .decks_laid_out(info.as_ref().map(AudioInfo::layout))
+            .decks_laid_out(layout)
             .iter()
             .zip(samplers.iter())
             .enumerate()
@@ -268,11 +267,12 @@ impl DeckSettingsDto {
                 sampler_gain: d.sampler_gain,
                 size_beats: d.size_beats,
                 passthrough: d.passthrough,
-                records: turntables || d.vinyl_enabled || d.passthrough,
-                input: inputs.map(|inputs| 2 * deck_pair(deck, laid_out, inputs)),
-                layered_on: inputs
-                    .and_then(|inputs| layer_partner(deck, laid_out, inputs))
-                    .filter(|&partner| partner < deck),
+                records: simulated
+                    || layout.is_some_and(|l| l.inputs[deck].is_some())
+                    || d.vinyl_enabled
+                    || d.passthrough,
+                input: layout.and_then(|l| l.inputs[deck]),
+                layered_on: layout.and_then(|l| layer_partner(deck, &l)).filter(|&partner| partner < deck),
                 side: d.side.unwrap_or(prisme_control::Side::of_deck(deck)),
                 repeat: d.repeat,
                 mute: d.mute,

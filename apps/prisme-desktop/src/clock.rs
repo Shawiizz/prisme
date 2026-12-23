@@ -8,6 +8,7 @@
 
 use crate::actions::browse::{self, Around, RowsStems};
 use crate::actions::{deck, Actions};
+use crate::audio_host::Layout;
 use crate::auto_dj::AutoDj;
 use crate::controllers::{Controllers, Levels, METERS_EVERY};
 use crate::dto::StatusDto;
@@ -116,7 +117,7 @@ struct Player {
 /// its stream at its rate.
 struct Engine {
     status: EngineStatus,
-    layout: (usize, usize),
+    layout: Layout,
     stream: (Arc<StreamStats>, u32),
 }
 
@@ -128,7 +129,7 @@ fn read_engine(state: &AppState) -> Option<Engine> {
         let session = session.as_mut()?;
         let engine = Engine {
             status: session.controller.status(),
-            layout: session.info.layout(),
+            layout: session.layout(),
             stream: (session.stats.clone(), session.engine_config.sample_rate),
         };
         (engine, session.controller.take_garbage())

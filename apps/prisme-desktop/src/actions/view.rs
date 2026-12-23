@@ -4,6 +4,7 @@
 
 use super::cues::mark_slot;
 use super::Performing;
+use crate::audio_host::Layout;
 use crate::dto::{FxDto, FxUnitDto};
 use crate::preferences::{MixerPreferences, VinylSync};
 use crate::sampler::LoadedSample;
@@ -21,10 +22,8 @@ use std::sync::Mutex;
 /// `state` as the actions see it at `now_s` on their clock (the clip lights are timed by it),
 /// with what they keep for themselves (`memory`), the Auto DJ playing or not.
 pub fn view_of(state: &AppState, auto_dj: bool, memory: &Mutex<Memory>, now_s: f64) -> View {
-    let (status, layout) = lock(&state.session)
-        .as_mut()
-        .map(|s| (s.controller.status(), Some(s.info.layout())))
-        .unwrap_or_default();
+    let (status, layout) =
+        lock(&state.session).as_mut().map(|s| (s.controller.status(), Some(s.layout()))).unwrap_or_default();
     view_with(state, status, layout, auto_dj, memory, now_s)
 }
 
@@ -33,7 +32,7 @@ pub fn view_of(state: &AppState, auto_dj: bool, memory: &Mutex<Memory>, now_s: f
 pub fn view_with(
     state: &AppState,
     status: EngineStatus,
-    layout: Option<(usize, usize)>,
+    layout: Option<Layout>,
     auto_dj: bool,
     memory: &Mutex<Memory>,
     now_s: f64,

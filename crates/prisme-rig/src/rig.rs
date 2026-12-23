@@ -141,14 +141,14 @@ impl Rig {
     }
 
     fn needs(cable: &Cable, item: Shown) -> bool {
-        match (&cable.from, &cable.to, item) {
+        matches!(
+            (&cable.from, &cable.to, item),
             (Source::Booth, _, Shown::Booth)
-            | (_, Sink::Mic, Shown::Mic)
-            | (_, Sink::Aux, Shown::Aux)
-            | (_, Sink::Turntable { .. }, Shown::Turntables)
-            | (Source::Simulated, _, Shown::Simulated) => true,
-            _ => false,
-        }
+                | (_, Sink::Mic, Shown::Mic)
+                | (_, Sink::Aux, Shown::Aux)
+                | (_, Sink::Turntable { .. }, Shown::Turntables)
+                | (Source::Simulated, _, Shown::Simulated)
+        )
     }
 
     /// Whether the schematic shows the device `key`: a cable goes to it, a controller comes with

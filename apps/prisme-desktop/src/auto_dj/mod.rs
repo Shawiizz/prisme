@@ -22,7 +22,7 @@ pub use machine::Takeover;
 use machine::{Action, DeckView, Machine, TrackView, View, DECKS};
 use plan::{Audible, FadeLength};
 use prisme_actions::lane::Lane;
-use prisme_engine::{Command, MixMode};
+use prisme_engine::Command;
 use prisme_library::{CueSlot, Mark};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
@@ -254,12 +254,8 @@ impl Decks {
     /// The decks and the mixer as they are; `None` while the audio is not running.
     fn view(&mut self, app: &AppHandle, next: Option<PathBuf>) -> Option<View> {
         let state = app.state::<AppState>();
-        let (status, info) = {
-            let mut session = lock(&state.session);
-            let session = session.as_mut()?;
-            (session.controller.status(), session.info.clone())
-        };
-        let software_mixer = state.routing(&info).mode() == MixMode::Internal;
+        let status = lock(&state.session).as_mut()?.controller.status();
+        let software_mixer = state.software_mixer();
         let settings = *lock(&state.decks);
         let tracks = lock(&state.tracks);
         let decks = std::array::from_fn(|d| {

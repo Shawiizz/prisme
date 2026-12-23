@@ -87,8 +87,39 @@ fn cards() -> Vec<Device> {
         });
         add_side(device, &info);
     }
-    found.into_values().collect()
+    let mut devices: Vec<Device> = found.into_values().collect();
+    for device in &mut devices {
+        device.is_default = false;
+    }
+    devices.extend(system_default());
+    devices
 }
+
+/// What the system plays on by default, whatever it is: a device of its own, that the audio
+/// follows as it changes (a headset connected takes the sound), and that is no card.
+fn system_default() -> Option<Device> {
+    let default = listed(Backend::SYSTEM)
+        .into_iter()
+        .find(|info| info.kind == DeviceKind::Output && info.is_default && info.channels > 0)?;
+    Some(Device {
+        key: DeviceKey::new(SYSTEM_DEFAULT),
+        name: default.name,
+        drivers: vec![Driver {
+            backend: Backend::SYSTEM,
+            output: None,
+            input: None,
+            outputs: default.channels,
+            inputs: 0,
+            sample_rate: default.sample_rate,
+            buffer_range: default.buffer_range,
+        }],
+        controller: None,
+        is_default: true,
+    })
+}
+
+/// The key of what the system plays on by default.
+pub const SYSTEM_DEFAULT: &str = "system:default";
 
 /// The side `info` is of its card, on its driver: where it has more channels, or is the system's
 /// default, it takes the place of the one found before.

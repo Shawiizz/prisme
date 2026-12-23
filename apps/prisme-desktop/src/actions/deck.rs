@@ -4,7 +4,7 @@
 use super::edits::GridChange;
 use super::{fx, mixer, transport, Performing};
 use crate::auto_dj::Takeover;
-use crate::dto::{AudioSettings, StemMixDto, VinylChangeDto};
+use crate::dto::{StemMixDto, VinylChangeDto};
 use crate::error::{AppError, AppResult};
 use crate::preferences::{DeckPreferences, VinylSync};
 use crate::state::{deck_commands, lock, AppState, DeckSettings, LoadedTrack};
@@ -12,6 +12,7 @@ use prisme_actions::input::Input;
 use prisme_actions::screen::Drive;
 use prisme_actions::sync::{kept_tempo, matching_tempo};
 use prisme_actions::view::{mixed_with, tempo_rate};
+use prisme_audio_io::Backend;
 use prisme_control::{DeckAction, StemPart, Target};
 use prisme_engine::{Command, EngineStatus};
 use prisme_engine::{Rpm, VinylMode};
@@ -209,36 +210,31 @@ fn send_deck(state: &AppState, deck: usize, settings: &DeckSettings) -> AppResul
     deck_commands(deck, settings).into_iter().try_for_each(|c| state.send_if_running(c))
 }
 
-/// Turns the turntables on for the driver in use, given its settings kept: the audio restarts.
-pub type TurnOn<'a> = &'a dyn Fn(&AudioSettings) -> AppResult<()>;
+/// Turns the turntables on: they are put on the inputs of a device, the audio restarts.
+pub type TurnOn<'a> = &'a dyn Fn() -> AppResult<()>;
 
-/// The settings kept of the audio running if its driver has the turntables off: no input read
-/// and no turntable simulated, on the devices chosen (none missing).
-fn turntables_off(state: &AppState) -> Option<AudioSettings> {
-    let saved = state.preferences.read(|p| p.audio.clone());
+/// The driver in use if `deck` has no turntable to read: no input comes into it and no turntable
+/// is simulated.
+fn turntable_missing(state: &AppState, deck: usize) -> Option<Backend> {
     let session = lock(&state.session);
     let running = session.as_ref()?;
-    let off = !running.info.simulated && running.settings.input.is_none();
-    (off && running.settings.same_devices(&saved)).then_some(saved)
+    (!running.info.simulated && running.resolved.deck_inputs[deck].is_none())
+        .then_some(running.settings.backend)
 }
 
-/// Before `deck` is put on its record or its input (by `target`, if an action asks): if the
-/// driver in use has the turntables off, they are turned on once the DJ said yes (`yes`), else
-/// the DJ is asked. Nothing to do if the audio does not run.
+/// Before `deck` is put on its record or its input (by `target`, if an action asks): if it has no
+/// turntable, they are turned on once the DJ said yes (`yes`), else the DJ is asked. Nothing to
+/// do if the audio does not run.
 pub fn read_turntables(
     state: &AppState,
     deck: usize,
     target: Option<&Target>,
     yes: Option<TurnOn>,
 ) -> AppResult<()> {
-    let Some(saved) = turntables_off(state) else { return Ok(()) };
+    let Some(driver) = turntable_missing(state, deck) else { return Ok(()) };
     match yes {
-        Some(turn_on) => turn_on(&saved),
-        None => Err(AppError::ConfirmTurntables {
-            deck,
-            driver: saved.backend,
-            target: target.map(Target::to_string),
-        }),
+        Some(turn_on) => turn_on(),
+        None => Err(AppError::ConfirmTurntables { deck, driver, target: target.map(Target::to_string) }),
     }
 }
 
@@ -596,7 +592,7 @@ mod tests {
     fn a_deck_taking_its_turntable_is_told_after_the_deck_it_takes_it_from() {
         let bench = Bench::new();
         // four decks on two turntables: C on A's
-        lock(&bench.state.session).as_mut().unwrap().info.decks = 4;
+        bench.layer_four_decks();
         lock(&bench.state.decks)[2].vinyl_enabled = true;
         bench.press("deck1.vinyl.on", 1.0).unwrap();
         let turned: Vec<_> = bench
@@ -792,15 +788,20 @@ mod tests {
         assert_eq!(lock(&bench.state.decks).map(|d| d.cue)[..2], [false, true]);
     }
 
-    /// The bench's card with the turntables off, as the DJ chose and as the audio runs.
-    fn put_turntables_off(bench: &Bench) -> AudioSettings {
-        let off = AudioSettings { input: None, ..bench.state.preferences.read(|p| p.audio.clone()) };
-        bench.state.update_preferences(|p| p.audio = off.clone());
+    /// The bench's card with the turntables off: no input comes into any deck.
+    fn put_turntables_off(bench: &Bench) {
         let mut session = lock(&bench.state.session);
         let running = session.as_mut().unwrap();
-        running.settings = off.clone();
+        running.resolved.deck_inputs = [None; prisme_engine::MAX_DECKS];
         running.info.input_channels = 0;
-        off
+    }
+
+    /// The bench's turntables on: the first two decks each read a pair of the card.
+    fn put_turntables_on(bench: &Bench) {
+        let mut session = lock(&bench.state.session);
+        let running = session.as_mut().unwrap();
+        running.resolved.deck_inputs = [Some(0), Some(2), None, None];
+        running.info.input_channels = 4;
     }
 
     fn driving(bench: &Bench, deck: usize) -> (bool, bool, VinylMode) {
@@ -844,8 +845,8 @@ mod tests {
         set_mode(&bench.state, 0, Drive::Absolute, None).unwrap();
         bench.press("deck1.passthrough.on", 1.0).unwrap();
 
-        // the card chosen with its turntables is missing: the audio plays on the defaults
-        bench.state.update_preferences(|p| p.audio.input = Some("Card".into()));
+        // a deck with a turntable of its own reads it, whatever the others have
+        put_turntables_on(&bench);
         lock(&bench.state.session).as_mut().unwrap().info.simulated = false;
         set_mode(&bench.state, 1, Drive::Relative, None).unwrap();
 
@@ -857,23 +858,18 @@ mod tests {
     #[test]
     fn the_dj_saying_yes_turns_the_turntables_on_then_puts_the_deck_on_its_record() {
         let bench = Bench::new();
-        let off = put_turntables_off(&bench);
-        let given = std::cell::RefCell::new(Vec::new());
-        let turn_on = |saved: &AudioSettings| {
-            given.borrow_mut().push(saved.clone());
-            let on = AudioSettings { input: saved.output.clone(), ..saved.clone() };
-            bench.state.update_preferences(|p| p.audio = on.clone());
-            let mut session = lock(&bench.state.session);
-            let running = session.as_mut().unwrap();
-            running.settings = on;
-            running.info.input_channels = 4;
+        put_turntables_off(&bench);
+        let turned = std::cell::Cell::new(0);
+        let turn_on = || {
+            turned.set(turned.get() + 1);
+            put_turntables_on(&bench);
             Ok(())
         };
         set_mode(&bench.state, 0, Drive::Absolute, Some(&turn_on)).unwrap();
-        assert_eq!(*given.borrow(), [off], "turned on from the settings kept");
+        assert_eq!(turned.get(), 1);
         assert_eq!(driving(&bench, 0), (true, false, VinylMode::Absolute));
         set_mode(&bench.state, 0, Drive::Thru, Some(&turn_on)).unwrap();
-        assert_eq!(given.borrow().len(), 1, "on already");
+        assert_eq!(turned.get(), 1, "on already");
         assert!(driving(&bench, 0).1);
     }
 
@@ -882,7 +878,7 @@ mod tests {
         let bench = Bench::new();
         put_turntables_off(&bench);
         let before = driving(&bench, 0);
-        let fails = |saved: &AudioSettings| Err(AppError::NoTurntableInput { driver: saved.backend });
+        let fails = || Err(AppError::NoTurntableInput { driver: Backend::Asio });
         let outcome = set_mode(&bench.state, 0, Drive::Relative, Some(&fails));
         assert!(matches!(outcome, Err(AppError::NoTurntableInput { driver: Backend::Asio })));
         assert_eq!(driving(&bench, 0), before);

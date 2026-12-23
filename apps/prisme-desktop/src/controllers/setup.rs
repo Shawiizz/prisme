@@ -135,31 +135,7 @@ impl Controllers {
             learning: lock(&self.learning).as_ref().map(|l| l.target.clone()),
         };
         state.controllers.set(shown);
-        self.find_all_in_one(state);
-    }
-
-    /// The models plugged in whose profile drives Prisme's channel faders or crossfader: they
-    /// have no mixer of their own (a DDJ-SB2). Kept where the routing reads them: one plugged in
-    /// or out moves the mix to Prisme or back, whatever sound card plays.
-    fn find_all_in_one(&self, state: &AppState) {
-        let library = controller_profiles::current();
-        let setup = self.setup();
-        let found: Vec<String> = lock(&self.plugged)
-            .iter()
-            .filter_map(|name| library.chosen(name, setup.profile(name)))
-            .filter(|known| known.model.mixes_in_software())
-            .map(|known| known.model.name.clone())
-            .collect();
-        self.find_plugged(state, &library);
-        let changed = *lock(&state.all_in_one) != found;
-        if !changed {
-            return;
-        }
-        *lock(&state.all_in_one) = found;
-        state.moved(Section::Routing);
-        if let Err(e) = crate::actions::mixer::route(state) {
-            warn!("the mix not moved for the controllers plugged in: {e}");
-        }
+        self.find_plugged(state, &controller_profiles::current());
     }
 
     /// The controllers plugged in, as the connections have them: where they come with a sound card,

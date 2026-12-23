@@ -32,6 +32,7 @@ mod turns;
 pub use loops::Edge;
 mod view;
 
+use crate::audio_host::Layout;
 use crate::auto_dj::{AutoDj, Takeover};
 use crate::error::{AppError, AppResult};
 use crate::library_service::LibraryService;
@@ -539,7 +540,7 @@ impl Actions {
 
     /// [`Actions::view`] with the engine at `status`, its device laying the decks out as
     /// `layout` says (see [`view_with`]).
-    pub fn view_with(&self, app: &AppHandle, status: EngineStatus, layout: Option<(usize, usize)>) -> View {
+    pub fn view_with(&self, app: &AppHandle, status: EngineStatus, layout: Option<Layout>) -> View {
         let auto_dj = app.try_state::<AutoDj>().is_some_and(|a| a.plays());
         view_with(&app.state(), status, layout, auto_dj, &self.memory, self.now_s())
     }
@@ -748,7 +749,8 @@ pub(crate) mod bench {
     use crate::dto::{AudioInfo, AudioSettings};
     use crate::state::LoadedTrack;
     use prisme_audio_io::Backend;
-    use prisme_engine::{Command, Engine, EngineConfig};
+    use prisme_engine::{Command, Engine, EngineConfig, OutputRouting, Pairs};
+    use prisme_rig::{Plan, Resolved};
     use prisme_session::JsonFile;
 
     /// How long a track of the tests lasts (s).
@@ -812,12 +814,13 @@ pub(crate) mod bench {
                 ..AudioSettings::default()
             };
             let state = AppState::new(JsonFile::in_memory(Default::default()));
-            state.update_preferences(|p| {
-                p.audio = card.clone();
-                p.mixer.mode = prisme_engine::MixMode::Internal;
-            });
             let mut session = AudioSession::idle(controller, config, info);
             session.settings = card;
+            session.resolved = Resolved {
+                routing: OutputRouting::software(Pairs::one(0), Pairs::one(2), Pairs::NONE),
+                deck_inputs: [Some(0), Some(2), None, None],
+                ..Plan::default().resolve_whole()
+            };
             *lock(&state.session) = Some(session);
             let library = Arc::new(LibraryDb::open_in_memory().unwrap());
             Self {
@@ -827,6 +830,19 @@ pub(crate) mod bench {
                 engine: Mutex::new(engine),
                 told: Mutex::default(),
             }
+        }
+
+        /// Four decks on the two turntables: C reads A's, D reads B's.
+        pub fn layer_four_decks(&self) {
+            let mut session = lock(&self.state.session);
+            let session = session.as_mut().unwrap();
+            session.info.decks = 4;
+            session.resolved.deck_inputs = [Some(0), Some(2), Some(0), Some(2)];
+        }
+
+        /// The decks heard as `routing` says on the running audio.
+        pub fn route(&self, routing: OutputRouting) {
+            lock(&self.state.session).as_mut().unwrap().resolved.routing = routing;
         }
 
         /// `path` selected in the library, listed alone.

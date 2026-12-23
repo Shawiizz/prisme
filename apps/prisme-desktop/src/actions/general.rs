@@ -2,14 +2,14 @@
 //! mix (see `recording`).
 
 use super::Performing;
-use crate::dto::{AudioInfo, RecordOptionDto, RecordingDto};
+use crate::dto::{RecordOptionDto, RecordingDto};
 use crate::error::{AppError, AppResult};
 use crate::library_service::LibraryService;
 use crate::preferences::UiPreferences;
 use crate::recording::Recorder;
-use crate::state::{free_inputs, lock, AppState};
+use crate::state::{lock, AppState};
 use prisme_engine::Command;
-use prisme_engine::{MixMode, RecordSource};
+use prisme_engine::RecordSource;
 use prisme_library::LibraryDb;
 use std::sync::Arc;
 use tauri::{AppHandle, Manager};
@@ -77,15 +77,21 @@ fn preferred_source(options: &[RecordOptionDto], last: Option<RecordSource>) -> 
     kept.or_else(|| options.iter().map(|o| o.source).find(|&s| s == RecordSource::Master))
 }
 
-/// What can be recorded on the device of `info` with the software mixer mixing or not
-/// (`internal`): its master, then each input pair, those a turntable comes into told apart.
-pub fn record_options(internal: bool, info: Option<&AudioInfo>) -> Vec<RecordOptionDto> {
-    let master = internal.then_some(RecordOptionDto { source: RecordSource::Master, turntable: false });
-    let inputs = info.map_or(0, |info| info.input_channels);
-    let free = info.map(free_inputs).unwrap_or_default();
+/// What can be recorded on the running audio: its master if the software mixer mixes, then each
+/// input pair, those a turntable comes into told apart.
+pub fn record_options(state: &AppState) -> Vec<RecordOptionDto> {
+    let session = lock(&state.session);
+    let Some(session) = session.as_ref() else { return Vec::new() };
+    let master = session
+        .resolved
+        .routing
+        .any_mixed()
+        .then_some(RecordOptionDto { source: RecordSource::Master, turntable: false });
+    let inputs = session.info.input_channels;
+    let turntables = session.resolved.deck_inputs;
     let pairs = (0..inputs.saturating_sub(1)).step_by(2).map(|first| RecordOptionDto {
         source: RecordSource::Input { first },
-        turntable: !free.contains(&first),
+        turntable: turntables.contains(&Some(first)),
     });
     master.into_iter().chain(pairs).collect()
 }
@@ -93,11 +99,8 @@ pub fn record_options(internal: bool, info: Option<&AudioInfo>) -> Vec<RecordOpt
 /// What a recording started without asking takes on the running device (see
 /// [`preferred_source`]): its master if the software mixer mixes, else one of its input pairs.
 fn preferred_on(state: &AppState) -> Option<RecordSource> {
-    let info = state.running_info();
-    let mixer = state.preferences.read(|p| p.mixer);
-    let mode = info.as_ref().map_or(mixer.mode, |info| state.routing(info).mode());
-    let options = record_options(mode == MixMode::Internal, info.as_ref());
-    preferred_source(&options, mixer.record_source)
+    let last = state.preferences.read(|p| p.mixer.record_source);
+    preferred_source(&record_options(state), last)
 }
 
 impl Performing<'_> {
@@ -156,13 +159,18 @@ mod tests {
     #[test]
     fn the_record_key_says_when_there_is_nothing_it_may_take() {
         let bench = Bench::new();
-        bench.state.update_preferences(|p| {
-            p.mixer.record_source = Some(pair(0));
-            p.mixer.mode = MixMode::External;
-        });
+        bench.state.update_preferences(|p| p.mixer.record_source = Some(pair(0)));
         // two decks on four inputs: a turntable on each pair, and an external mixer
+        {
+            let mut session = lock(&bench.state.session);
+            let session = session.as_mut().unwrap();
+            session.resolved.routing =
+                prisme_engine::OutputRouting::external([Some(0), Some(2), None, None], Default::default());
+            session.resolved.deck_inputs = [Some(0), Some(2), None, None];
+        }
         assert!(matches!(bench.press("general.record", 1.0), Err(AppError::NoRecordSource)));
-        bench.state.update_preferences(|p| p.mixer.mode = MixMode::Internal);
+        lock(&bench.state.session).as_mut().unwrap().resolved.routing =
+            prisme_engine::OutputRouting::default();
         assert_eq!(preferred_on(&bench.state), Some(MASTER));
     }
 }

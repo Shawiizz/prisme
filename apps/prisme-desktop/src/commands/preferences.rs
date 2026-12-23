@@ -61,8 +61,6 @@ pub enum Setting {
         band: WaveBand,
         colour: Option<String>,
     },
-    /// Prisme mixes on the sound card of a controller with no mixer of its own.
-    AllInOneMixes(bool),
     /// New versions downloaded and put in place by themselves (a computer's).
     AutomaticUpdates(bool),
 }
@@ -75,8 +73,6 @@ enum Then {
     Levels,
     /// Another number of decks: another engine.
     Decks,
-    /// The decks heard elsewhere: the routing follows.
-    Route,
     /// Other separation models take over.
     Rechoose,
     /// A new version found is downloaded now.
@@ -145,10 +141,6 @@ impl Setting {
                 };
                 colours.set(band, colour.map(|c| c.to_ascii_lowercase()));
             }
-            Setting::AllInOneMixes(on) => {
-                p.mixer.all_in_one_mixes = on;
-                return Ok(Then::Route);
-            }
             Setting::AutomaticUpdates(on) => {
                 p.updates.automatic = on;
                 return Ok(if on { Then::LookForUpdate } else { Then::Nothing });
@@ -177,7 +169,6 @@ pub async fn set_preference(app: AppHandle, setting: Setting) -> AppResult<()> {
                 }
                 state.apply_levels()?;
             }
-            Then::Route => crate::actions::mixer::route(&state)?,
             Then::Rechoose => app.state::<StemsService>().rechosen(),
             Then::QuantizeStep(step) => {
                 state.send_if_running(prisme_engine::Command::SetQuantizeStep { beats: step.beats() })?
