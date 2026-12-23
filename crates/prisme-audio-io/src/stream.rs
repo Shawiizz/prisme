@@ -8,7 +8,7 @@ use crate::perf::{PerformanceHint, Refused};
 use crate::{AudioCallback, AudioError};
 use cpal::traits::{DeviceTrait, StreamTrait};
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tracing::warn;
@@ -37,6 +37,14 @@ pub struct StreamStats {
     pub input_underruns: AtomicU64,
     /// Input frames dropped because the ring buffer was full, or to limit latency.
     pub input_dropped: AtomicU64,
+    /// Times a device beside the main one ran dry (several devices, [`crate::start_multi`]): the
+    /// sound of the bridge went quiet until its cushion was back.
+    pub underruns: AtomicU64,
+    /// Times one of them ran over: the sound was cut to its cushion, or frames did not fit.
+    pub overruns: AtomicU64,
+    /// The largest difference between the clock of the main device and another's, in parts per
+    /// million (positive: the other runs faster). Learned in a few tens of seconds.
+    pub drift_ppm: AtomicI32,
     /// The device went away or changed (unplugged, another default device, another format):
     /// the stream must be restarted.
     pub device_lost: AtomicBool,
@@ -65,6 +73,8 @@ pub struct RunningStream {
     pub stats: Arc<StreamStats>,
     /// The output opened, as its system knows it.
     pub output_device: DeviceRef,
+    /// The input opened, where the backend tells it (not the USB cards and the devices held alone).
+    pub input_device: Option<DeviceRef>,
 }
 
 /// What keeps the sound going: one for the audio running, made once.
@@ -87,7 +97,12 @@ impl RunningStream {
         stats: Arc<StreamStats>,
         output_device: DeviceRef,
     ) -> Self {
-        Self { streams: Some(streams), format, stats, output_device }
+        Self { streams: Some(streams), format, stats, output_device, input_device: None }
+    }
+
+    fn with_input_device(mut self, input_device: Option<DeviceRef>) -> Self {
+        self.input_device = input_device;
+        self
     }
 }
 
@@ -174,12 +189,12 @@ fn start_with<C: AudioCallback>(
     }
 
     let stats = Arc::new(StreamStats::default());
-    let (input_stream, ring, input_channels) = match settings.input_device.as_ref() {
+    let (input_stream, ring, input_channels, input_device) = match settings.input_device.as_ref() {
         Some(wanted) => {
             let input = open_input(settings.backend, wanted, out_device, sample_rate, &stats)?;
-            (Some(input.stream), Some(input.ring), input.channels)
+            (Some(input.stream), Some(input.ring), input.channels, input.device)
         }
-        None => (None, None, 0),
+        None => (None, None, 0, None),
     };
 
     let format = StreamFormat { sample_rate, input_channels, output_channels, buffer_frames };
@@ -201,7 +216,8 @@ fn start_with<C: AudioCallback>(
         format,
         stats,
         output_device,
-    ))
+    )
+    .with_input_device(input_device))
 }
 
 impl Drop for RunningStream {
@@ -220,10 +236,22 @@ fn input_rate(wanted: &DeviceRef) -> Option<u32> {
     Some(device.default_input_config().ok()?.sample_rate())
 }
 
-struct Input {
-    stream: cpal::Stream,
-    ring: rtrb::Consumer<f32>,
-    channels: usize,
+/// An input stream opened, with the ring its frames come into.
+pub(crate) struct Input {
+    pub(crate) stream: cpal::Stream,
+    pub(crate) ring: rtrb::Consumer<f32>,
+    pub(crate) channels: usize,
+    pub(crate) device: Option<DeviceRef>,
+}
+
+/// Whether `input` (the default input without it) is a side of the driver `output` is one of: an
+/// ASIO driver, as the JACK server, is one device for both directions.
+pub(crate) fn same_driver(backend: Backend, output: &DeviceRef, input: Option<&DeviceRef>) -> bool {
+    match backend {
+        Backend::Jack => true,
+        Backend::Asio => input.is_some_and(|input| input.id == output.id),
+        _ => false,
+    }
 }
 
 fn open_input(
@@ -234,13 +262,8 @@ fn open_input(
     stats: &Arc<StreamStats>,
 ) -> Result<Input, AudioError> {
     // an ASIO driver, as the JACK server, is one device for both directions: open it once
-    let same_driver = match backend {
-        Backend::Jack => true,
-        Backend::Asio => device_ref(out_device).is_some_and(|out| out.id == wanted.id),
-        _ => false,
-    };
-    let device =
-        if same_driver { out_device.clone() } else { find(backend, DeviceKind::Input, Some(wanted))? };
+    let shared = device_ref(out_device).is_some_and(|out| same_driver(backend, &out, Some(wanted)));
+    let device = if shared { out_device.clone() } else { find(backend, DeviceKind::Input, Some(wanted))? };
     let mut tried = configs(&device, DeviceKind::Input)?.into_iter().peekable();
     loop {
         let config = tried.next().expect("a device has a configuration");
@@ -253,7 +276,7 @@ fn open_input(
     }
 }
 
-fn open_input_with(
+pub(crate) fn open_input_with(
     device: &cpal::Device,
     default: cpal::SupportedStreamConfig,
     sample_rate: u32,
@@ -267,7 +290,7 @@ fn open_input_with(
     let push = pusher(tx, channels, stats.clone());
     let stream =
         input_stream(device, default.config(), default.sample_format(), push, error_handler(stats.clone()))?;
-    Ok(Input { stream, ring, channels })
+    Ok(Input { stream, ring, channels, device: device_ref(device) })
 }
 
 /// What an input stream runs: what it reads goes into `tx`, for the output; what does not fit is
@@ -464,7 +487,7 @@ impl InputRing {
 }
 
 /// The requested period, brought into the range the driver accepts.
-fn supported_buffer(frames: u32, supported: &cpal::SupportedBufferSize) -> u32 {
+pub(crate) fn supported_buffer(frames: u32, supported: &cpal::SupportedBufferSize) -> u32 {
     match *supported {
         cpal::SupportedBufferSize::Range { min, max } => frames.clamp(min, max),
         cpal::SupportedBufferSize::Unknown => frames,
@@ -475,7 +498,7 @@ fn supported_buffer(frames: u32, supported: &cpal::SupportedBufferSize) -> u32 {
 /// line a second, with how many it stands for.
 const ERRORS_LOGGED_EVERY: Duration = Duration::from_secs(1);
 
-fn error_handler(stats: Arc<StreamStats>) -> impl FnMut(cpal::Error) + Send + 'static {
+pub(crate) fn error_handler(stats: Arc<StreamStats>) -> impl FnMut(cpal::Error) + Send + 'static {
     let mut logged: Option<Instant> = None;
     let mut unlogged = 0u32;
     move |e| {
@@ -576,6 +599,20 @@ mod tests {
         }
         assert_eq!(stats.input_dropped.load(Ordering::Relaxed), 0);
         assert_eq!(stats.input_underruns.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
+    fn an_asio_driver_and_the_jack_server_are_one_device_for_both_directions() {
+        let device = |id: &str| DeviceRef { id: id.into(), name: id.into() };
+        let (umc, flx) = (device("asio:UMC"), device("asio:FLX"));
+        assert!(same_driver(Backend::Asio, &umc, Some(&umc)));
+        assert!(!same_driver(Backend::Asio, &umc, Some(&flx)));
+        assert!(!same_driver(Backend::Asio, &umc, None), "the default input is not known to be that driver");
+        assert!(same_driver(Backend::Jack, &umc, Some(&flx)));
+        assert!(same_driver(Backend::Jack, &umc, None));
+        for backend in [Backend::Wasapi, Backend::Alsa, Backend::CoreAudio, Backend::AAudio, Backend::Usb] {
+            assert!(!same_driver(backend, &umc, Some(&umc)), "{backend}");
+        }
     }
 
     fn renderer(fail_at: usize) -> Renderer<Faulty> {

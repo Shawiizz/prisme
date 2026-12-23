@@ -282,31 +282,64 @@ pub fn system_devices() -> Vec<Present> {
     present
 }
 
-/// The card `device` of `backend` is a side of, its id `id` and its name `name`.
-fn card_of(backend: Backend, device: &cpal::Device, id: &str, name: &str) -> Card {
-    let named = |card: String| Card { id: card, name: name.to_owned() };
+/// What the system tells of the card the device `id` of `backend` is a side of.
+fn system_card(backend: Backend, id: &str) -> Option<String> {
     match backend {
-        // the card as Windows tells it apart (see `windows_cards`); named by its interface
-        // ("PIONEER DDJ-SB2"), the endpoint by what it is ("Speakers (…)")
+        // the card as Windows tells it apart (see `windows_cards`)
         #[cfg(windows)]
         Backend::Wasapi | Backend::WasapiExclusive => {
-            let Some(card) = crate::windows_cards::card_of(crate::windows_cards::endpoint_of(id)) else {
-                return named(id.to_owned());
-            };
-            let interface = device.description().ok().and_then(|d| d.driver().map(str::to_owned));
-            Card { id: card, name: interface.unwrap_or_else(|| name.to_owned()) }
+            crate::windows_cards::card_of(crate::windows_cards::endpoint_of(id))
         }
         // a card's PCM is "hw:CARD=<card>,DEV=<n>"
         Backend::Alsa => {
-            let card = id.split_once("CARD=").map(|(_, rest)| rest.split(',').next().unwrap_or(rest));
-            named(card.map_or_else(|| id.to_owned(), |card| format!("alsa:{card}")))
+            id.split_once("CARD=").map(|(_, rest)| format!("alsa:{}", rest.split(',').next().unwrap_or(rest)))
         }
-        // an ASIO driver, a Core Audio device, the JACK server, are one for both directions
-        _ => {
-            let _ = device;
-            named(id.to_owned())
-        }
+        _ => None,
     }
+}
+
+/// The card the device `id` of `backend` is a side of, as its system tells it apart; the device
+/// itself where the system says nothing: an ASIO driver, a Core Audio device, the JACK server,
+/// are one for both directions.
+pub(crate) fn card_id(backend: Backend, id: &str) -> String {
+    system_card(backend, id).unwrap_or_else(|| id.to_owned())
+}
+
+/// The card `device` of `backend` is a side of, its id `id` and its name `name`.
+fn card_of(backend: Backend, device: &cpal::Device, id: &str, name: &str) -> Card {
+    let Some(card) = system_card(backend, id) else {
+        return Card { id: id.to_owned(), name: name.to_owned() };
+    };
+    // Windows names a card by its interface ("PIONEER DDJ-SB2"), the endpoint by what it is
+    // ("Speakers (…)")
+    #[cfg(windows)]
+    if matches!(backend, Backend::Wasapi | Backend::WasapiExclusive) {
+        let interface = device.description().ok().and_then(|d| d.driver().map(str::to_owned));
+        return Card { id: card, name: interface.unwrap_or_else(|| name.to_owned()) };
+    }
+    let _ = device;
+    Card { id: card, name: name.to_owned() }
+}
+
+/// Whether an output and an input of `backend` are sides of one card, as their ids and names tell:
+/// `None` where only the system knows, Windows giving each of a card's endpoints an id of its own.
+pub(crate) fn told_same_card(backend: Backend, output: &DeviceRef, input: &DeviceRef) -> Option<bool> {
+    match backend {
+        // one server, one device for both directions
+        Backend::Jack => Some(true),
+        // Android gives a card's output and its input an id each: the other side of a card is the
+        // device of its name (see `widest`)
+        Backend::AAudio => Some(output.name == input.name),
+        Backend::Wasapi | Backend::WasapiExclusive => None,
+        _ => Some(card_id(backend, &output.id) == card_id(backend, &input.id)),
+    }
+}
+
+/// Whether an output and an input of `backend` are sides of one card, asking the system where only
+/// it knows.
+pub(crate) fn same_card(backend: Backend, output: &DeviceRef, input: &DeviceRef) -> bool {
+    told_same_card(backend, output, input)
+        .unwrap_or_else(|| card_id(backend, &output.id) == card_id(backend, &input.id))
 }
 
 /// A device's name as Windows gives any device of its model, lower case: without the
@@ -475,6 +508,65 @@ pub(crate) fn device_id(device: &cpal::Device) -> Option<String> {
 /// The device `device` is, with its id.
 pub(crate) fn device_ref(device: &cpal::Device) -> Option<DeviceRef> {
     Some(DeviceRef { id: device_id(device)?, name: device_name(device)? })
+}
+
+#[cfg(test)]
+mod same_card_tests {
+    use super::{card_id, same_card, told_same_card, Backend, DeviceRef};
+
+    fn device(id: &str, name: &str) -> DeviceRef {
+        DeviceRef { id: id.into(), name: name.into() }
+    }
+
+    #[test]
+    fn an_alsa_card_is_told_from_its_pcm_whatever_the_plug_and_the_device() {
+        let card = |id| card_id(Backend::Alsa, id);
+        assert_eq!(card("alsa:hw:CARD=UMC404HD,DEV=0"), "alsa:UMC404HD");
+        assert_eq!(card("alsa:plughw:CARD=UMC404HD,DEV=1"), "alsa:UMC404HD");
+        assert_eq!(card("alsa:hw:CARD=UMC404HD"), "alsa:UMC404HD");
+        assert_eq!(card("alsa:default"), "alsa:default", "no card in it: the device itself");
+        assert_eq!(card_id(Backend::Asio, "asio:UMC ASIO Driver"), "asio:UMC ASIO Driver");
+    }
+
+    #[test]
+    fn an_asio_driver_a_usb_card_and_a_core_audio_device_are_one_card_by_their_id() {
+        for backend in [Backend::Asio, Backend::Usb, Backend::CoreAudio] {
+            let (umc, flx) = (device("one", "UMC"), device("other", "FLX"));
+            assert!(same_card(backend, &umc, &device("one", "UMC")), "{backend}");
+            assert!(!same_card(backend, &umc, &flx), "{backend}");
+        }
+    }
+
+    #[test]
+    fn the_jack_server_is_one_card_for_whatever_is_on_it() {
+        assert!(same_card(Backend::Jack, &device("jack:a", "a"), &device("jack:b", "b")));
+    }
+
+    #[test]
+    fn an_alsa_output_and_input_are_one_card_when_their_pcms_are_of_one_card() {
+        let hw = |card: &str, n: u8| device(&format!("alsa:hw:CARD={card},DEV={n}"), card);
+        assert!(same_card(Backend::Alsa, &hw("UMC404HD", 0), &hw("UMC404HD", 0)));
+        assert!(same_card(
+            Backend::Alsa,
+            &hw("UMC404HD", 0),
+            &device("alsa:plughw:CARD=UMC404HD,DEV=0", "x")
+        ));
+        assert!(!same_card(Backend::Alsa, &hw("UMC404HD", 0), &hw("FLX4", 0)));
+    }
+
+    #[test]
+    fn an_android_output_and_input_are_one_card_by_their_name_their_ids_being_their_own() {
+        let (out, input) = (device("12", "UMC404HD 192k"), device("17", "UMC404HD 192k"));
+        assert_eq!(told_same_card(Backend::AAudio, &out, &input), Some(true));
+        assert_eq!(told_same_card(Backend::AAudio, &out, &device("17", "DDJ-FLX4")), Some(false));
+    }
+
+    #[test]
+    fn windows_endpoints_are_left_to_the_system() {
+        let (out, input) = (device("wasapi:{a}", "Speakers (UMC)"), device("wasapi:{b}", "Line (UMC)"));
+        assert_eq!(told_same_card(Backend::Wasapi, &out, &input), None);
+        assert_eq!(told_same_card(Backend::WasapiExclusive, &out, &input), None);
+    }
 }
 
 #[cfg(test)]

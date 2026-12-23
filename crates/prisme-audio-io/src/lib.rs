@@ -2,11 +2,18 @@
 //!
 //! The rest of Prisme only sees [`AudioCallback`]: one call per audio period with the
 //! interleaved input (turntables) and output buffers. This crate opens the devices of
-//! the chosen [`Backend`] (WASAPI, or ASIO for the lowest latency) and calls it.
+//! the chosen [`Backend`] (WASAPI, or ASIO for the lowest latency) and calls it. [`start`]
+//! opens one device, and its input; [`start_multi`] several, whose channels the callback sees
+//! one after the other. What can be opened together is told before anything is opened:
+//! [`check_settings`] for the devices of a request (a device opens once, ASIO loads one driver at
+//! a time, USB cards and devices held alone run by themselves), [`can_open_together`] for two
+//! backends.
 
+mod bridge;
 mod devices;
 mod formats;
 pub mod latency;
+mod multi;
 mod perf;
 mod stream;
 mod usb;
@@ -15,9 +22,14 @@ mod wasapi_exclusive;
 #[cfg(windows)]
 mod windows_cards;
 
+pub use bridge::LinkStats;
 pub use devices::{
     base_device_name, default_output, is_available, list_devices, system_devices, Backend, Card, DeviceInfo,
     DeviceKind, DeviceRef, Present,
+};
+pub use multi::{
+    can_open_together, check_settings, start_multi, Endpoint, Link, MultiFormat, MultiSettings, RunningMulti,
+    Side,
 };
 pub use stream::{output_opens, start, RunningStream, StreamFormat, StreamSettings, StreamStats};
 pub use usb::{asks as usb_asks, set_usb_host, OpenedCard, UsbCard, UsbHost};
@@ -42,6 +54,20 @@ pub enum AudioError {
     UnsupportedFormat(cpal::SampleFormat),
     #[error("the input runs at {input} Hz but the output at {output} Hz; set both devices to the same rate")]
     SampleRateMismatch { input: u32, output: u32 },
+    /// Several devices: an output beside the main one does not take the main one's rate.
+    #[error(
+        "the output {device} runs at {rate} Hz but the main one at {main} Hz; set both to the same rate"
+    )]
+    OutputRateMismatch { device: String, rate: u32, main: u32 },
+    /// Several devices: one is listed twice, and a device opens once.
+    #[error("{0} is listed twice: a device opens once")]
+    DeviceTwice(String),
+    /// Several devices: two ASIO drivers, of which one is loaded at a time.
+    #[error("ASIO loads one driver at a time: {first} and {second} cannot play together")]
+    OneAsioDriver { first: String, second: String },
+    /// Several devices: the backend drives its device on its own, and not beside others yet.
+    #[error("{0} drives its device on its own: it cannot run beside other devices yet")]
+    NotWithOtherDevices(Backend),
     #[error("USB card: {0}")]
     Usb(String),
     /// The user is asked to let Prisme open the card: [`usb_asks`].
