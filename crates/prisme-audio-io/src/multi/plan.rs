@@ -1,6 +1,6 @@
 //! What a request for several devices asks, settled before any of them is opened: how it is
-//! carried out, which devices can go together, the rate they all run at, and where the channels
-//! of each fall among the others'.
+//! carried out, which devices can go together, the rate each runs at, and where the channels of
+//! each fall among the others'.
 
 use super::{Endpoint, MultiSettings, Side};
 use crate::devices::{told_same_card, Backend, DeviceKind, DeviceRef};
@@ -28,34 +28,45 @@ pub fn can_open_together(a: Backend, b: Backend) -> bool {
 /// another device ([`AudioError::NotWithOtherDevices`]), a device listed twice
 /// ([`AudioError::DeviceTwice`]), two ASIO drivers ([`AudioError::OneAsioDriver`]).
 ///
-/// What only the devices tell is left to `start_multi`: a device left to the default one, the rates,
-/// and whether a Windows output and an input are one card, which are taken here for one (an output
-/// and an input held alone pass, and fail there if they are of two cards). To choose among the
-/// devices of a plan, add them one by one and keep those that pass.
+/// What only the devices tell is left to `start_multi`: a device left to the default one, and whether
+/// a Windows output and an input are one card, which are taken here for one (an output and an input
+/// held alone pass, and fail there if they are of two cards). Rates that differ stop nothing. To
+/// choose among the devices of a plan, add them one by one and keep those that pass.
 pub fn check_settings(settings: &MultiSettings) -> Result<(), AudioError> {
-    route(settings, |backend, output, input| told_same_card(backend, output, input).unwrap_or(true)).map(drop)
+    let same_card = |backend, output: &_, input: &_| told_same_card(backend, output, input).unwrap_or(true);
+    route(settings, same_card, |_| true).map(drop)
 }
 
 /// How a request is carried out.
 #[derive(Debug)]
 pub(super) enum Route {
-    /// By [`crate::start`]: one device, or one card.
+    /// By [`crate::start`]: one device, or one card whose two sides run at one rate.
     Stream(StreamSettings),
+    /// A card held alone whose input does not take the rate of its output: a bridge between them.
+    Held(StreamSettings),
     /// By the first output, the main device, and bridges to the others.
     Several,
 }
 
-/// How `settings` are carried out, or what stops them, `same_card` telling whether an output and
-/// an input of a backend are sides of one card.
+/// How `settings` are carried out, or what stops them: `same_card` tells whether an output and an
+/// input of a backend are sides of one card, and `one_rate` whether those of a card run at one.
 pub(super) fn route(
     settings: &MultiSettings,
     same_card: impl Fn(Backend, &DeviceRef, &DeviceRef) -> bool,
+    one_rate: impl Fn(&StreamSettings) -> bool,
 ) -> Result<Route, AudioError> {
     if settings.outputs.is_empty() {
         return Err(AudioError::NoOutputDevice);
     }
     if let Some(single) = single(settings, same_card) {
-        return Ok(Route::Stream(single));
+        // these are one driver for both directions, at one rate
+        let one_driver = matches!(single.backend, Backend::Asio | Backend::Jack | Backend::Usb);
+        if single.input_device.is_none() || one_driver || one_rate(&single) {
+            return Ok(Route::Stream(single));
+        }
+        if single.backend == Backend::WasapiExclusive {
+            return Ok(Route::Held(single));
+        }
     }
     check_backends(settings)?;
     check_found(&requested(settings))?;
@@ -94,14 +105,34 @@ fn one_card(
     }
 }
 
-/// Which of `inputs` (their backends and devices) the main output reads as its own, if any: the
-/// first that is a side of its card, which runs on its clock. One ring brings an input in, so one is.
+/// A device as it is to be opened: its backend, what it is, and what it offers.
+pub(super) type Placed<'a> = (Backend, &'a DeviceRef, &'a Offer);
+
+/// Which of `inputs` the main output reads as its own, if any, and the rate they run at: the first
+/// that is a side of its card, which runs on its clock, and shares a rate with it (see
+/// [`shared_rate`]). One ring brings an input in, so one is.
 pub(super) fn native_input(
-    main: (Backend, &DeviceRef),
-    inputs: &[(Backend, &DeviceRef)],
+    main: Placed,
+    inputs: &[Placed],
     same_card: impl Fn(Backend, &DeviceRef, &DeviceRef) -> bool,
-) -> Option<usize> {
-    inputs.iter().position(|&(backend, device)| backend == main.0 && same_card(backend, main.1, device))
+) -> Option<(usize, u32)> {
+    let (backend, output, played) = main;
+    inputs.iter().enumerate().find_map(|(n, &(b, input, read))| {
+        let own = b == backend && same_card(backend, output, input);
+        own.then(|| shared_rate(played, read)).flatten().map(|rate| (n, rate))
+    })
+}
+
+/// The lowest rate that carries all one hears: at less, as the microphone of a headset, the sound
+/// played would lose its highs.
+const FULL_BAND: u32 = 44_100;
+
+/// The rate the two sides of a card run at for its input to be read as it is, with no bridge and
+/// none of its delay: the one both are set to, else that of the input, if the output takes it and
+/// loses nothing by it. A turntable comes in by the input: its timecode is read at the rate it has.
+pub(super) fn shared_rate(output: &Offer, input: &Offer) -> Option<u32> {
+    let rate = input.rate();
+    (output.rate() == rate || rate >= FULL_BAND && output.takes(rate)).then_some(rate)
 }
 
 /// The first backend of `settings` that cannot run beside another device.
@@ -166,8 +197,14 @@ pub(super) struct Offer {
 }
 
 impl Offer {
+    /// The rate it runs at when nothing else is asked. Some ASIO drivers do not tell before they
+    /// play: a standard one they take, then, and none (zero) if they take neither.
     pub(super) fn rate(&self) -> u32 {
-        self.configs.first().map_or(0, SupportedStreamConfig::sample_rate)
+        let told = self.configs.first().map(SupportedStreamConfig::sample_rate);
+        let standard = |range: &SupportedStreamConfigRange| range.try_with_standard_sample_rate();
+        told.filter(|&rate| rate > 0)
+            .or_else(|| self.ranges.iter().filter_map(standard).map(|config| config.sample_rate()).max())
+            .unwrap_or(0)
     }
 
     /// The configurations to try at `rate`, the preferred first.
@@ -178,6 +215,16 @@ impl Offer {
     fn takes(&self, rate: u32) -> bool {
         self.configs.iter().any(|config| config_at(config, &self.ranges, rate).is_some())
     }
+
+    /// The rate it runs at beside a main device at `main`: that one if it takes it, else its own,
+    /// which its bridge converts.
+    pub(super) fn beside(&self, main: u32) -> u32 {
+        if self.takes(main) {
+            main
+        } else {
+            self.rate()
+        }
+    }
 }
 
 /// `config` at `rate`: as it is where it runs there already, else as the device takes it, with the
@@ -187,6 +234,9 @@ pub(super) fn config_at(
     ranges: &[SupportedStreamConfigRange],
     rate: u32,
 ) -> Option<SupportedStreamConfig> {
+    if rate == 0 {
+        return None;
+    }
     if config.sample_rate() == rate {
         return Some(*config);
     }
@@ -205,34 +255,6 @@ pub(super) fn config_at(
 /// The sample formats `formats` builds streams in.
 fn carried(format: SampleFormat) -> bool {
     matches!(format, SampleFormat::F32 | SampleFormat::I32 | SampleFormat::I24 | SampleFormat::I16)
-}
-
-/// The rate all the devices run at: the main device's own, else the first the others run at that
-/// they all take. The first of `offers` is the main device.
-pub(super) fn common_rate(offers: &[Offer]) -> Option<u32> {
-    let mut candidates = Vec::new();
-    for offer in offers {
-        if !candidates.contains(&offer.rate()) {
-            candidates.push(offer.rate());
-        }
-    }
-    candidates.into_iter().find(|&rate| offers.iter().all(|offer| offer.takes(rate)))
-}
-
-/// The error for the devices that have no rate in common: the first that does not take the main
-/// device's. `names` and `kinds` tell the endpoints of `offers`.
-pub(super) fn mismatch(offers: &[Offer], kinds: &[DeviceKind], names: &[String]) -> AudioError {
-    let main = offers.first().map_or(0, Offer::rate);
-    let apart = (1..offers.len()).find(|&n| !offers[n].takes(main)).unwrap_or(0);
-    let rate = offers.get(apart).map_or(0, Offer::rate);
-    match kinds.get(apart) {
-        Some(DeviceKind::Input) => AudioError::SampleRateMismatch { input: rate, output: main },
-        _ => AudioError::OutputRateMismatch {
-            device: names.get(apart).cloned().unwrap_or_default(),
-            rate,
-            main,
-        },
-    }
 }
 
 /// Where each endpoint's channels fall among those of all of them, one after the other.
@@ -305,8 +327,9 @@ mod tests {
         settings: &MultiSettings,
         same_card: impl Fn(Backend, &DeviceRef, &DeviceRef) -> bool,
     ) -> &'static str {
-        match route(settings, same_card) {
+        match route(settings, same_card, |_| true) {
             Ok(Route::Stream(_)) => "start",
+            Ok(Route::Held(_)) => "held",
             Ok(Route::Several) => "bridges",
             Err(AudioError::NotWithOtherDevices(_)) => "alone",
             Err(AudioError::DeviceTwice(_)) => "twice",
@@ -326,7 +349,7 @@ mod tests {
     #[test]
     fn an_input_of_the_outputs_card_goes_with_it_to_start() {
         let wanted = settings(&[on(Backend::Wasapi, "out", "FLX4")], &[on(Backend::Wasapi, "in", "FLX4")]);
-        let Ok(Route::Stream(single)) = route(&wanted, by_name) else { panic!("not for start") };
+        let Ok(Route::Stream(single)) = route(&wanted, by_name, |_| true) else { panic!("not for start") };
         assert_eq!(single.backend, Backend::Wasapi);
         assert_eq!(single.output_device, Some(device("out", "FLX4")));
         assert_eq!(single.input_device, Some(device("in", "FLX4")));
@@ -442,7 +465,7 @@ mod tests {
     fn two_devices_left_to_the_default_are_one_device_twice() {
         let twice = settings(&[default_of(Backend::Wasapi), default_of(Backend::Wasapi)], &[]);
         assert!(
-            matches!(route(&twice, by_name), Err(AudioError::DeviceTwice(name)) if name == "default device")
+            matches!(route(&twice, by_name, |_| true), Err(AudioError::DeviceTwice(name)) if name == "default device")
         );
         let apart = settings(
             &[default_of(Backend::Wasapi), on(Backend::Wasapi, "a", "A")],
@@ -523,18 +546,19 @@ mod tests {
 
     #[test]
     fn the_main_output_reads_the_first_input_of_its_card_as_its_own() {
-        let main = (Backend::Wasapi, &device("out", "FLX4"));
+        let (output, at) = (device("out", "FLX4"), native(48_000));
+        let main = (Backend::Wasapi, &output, &at);
         let (umc, flx, flx_too) = (device("a", "UMC"), device("b", "FLX4"), device("c", "FLX4"));
         let asio = device("d", "FLX4");
         let inputs = [
-            (Backend::Wasapi, &umc),
-            (Backend::Asio, &asio),
-            (Backend::Wasapi, &flx),
-            (Backend::Wasapi, &flx_too),
+            (Backend::Wasapi, &umc, &at),
+            (Backend::Asio, &asio, &at),
+            (Backend::Wasapi, &flx, &at),
+            (Backend::Wasapi, &flx_too, &at),
         ];
         assert_eq!(
             native_input(main, &inputs, by_name),
-            Some(2),
+            Some((2, 48_000)),
             "not another card, not another backend, one only"
         );
         assert_eq!(native_input(main, &inputs[..2], by_name), None);
@@ -542,34 +566,77 @@ mod tests {
     }
 
     #[test]
-    fn the_main_devices_rate_is_the_one_all_run_at_when_they_all_take_it() {
-        assert_eq!(common_rate(&[converting(48_000), native(48_000), converting(44_100)]), Some(48_000));
-        assert_eq!(common_rate(&[native(44_100), converting(44_100)]), Some(44_100));
+    fn an_input_the_main_card_cannot_share_a_rate_with_is_not_read_as_its_own() {
+        let (output, mic, line) =
+            (device("out", "Headset"), device("mic", "Headset"), device("l", "Headset"));
+        let (played, slow, full) = (converting(48_000), native(16_000), native(48_000));
+        let main = (Backend::Wasapi, &output, &played);
+        let inputs = [(Backend::Wasapi, &mic, &slow), (Backend::Wasapi, &line, &full)];
+        assert_eq!(native_input(main, &inputs[..1], by_name), None);
+        assert_eq!(native_input(main, &inputs, by_name), Some((1, 48_000)), "the next one is");
     }
 
     #[test]
-    fn a_device_that_cannot_change_rate_sets_it_for_those_that_can() {
-        // the main output converts, the turntables' input runs at the one rate it has
-        assert_eq!(common_rate(&[converting(44_100), native(48_000)]), Some(48_000));
-        assert_eq!(common_rate(&[converting(48_000), converting(96_000), native(44_100)]), Some(44_100));
+    fn a_card_runs_at_the_rate_of_its_input_unless_it_is_too_slow_for_music() {
+        // Windows sets the rate of a card's outputs and of its inputs apart
+        assert_eq!(shared_rate(&converting(48_000), &native(48_000)), Some(48_000));
+        assert_eq!(shared_rate(&converting(48_000), &native(44_100)), Some(44_100), "a turntable");
+        assert_eq!(shared_rate(&converting(44_100), &native(96_000)), Some(96_000));
+        assert_eq!(shared_rate(&converting(48_000), &native(16_000)), None, "a headset's microphone");
+        assert_eq!(shared_rate(&converting(16_000), &native(16_000)), Some(16_000), "both of a headset");
+        assert_eq!(shared_rate(&native(48_000), &native(44_100)), None, "an output that cannot follow");
+    }
+
+    /// One card of `backend`, its output and its input.
+    fn card(backend: Backend) -> MultiSettings {
+        settings(&[on(backend, "out", "Headset")], &[on(backend, "in", "Headset")])
     }
 
     #[test]
-    fn devices_with_no_rate_in_common_are_told_by_the_first_that_does_not_follow() {
-        use DeviceKind::{Input, Output};
-        let offers = [native(48_000), converting(48_000), native(44_100), native(96_000)];
-        assert_eq!(common_rate(&offers), None);
-        let kinds = [Output, Output, Input, Input];
-        let names: Vec<String> = ["main", "second", "turntables", "mic"].map(String::from).into();
-        assert!(matches!(
-            mismatch(&offers, &kinds, &names),
-            AudioError::SampleRateMismatch { input: 44_100, output: 48_000 }
-        ));
-        let offers = [native(48_000), native(44_100)];
-        assert!(matches!(
-            mismatch(&offers, &[Output, Output], &names),
-            AudioError::OutputRateMismatch { rate: 44_100, main: 48_000, .. }
-        ));
+    fn a_card_whose_sides_run_at_two_rates_goes_through_a_bridge() {
+        // a USB headset, 48 kHz out and its microphone at 16; or a card Windows set apart
+        let routed = |backend, one_rate| route(&card(backend), |_, _, _| true, |_| one_rate);
+        for backend in [Backend::Wasapi, Backend::Alsa, Backend::CoreAudio, Backend::AAudio] {
+            assert!(matches!(routed(backend, true), Ok(Route::Stream(_))), "{backend}");
+            assert!(matches!(routed(backend, false), Ok(Route::Several)), "{backend}");
+        }
+        assert!(matches!(routed(Backend::WasapiExclusive, true), Ok(Route::Stream(_))));
+        assert!(matches!(routed(Backend::WasapiExclusive, false), Ok(Route::Held(_))));
+    }
+
+    #[test]
+    fn a_driver_of_both_directions_and_an_output_alone_are_not_asked_for_their_rates() {
+        let unasked = |settings: &MultiSettings| {
+            route(settings, |_, _, _| true, |card| panic!("{} asked for its rates", card.backend))
+        };
+        for backend in [Backend::Asio, Backend::Jack, Backend::Usb] {
+            assert!(matches!(unasked(&card(backend)), Ok(Route::Stream(_))), "{backend}");
+        }
+        for backend in Backend::ALL {
+            let alone = settings(&[on(backend, "out", "Speakers")], &[]);
+            assert!(matches!(unasked(&alone), Ok(Route::Stream(_))), "{backend}");
+        }
+    }
+
+    #[test]
+    fn a_device_beside_the_main_one_follows_its_rate_if_it_can_and_never_moves_it() {
+        assert_eq!(converting(44_100).beside(48_000), 48_000);
+        assert_eq!(native(48_000).beside(48_000), 48_000);
+        assert_eq!(native(44_100).beside(48_000), 44_100);
+        assert_eq!(native(16_000).beside(48_000), 16_000);
+    }
+
+    #[test]
+    fn a_driver_that_does_not_tell_its_rate_before_it_plays_is_given_a_standard_one() {
+        let untold = |ranges| Offer { configs: vec![config(2, 0, SampleFormat::I32)], ranges };
+        let at = |rate| range(2, rate, rate, SampleFormat::I32);
+        assert_eq!(untold(vec![at(44_100), at(48_000), at(96_000)]).rate(), 48_000);
+        assert_eq!(untold(vec![at(32_000), at(44_100)]).rate(), 44_100);
+        assert_eq!(untold(vec![at(44_100), at(48_000)]).beside(44_100), 44_100);
+        // one that takes none of them is not opened at no rate at all
+        let mute = untold(vec![at(8_000)]);
+        assert_eq!(mute.rate(), 0);
+        assert!(mute.at(mute.rate()).is_empty());
     }
 
     #[test]

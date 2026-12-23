@@ -4,10 +4,10 @@
 //! interleaved input (turntables) and output buffers. This crate opens the devices of
 //! the chosen [`Backend`] (WASAPI, or ASIO for the lowest latency) and calls it. [`start`]
 //! opens one device, and its input; [`start_multi`] several, whose channels the callback sees
-//! one after the other. What can be opened together is told before anything is opened:
-//! [`check_settings`] for the devices of a request (a device opens once, ASIO loads one driver at
-//! a time, USB cards and devices held alone run by themselves), [`can_open_together`] for two
-//! backends.
+//! one after the other, whatever rate each runs at. What can be opened together is told before
+//! anything is opened: [`check_settings`] for the devices of a request (a device opens once, ASIO
+//! loads one driver at a time, USB cards and devices held alone run by themselves),
+//! [`can_open_together`] for two backends.
 
 mod bridge;
 mod devices;
@@ -54,11 +54,6 @@ pub enum AudioError {
     UnsupportedFormat(cpal::SampleFormat),
     #[error("the input runs at {input} Hz but the output at {output} Hz; set both devices to the same rate")]
     SampleRateMismatch { input: u32, output: u32 },
-    /// Several devices: an output beside the main one does not take the main one's rate.
-    #[error(
-        "the output {device} runs at {rate} Hz but the main one at {main} Hz; set both to the same rate"
-    )]
-    OutputRateMismatch { device: String, rate: u32, main: u32 },
     /// Several devices: one is listed twice, and a device opens once.
     #[error("{0} is listed twice: a device opens once")]
     DeviceTwice(String),

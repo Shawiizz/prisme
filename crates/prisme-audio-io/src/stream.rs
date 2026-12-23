@@ -43,7 +43,7 @@ pub struct StreamStats {
     /// Times one of them ran over: the sound was cut to its cushion, or frames did not fit.
     pub overruns: AtomicU64,
     /// The largest difference between the clock of the main device and another's, in parts per
-    /// million (positive: the other runs faster). Learned in a few tens of seconds.
+    /// million (positive: the other runs faster). Learned in ten to twenty seconds.
     pub drift_ppm: AtomicI32,
     /// The device went away or changed (unplugged, another default device, another format):
     /// the stream must be restarted.

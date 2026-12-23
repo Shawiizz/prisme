@@ -1,7 +1,10 @@
 //! The bridge between two simulated clocks: each side called at the instants its own clock gives,
 //! with the jitter of a system scheduler, a tone going in and what comes out measured.
 
-use super::sim::{self, distortion_db, Beat, RATE};
+mod habits;
+mod rates;
+
+use super::sim::{self, distortion_db, Beat, Habit, RATE};
 use super::*;
 use std::f64::consts::TAU;
 
@@ -21,7 +24,9 @@ struct Stall {
 
 #[derive(Clone)]
 struct Scenario {
+    /// The rate it is read at, and the one it is written at where that is another.
     rate: u32,
+    written: Option<u32>,
     producer_ppm: f64,
     consumer_ppm: f64,
     producer_sizes: Vec<usize>,
@@ -30,6 +35,8 @@ struct Scenario {
     jitter: f64,
     /// Every so many calls of the producer, and of the consumer, one comes late by this long (s).
     spikes: [Option<(usize, f64)>; 2],
+    /// What the producer, and the consumer, do now and then.
+    habits: [Option<Habit>; 2],
     channels: usize,
     tone: f64,
     seconds: f64,
@@ -41,18 +48,35 @@ impl Scenario {
     fn new(producer_ppm: f64, seconds: f64) -> Self {
         Self {
             rate: RATE,
+            written: None,
             producer_ppm,
             consumer_ppm: 0.0,
             producer_sizes: vec![480],
             consumer_sizes: vec![480],
             jitter: 0.001,
             spikes: [None, None],
+            habits: [None, None],
             channels: 2,
             tone: 1000.0,
             seconds,
             kind: DeviceKind::Input,
             stalls: Vec::new(),
         }
+    }
+
+    /// Written at a rate and read at another, by periods of 10 ms.
+    fn rates(self, written: u32, read: u32) -> Self {
+        let periods = |rate: u32| [rate as usize / 100];
+        Self { rate: read, written: Some(written), ..self }.periods(&periods(written), &periods(read))
+    }
+
+    fn written(&self) -> u32 {
+        self.written.unwrap_or(self.rate)
+    }
+
+    /// How much faster the producer's clock runs than the consumer's (ppm).
+    fn apart(&self) -> f64 {
+        ((1.0 + self.producer_ppm * 1e-6) / (1.0 + self.consumer_ppm * 1e-6) - 1.0) * 1e6
     }
 
     fn periods(self, producer: &[usize], consumer: &[usize]) -> Self {
@@ -86,8 +110,17 @@ struct Outcome {
     wobble: f32,
     /// What was learned of the drift (ppm), at 10, 20, 40 and 80 seconds.
     learning: Vec<i32>,
-    /// Per channel, the energy of the output.
+    /// How far what was learned of it ever was from none at all, and from the real one after
+    /// twenty seconds (ppm).
+    astray: f64,
+    mistaken: f64,
+    /// How far the ratio ever was from what the clocks make it, while the sound played (ppm).
+    detuned: f64,
+    /// Per channel, the energy of the output, and the frames it is of.
     energy: Vec<f64>,
+    frames: u64,
+    /// The cycles of the loudest channel once settled, and the frames they began and ended at.
+    cycles: (u32, f64, f64),
     cushion: f32,
     /// When the bridge last ran dry or over (s).
     last_incident: f64,
@@ -98,14 +131,26 @@ const WINDOW_FRAMES: usize = 8192;
 
 fn simulate(s: &Scenario) -> Outcome {
     let stream = Arc::new(StreamStats::default());
-    let spec = Spec { channels: s.channels, sample_rate: s.rate, kind: s.kind };
+    let spec = Spec { channels: s.channels, written: s.written(), read: s.rate, kind: s.kind };
     let (mut writer, mut reader, link) = bridge(spec, stream.clone());
-    let mut producer = Beat::new(s.rate, &s.producer_sizes, s.producer_ppm, s.jitter, s.spikes[0], 0.0013, 1);
-    let mut consumer = Beat::new(s.rate, &s.consumer_sizes, s.consumer_ppm, s.jitter, s.spikes[1], 0.0041, 2);
-    let producer_rate = f64::from(s.rate) * (1.0 + s.producer_ppm * 1e-6);
+    let mut producer =
+        Beat::new(s.written(), &s.producer_sizes, s.producer_ppm, s.jitter, s.spikes[0], 0.0013, 1)
+            .with(s.habits[0]);
+    let mut consumer = Beat::new(s.rate, &s.consumer_sizes, s.consumer_ppm, s.jitter, s.spikes[1], 0.0041, 2)
+        .with(s.habits[1]);
+    let producer_rate = f64::from(s.written()) * (1.0 + s.producer_ppm * 1e-6);
     let mut made = 0u64;
-    let mut sent = vec![0.0f32; s.producer_sizes.iter().max().copied().unwrap_or(0) * s.channels];
-    let mut heard = vec![0.0f32; s.consumer_sizes.iter().max().copied().unwrap_or(0) * s.channels];
+    // the tone from a frame to the next, and what of its sine and cosine each channel carries
+    let turn = (TAU * s.tone / producer_rate).sin_cos();
+    let voices: Vec<(f64, f64)> = (0..s.channels)
+        .map(|channel| {
+            let (sin, cos) = (channel as f64 * 0.3).sin_cos();
+            (Scenario::level(channel) * cos, Scenario::level(channel) * sin)
+        })
+        .collect();
+    // a device asks for up to three periods at once as it starts
+    let most = |sizes: &[usize]| vec![0.0f32; 3 * sizes.iter().max().copied().unwrap_or(0) * s.channels];
+    let (mut sent, mut heard) = (most(&s.producer_sizes), most(&s.consumer_sizes));
     let mut previous = vec![0.0f32; s.channels];
     let mut outcome = Outcome {
         stream,
@@ -117,15 +162,23 @@ fn simulate(s: &Scenario) -> Outcome {
         headroom: f32::MAX,
         wobble: 0.0,
         learning: Vec::new(),
+        astray: 0.0,
+        mistaken: 0.0,
+        detuned: 0.0,
         energy: vec![0.0; s.channels],
+        frames: 0,
+        cycles: (0, 0.0, 0.0),
         cushion: 0.0,
         last_incident: 0.0,
     };
     let mut incidents = 0;
     let (mut smoothed, mut snapshots) = (0.0f32, [10.0, 20.0, 40.0, 80.0].into_iter().peekable());
     // the windows of the loudest channel measured for distortion: when they start, what they hold
-    let starts: Vec<f64> =
-        (1..).map(|n| f64::from(n) * 40.0 - 15.0).take_while(|&t| t + 1.0 < s.seconds).collect();
+    let starts: Vec<f64> = if s.seconds < 26.0 {
+        vec![s.seconds * 0.6]
+    } else {
+        (1..).map(|n| f64::from(n) * 40.0 - 15.0).take_while(|&t| t + 1.0 < s.seconds).collect()
+    };
     let mut windows = starts.iter().copied();
     let mut next_window = windows.next();
     let mut window: Vec<f32> = Vec::new();
@@ -140,12 +193,12 @@ fn simulate(s: &Scenario) -> Outcome {
         let nanos = (at * 1e9) as Nanos;
         if at_producer <= at_consumer {
             let (_, size) = producer.pop();
-            for frame in 0..size {
-                let phase = TAU * s.tone * (made + frame as u64) as f64 / producer_rate;
-                for channel in 0..s.channels {
-                    sent[frame * s.channels + channel] =
-                        (Scenario::level(channel) * (phase + channel as f64 * 0.3).sin()) as f32;
+            let (mut sin, mut cos) = (TAU * s.tone * made as f64 / producer_rate).sin_cos();
+            for frame in sent[..size * s.channels].chunks_exact_mut(s.channels) {
+                for (sample, &(sin_part, cos_part)) in frame.iter_mut().zip(&voices) {
+                    *sample = (sin * sin_part + cos * cos_part) as f32;
                 }
+                (sin, cos) = (sin * turn.1 + cos * turn.0, cos * turn.1 - sin * turn.0);
             }
             made += size as u64;
             if !s.stalled(Who::Producer, at) {
@@ -158,7 +211,8 @@ fn simulate(s: &Scenario) -> Outcome {
             }
             let heard = &mut heard[..size * s.channels];
             let ahead = (reader.filled as f64 - reader.position) as f32;
-            let headroom = ahead + (reader.ring.slots() / s.channels) as f32 - (size + AFTER + 1) as f32;
+            let need = size as f32 * reader.nominal + (reader.kernel.after() + 1) as f32;
+            let headroom = ahead + (reader.ring.slots() / s.channels) as f32 - need;
             reader.read(heard, nanos);
             let total = count(&outcome.link.underruns) + count(&outcome.link.overruns);
             if total != incidents {
@@ -168,6 +222,14 @@ fn simulate(s: &Scenario) -> Outcome {
             if at > SETTLE {
                 for frame in heard.chunks_exact(s.channels) {
                     outcome.step = outcome.step.max((frame[0] - previous[0]).abs());
+                    if at > converged && previous[0] < 0.0 && frame[0] >= 0.0 {
+                        let crossing = outcome.frames as f64 - f64::from(frame[0] / (frame[0] - previous[0]));
+                        outcome.cycles = match outcome.cycles {
+                            (_, _, 0.0) => (0, crossing, crossing),
+                            (cycles, from, _) => (cycles + 1, from, crossing),
+                        };
+                    }
+                    outcome.frames += 1;
                     previous.copy_from_slice(frame);
                     for (energy, &sample) in outcome.energy.iter_mut().zip(frame) {
                         *energy += f64::from(sample) * f64::from(sample);
@@ -180,15 +242,24 @@ fn simulate(s: &Scenario) -> Outcome {
                 snapshots.next();
                 outcome.learning.push(outcome.link.drift_ppm.load(Relaxed));
             }
+            let told = f64::from(outcome.link.drift_ppm.load(Relaxed));
+            let learned = if s.kind == DeviceKind::Input { told } else { -told };
+            outcome.astray = outcome.astray.max(learned.abs());
+            if at > 20.0 {
+                outcome.mistaken = outcome.mistaken.max((learned - s.apart()).abs());
+            }
             if reader.mode == Mode::Playing {
-                let deviation = outcome.link.fill_frames.load(Relaxed) as f32 - reader.target;
+                let ratio = f64::from(reader.goal / reader.nominal - 1.0) * 1e6;
+                outcome.detuned = outcome.detuned.max((ratio - s.apart()).abs());
+                let fill = outcome.link.fill_frames.load(Relaxed) as f32 / reader.counters.scale;
+                let deviation = fill - reader.regulator.target();
                 smoothed += (deviation - smoothed) * (1.0 - (-(size as f32) / s.rate as f32).exp());
                 if at > converged {
                     outcome.deviation =
                         (outcome.deviation.0.min(deviation), outcome.deviation.1.max(deviation));
                     outcome.smooth = (outcome.smooth.0.min(smoothed), outcome.smooth.1.max(smoothed));
                     outcome.headroom = outcome.headroom.min(headroom);
-                    let wobble = (reader.goal - 1.0 - reader.regulator.drift()).abs() * 1e6;
+                    let wobble = (reader.goal / reader.nominal - 1.0 - reader.regulator.drift()).abs() * 1e6;
                     outcome.wobble = outcome.wobble.max(wobble);
                 }
             }
@@ -201,7 +272,7 @@ fn simulate(s: &Scenario) -> Outcome {
                     next_window = windows.next();
                 }
             }
-            outcome.cushion = reader.target;
+            outcome.cushion = reader.regulator.target();
         }
     }
     outcome
@@ -318,7 +389,8 @@ fn every_channel_keeps_its_own_sound() {
 #[test]
 fn the_cushion_covers_the_periods_of_both_sides() {
     for (producer, consumer) in [(128, 128), (480, 480), (1024, 256)] {
-        let s = Scenario::new(0.0, 30.0).periods(&[producer], &[consumer]);
+        // long enough for what the sound began with over it to be given up
+        let s = Scenario::new(0.0, 150.0).periods(&[producer], &[consumer]);
         let o = simulate(&s);
         let periods = (producer + consumer) as f32;
         assert!(o.cushion > periods * 1.2, "{producer}/{consumer}: {}", o.cushion);
@@ -373,7 +445,7 @@ fn an_output_counts_in_its_own_statistics_and_leaves_the_input_ones() {
 #[test]
 fn nothing_written_is_silence() {
     let stream = Arc::new(StreamStats::default());
-    let spec = Spec { channels: 2, sample_rate: RATE, kind: DeviceKind::Input };
+    let spec = Spec { channels: 2, written: RATE, read: RATE, kind: DeviceKind::Input };
     let (_writer, mut reader, _) = bridge(spec, stream.clone());
     let mut out = vec![1.0f32; 960];
     for n in 0..100 {
@@ -386,7 +458,7 @@ fn nothing_written_is_silence() {
 #[test]
 fn what_the_ring_cannot_hold_is_dropped_and_counted() {
     let stream = Arc::new(StreamStats::default());
-    let spec = Spec { channels: 2, sample_rate: 1000, kind: DeviceKind::Input };
+    let spec = Spec { channels: 2, written: 1000, read: 1000, kind: DeviceKind::Input };
     let (mut writer, _reader, link) = bridge(spec, stream.clone());
     // a ring of a second: 1000 frames
     writer.write(&vec![0.5; 2 * 600], 1);
@@ -399,7 +471,7 @@ fn what_the_ring_cannot_hold_is_dropped_and_counted() {
 fn the_filter_reads_a_constant_and_a_ramp_back_exactly() {
     // a ratio of one and nothing to correct: the output is the input, delayed
     let stream = Arc::new(StreamStats::default());
-    let spec = Spec { channels: 1, sample_rate: RATE, kind: DeviceKind::Input };
+    let spec = Spec { channels: 1, written: RATE, read: RATE, kind: DeviceKind::Input };
     let (mut writer, mut reader, _) = bridge(spec, stream);
     let mut out = vec![0.0f32; 480];
     let mut heard = Vec::new();
@@ -425,13 +497,12 @@ fn periods_that_change_size_from_call_to_call_are_followed() {
 }
 
 #[test]
-fn callbacks_late_now_and_then_make_the_cushion_larger_until_they_are_covered() {
+fn callbacks_late_now_and_then_make_the_cushion_larger_before_it_runs_dry() {
     let s = Scenario { spikes: [Some((17, 0.007)), Some((23, 0.006))], ..Scenario::new(100.0, 400.0) };
     let o = simulate(&s);
     report("spikes", &s, &o);
-    let incidents = count(&o.link.underruns);
-    assert!((1..=12).contains(&incidents), "{incidents} incidents on the way to a cushion that holds");
-    assert!(o.last_incident < 200.0, "still running dry at {} s", o.last_incident);
+    // how late they come is seen before one is late enough to matter
+    assert_eq!(count(&o.link.underruns) + count(&o.link.overruns), 0, "last at {} s", o.last_incident);
     assert!(o.cushion > 1400.0, "a cushion of {}", o.cushion);
     assert!(o.step < slope(s.tone, Scenario::level(0), s.rate) * 1.1, "{}", o.step);
 }
@@ -449,7 +520,7 @@ fn a_bridge_that_runs_dry_once_keeps_its_cushion() {
 fn any_pattern_of_calls_leaves_the_bridge_standing_and_its_sound_finite() {
     for channels in [1, 2, 8] {
         let stream = Arc::new(StreamStats::default());
-        let spec = Spec { channels, sample_rate: RATE, kind: DeviceKind::Input };
+        let spec = Spec { channels, written: RATE, read: RATE, kind: DeviceKind::Input };
         let (mut writer, mut reader, _) = bridge(spec, stream);
         let mut noise = sim::Noise(7 + channels as u64);
         let mut roll = |most: usize| ((noise.next() + 1.0) * 0.5 * most as f64) as usize;
@@ -482,7 +553,10 @@ fn any_pattern_of_calls_leaves_the_bridge_standing_and_its_sound_finite() {
                     &out[..4.min(out.len())]
                 );
             }
-            assert!(reader.filled <= WINDOW && reader.position >= BEFORE as f64, "call {call}");
+            assert!(
+                reader.filled <= WINDOW && reader.position >= reader.kernel.before() as f64,
+                "call {call}"
+            );
         }
     }
 }

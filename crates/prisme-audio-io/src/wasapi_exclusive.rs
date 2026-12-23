@@ -59,6 +59,50 @@ pub(crate) fn start<C: AudioCallback>(
     settings: &StreamSettings,
     mut make_callback: impl FnMut(StreamFormat) -> C,
 ) -> Result<RunningStream, AudioError> {
+    start_with(settings, InputRate::Outputs, |format, input, stats| {
+        let Some(input) = input else {
+            return (Renderer::new(make_callback(format), None, format, stats.clone()), None);
+        };
+        let (tx, ring) = rtrb::RingBuffer::<f32>::new(input.rate as usize * input.channels / 2);
+        // the input comes a period at a time on its own events, out of step with the output's
+        let period = input.frames as usize;
+        let renderer = Renderer::new(make_callback(format), Some(ring), format, stats.clone())
+            .input_cushion(period, 2 * period);
+        (renderer, Some(Box::new(pusher(tx, input.channels, stats.clone()))))
+    })
+}
+
+/// The rate an input held alone is opened at: its output's, or its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum InputRate {
+    Outputs,
+    Own,
+}
+
+/// Whether the input of `settings` takes the rate of its output, both held alone; `None` if Windows
+/// does not tell. They are asked, not opened.
+pub(crate) fn input_follows(settings: &StreamSettings) -> Option<bool> {
+    let _com = Com::enter();
+    let client = |kind, device: &Option<DeviceRef>| {
+        let device = device_ref(&find(Backend::WasapiExclusive, kind, device.as_ref()).ok()?)?;
+        activate(endpoint_of(&device.id))
+    };
+    let rate = mix_format(&client(DeviceKind::Output, &settings.output_device)?).ok()?.rate;
+    let input = client(DeviceKind::Input, &settings.input_device)?;
+    let mix = mix_format(&input).ok()?;
+    Some(taken(&input, Format { rate, ..mix }).ok()?.is_some())
+}
+
+/// What an input brings goes there, a period at a time.
+type Push = Box<dyn FnMut(&[f32]) + Send>;
+
+/// Opens the output of `settings` alone, and its input if any at `input_rate`, and starts them on
+/// what `join` makes for their format: what the output plays, and where what the input brings goes.
+pub(crate) fn start_with<C: AudioCallback>(
+    settings: &StreamSettings,
+    input_rate: InputRate,
+    join: impl FnOnce(StreamFormat, Option<Opened>, &Arc<StreamStats>) -> (Renderer<C>, Option<Push>),
+) -> Result<RunningStream, AudioError> {
     let output_device =
         device_ref(&find(Backend::WasapiExclusive, DeviceKind::Output, settings.output_device.as_ref())?)
             .ok_or(AudioError::NoOutputDevice)?;
@@ -81,14 +125,14 @@ pub(crate) fn start<C: AudioCallback>(
             move |side, renderer: Renderer<C>| side.render(renderer, &stop, &stats),
         )?
     };
-    let rate = output.format.rate;
     let input = match input_device {
         Some(device) => {
             let (stop, stats) = (stop.clone(), stats.clone());
+            let rate = (input_rate == InputRate::Outputs).then_some(output.rate);
             let opened = open_on_its_thread(
                 "prisme-audio-in",
-                move || Side::open(&device, Some(rate), period),
-                move |side, ring: rtrb::Producer<f32>| side.capture(ring, &stop, &stats),
+                move || Side::open(&device, rate, period),
+                move |side, push: Push| side.capture(push, &stop, &stats),
             );
             match opened {
                 Ok(opened) => Some(opened),
@@ -102,28 +146,20 @@ pub(crate) fn start<C: AudioCallback>(
         None => None,
     };
 
-    let mut threads = vec![output_thread];
-    let (ring, input_channels, input_period) = match input {
-        Some((opened, capture, thread)) => {
-            let channels = usize::from(opened.format.channels);
-            let (tx, ring) = rtrb::RingBuffer::<f32>::new(rate as usize * channels / 2);
-            // a side that ended has nothing to run: the stream stops on the error it told
-            let _ = capture.send(tx);
-            threads.push(thread);
-            (Some(ring), channels, opened.frames as usize)
-        }
-        None => (None, 0, 0),
-    };
     let format = StreamFormat {
-        sample_rate: rate,
-        input_channels,
-        output_channels: usize::from(output.format.channels),
+        sample_rate: output.rate,
+        input_channels: input.as_ref().map_or(0, |(opened, ..)| opened.channels),
+        output_channels: output.channels,
         buffer_frames: Some(output.frames),
     };
-    let mut renderer = Renderer::new(make_callback(format), ring, format, stats.clone());
-    // the input comes a period at a time on its own events, out of step with the output's
-    if input_channels > 0 {
-        renderer = renderer.input_cushion(input_period, 2 * input_period);
+    let (renderer, push) = join(format, input.as_ref().map(|(opened, ..)| *opened), &stats);
+    let mut threads = vec![output_thread];
+    if let Some((_, capture, thread)) = input {
+        // a side that ended has nothing to run: the stream stops on the error it told
+        if let Some(push) = push {
+            let _ = capture.send(push);
+        }
+        threads.push(thread);
     }
     let _ = play.send(renderer);
     Ok(RunningStream::new(
@@ -151,9 +187,11 @@ impl Drop for Running {
 
 /// What a side opened runs at.
 #[derive(Debug, Clone, Copy)]
-struct Opened {
-    format: Format,
-    frames: u32,
+pub(crate) struct Opened {
+    pub(crate) rate: u32,
+    pub(crate) channels: usize,
+    /// Its period.
+    pub(crate) frames: u32,
 }
 
 /// Opens a side of a card with `open` on a thread of its own, and once told how, runs it there
@@ -173,7 +211,11 @@ fn open_on_its_thread<T: Send + 'static>(
                 Ok(side) => side,
                 Err(e) => return drop(told.send(Err(e))),
             };
-            let _ = told.send(Ok(Opened { format: side.format, frames: side.frames }));
+            let _ = told.send(Ok(Opened {
+                rate: side.format.rate,
+                channels: usize::from(side.format.channels),
+                frames: side.frames,
+            }));
             if let Ok(with) = given.recv() {
                 run(side, with);
             }
@@ -211,21 +253,7 @@ impl Side {
         let client = activate(endpoint).ok_or_else(|| AudioError::DeviceNotFound(name.to_owned()))?;
         let mix = mix_format(&client).map_err(failed)?;
         let rate = rate.unwrap_or(mix.rate);
-        let mut taken = None;
-        for sample in Sample::OFFERED {
-            let format = Format { sample, rate, ..mix };
-            // SAFETY: the format is alive for the call, and no closest match is asked for
-            match unsafe {
-                client.IsFormatSupported(AUDCLNT_SHAREMODE_EXCLUSIVE, format.wave().as_ptr(), None)
-            } {
-                S_OK => {
-                    taken = Some(format);
-                    break;
-                }
-                code if code == AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED => return Err(failure(name, code)),
-                _ => {}
-            }
-        }
+        let taken = taken(&client, Format { rate, ..mix }).map_err(|code| failure(name, code))?;
         let format = taken.ok_or_else(|| match rate == mix.rate {
             true => AudioError::Wasapi(format!("{name} takes none of the sample formats offered alone")),
             false => AudioError::SampleRateMismatch { input: mix.rate, output: rate },
@@ -284,12 +312,11 @@ impl Side {
         }
     }
 
-    /// Records: what the card brings each period into `ring`, until `stop`.
-    fn capture(self, ring: rtrb::Producer<f32>, stop: &Event, stats: &Arc<StreamStats>) {
+    /// Records: what the card brings each period given to `push`, until `stop`.
+    fn capture(self, mut push: Push, stop: &Event, stats: &StreamStats) {
         let channels = usize::from(self.format.channels);
         let block = self.format.block();
         let mut read = vec![0.0f32; self.frames as usize * channels];
-        let mut push = pusher(ring, channels, stats.clone());
         // SAFETY: the buffer the card gives holds `frames` frames, read before it is released
         let recorded = unsafe {
             (|| {
@@ -351,6 +378,21 @@ fn failure(device: &str, code: HRESULT) -> AudioError {
         code if code == AUDCLNT_E_DEVICE_INVALIDATED => AudioError::DeviceNotFound(device.to_owned()),
         code => AudioError::Wasapi(format!("{device}: {}", windows::core::Error::from(code).message())),
     }
+}
+
+/// `format` with the finest samples `client` takes alone; `None` if it takes none, an error if
+/// Windows lets nobody hold it.
+fn taken(client: &IAudioClient, format: Format) -> Result<Option<Format>, HRESULT> {
+    for sample in Sample::OFFERED {
+        let format = Format { sample, ..format };
+        // SAFETY: the format is alive for the call, and no closest match is asked for
+        match unsafe { client.IsFormatSupported(AUDCLNT_SHAREMODE_EXCLUSIVE, format.wave().as_ptr(), None) } {
+            S_OK => return Ok(Some(format)),
+            code if code == AUDCLNT_E_EXCLUSIVE_MODE_NOT_ALLOWED => return Err(code),
+            _ => {}
+        }
+    }
+    Ok(None)
 }
 
 fn activate(endpoint: &str) -> Option<IAudioClient> {

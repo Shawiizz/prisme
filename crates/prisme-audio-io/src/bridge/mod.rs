@@ -1,16 +1,17 @@
 //! Audio carried from one sound card's clock to another's.
 //!
 //! Two cards never run at exactly the same rate, and a few parts in a hundred thousand are
-//! enough to run a buffer dry or over within minutes. The [`Writer`] puts what one side
-//! produces into a lock-free ring; the [`Reader`] gives it to the other side resampled by a
-//! ratio close to one, which a [`Regulator`] keeps so that the ring stays at the same level
-//! (a cushion of a few periods, the delay the bridge adds). Neither side waits for the other,
-//! allocates, or takes a lock.
+//! enough to run a buffer dry or over within minutes; and some cannot even be set to the same
+//! one. The [`Writer`] puts what one side produces into a lock-free ring; the [`Reader`] gives it
+//! to the other side resampled by the ratio of the two rates, corrected by a few parts in a
+//! million as a [`Regulator`] says, so that as much waits all along: a cushion of a few periods,
+//! the delay the bridge adds. Neither side waits for the other, allocates, or takes a lock.
 //!
-//! The level is not the ring's: the other side's period makes it jump by a period at once.
-//! The Writer says when it last wrote, and the Reader counts the frames that would have come
-//! since if the other side's clock ran smoothly, which is what its ratio follows.
+//! What waits is counted in frames of the ring, the writer's. It is more than what the ring holds:
+//! the writer's device has frames it did not give yet. The Writer tells when each of its calls
+//! came, and the Regulator makes of both sides' calls how much really waits.
 
+mod cadence;
 mod kernel;
 mod regulator;
 #[cfg(test)]
@@ -20,7 +21,7 @@ mod tests;
 
 use crate::devices::DeviceKind;
 use crate::stream::StreamStats;
-use kernel::{Kernel, AFTER, BEFORE, TAPS};
+use kernel::Kernel;
 use regulator::Regulator;
 use std::sync::atomic::{AtomicI32, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::Arc;
@@ -67,10 +68,10 @@ pub struct LinkStats {
     /// Times it ran over: the sound was cut and started again from the cushion, or frames were
     /// dropped because the ring was full.
     pub overruns: AtomicU64,
-    /// How much faster the device's clock runs than the main one's, in parts per million
-    /// (learned: it takes a few tens of seconds).
+    /// How much faster the device's clock runs than the main one's, in parts per million, whatever
+    /// the rates they are set to (learned: it takes ten to twenty seconds).
     pub drift_ppm: AtomicI32,
-    /// Frames the bridge holds between the two: the delay it adds.
+    /// Frames the bridge holds between the two, at the main device's rate: the delay it adds.
     pub fill_frames: AtomicU32,
 }
 
@@ -81,6 +82,8 @@ struct Counters {
     link: Arc<LinkStats>,
     /// The device on the other end: an input feeds the main device, an output is fed by it.
     kind: DeviceKind,
+    /// Frames of the main device for one of the ring: the statistics are told in the former.
+    scale: f32,
 }
 
 impl Counters {
@@ -97,37 +100,31 @@ impl Counters {
         }
     }
 
-    /// `frames` were dropped to keep the delay down, or for want of room.
+    /// `frames` of the ring were dropped to keep the delay down, or for want of room.
     fn overflowed(&self, frames: usize) {
         self.link.overruns.fetch_add(1, Relaxed);
         self.stream.overruns.fetch_add(1, Relaxed);
         if self.kind == DeviceKind::Input {
-            self.stream.input_dropped.fetch_add(frames as u64, Relaxed);
+            let frames = (frames as f32 * self.scale).round() as u64;
+            self.stream.input_dropped.fetch_add(frames, Relaxed);
         }
     }
 
     fn report(&self, fill: f32, drift: f32) {
-        self.link.fill_frames.store(fill.max(0.0) as u32, Relaxed);
+        self.link.fill_frames.store((fill.max(0.0) * self.scale) as u32, Relaxed);
         // the reader reads an input faster when its clock runs faster; an output the other way
         let ppm = (drift * 1e6) as i32;
         self.link.drift_ppm.store(if self.kind == DeviceKind::Input { ppm } else { -ppm }, Relaxed);
     }
 }
 
-/// What the writer tells the reader, besides the frames.
-#[derive(Debug, Default)]
-struct Shared {
-    /// When the last write came, plus one (zero before any).
-    stamp: AtomicU64,
-    /// Frames of the largest of the latest writes.
-    burst: AtomicU32,
-}
-
 /// What a bridge is made for.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Spec {
     pub channels: usize,
-    pub sample_rate: u32,
+    /// The rate of the frames written, and the one they are read at.
+    pub written: u32,
+    pub read: u32,
     /// The device on the other end of the bridge from the main one.
     pub kind: DeviceKind,
 }
@@ -135,35 +132,36 @@ pub(crate) struct Spec {
 /// A bridge: its two ends, and how it is doing.
 pub(crate) fn bridge(spec: Spec, stream: Arc<StreamStats>) -> (Writer, Reader, Arc<LinkStats>) {
     let channels = spec.channels.max(1);
-    let (producer, consumer) = rtrb::RingBuffer::new(spec.sample_rate as usize * channels);
-    let shared = Arc::new(Shared::default());
+    let (producer, consumer) = rtrb::RingBuffer::new(spec.written as usize * channels);
+    let (tell, told) = rtrb::RingBuffer::new(CALLS);
     let link = Arc::new(LinkStats::default());
-    let counters = Counters { stream, link: link.clone(), kind: spec.kind };
-    let writer =
-        Writer { ring: producer, channels, shared: shared.clone(), counters: counters.clone(), burst: 0.0 };
-    let reader = Reader::new(consumer, channels, spec.sample_rate as f32, shared, counters);
+    let scale = match spec.kind {
+        DeviceKind::Input => spec.read as f32 / spec.written as f32,
+        DeviceKind::Output => 1.0,
+    };
+    let counters = Counters { stream, link: link.clone(), kind: spec.kind, scale };
+    let writer = Writer { ring: producer, channels, calls: tell, counters: counters.clone() };
+    let reader = Reader::new(consumer, told, Spec { channels, ..spec }, counters);
     (writer, reader, link)
 }
 
-/// How much of what a peak held lets go of it at each new value.
-const RELEASE: f32 = 0.02;
+/// Calls of the writer that may wait to be told: as many as in the second the ring holds, at the
+/// shortest periods.
+const CALLS: usize = 4096;
 
-/// `held`, which rises to `value` at once and falls to it slowly.
-fn peak_hold(held: f32, value: f32) -> f32 {
-    if value >= held {
-        value
-    } else {
-        held + (value - held) * RELEASE
-    }
+/// A call of the writer: when it came, and the frames it left in the ring.
+#[derive(Debug, Clone, Copy)]
+struct Call {
+    at: Nanos,
+    frames: usize,
 }
 
 /// The side of the bridge that produces: called with each period the device it belongs to makes.
 pub(crate) struct Writer {
     ring: rtrb::Producer<f32>,
     channels: usize,
-    shared: Arc<Shared>,
+    calls: rtrb::Producer<Call>,
     counters: Counters,
-    burst: f32,
 }
 
 impl Writer {
@@ -174,11 +172,11 @@ impl Writer {
         if count == 0 {
             return;
         }
-        self.burst = peak_hold(self.burst, count as f32);
-        self.shared.burst.store(self.burst.ceil() as u32, Relaxed);
-        // before the frames: a reader that sees them sees when they came
-        self.shared.stamp.store(now + 1, Relaxed);
-        let kept = count.min(self.ring.slots() / channels);
+        let mut kept = count.min(self.ring.slots() / channels);
+        // what the reader cannot be told of is not sent: it counts the frames of the ring by these
+        if self.calls.push(Call { at: now, frames: kept }).is_err() {
+            kept = 0;
+        }
         if kept > 0 {
             // cannot fail: there is room for them
             let _ = self.ring.push_entire_slice(&frames[..kept * channels]);
@@ -209,48 +207,39 @@ enum End {
     Faded,
 }
 
-/// Frames made at a time: the window of input they read is small.
+/// Frames of the ring read at a time, about: the window of them is small.
 const BLOCK: usize = 256;
-/// Frames of input kept at hand: a block, the ratio's reach, and the filter's span.
+/// Frames of the ring kept at hand beside the filter's span: a block, and the ratio's reach.
 const WINDOW: usize = 512;
 /// How long fades last (s): too short clicks, too long is heard.
 const FADE_SECONDS: f32 = 0.0025;
 /// How long a sound left unfinished by a dry ring dies away over (s).
 const HOLD_SECONDS: f32 = 0.0015;
 const HOLD_FLOOR: f32 = 1e-4;
-/// The cushion's margin over the periods it covers, as a part of them, and at least this
-/// long (s): callbacks do not come exactly on time.
-const MARGIN: f32 = 0.25;
-const MARGIN_SECONDS: f32 = 0.003;
-/// The ring may hold this much more than the cushion, or a period of each side, before the
-/// reader cuts to the cushion (s).
-const LIMIT_SECONDS: f32 = 0.01;
-/// Periods longer than this are a glitch, not what the cushion is for (s).
-const LONGEST_PERIOD_SECONDS: f32 = 0.1;
-/// How long the cushion takes to follow the periods (s).
-const CUSHION_SECONDS: f32 = 2.0;
-/// A ring that runs dry again within this long of the last time has a cushion too small for
-/// the jitter of the callbacks: it is made larger each time, up to this much (s).
-const REPEAT_SECONDS: f32 = 120.0;
-const MAX_EXTRA_SECONDS: f32 = 0.05;
-/// The most the ratio differs from one by.
-const MAX_OFFSET: f32 = 0.01;
 
 /// The side of the bridge that consumes: called with each period the device it belongs to asks.
 pub(crate) struct Reader {
     ring: rtrb::Consumer<f32>,
-    shared: Arc<Shared>,
+    calls: rtrb::Consumer<Call>,
     counters: Counters,
-    kernel: &'static Kernel,
+    kernel: Arc<Kernel>,
     regulator: Regulator,
     channels: usize,
-    rate: f32,
-    /// Input frames the filter reads from; the first `filled` are in use.
-    window: Vec<f32>,
+    /// Frames of the ring passed per frame made, the two clocks being exact.
+    nominal: f32,
+    /// Frames made at a time.
+    block: usize,
+    /// The filter's weights where a frame is read.
+    weights: Vec<f32>,
+    /// For each channel, the frames of the ring the filter reads from; the first `filled` are in
+    /// use.
+    window: Vec<Vec<f32>>,
     filled: usize,
     /// Where the next frame is read, in frames of the window.
     position: f64,
-    /// Input frames passed per frame made: at the start of the period, and at its end.
+    /// Frames that left the ring.
+    popped: u64,
+    /// Frames of the ring passed per frame made: at the start of the period, and at its end.
     ratio: f32,
     goal: f32,
     mode: Mode,
@@ -263,55 +252,44 @@ pub(crate) struct Reader {
     decay: f32,
     /// The last frame given.
     last: Vec<f32>,
-    /// The cushion the ring is kept at, and what a ring that runs dry again and again added.
-    target: f32,
-    extra: f32,
-    last_starved: Option<Nanos>,
     /// Quiet because the ring ran dry, not for want of a first cushion.
     starving: bool,
-    /// The largest of the latest reads (frames).
-    block: f32,
     /// The reader cut to its cushion, and has yet to say so.
     overran: bool,
-    last_call: Option<Nanos>,
 }
 
 impl Reader {
-    fn new(
-        ring: rtrb::Consumer<f32>,
-        channels: usize,
-        rate: f32,
-        shared: Arc<Shared>,
-        counters: Counters,
-    ) -> Self {
+    fn new(ring: rtrb::Consumer<f32>, calls: rtrb::Consumer<Call>, spec: Spec, counters: Counters) -> Self {
+        let kernel = Kernel::between(spec.written, spec.read);
+        let nominal = spec.written as f32 / spec.read as f32;
+        let read = spec.read as f32;
+        let before = kernel.before();
         Self {
             ring,
-            shared,
+            calls,
             counters,
-            kernel: Kernel::shared(),
-            regulator: Regulator::new(rate),
-            channels,
-            rate,
-            window: vec![0.0; WINDOW * channels],
-            filled: BEFORE,
-            position: BEFORE as f64,
-            ratio: 1.0,
-            goal: 1.0,
+            regulator: Regulator::new(spec.written, spec.read, kernel.after() + 1),
+            channels: spec.channels,
+            nominal,
+            block: ((BLOCK as f32 / nominal.max(1.0)) as usize).max(1),
+            weights: vec![0.0; kernel.taps()],
+            window: vec![vec![0.0; WINDOW + kernel.taps()]; spec.channels],
+            filled: before,
+            position: before as f64,
+            kernel,
+            popped: 0,
+            ratio: nominal,
+            goal: nominal,
             mode: Mode::Priming,
             gain: 0.0,
             gain_step: 0.0,
-            fade_step: 1.0 / (rate * FADE_SECONDS).max(1.0),
-            held: vec![0.0; channels],
+            fade_step: 1.0 / (read * FADE_SECONDS).max(1.0),
+            held: vec![0.0; spec.channels],
             hold: 0.0,
-            decay: (-1.0 / (rate * HOLD_SECONDS)).exp(),
-            last: vec![0.0; channels],
-            target: 0.0,
-            extra: 0.0,
-            last_starved: None,
+            decay: (-1.0 / (read * HOLD_SECONDS)).exp(),
+            last: vec![0.0; spec.channels],
             starving: false,
-            block: 0.0,
             overran: false,
-            last_call: None,
         }
     }
 
@@ -322,25 +300,37 @@ impl Reader {
         if frames == 0 {
             return;
         }
-        let elapsed = self.elapsed(now);
-        self.block = peak_hold(self.block, frames as f32);
-        let (ring, inflight) = self.waiting(now);
-        let fill = (self.filled as f64 - self.position) as f32 + ring as f32 + inflight;
-        if self.mode == Mode::Playing {
-            self.steer(fill, elapsed);
+        let at = seconds(now);
+        while let Ok(call) = self.calls.pop() {
+            self.regulator.wrote(seconds(call.at), call.frames);
         }
-        self.counters.report(fill, self.regulator.drift());
+        self.regulator.asked(at, frames);
+        let ahead = self.filled as f64 - self.position;
+        let waiting = self
+            .regulator
+            .waiting(at, self.popped as f64 - ahead, 0)
+            .unwrap_or_else(|| ahead + (self.ring.slots() / channels) as f64);
+        if self.mode == Mode::Playing {
+            match self.regulator.steer(waiting) {
+                Some(offset) => self.goal = self.nominal * (1.0 + offset),
+                None => {
+                    self.mode = Mode::Leaving;
+                    self.gain_step = -self.fade_step;
+                    self.overran = true;
+                }
+            }
+        }
+        self.counters.report(waiting as f32, self.regulator.drift());
 
         let mut ramp = (self.goal - self.ratio) / frames as f32;
-        let (mut done, mut restarted) = (0, false);
+        let mut done = 0;
         while done < frames {
             match self.mode {
-                Mode::Priming if !restarted && self.ready(now) => {
-                    restarted = true;
-                    self.restart(now);
-                    ramp = 0.0;
-                }
                 Mode::Priming => {
+                    if self.start(at, done) {
+                        ramp = 0.0;
+                        continue;
+                    }
                     if self.starving {
                         self.counters.missing(frames - done);
                     }
@@ -348,7 +338,7 @@ impl Reader {
                     done = frames;
                 }
                 Mode::Playing | Mode::Leaving => {
-                    let take = (frames - done).min(BLOCK);
+                    let take = (frames - done).min(self.block);
                     let ratio = self.ratio + ramp * done as f32;
                     let (made, end) =
                         self.stream(&mut out[done * channels..(done + take) * channels], ratio, ramp);
@@ -359,7 +349,7 @@ impl Reader {
                             self.mode = Mode::Priming;
                             self.hold = 0.0;
                         }
-                        End::Starved => self.starve(out, done, now),
+                        End::Starved => self.starve(out, done, at),
                     }
                 }
             }
@@ -368,97 +358,41 @@ impl Reader {
         self.last.copy_from_slice(&out[(frames - 1) * channels..frames * channels]);
     }
 
-    /// Seconds since the last call.
-    fn elapsed(&mut self, now: Nanos) -> f32 {
-        let seconds = self.last_call.map_or(0.0, |before| now.saturating_sub(before) as f32 * 1e-9);
-        self.last_call = Some(now);
-        seconds
-    }
-
-    /// The frames in the ring, and those the writer's side has made since it wrote, if its clock
-    /// ran smoothly: it comes by periods, and has not given the last one yet.
-    fn waiting(&self, now: Nanos) -> (usize, f32) {
+    /// Starts the sound `done` frames into the call at `at`, fading in, if enough waits.
+    fn start(&mut self, at: f64, done: usize) -> bool {
         let ring = self.ring.slots() / self.channels;
-        let inflight = match self.shared.stamp.load(Relaxed) {
-            0 => 0.0,
-            stamp => {
-                let since = now.saturating_sub(stamp - 1) as f32 * 1e-9;
-                (since * self.rate).min(self.burst())
-            }
-        };
-        (ring, inflight)
-    }
-
-    /// The largest of the writer's latest writes (frames).
-    fn burst(&self) -> f32 {
-        (self.shared.burst.load(Relaxed) as f32).min(self.rate * LONGEST_PERIOD_SECONDS)
-    }
-
-    /// What one period of each side holds (frames).
-    fn span(&self) -> f32 {
-        self.burst() + self.block.min(self.rate * LONGEST_PERIOD_SECONDS)
-    }
-
-    /// The cushion the ring needs: the other side's whole period may be missing at the instant
-    /// this side reads its own, plus the filter's reach, plus what callbacks being late takes.
-    fn wanted(&self) -> f32 {
-        let span = self.span();
-        span + (span * MARGIN).max(self.rate * MARGIN_SECONDS) + self.extra + (AFTER + 1) as f32
-    }
-
-    /// How much more than its cushion the ring may hold before the sound is cut.
-    fn limit(&self) -> f32 {
-        self.span().max(self.rate * LIMIT_SECONDS)
-    }
-
-    /// Whether the ring holds the cushion, for the sound to start.
-    fn ready(&self, now: Nanos) -> bool {
-        let (ring, inflight) = self.waiting(now);
-        ring > AFTER && ring as f32 + inflight >= self.wanted()
-    }
-
-    /// Follows the periods with the cushion, and the level with the ratio; cuts the sound if too
-    /// much waits.
-    fn steer(&mut self, fill: f32, elapsed: f32) {
-        self.target += (self.wanted() - self.target) * (1.0 - (-elapsed / CUSHION_SECONDS).exp());
-        let error = fill - self.target;
-        if error > self.limit() {
-            self.mode = Mode::Leaving;
-            self.gain_step = -self.fade_step;
-            self.overran = true;
-        } else {
-            let offset = self.regulator.update(error, elapsed).clamp(-MAX_OFFSET, MAX_OFFSET);
-            self.goal = 1.0 + offset;
-        }
-    }
-
-    /// Starts the sound from the cushion, fading in: what waits beyond it is older than it allows.
-    fn restart(&mut self, now: Nanos) {
-        let (ring, inflight) = self.waiting(now);
-        self.target = self.wanted();
-        let excess = ((ring as f32 + inflight - self.target).max(0.0) as usize).min(ring);
+        let excess = self
+            .regulator
+            .waiting(at, self.popped as f64, done)
+            .filter(|_| ring > self.kernel.after())
+            .and_then(|waiting| self.regulator.begin(waiting, self.overran));
+        let Some(excess) = excess else { return false };
+        let excess = (excess as usize).min(ring);
         if let Ok(chunk) = self.ring.read_chunk(excess * self.channels) {
             chunk.commit_all();
+            self.popped += excess as u64;
         }
         if std::mem::take(&mut self.overran) {
             self.counters.overflowed(excess);
         }
-        self.window[..BEFORE * self.channels].fill(0.0);
-        self.filled = BEFORE;
-        self.position = BEFORE as f64;
+        let before = self.kernel.before();
+        for lane in &mut self.window {
+            lane[..before].fill(0.0);
+        }
+        self.filled = before;
+        self.position = before as f64;
         self.mode = Mode::Playing;
         self.starving = false;
         self.gain = 0.0;
         self.gain_step = self.fade_step;
-        self.regulator.restart();
-        self.ratio = 1.0 + self.regulator.drift();
+        self.ratio = self.nominal * (1.0 + self.regulator.drift());
         self.goal = self.ratio;
-        self.last_call = Some(now);
+        true
     }
 
-    /// The ring ran out, `done` frames into `out`, at `now`: what was playing dies away instead of
-    /// stopping dead, and the cushion is to be built again, larger if this keeps happening.
-    fn starve(&mut self, out: &[f32], done: usize, now: Nanos) {
+    /// The ring ran out, `done` frames into `out`, at `at`: what was playing dies away instead of
+    /// stopping dead, and the cushion is to be built again.
+    fn starve(&mut self, out: &[f32], done: usize, at: f64) {
         let channels = self.channels;
         if done > 0 {
             self.held.copy_from_slice(&out[(done - 1) * channels..done * channels]);
@@ -469,14 +403,7 @@ impl Reader {
         self.mode = Mode::Priming;
         self.overran = false;
         self.starving = true;
-        let repeated =
-            self.last_starved.is_some_and(|before| now.saturating_sub(before) as f32 * 1e-9 < REPEAT_SECONDS);
-        self.extra = if repeated {
-            (self.extra + self.span() * 0.5 + self.rate * 0.002).min(self.rate * MAX_EXTRA_SECONDS)
-        } else {
-            0.0
-        };
-        self.last_starved = Some(now);
+        self.regulator.stopped(at);
         self.counters.starved();
     }
 
@@ -502,24 +429,24 @@ impl Reader {
         }
     }
 
-    /// Makes up to `out`'s frames from the input, the ratio going by `ramp` for each. How many it
+    /// Makes up to `out`'s frames from the ring, the ratio going by `ramp` for each. How many it
     /// made, and why not all.
     fn stream(&mut self, out: &mut [f32], ratio: f32, ramp: f32) -> (usize, End) {
         let channels = self.channels;
         let take = out.len() / channels;
+        let (before, after) = (self.kernel.before(), self.kernel.after());
         let farthest = ratio.max(ratio + ramp * take as f32);
-        self.pull((self.position + take as f64 * f64::from(farthest)) as usize + AFTER + 1);
-        let mut weights = [0.0f32; TAPS];
+        self.pull((self.position + take as f64 * f64::from(farthest)) as usize + after + 1);
         let (mut ratio, mut made) = (ratio, 0);
         while made < take {
             let at = self.position as usize;
-            if at + AFTER >= self.filled {
+            if at + after >= self.filled {
                 break;
             }
-            self.kernel.weights((self.position - at as f64) as f32, &mut weights);
-            let span = &self.window[(at - BEFORE) * channels..(at + AFTER + 1) * channels];
-            for (channel, sample) in out[made * channels..(made + 1) * channels].iter_mut().enumerate() {
-                *sample = dot(span, channel, channels, &weights);
+            self.kernel.weights((self.position - at as f64) as f32, &mut self.weights);
+            let frame = &mut out[made * channels..(made + 1) * channels];
+            for (sample, lane) in frame.iter_mut().zip(&self.window) {
+                *sample = dot(&lane[at - before..at + after + 1], &self.weights);
             }
             ratio += ramp;
             self.position += f64::from(ratio);
@@ -538,30 +465,37 @@ impl Reader {
 
     /// Brings the window up to `upto` frames from the ring, as far as the ring goes.
     fn pull(&mut self, upto: usize) {
-        let want =
-            upto.saturating_sub(self.filled).min(self.ring.slots() / self.channels).min(WINDOW - self.filled);
+        let channels = self.channels;
+        let room = WINDOW + self.kernel.taps() - self.filled;
+        let want = upto.saturating_sub(self.filled).min(self.ring.slots() / channels).min(room);
         if want == 0 {
             return;
         }
-        let channels = self.channels;
         if let Ok(chunk) = self.ring.read_chunk(want * channels) {
             let (first, second) = chunk.as_slices();
-            let at = self.filled * channels;
-            self.window[at..at + first.len()].copy_from_slice(first);
-            self.window[at + first.len()..at + first.len() + second.len()].copy_from_slice(second);
+            for (channel, lane) in self.window.iter_mut().enumerate() {
+                let (head, tail) = lane[self.filled..self.filled + want].split_at_mut(first.len() / channels);
+                for (part, frames) in [(head, first), (tail, second)] {
+                    for (sample, frame) in part.iter_mut().zip(frames.chunks_exact(channels)) {
+                        *sample = frame[channel];
+                    }
+                }
+            }
             chunk.commit_all();
             self.filled += want;
+            self.popped += want as u64;
         }
     }
 
     /// Drops the frames of the window that are behind the filter.
     fn slide(&mut self) {
-        let behind = (self.position as usize).saturating_sub(BEFORE);
+        let behind = (self.position as usize).saturating_sub(self.kernel.before());
         if behind == 0 {
             return;
         }
-        let channels = self.channels;
-        self.window.copy_within(behind * channels..self.filled * channels, 0);
+        for lane in &mut self.window {
+            lane.copy_within(behind..self.filled, 0);
+        }
         self.filled -= behind;
         self.position -= behind as f64;
     }
@@ -588,13 +522,18 @@ impl Reader {
     }
 }
 
-/// The weighted sum of the `TAPS` frames of `span` for `channel`.
+/// `time` in seconds.
+fn seconds(time: Nanos) -> f64 {
+    time as f64 * 1e-9
+}
+
+/// The sum of `samples`, as many as four or a multiple of it, each by its weight.
 #[inline]
-fn dot(span: &[f32], channel: usize, channels: usize, weights: &[f32; TAPS]) -> f32 {
+fn dot(samples: &[f32], weights: &[f32]) -> f32 {
     let mut sums = [0.0f32; 4];
-    for (group, weights) in weights.chunks_exact(4).enumerate() {
-        for (sum, (lane, &weight)) in sums.iter_mut().zip(weights.iter().enumerate()) {
-            *sum += weight * span[((group * 4 + lane) * channels) + channel];
+    for (samples, weights) in samples.chunks_exact(4).zip(weights.chunks_exact(4)) {
+        for ((sum, &sample), &weight) in sums.iter_mut().zip(samples).zip(weights) {
+            *sum += weight * sample;
         }
     }
     (sums[0] + sums[1]) + (sums[2] + sums[3])

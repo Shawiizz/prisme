@@ -62,9 +62,9 @@ impl Rig {
         let (clock, time) = Clock::manual();
         let stats = Arc::new(StreamStats::default());
         let (input_device, reader, input_link) =
-            bridge(Spec { channels: 2, sample_rate: RATE, kind: DeviceKind::Input }, stats.clone());
+            bridge(Spec { channels: 2, written: RATE, read: RATE, kind: DeviceKind::Input }, stats.clone());
         let (writer, output_device, output_link) =
-            bridge(Spec { channels: 2, sample_rate: RATE, kind: DeviceKind::Output }, stats.clone());
+            bridge(Spec { channels: 2, written: RATE, read: RATE, kind: DeviceKind::Output }, stats.clone());
         let (native, ring) = rtrb::RingBuffer::<f32>::new(RATE as usize);
         let sides = plan::sides(&[2, 2]);
         let mut inputs = Vec::new();
@@ -230,7 +230,7 @@ fn what_start_opens_is_one_output_and_its_input_for_the_callback() {
     assert_eq!(multi.outputs.len(), 1);
     assert_eq!(multi.inputs.len(), 1);
     assert!(multi.inputs[0].buffer_frames == Some(128) && multi.outputs[0].backend == Backend::Asio);
-    let Ok(plan::Route::Stream(back)) = plan::route(&multi, crate::devices::same_card) else {
+    let Ok(plan::Route::Stream(back)) = plan::route(&multi, crate::devices::same_card, |_| false) else {
         panic!("not as start opens them")
     };
     assert_eq!(back.output_device, settings.output_device);
@@ -292,14 +292,31 @@ impl AudioCallback for Wire {
 
 #[test]
 fn a_tone_crosses_three_clocks_and_comes_out_as_clean_as_it_went_in() {
+    crosses_three_clocks([RATE; 3]);
+}
+
+#[test]
+fn a_tone_crosses_three_rates_as_well() {
+    // the turntables' interface at 44.1 kHz, the main device at 48, and one more at 96
+    crosses_three_clocks([44_100, 48_000, 96_000]);
+}
+
+/// A tone from an input to an output beside the main device, each of the three at its rate and on
+/// its clock.
+fn crosses_three_clocks([rate_in, rate_main, rate_out]: [u32; 3]) {
     let seconds = 160.0;
     let (ppm_in, ppm_main, ppm_out) = (80.0, -40.0, 120.0);
+    let period = |rate: u32, frames: usize| [frames * rate as usize / RATE as usize];
     let (clock, time) = Clock::manual();
     let stats = Arc::new(StreamStats::default());
-    let (mut input_device, reader, input_link) =
-        bridge(Spec { channels: 2, sample_rate: RATE, kind: DeviceKind::Input }, stats.clone());
-    let (writer, mut output_device, output_link) =
-        bridge(Spec { channels: 2, sample_rate: RATE, kind: DeviceKind::Output }, stats.clone());
+    let (mut input_device, reader, input_link) = bridge(
+        Spec { channels: 2, written: rate_in, read: rate_main, kind: DeviceKind::Input },
+        stats.clone(),
+    );
+    let (writer, mut output_device, output_link) = bridge(
+        Spec { channels: 2, written: rate_main, read: rate_out, kind: DeviceKind::Output },
+        stats.clone(),
+    );
     let parts = Parts {
         clock,
         stats: stats.clone(),
@@ -309,16 +326,16 @@ fn a_tone_crosses_three_clocks_and_comes_out_as_clean_as_it_went_in() {
         links: vec![input_link.clone(), output_link.clone()],
     };
     let format =
-        StreamFormat { sample_rate: RATE, input_channels: 0, output_channels: 2, buffer_frames: None };
+        StreamFormat { sample_rate: rate_main, input_channels: 0, output_channels: 2, buffer_frames: None };
     let mut main = Renderer::new(Aggregate::new(Wire, parts), None, format, stats.clone());
 
     let mut beats = [
-        Beat::new(RATE, &[480], ppm_in, 0.000_5, None, 0.001_3, 1),
-        Beat::new(RATE, &[256], ppm_main, 0.000_5, None, 0.002_9, 2),
-        Beat::new(RATE, &[512], ppm_out, 0.000_5, None, 0.004_1, 3),
+        Beat::new(rate_in, &period(rate_in, 480), ppm_in, 0.000_5, None, 0.001_3, 1),
+        Beat::new(rate_main, &period(rate_main, 256), ppm_main, 0.000_5, None, 0.002_9, 2),
+        Beat::new(rate_out, &period(rate_out, 512), ppm_out, 0.000_5, None, 0.004_1, 3),
     ];
     let tone = 1000.0;
-    let input_rate = f64::from(RATE) * (1.0 + ppm_in * 1e-6);
+    let input_rate = f64::from(rate_in) * (1.0 + ppm_in * 1e-6);
     let (mut made, mut previous, mut step) = (0u64, 0.0f32, 0.0f32);
     let (mut window, mut windows) = (Vec::new(), Vec::new());
     loop {
@@ -354,7 +371,7 @@ fn a_tone_crosses_three_clocks_and_comes_out_as_clean_as_it_went_in() {
                     if at > 100.0 && windows.len() < 3 {
                         window.push(frame[0]);
                         if window.len() == 8192 {
-                            let cycles = tone / (f64::from(RATE) * (1.0 + ppm_out * 1e-6));
+                            let cycles = tone / (f64::from(rate_out) * (1.0 + ppm_out * 1e-6));
                             windows.push(distortion_db(&window, cycles));
                             window.clear();
                         }
@@ -376,7 +393,7 @@ fn a_tone_crosses_three_clocks_and_comes_out_as_clean_as_it_went_in() {
         stats.input_underruns.load(Ordering::Relaxed) + stats.input_dropped.load(Ordering::Relaxed),
         0
     );
-    assert!(step < (0.5 * TAU * tone / f64::from(RATE)) as f32 * 1.02, "{step}");
+    assert!(step < (0.5 * TAU * tone / f64::from(rate_out)) as f32 * 1.02, "{step}");
     assert!(!windows.is_empty() && windows.iter().all(|&db| db < -85.0), "{windows:?}");
     // each device against the main one: 80 and -40 ppm, 120 and -40 ppm
     let (drift_in, drift_out) =
@@ -402,29 +419,38 @@ impl AudioCallback for Mirror {
 #[test]
 fn an_input_of_another_card_of_the_same_backend_follows_the_main_devices_clock() {
     // the card of the turntables runs 150 ppm fast on the card of the main output
-    let (seconds, ppm) = (160.0, 150.0);
+    follows_the_main_device(RATE, RATE, 150.0);
+}
+
+#[test]
+fn a_slow_microphone_of_another_card_follows_the_main_device_at_its_own_rate() {
+    follows_the_main_device(16_000, 48_000, 150.0);
+}
+
+#[test]
+fn an_input_of_the_main_card_at_another_rate_is_read_through_a_bridge() {
+    // one clock for both sides: a headset's microphone, and a card that Windows set apart
+    follows_the_main_device(16_000, 48_000, 0.0);
+    follows_the_main_device(44_100, 48_000, 0.0);
+}
+
+/// A tone from an input to the main device, each at its rate, the input's clock `ppm` fast: joined as
+/// a card's two sides are.
+fn follows_the_main_device(rate_in: u32, rate_main: u32, ppm: f64) {
+    let seconds = 160.0;
+    let period = |rate: u32, frames: usize| [frames * rate as usize / RATE as usize];
     let (clock, time) = Clock::manual();
     let stats = Arc::new(StreamStats::default());
-    let (mut card, reader, link) =
-        bridge(Spec { channels: 2, sample_rate: RATE, kind: DeviceKind::Input }, stats.clone());
-    let parts = Parts {
-        clock,
-        stats: stats.clone(),
-        inputs: vec![Input { reader: Some(reader), side: Side { offset: 0, channels: 2 } }],
-        outputs: Vec::new(),
-        main_channels: 2,
-        links: vec![link.clone()],
-    };
     let format =
-        StreamFormat { sample_rate: RATE, input_channels: 0, output_channels: 2, buffer_frames: None };
-    let mut main = Renderer::new(Aggregate::new(Mirror, parts), None, format, stats.clone());
+        StreamFormat { sample_rate: rate_main, input_channels: 2, output_channels: 2, buffer_frames: None };
+    let (mut main, mut card, link) = open::bridged(Mirror, format, rate_in, clock, &stats);
 
     let mut beats = [
-        Beat::new(RATE, &[480], ppm, 0.000_5, None, 0.001_3, 1),
-        Beat::new(RATE, &[512], 0.0, 0.000_5, None, 0.004_1, 2),
+        Beat::new(rate_in, &period(rate_in, 480), ppm, 0.000_5, None, 0.001_3, 1),
+        Beat::new(rate_main, &period(rate_main, 512), 0.0, 0.000_5, None, 0.004_1, 2),
     ];
     let tone = 1000.0;
-    let card_rate = f64::from(RATE) * (1.0 + ppm * 1e-6);
+    let card_rate = f64::from(rate_in) * (1.0 + ppm * 1e-6);
     let (mut made, mut previous, mut step) = (0u64, 0.0f32, 0.0f32);
     let (mut window, mut windows) = (Vec::new(), Vec::new());
     loop {
@@ -434,6 +460,7 @@ fn an_input_of_another_card_of_the_same_backend_follows_the_main_devices_clock()
             break;
         }
         let nanos = (at * 1e9) as u64;
+        time.store(nanos, Ordering::Relaxed);
         if next == 0 {
             let sent: Vec<f32> = (0..size)
                 .flat_map(|frame| {
@@ -444,7 +471,6 @@ fn an_input_of_another_card_of_the_same_backend_follows_the_main_devices_clock()
             made += size as u64;
             card.write(&sent, nanos);
         } else {
-            time.store(nanos, Ordering::Relaxed);
             let mut played = vec![0.0; 2 * size];
             main.render(&mut played);
             for frame in played.chunks_exact(2) {
@@ -455,7 +481,7 @@ fn an_input_of_another_card_of_the_same_backend_follows_the_main_devices_clock()
                 if at > 100.0 && windows.len() < 3 {
                     window.push(frame[0]);
                     if window.len() == 8192 {
-                        windows.push(distortion_db(&window, tone / f64::from(RATE)));
+                        windows.push(distortion_db(&window, tone / f64::from(rate_main)));
                         window.clear();
                     }
                 }
@@ -472,10 +498,10 @@ fn an_input_of_another_card_of_the_same_backend_follows_the_main_devices_clock()
         stats.input_underruns.load(Ordering::Relaxed) + stats.input_dropped.load(Ordering::Relaxed),
         0
     );
-    assert!(step < (0.5 * TAU * tone / f64::from(RATE)) as f32 * 1.02, "{step}");
+    assert!(step < (0.5 * TAU * tone / f64::from(rate_main)) as f32 * 1.02, "{step}");
     assert!(!windows.is_empty() && windows.iter().all(|&db| db < -85.0), "{windows:?}");
     let drift = link.drift_ppm.load(Ordering::Relaxed);
-    assert!((drift - 150).abs() < 8, "{drift}");
+    assert!((f64::from(drift) - ppm).abs() < 8.0, "{drift}");
     assert_eq!(stats.drift_ppm.load(Ordering::Relaxed), drift);
 }
 

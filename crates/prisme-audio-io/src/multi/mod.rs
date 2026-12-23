@@ -2,10 +2,11 @@
 //!
 //! The engine sees one input and one output whose channels are those of the devices one after
 //! the other. The first output device is the main one: its clock calls the engine. The other
-//! devices run on clocks of their own, joined to it by bridges ([`crate::bridge`]) that follow
-//! the difference of the clocks, which costs each of them a cushion of a few periods of delay.
-//! A device that is both an output and an input of the main device's driver (ASIO, JACK) is read
-//! as it is: it has the main device's clock.
+//! devices run on clocks of their own, and at rates of their own if need be, joined to it by
+//! bridges ([`crate::bridge`]) that convert the sound and follow the difference of the clocks,
+//! which costs each of them a cushion of a few periods of delay. A device that is both an output
+//! and an input of the main device's driver (ASIO, JACK) is read as it is: it has the main
+//! device's clock.
 
 mod aggregate;
 mod open;
@@ -68,7 +69,8 @@ pub struct Side {
 /// their order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MultiFormat {
-    /// The rate every device runs at.
+    /// The rate the callback is called at, the main device's. A device beside it may run at
+    /// another ([`Link::sample_rate`]).
     pub sample_rate: u32,
     pub outputs: Vec<Side>,
     pub inputs: Vec<Side>,
@@ -101,6 +103,9 @@ pub struct Link {
     pub device: DeviceRef,
     /// `Input`: it feeds the main device; `Output`: the main device feeds it.
     pub kind: DeviceKind,
+    /// The rate the device runs at: its sound is converted where it is not
+    /// [`MultiFormat::sample_rate`].
+    pub sample_rate: u32,
     pub stats: Arc<LinkStats>,
 }
 
@@ -176,21 +181,26 @@ impl Drop for RunningMulti {
 /// with the input and output of all the devices at once ([`MultiFormat`]): whole periods of the
 /// channels of the devices one after the other, in the order of the settings.
 ///
-/// One output alone, or one output and an input of its own card (for ASIO, JACK and USB, of its
-/// driver device), open as [`crate::start`] opens them: no bridge, the input's period is not asked
-/// for. The system tells the card; where it cannot, or for an input left to the default device, the
-/// input is another card's.
+/// One output alone, or one output and an input of its own card that can share a rate (for ASIO, JACK
+/// and USB, of its driver device), open as [`crate::start`] opens them: no bridge, the input's period
+/// is not asked for. The system tells the card and the rates; where it cannot tell the card, or for
+/// an input left to the default device, the input is another card's.
 ///
 /// Otherwise the first output is the main device: its clock calls the callback. The other devices
 /// run on clocks of their own, joined to it by bridges that follow the difference of the clocks
-/// ([`Link`]), also those of another card of the same backend. Each bridge adds a cushion of a
-/// period and a half of each side to the delay, 8 to 25 ms with the usual periods
-/// ([`LinkStats::fill_frames`] tells), and gets going when it has filled. The first input of the
-/// main device's own card (ASIO, JACK: its own driver) is read as it is, as `start` reads it: it
-/// has the main device's clock, and no delay.
+/// ([`Link`]), also those of another card of the same backend. Each bridge gets going in about two
+/// tenths of a second, and adds a cushion to the delay ([`LinkStats::fill_frames`] tells): a period
+/// of each side and what their calls are late by, 9 to 27 ms with the usual periods, 10 more with a
+/// device whose calls come late at times; and for the first minute, while that is learned, a period
+/// more. The first input of the main device's own card (ASIO, JACK: its own driver) is read as it
+/// is, as `start` reads it: it has the main device's clock, and no delay.
 ///
-/// The devices run at the main one's rate, else at the first rate of another that they all take:
-/// ([`AudioError::SampleRateMismatch`] or [`AudioError::OutputRateMismatch`] if there is none).
+/// The callback is called at the rate the main device is set to: no other device moves it, but the
+/// input of its own card, which the output follows where it can, so that a turntable is read with no
+/// delay; an input too slow for music, as a headset's microphone is, it does not follow, and that is
+/// read through a bridge. Each of the others runs at the callback's rate if it takes it, else at its
+/// own ([`Link::sample_rate`]), and its bridge converts.
+///
 /// A device opens once ([`AudioError::DeviceTwice`]), and ASIO loads one driver at a time
 /// ([`AudioError::OneAsioDriver`]). The USB cards and the devices held alone ([`Backend::Usb`],
 /// [`Backend::WasapiExclusive`]) drive their device on their own: they only run by themselves, with
@@ -200,11 +210,15 @@ pub fn start_multi<C: AudioCallback>(
     settings: &MultiSettings,
     mut make_callback: impl FnMut(&MultiFormat) -> C,
 ) -> Result<RunningMulti, AudioError> {
-    match plan::route(settings, same_card)? {
+    match plan::route(settings, same_card, open::one_rate)? {
         Route::Stream(single) => {
             let stream = crate::start(&single, |format| make_callback(&MultiFormat::of(format)))?;
             Ok(RunningMulti::of(stream, &single))
         }
+        #[cfg(windows)]
+        Route::Held(card) => open::start_held(&card, make_callback),
+        #[cfg(not(windows))]
+        Route::Held(card) => Err(AudioError::BackendUnavailable(card.backend)),
         Route::Several => open::start(settings, make_callback),
     }
 }
