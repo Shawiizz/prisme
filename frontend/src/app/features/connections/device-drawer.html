@@ -1,0 +1,77 @@
+@if (settings(); as s) {
+  @if (s.drivers.length > 1) {
+    <app-connection-choice
+      [name]="'Driver' | t"
+      [choices]="drivers()"
+      [value]="s.driver"
+      (chosen)="setDriver($event)"
+    >
+      @if (chosenFor(); as chosen) {
+        <span class="pr-label">{{ chosen }}</span>
+      }
+    </app-connection-choice>
+  } @else if (s.inUse) {
+    <app-connection-set [name]="'Driver' | t">
+      <span class="pr-chip">{{ names[s.inUse] }}</span>
+    </app-connection-set>
+  }
+  @if (periods().length > 2) {
+    <app-connection-choice
+      [name]="'Responsiveness' | t"
+      [choices]="periods()"
+      [value]="s.bufferFrames"
+      (chosen)="setPeriod($event)"
+    >
+      @if (period(); as period) {
+        <span class="pr-num">{{ period }}</span>
+      }
+    </app-connection-choice>
+  }
+  @if (rate(); as rate) {
+    <app-connection-set [name]="'Sample rate' | t">
+      <span class="pr-num">{{ rate }}</span>
+    </app-connection-set>
+  }
+  @if (measurable()) {
+    @let measured = latency();
+    <app-connection-set [name]="'Latency' | t">
+      @if (measured && measured !== 'measuring' && 'ms' in measured) {
+        <span class="pr-chip"
+          ><span class="pr-num">{{ ms(measured.ms) }}</span> {{ 'round trip' | t }}</span
+        >
+      }
+      <div below class="measure">
+        <select class="pr-select" [attr.aria-label]="'Output' | t" (change)="setOutput($event)">
+          @for (n of outputs(); track n) {
+            <option [value]="n" [selected]="n === output()">{{ 'Out {n}' | t: { n } }}</option>
+          }
+        </select>
+        <select class="pr-select" [attr.aria-label]="'Input' | t" (change)="setInput($event)">
+          @for (n of inputs(); track n) {
+            <option [value]="n" [selected]="n === input()">{{ 'In {n}' | t: { n } }}</option>
+          }
+        </select>
+        <button
+          type="button"
+          class="pr-btn"
+          [class.is-busy]="measured === 'measuring'"
+          [disabled]="measured === 'measuring'"
+          (click)="measure()"
+        >
+          {{ measured === 'measuring' ? ('Measuring…' | t) : ('Measure' | t) }}
+        </button>
+      </div>
+      @if (measured && measured !== 'measuring' && 'error' in measured) {
+        <p below class="error">{{ measured.error }}</p>
+      }
+    </app-connection-set>
+  }
+  @if (s.controller; as controller) {
+    <app-connection-set [name]="'Profile' | t">
+      <span class="pr-chip">{{ controller.model }}</span>
+    </app-connection-set>
+  }
+}
+@if (error(); as error) {
+  <p class="error">{{ error }}</p>
+}

@@ -1,0 +1,164 @@
+<header class="bar">
+  <button
+    type="button"
+    class="pr-btn pr-btn--ghost pr-btn--sm pr-reach back"
+    [attr.aria-label]="PHONE ? ('Back' | t) : null"
+    (click)="close()"
+  >
+    <app-connection-icon name="back" />
+    @if (!PHONE) {
+      {{ 'Decks' | t }}
+    }
+  </button>
+  <h2>{{ 'Connections' | t }}</h2>
+  @let status = board.status();
+  <span
+    class="pr-chip status"
+    role="status"
+    [class.pr-chip--warn]="!status.ok"
+    [class.is-busy]="board.busy()"
+  >
+    <span class="pr-sig" [class]="status.ok ? 'pr-sig--ok' : 'pr-sig--weak'"></span>
+    <span class="pr-chip__text">{{ status.text }}</span>
+  </span>
+  @if (board.offer()) {
+    <button
+      type="button"
+      class="pr-btn pr-btn--sm pr-btn--light pr-reach"
+      [disabled]="board.busy()"
+      (click)="board.answer(true)"
+    >
+      {{ 'Yes' | t }}
+    </button>
+    <button
+      type="button"
+      class="pr-btn pr-btn--sm pr-reach"
+      [disabled]="board.busy()"
+      (click)="board.answer(false)"
+    >
+      {{ 'No' | t }}
+    </button>
+  }
+  <span class="grow"></span>
+  @if (PHONE) {
+    <span class="health" [class.is-broken]="broke()">{{ health() }}</span>
+  }
+  <button
+    type="button"
+    class="pr-btn pr-btn--sm pr-reach"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="menu()"
+    [class.pr-over-veil]="menu()"
+    [disabled]="board.busy()"
+    (click)="menu.set(!menu())"
+  >
+    <app-connection-icon name="plus" />{{ 'Add' | t }}
+  </button>
+  <button
+    type="button"
+    class="pr-btn pr-btn--sm pr-reach"
+    [disabled]="board.busy()"
+    (click)="board.tidy()"
+  >
+    {{ 'Tidy up' | t }}
+  </button>
+</header>
+
+<div class="stage">
+  <div class="canvas" #canvas>
+    @if (board.world(); as world) {
+      <div
+        class="world"
+        [class.is-pulling]="board.holding()"
+        [style.width.px]="world.width"
+        [style.height.px]="world.height"
+      >
+        <svg class="cables" aria-hidden="true">
+          @for (cable of board.cables(); track cable.id) {
+            <g [class]="'kind-' + cable.kind">
+              @if (cable.cable && !board.holding()) {
+                <path class="reach" [attr.d]="cable.d" />
+              }
+              <path class="cable" [class.is-broken]="cable.broken" [attr.d]="cable.d" />
+              @if (cable.cable && !board.holding()) {
+                <g
+                  class="cut"
+                  [attr.transform]="'translate(' + cable.middle.x + ' ' + cable.middle.y + ')'"
+                  (click)="board.cutCable(cable.id)"
+                >
+                  <circle r="11" />
+                  <path d="M-4 -4 L4 4 M4 -4 L-4 4" />
+                </g>
+              }
+            </g>
+          }
+        </svg>
+        @if (invite(); as at) {
+          <button
+            type="button"
+            class="invite"
+            [style.left.px]="at.x"
+            [style.top.px]="at.y"
+            (click)="menu.set(true)"
+          >
+            <app-connection-icon name="plus" />
+            <b>{{ 'Add an input' | t }}</b>
+            <small>{{ 'Vinyl, microphone, line' | t }}</small>
+          </button>
+        }
+        @for (node of board.nodes(); track node.id) {
+          @if (node.kind === 'prisme') {
+            <app-prisme-node [node]="node" animate.enter="pr-fade-in" />
+          } @else {
+            <app-connection-node [node]="node" animate.enter="pr-fade-in" />
+          }
+        }
+        @if (board.heldCable(); as held) {
+          <svg class="cables held" aria-hidden="true">
+            <path
+              class="cable is-held"
+              [class]="held.kind ? 'kind-' + held.kind : ''"
+              [attr.d]="held.d"
+            />
+          </svg>
+        }
+      </div>
+    }
+  </div>
+  @if (board.shown(); as drawer) {
+    <app-connection-drawer [drawer]="drawer" animate.enter="drawer-in" animate.leave="drawer-out" />
+  }
+</div>
+
+<footer class="foot">
+  <span class="key kind-master"><i></i>{{ 'Master' | t }}</span>
+  <span class="key kind-headphones"><i></i>{{ 'Headphones' | t }}</span>
+  <span class="key kind-deck"><i></i>{{ 'Decks' | t }}</span>
+  <span class="key kind-control"><i></i>{{ 'Control' | t }}</span>
+  <span class="grow"></span>
+  @if (!PHONE) {
+    <span class="health" [class.is-broken]="broke()">{{ health() }}</span>
+  }
+</footer>
+
+@if (menu()) {
+  <div class="pr-veil" (dismiss)="menu.set(false)"></div>
+  <div class="menu pr-popover" role="menu" animate.enter="pr-pop-in" animate.leave="pr-pop-out">
+    @for (entry of board.menu(); track $index) {
+      <button
+        type="button"
+        [attr.role]="entry.kind === 'item' ? 'menuitemcheckbox' : 'menuitem'"
+        [attr.aria-checked]="entry.kind === 'item' ? entry.added : null"
+        (click)="add(entry)"
+      >
+        <app-connection-icon [name]="iconOf(entry)" />
+        {{ entry.label }}
+        @if (entry.kind === 'item' && entry.added) {
+          <app-connection-icon class="check" name="check" />
+        } @else {
+          <small>{{ entry.note }}</small>
+        }
+      </button>
+    }
+  </div>
+}

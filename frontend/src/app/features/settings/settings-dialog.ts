@@ -4,74 +4,40 @@ import {
   OnInit,
   afterRenderEffect,
   computed,
-  effect,
   inject,
-  linkedSignal,
   signal,
-  untracked,
   viewChild,
 } from '@angular/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { SettingsService } from '../../core/services/settings.service';
 import { EngineService } from '../../core/services/engine.service';
 import { PreferencesService } from '../../core/services/preferences.service';
-import { MixerService } from '../../core/services/mixer.service';
 import { UpdateService } from '../../core/services/update.service';
 import { ScreensService } from '../../core/services/screens.service';
 import { StemsService } from '../../core/services/stems.service';
 import { NavigationService, SettingsCategory } from '../../core/services/navigation.service';
-import { BACKEND_NAMES } from '../../core/models/audio';
 import type { Settings } from '../../core/services/preferences.service';
 import { LANGUAGES, language, t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { TurntablePanel } from '../turntables/turntable-panel';
 import { ControllersSettings } from '../controllers/controllers-settings';
 import { ShortcutsSettings } from '../shortcuts/shortcuts-settings';
 import { ANDROID, PHONE } from '../../core/platform';
-import { SETTINGS_PAGES, SETTING_BY_ID } from './settings-catalog';
+import { SETTINGS_PAGES } from './settings-catalog';
 import { SettingsSearch } from './settings-search';
 import { SettingControl, SettingRow } from './setting-row';
 import { ScreensMap } from './screens-map';
 import { SettingsIcon } from './settings-icon';
-import { decimal } from '../../shared/time';
 import { megabytes, percent } from '../../shared/readout';
 import { errorText } from '../../core/errors';
 import { Dismiss, overlay } from '../../shared/overlay';
-import { Serial } from '../../shared/serial';
 import { WaveColoursPicker, WaveStylePicker } from './wave-look/wave-look';
-import type {
-  AudioBackend,
-  AudioChange,
-  AudioDevice,
-  AudioDraft,
-  AudioSettings,
-  DecksContent,
-  DeviceChoice,
-  InputChannels,
-  LatencyChannels,
-  LiveSource,
-  MixMode,
-  ModelId,
-  OutputNote,
-  QuantizeStep,
-  Theme,
-} from '../../core/models/backend';
-
-/** `1, 2, … n` */
-function numbers(n: number): number[] {
-  return Array.from({ length: n }, (_, i) => i + 1);
-}
-
-/** A choice of input channels as the value of an option. */
-function inputKey(input: InputChannels | null): string {
-  return input ? `${input.stereo ? 'pair' : 'one'}${input.first}` : '';
-}
+import type { DecksContent, ModelId, QuantizeStep, Theme } from '../../core/models/backend';
 
 /**
  * The settings: a sidebar of pages with a search over every setting, the page or the
- * results as rows grouped in cards. Most settings apply at once; those that restart the
- * audio or the interface wait in a bar until applied, and the window does not close
- * over them. On a phone, a page of its settings screen (`app-phone-settings`).
+ * results as rows grouped in cards. Every setting applies at once. Where the sound goes is a
+ * screen of its own, the connections, which the first page of the sidebar opens. On a phone, a
+ * page of its settings screen (`app-phone-settings`).
  */
 @Component({
   selector: 'app-settings-dialog',
@@ -79,7 +45,6 @@ function inputKey(input: InputChannels | null): string {
   styleUrls: ['./settings-dialog.scss', './settings-dialog.phone.scss'],
   imports: [
     TPipe,
-    TurntablePanel,
     ControllersSettings,
     SettingsIcon,
     ShortcutsSettings,
@@ -96,7 +61,6 @@ export class SettingsDialog implements OnInit {
   protected readonly service = inject(SettingsService);
   protected readonly engine = inject(EngineService);
   protected readonly preferences = inject(PreferencesService);
-  protected readonly mixer = inject(MixerService);
   protected readonly updates = inject(UpdateService);
   protected readonly stems = inject(StemsService);
   private readonly navigation = inject(NavigationService);
@@ -121,9 +85,8 @@ export class SettingsDialog implements OnInit {
   protected readonly decks = this.engine.deckIndexes;
   /** What the settings offer where there are a few values. */
   protected readonly choices = this.preferences.choices;
-  protected readonly BACKEND_NAMES = BACKEND_NAMES;
 
-  protected readonly category = computed(() => this.navigation.settings()?.category ?? 'audio');
+  protected readonly category = computed(() => this.navigation.settings()?.category ?? 'dj');
   protected readonly page = computed(
     () => this.pages.find((p) => p.id === this.category()) ?? this.pages[0],
   );
@@ -131,13 +94,6 @@ export class SettingsDialog implements OnInit {
   private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
 
   protected readonly language = language;
-  /** The audio settings drafted, as the backend shapes them. */
-  private readonly drafted = signal<AudioDraft | null>(null);
-  protected readonly draft = computed(() => this.drafted()?.draft ?? null);
-  /** The mixer drafted: the one in use until another is chosen. */
-  protected readonly mixMode = linkedSignal<MixMode>(() => this.mixer.mode());
-  /** The changes of the draft, each made to the draft the one before left. */
-  protected readonly drafting = new Serial();
   protected readonly dj = this.preferences.dj;
   /** What the backend keeps of the DJ's preferences as the actions change them. */
   protected readonly quantize = computed(() => this.engine.told().quantize);
@@ -148,27 +104,6 @@ export class SettingsDialog implements OnInit {
     { value: 'eighth', label: '1/8' },
   ];
   protected readonly pitchRange = computed(() => this.engine.told().pitchRange);
-  /** The pairs the headphones can take on the running device, with the one chosen. */
-  protected readonly headphonesPairs = computed(() => this.mixer.routing().headphonesChoices);
-  /** What the choice of the headphones does, and where they are heard on the running device. */
-  protected readonly headphonesHelp = computed(() => {
-    const described = SETTING_BY_ID.get('mixing.headphones')!.description();
-    const help = this.mixer.internal()
-      ? described
-      : `${described} ${t('With an external mixer, only the preview plays there, on a pair no deck uses; Automatic takes the pair after the decks’ on an ASIO interface.')}`;
-    return withNote(help, this.mixer.routing().headphonesNote);
-  });
-  /** The pairs the booth can take on the running device (the master has 1-2, the headphones
-   * theirs), with the one chosen. */
-  protected readonly boothPairs = computed(() => this.mixer.routing().boothChoices);
-  protected readonly boothHelp = computed(() =>
-    withNote(SETTING_BY_ID.get('mixing.booth')!.description(), this.mixer.routing().boothNote),
-  );
-  protected readonly micChoices = computed(() => this.mixer.mic().choices);
-  protected readonly auxChoices = computed(() => this.mixer.aux().choices);
-  protected readonly micHelp = computed(() => this.liveHelp('mic', 'mixing.mic'));
-  protected readonly auxHelp = computed(() => this.liveHelp('aux', 'mixing.aux'));
-  protected readonly inputKey = inputKey;
   protected readonly pauseWhilePlaying = computed(
     () => this.preferences.library().pauseWhilePlaying,
   );
@@ -179,73 +114,15 @@ export class SettingsDialog implements OnInit {
     'drums-bass': 'library.stemsDrumsBass',
     'four-fast': 'library.stemsFour',
   };
-  protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly diagnosticsSaved = signal(false);
   protected readonly version = signal('');
-  /** The bar of pending changes flashes when the window is asked to close over it. */
-  protected readonly nudged = signal(false);
-
-  /** The devices of the driver chosen in the draft: the audio restarting meanwhile lists
-   * those of the saved one, which must not stand in for them. */
-  private readonly devices = computed(() =>
-    this.service.devicesBackend() === this.draft()?.backend ? this.service.devices() : [],
-  );
-  protected readonly outputs = computed(() => this.devices().filter((d) => d.kind === 'output'));
-  protected readonly inputs = computed(() => this.devices().filter((d) => d.kind === 'input'));
-  private readonly draftBackend = computed(() => this.draft()?.backend);
-  /** The devices of the drafted driver listed as the window opens, as another driver is
-   * drafted and as the audio moves (a card plugged in, the audio restarted). */
-  private readonly listDraftDevices = effect(() => {
-    const backend = this.draftBackend();
-    this.service.info();
-    if (backend) this.saved(this.service.loadDevices(backend));
-  });
-  /** One device for the outputs and, if the turntables are on it, the inputs: an ASIO driver,
-   * a USB card Prisme drives itself. */
-  protected readonly oneDevice = computed(
-    () =>
-      this.service.backends().find((b) => b.backend === this.draft()?.backend)?.oneDevice ?? false,
-  );
-  protected readonly driverLabel = computed(() =>
-    this.draft()?.backend === 'usb' ? t('USB sound card') : t('ASIO driver'),
-  );
-  protected readonly firstDriverLabel = computed(() =>
-    this.draft()?.backend === 'usb' ? t('The first plugged in') : t('Default driver'),
-  );
-  /** The output and the input a latency measurement joins, from 1. */
-  protected readonly latencyOutput = signal(1);
-  protected readonly latencyInput = signal(1);
-  protected readonly latency = signal<'measuring' | { ms: number } | { error: string } | null>(
-    null,
-  );
-  private readonly latencyChannels = signal<LatencyChannels>({ outputs: 2, inputs: 2 });
-  protected readonly latencyOutputs = computed(() => numbers(this.latencyChannels().outputs));
-  protected readonly latencyInputs = computed(() => numbers(this.latencyChannels().inputs));
-  /** Buffer sizes the chosen output's driver accepts. */
-  protected readonly bufferSizes = computed(() => this.drafted()?.bufferSizes ?? []);
-
-  /** The draft started from the saved settings, and again as they change while the window is
-   * open (a new sound card used): one holding changes of its own keeps them, weighed against
-   * the settings saved now. */
-  private readonly followSaved = effect(() => {
-    const settings = this.service.settings();
-    untracked(() => {
-      const drafted = this.drafted();
-      void this.redraft(drafted?.changed ? drafted.draft : settings);
-    });
-  });
-
-  /** What waits for Apply: the audio restarts, or the mixer changes. */
-  protected readonly pending = computed(
-    () => !!this.drafted()?.changed || this.mixMode() !== this.mixer.mode(),
-  );
 
   constructor() {
     // what opens it answers the back gesture
     overlay(
       () => true,
-      () => this.requestClose(),
+      () => this.close(),
       { back: false },
     );
     afterRenderEffect(() => {
@@ -258,23 +135,17 @@ export class SettingsDialog implements OnInit {
   }
 
   async ngOnInit() {
-    this.saved(this.service.loadBackends());
     if (!PHONE) this.saved(this.screens.look());
     this.version.set(await getVersion().catch(() => ''));
   }
 
-  /** The channels a latency measurement can join, read as the window opens and as the audio
-   * moves. */
-  private readonly readLatencyChannels = effect(() => {
-    this.service.info();
-    this.service.latencyChannels().then(
-      (channels) => this.latencyChannels.set(channels),
-      (e) => this.error.set(errorText(e)),
-    );
-  });
-
-  /** Shows a page (and leaves the search). */
+  /** Shows a page (and leaves the search); the connections, a screen of their own, take the
+   * place of the settings. */
   go(category: SettingsCategory) {
+    if (category === 'connections') {
+      this.navigation.openConnections();
+      return;
+    }
     this.search.query.set('');
     this.navigation.openSettings(category);
     this.body().nativeElement.scrollTop = 0;
@@ -298,37 +169,8 @@ export class SettingsDialog implements OnInit {
     return this.pages.find((p) => p.id === category)?.label() ?? '';
   }
 
-  /** Closes, unless changes wait for Apply: then their bar flashes. */
-  requestClose() {
-    if (this.pending()) {
-      this.nudged.set(false);
-      requestAnimationFrame(() => this.nudged.set(true));
-      return;
-    }
+  close() {
     this.navigation.closeSettings();
-  }
-
-  /** The draft with `change`, as the backend shapes it: made to the draft the change before
-   * left. */
-  change(change: AudioChange): Promise<void> {
-    return this.drafting.run(async () => {
-      const draft = this.draft();
-      if (draft) await this.shape(draft, change);
-    });
-  }
-
-  /** The draft started again from `settings`, as the backend shapes it. */
-  private redraft(settings: AudioSettings): Promise<void> {
-    return this.drafting.run(() => this.shape(settings, null));
-  }
-
-  /** `draft` with `change` as the backend shapes it, drafted: what failed shown. */
-  private async shape(draft: AudioSettings, change: AudioChange | null) {
-    try {
-      this.drafted.set(await this.service.shapeDraft(draft, change));
-    } catch (e) {
-      this.error.set(errorText(e));
-    }
   }
 
   set<K extends keyof Settings>(setting: K, value: Settings[K]) {
@@ -352,89 +194,7 @@ export class SettingsDialog implements OnInit {
   protected readonly percent = percent;
   protected readonly megabytes = megabytes;
 
-  setBooth(value: string) {
-    this.mixer.setBooth(value === '' ? null : Number(value));
-  }
-
-  /** `Input 5`, `Inputs 5-6` */
-  inputLabel(input: InputChannels): string {
-    const n = input.first + 1;
-    return input.stereo ? t('Inputs {a}-{b}', { a: n, b: n + 1 }) : t('Input {n}', { n });
-  }
-
-  setLiveInput(source: LiveSource, key: string) {
-    const choices = source === 'mic' ? this.micChoices() : this.auxChoices();
-    this.mixer.setLiveInput(source, choices.find((c) => inputKey(c) === key) ?? null);
-  }
-
-  /** What a live source does, and why it is not heard on the running device. */
-  private liveHelp(source: LiveSource, setting: string): string {
-    const help = SETTING_BY_ID.get(setting)!.description();
-    switch (this.mixer.live(source)().note) {
-      case 'notOnDevice':
-        return `${help} ${t('Not on this device.')}`;
-      case 'turntablesTakeAll':
-        return `${help} ${t('The turntables take every input of this device.')}`;
-      case null:
-        return help;
-    }
-  }
-
-  setHeadphones(value: string) {
-    this.mixer.setHeadphones(
-      value === 'auto' || value === 'off'
-        ? { kind: value }
-        : { kind: 'pair', first: Number(value) },
-    );
-  }
-
   protected readonly stemsFast = computed(() => this.preferences.library().stemsFast);
-
-  /** Another backend has other devices: start again from its defaults (listed as it is
-   * drafted, see `listDraftDevices`). */
-  setBackend(backend: AudioBackend) {
-    void this.change({ setting: 'backend', value: backend });
-  }
-
-  /** Plays clicks on the output chosen and times their return on the input chosen. */
-  async measureLatency() {
-    this.latency.set('measuring');
-    try {
-      const ms = await this.service.measureLatency(this.latencyOutput(), this.latencyInput());
-      this.latency.set({ ms });
-    } catch (e) {
-      this.latency.set({ error: errorText(e) });
-    }
-  }
-
-  /** `12.3 ms` */
-  latencyLabel(ms: number): string {
-    return `${decimal(ms, 1)} ms`;
-  }
-
-  /** Restarts the audio if its settings changed. */
-  async apply() {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      await this.drafting.settled();
-      const d = this.draft();
-      if (!d) return;
-      await this.service.apply(d, this.mixMode());
-      await this.redraft(d);
-    } catch (e) {
-      this.error.set(errorText(e));
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  async discard() {
-    this.error.set(null);
-    await this.drafting.settled();
-    this.mixMode.set(this.mixer.mode());
-    await this.redraft(this.service.settings());
-  }
 
   async saveDiagnostics() {
     try {
@@ -442,36 +202,5 @@ export class SettingsDialog implements OnInit {
     } catch (e) {
       this.error.set(errorText(e));
     }
-  }
-
-  /** Select value -> setting (empty string = default / none). */
-  orNull(v: string): string | null {
-    return v === '' ? null : v;
-  }
-
-  /** The device of `devices` a select gives the id of, or none (an empty value). */
-  protected chosen(devices: AudioDevice[], id: string): DeviceChoice | null {
-    const device = devices.find((d) => d.id === id);
-    return device ? { id: device.id, name: device.name } : null;
-  }
-
-  bufferLabel(size: AudioDevice['bufferSizes'][number]): string {
-    return t('{frames} samples · {ms} ms', { frames: size.frames, ms: decimal(size.ms, 1) });
-  }
-}
-
-/** `help`, and where the output is heard on the running device, or why not. */
-function withNote(help: string, note: OutputNote | null): string {
-  switch (note?.kind) {
-    case undefined:
-      return help;
-    case 'on':
-      return `${help} ${t('Now on outputs {a}-{b}.', { a: note.first + 1, b: note.first + 2 })}`;
-    case 'notHeard':
-      return `${help} ${t('Not heard on this device.')}`;
-    case 'takenByHeadphones':
-      return `${help} ${t('Not heard: the headphones are on outputs {a}-{b}.', { a: note.first + 1, b: note.first + 2 })}`;
-    case 'notOnDevice':
-      return `${help} ${t('Not on this device.')}`;
   }
 }

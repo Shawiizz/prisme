@@ -1,0 +1,178 @@
+@use './connection-wires' as w;
+
+:host {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  column-gap: var(--pr-space-2);
+  row-gap: var(--pr-space-1);
+  height: var(--bx-slot);
+  padding: 0 18px 0 20px;
+}
+:host(.is-right) {
+  padding: 0 20px 0 18px;
+}
+@each $kind, $colour in w.$wires {
+  :host(.kind-#{$kind}) {
+    --wire: #{$colour};
+  }
+}
+
+.pt {
+  font-size: var(--pr-size-small);
+  color: var(--pr-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:host(.is-end) .pt {
+  text-align: right;
+}
+// a deck: its letter as on the decks, its name, a key to its settings
+.deck {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pr-space-2);
+  height: auto;
+  padding: 2px var(--pr-space-1);
+  margin-left: calc(-1 * var(--pr-space-1));
+  font: inherit;
+  font-size: var(--pr-size-small);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  .pr-tile {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    font-size: var(--pr-size);
+  }
+  &:hover {
+    color: var(--pr-text);
+  }
+}
+.bus {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: center;
+}
+// under the name, its level
+app-connection-meter {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  max-width: 120px;
+  height: 4px;
+}
+:host(.is-end) app-connection-meter {
+  justify-self: end;
+}
+
+// a line from the dot into the node, what is written on the row over it
+:host(.is-lane) {
+  &::before {
+    content: '';
+    position: absolute;
+    inset: calc(50% - 1px) 0 auto;
+    height: 2px;
+    background: var(--pr-line-2);
+  }
+  .pt,
+  app-connection-meter {
+    position: relative;
+    background: var(--pr-base);
+  }
+  .pt {
+    justify-self: start;
+    padding-inline: var(--pr-space-2);
+  }
+  &.is-end .pt {
+    justify-self: end;
+  }
+  app-connection-meter {
+    grid-row: 1;
+    height: 6px;
+    outline: var(--pr-space-1) solid var(--pr-base);
+  }
+}
+:host(.is-lane.is-linked)::before {
+  background: var(--wire);
+}
+:host(.is-lane.is-broken)::before {
+  background: var(--pr-alert);
+}
+
+// the dot lies on the edge of the node, in a key as wide as a finger can be asked to be
+.port {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--bx-port) / -2 - 1px);
+  width: var(--bx-port);
+  height: var(--bx-port);
+  margin-top: calc(var(--bx-port) / -2);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: crosshair;
+  touch-action: none;
+  &:focus-visible {
+    outline: none;
+    .dot {
+      outline: 2px solid var(--pr-light);
+      outline-offset: 3px;
+    }
+  }
+  &.is-fixed {
+    cursor: default;
+  }
+}
+:host(.is-right) .port {
+  left: auto;
+  right: calc(var(--bx-port) / -2 - 1px);
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pr-base);
+  border: 2px solid var(--pr-line-2);
+  transition:
+    border-color var(--pr-fast),
+    background var(--pr-fast),
+    transform var(--pr-fast);
+}
+.port:not(.is-fixed):hover .dot {
+  border-color: var(--pr-light);
+}
+:host(.is-linked) .dot {
+  background: var(--wire);
+  border-color: var(--wire);
+}
+:host(.is-broken) .dot {
+  background: var(--pr-alert);
+  border-color: var(--pr-alert);
+}
+// the cable of this end is in hand: the dot is free until it is put down
+:host(.is-lifted) .dot {
+  background: var(--pr-base);
+  border-color: var(--pr-line-2);
+}
+// where the cable held can go
+:host(.is-target) .dot {
+  background: var(--pr-light);
+  border-color: var(--pr-light);
+  transform: scale(1.5);
+}
+:host(.is-hover) .dot {
+  transform: scale(1.9);
+}
+.port[aria-pressed='true'] .dot {
+  background: var(--pr-light);
+  border-color: var(--pr-light);
+  outline: 2px solid var(--pr-light);
+  outline-offset: 3px;
+}

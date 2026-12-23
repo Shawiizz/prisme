@@ -32,7 +32,7 @@ export class AutoDjBar {
     const status = this.autoDj.status();
     const reason = this.autoDj.reason();
     if (!this.autoDj.available() && status.state === 'off') {
-      return t('The Auto DJ fades with the software mixer: choose it in the settings');
+      return t('The Auto DJ fades with the software mixer: choose it in the connections');
     }
     if (status.state === 'paused') return `${reason} · ${t('press Auto DJ to go on')}`;
     if (status.state === 'mixing' && status.incoming !== null) {

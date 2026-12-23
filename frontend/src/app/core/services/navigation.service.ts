@@ -4,15 +4,7 @@ import { MainView } from '../models/backend';
 
 /** The pages of the settings. */
 export type SettingsCategory =
-  | 'audio'
-  | 'turntables'
-  | 'mixing'
-  | 'dj'
-  | 'library'
-  | 'controllers'
-  | 'shortcuts'
-  | 'interface'
-  | 'about';
+  'connections' | 'dj' | 'library' | 'controllers' | 'shortcuts' | 'interface' | 'about';
 
 /** Where the settings are open: a page, and the setting to point out on it. */
 export interface SettingsPlace {
@@ -50,7 +42,7 @@ export function librarySight(id: string): LibrarySight | null {
   return BROWSING.test(id) ? 'browse' : 'show';
 }
 
-/** What is open over the main screen: the settings, the command palette. */
+/** What is open over the main screen: the connections, the settings, the command palette. */
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
   private readonly engine = inject(EngineService);
@@ -58,6 +50,8 @@ export class NavigationService {
    * with the decks on one line each (`general.library`). */
   readonly view = computed(() => this.engine.told().mainView ?? 'whole');
   readonly settings = signal<SettingsPlace | null>(null);
+  /** The connections screen is open over the window. */
+  readonly connections = signal(false);
   readonly palette = signal(false);
   /** The pop-up that adds tracks to the list shown. */
   readonly quickAdd = signal(false);
@@ -75,7 +69,11 @@ export class NavigationService {
   /** The main screen is covered: its keyboard shortcuts wait. */
   readonly covered = computed(
     () =>
-      this.settings() !== null || this.palette() || this.quickAdd() || this.deckChoice() !== null,
+      this.settings() !== null ||
+      this.connections() ||
+      this.palette() ||
+      this.quickAdd() ||
+      this.deckChoice() !== null,
   );
 
   /** Shows `view` in the main window. */
@@ -83,9 +81,29 @@ export class NavigationService {
     if (view !== this.view()) void this.engine.perform('general.library', 1);
   }
 
-  openSettings(category: SettingsCategory = 'audio', setting: string | null = null) {
+  /** A page of the settings, or the connections, which are a screen of their own. */
+  openSettings(category: SettingsCategory = 'dj', setting: string | null = null) {
+    if (category === 'connections') {
+      this.openConnections();
+      return;
+    }
     this.palette.set(false);
     this.settings.set({ category, setting });
+  }
+
+  openConnections() {
+    this.palette.set(false);
+    this.settings.set(null);
+    this.connections.set(true);
+  }
+
+  closeConnections() {
+    this.connections.set(false);
+  }
+
+  toggleConnections() {
+    if (this.connections()) this.closeConnections();
+    else this.openConnections();
   }
 
   closeSettings() {

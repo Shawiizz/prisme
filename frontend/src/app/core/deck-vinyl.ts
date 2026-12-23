@@ -61,7 +61,7 @@ export function deckVinyl(deck: Signal<number>) {
       );
     }
     return vinyl()?.crossed
-      ? t('Left and right cables crossed? See Settings, Turntables')
+      ? t('Left and right cables crossed? See the deck in the connections')
       : SIGNAL_TITLE[vinyl()?.signal ?? 'none'];
   });
   const setMode = (to: DeckMode) => engine.setDeckMode(deck(), to);

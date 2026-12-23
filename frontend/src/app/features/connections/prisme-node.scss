@@ -1,0 +1,108 @@
+:host {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: block;
+  background: var(--pr-base);
+  border: 1px solid var(--pr-line-2);
+  border-radius: var(--pr-radius);
+}
+:host(.is-moving) {
+  z-index: 3;
+  border-color: var(--pr-text-3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--pr-space-3);
+  height: var(--bx-head);
+  padding: 0 var(--pr-space-3);
+  border-bottom: 1px solid var(--pr-line);
+  cursor: grab;
+  touch-action: none;
+  .pr-label {
+    margin-left: auto;
+  }
+}
+:host(.is-moving) .head {
+  cursor: grabbing;
+}
+.titles {
+  min-width: 0;
+  b {
+    font-size: var(--pr-size);
+    font-weight: 600;
+  }
+}
+
+.body {
+  display: grid;
+  grid-template-columns: var(--bx-ins) minmax(0, 1fr) var(--bx-outs);
+  min-height: var(--bx-body);
+}
+// a deck's line runs from one edge to the other
+.body.is-through {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.ins,
+.outs {
+  display: grid;
+  align-content: start;
+  padding: var(--pr-space-2) 0;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  height: var(--bx-section);
+  padding: 0 var(--pr-space-3);
+  border-top: 1px solid var(--pr-line);
+}
+
+// Prisme's mixer: the level of each deck on its line, the crossfader under them
+.mixer {
+  display: grid;
+  grid-auto-rows: var(--bx-slot);
+  align-content: start;
+  height: auto;
+  padding: var(--pr-space-2) var(--pr-space-3);
+  background: var(--pr-void);
+  border: 0;
+  border-inline: 1px solid var(--pr-line);
+  border-radius: 0;
+  cursor: pointer;
+  &:hover {
+    background: var(--pr-raise);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--pr-light);
+    outline-offset: -2px;
+  }
+  .pr-label {
+    align-self: start;
+    text-align: center;
+  }
+}
+.level {
+  display: grid;
+  align-items: center;
+  app-connection-meter {
+    height: 6px;
+  }
+}
+.xfade {
+  position: relative;
+  align-self: center;
+  height: 2px;
+  background: var(--pr-line-2);
+  i {
+    position: absolute;
+    top: -6px;
+    width: 8px;
+    height: 14px;
+    margin-left: -4px;
+    background: var(--pr-light);
+    border-radius: var(--pr-radius-sm);
+  }
+}

@@ -42,6 +42,13 @@
       }
     }
 
+    <!-- loaded when first opened -->
+    @if (navigation.connections()) {
+      @defer (on immediate) {
+        <app-connections animate.leave="pr-fade-out" />
+      }
+    }
+
     @if (navigation.importing()) {
       <app-import-dialog animate.leave="pr-fade-out" (closed)="importClosed()" />
     }

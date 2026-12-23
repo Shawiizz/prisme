@@ -127,75 +127,7 @@
 .pr-card:not(:has(> :not([hidden]))) {
   display: none;
 }
-// one turntable under the other, each the whole width
-.turntables {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding: 0 var(--pr-space-5);
-  app-turntable-panel {
-    padding: var(--pr-space-4) 0;
-    & + app-turntable-panel {
-      border-top: 1px solid var(--pr-line);
-    }
-  }
-}
-.loading {
-  margin: 0;
-  color: var(--pr-text-2);
-}
 .error {
   margin: 0;
-  color: var(--pr-alert);
-}
-
-// changes that wait for Apply
-.pending {
-  display: flex;
-  align-items: center;
-  gap: var(--pr-space-2);
-  margin: 0 var(--pr-space-6) var(--pr-space-5);
-  padding: var(--pr-space-2) var(--pr-space-2) var(--pr-space-2) var(--pr-space-4);
-  background: var(--pr-raise-2);
-  border: 1px solid var(--pr-line-2);
-  border-radius: var(--pr-radius);
-  span {
-    flex: 1;
-    color: var(--pr-text);
-  }
-  &.nudged {
-    animation: nudge 0.4s;
-  }
-}
-@keyframes nudge {
-  20%,
-  60% {
-    transform: translateX(-6px);
-    border-color: var(--pr-warn);
-  }
-  40%,
-  80% {
-    transform: translateX(6px);
-    border-color: var(--pr-warn);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pending.nudged {
-    animation: none;
-    border-color: var(--pr-warn);
-  }
-}
-
-.latency {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-  .pr-select {
-    width: 112px;
-  }
-}
-
-.latency-error {
   color: var(--pr-alert);
 }

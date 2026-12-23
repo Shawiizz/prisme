@@ -7,7 +7,6 @@ import { AssignTarget } from '../../shared/assign/assign';
 import { Menubar } from '../menubar/menubar';
 import { EngineService } from '../../core/services/engine.service';
 import { UpdateService } from '../../core/services/update.service';
-import { MixerService } from '../../core/services/mixer.service';
 import { NavigationService } from '../../core/services/navigation.service';
 import { t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
@@ -36,7 +35,6 @@ export class Titlebar {
   protected readonly recording = inject(RecordingService);
   protected readonly updates = inject(UpdateService);
   protected readonly percent = percent;
-  protected readonly mixer = inject(MixerService);
   protected readonly navigation = inject(NavigationService);
   protected readonly library = inject(LibraryService);
   protected readonly keyboard = inject(KeyboardService);

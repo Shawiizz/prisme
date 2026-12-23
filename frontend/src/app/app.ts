@@ -8,6 +8,7 @@ import { DecksScreen } from './features/decks/decks-screen/decks-screen';
 import { Library } from './features/library/library';
 import { ExportDialog } from './features/library/export-dialog/export-dialog';
 import { ImportDialog } from './features/library/import-dialog/import-dialog';
+import { Connections } from './features/connections/connections';
 import { SettingsDialog } from './features/settings/settings-dialog';
 import { CommandPalette } from './features/command-palette/command-palette';
 import { QuickAdd } from './features/quick-add/quick-add';
@@ -57,6 +58,7 @@ import { AssignLayer } from './shell/assign/assign-layer';
     ExportDialog,
     ImportDialog,
     SettingsDialog,
+    Connections,
     CommandPalette,
     QuickAdd,
     DeckChooser,

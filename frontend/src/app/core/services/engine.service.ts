@@ -26,7 +26,6 @@ import { deckLetter } from '../../shared/time';
 import { t } from '../i18n/i18n';
 import { errorText, isBackendError } from '../errors';
 import { ToastService } from './toast.service';
-import { BACKEND_NAMES } from '../models/audio';
 import type {
   ActionId,
   BackendError,
@@ -55,18 +54,15 @@ const LOOK_MS = 1000;
 const SILENT_LOOKS = 3;
 
 /** What the DJ is asked before the backend does what it did not. */
-type Asked = Extract<BackendError, { code: 'confirmReplace' | 'confirmTurntables' }>;
+type Asked = Extract<BackendError, { code: 'confirmReplace' | 'confirmInput' }>;
 
 function question(e: Asked): Question {
   const deck = deckLetter(e.deck);
-  if (e.code === 'confirmTurntables')
+  if (e.code === 'confirmInput')
     return {
-      title: t('Turn the turntables on?'),
-      detail: t(
-        'The turntables are off for the {driver} driver: deck {deck} cannot hear its input. Turning them on restarts the audio for a moment.',
-        { driver: BACKEND_NAMES[e.driver], deck },
-      ),
-      confirm: t('Turn on'),
+      title: t('Plug {name} into the decks?', { name: e.device }),
+      detail: t('Nothing comes into deck {deck} yet. The audio restarts for a moment.', { deck }),
+      confirm: t('Plug in'),
       cancel: t('Cancel'),
     };
   return {
@@ -526,7 +522,7 @@ export class EngineService {
     }
     if (
       !isBackendError(error) ||
-      (error.code !== 'confirmReplace' && error.code !== 'confirmTurntables')
+      (error.code !== 'confirmReplace' && error.code !== 'confirmInput')
     ) {
       this.error.set(errorText(error));
       return false;

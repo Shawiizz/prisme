@@ -38,7 +38,7 @@ export class AutoDjService {
       case null:
         return null;
       case 'externalMixer':
-        return t('The Auto DJ fades with the software mixer: choose it in the settings');
+        return t('The Auto DJ fades with the software mixer: choose it in the connections');
       case 'records':
         return t('The Auto DJ plays decks A and B by themselves: no record, no passthrough');
       case 'listEmpty':

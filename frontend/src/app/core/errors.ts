@@ -35,24 +35,17 @@ const TEXTS: { [C in Code]: (e: Of<C>) => string } = {
   silentMaster: () =>
     t('Your own mixer mixes: the master of Prisme plays nothing. Record the inputs of your mixer'),
   noPreviewOutput: () =>
-    t('No headphones of their own to preview in: choose their outputs in the settings'),
+    t('No headphones of their own to preview in: cable them in the connections'),
   noRecordSource: () =>
     t('Nothing to record without asking: choose the inputs of your mixer in the Rec menu'),
-  inputTaken: (e) =>
-    e.live === 'mic'
-      ? t('The microphone has one of these inputs')
-      : t('The aux line has one of these inputs'),
   deckPlays: (e) =>
     e.eject
       ? t('Deck {deck} is playing: its track stays on it', onDeck(e.deck))
       : t('Deck {deck} is playing: nothing is loaded on it', onDeck(e.deck)),
   confirmReplace: (e) => t('Deck {deck} is playing', onDeck(e.deck)),
-  confirmTurntables: () => t('Turn the turntables on?'),
+  confirmInput: (e) => t('Plug {name} into the decks?', { name: e.device }),
   recordHolds: (e) => t('The record holds deck {deck} in ABS', onDeck(e.deck)),
-  noTurntableInput: (e) =>
-    t('The {driver} driver has no input for the turntables', {
-      driver: BACKEND_NAMES[e.driver],
-    }),
+  noDeckInput: () => t('No sound card plugged in has inputs for the decks'),
   folderNotFound: () => t('This folder cannot be found'),
   folderAlreadyIn: (e) => t('Already among your folders, in {folder}', e),
   folderHoldsAnother: (e) => t('It holds {folder}, already one of your folders', e),
@@ -102,7 +95,7 @@ const TEXTS: { [C in Code]: (e: Of<C>) => string } = {
 /** A USB card the DJ is asked to let Prisme open, or refused it, in words. */
 export function cardAskedText({ card, refused }: CardAsked): string {
   return refused
-    ? t('The card {card} was not allowed: choose it again in the settings', { card })
+    ? t('The card {card} was not allowed: cable it again in the connections', { card })
     : t('Allow Prisme to use the card {card}', { card });
 }
 

@@ -1,0 +1,83 @@
+:host {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: block;
+  background: var(--pr-base);
+  border: 1px solid var(--pr-line-2);
+  border-radius: var(--pr-radius);
+}
+:host(.is-moving) {
+  z-index: 3;
+  border-color: var(--pr-text-3);
+}
+:host(.is-ghost) {
+  background: transparent;
+  border-style: dashed;
+  .head,
+  app-connection-port {
+    opacity: 0.6;
+  }
+  small {
+    color: var(--pr-warn);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--pr-space-3);
+  height: var(--bx-head);
+  padding: 0 var(--pr-space-3);
+  border-bottom: 1px solid var(--pr-line);
+  cursor: grab;
+  touch-action: none;
+  &:focus-visible {
+    outline: 2px solid var(--pr-light);
+    outline-offset: -2px;
+  }
+  app-connection-icon {
+    color: var(--pr-text-2);
+  }
+}
+:host(.is-moving) .head {
+  cursor: grabbing;
+}
+.titles {
+  flex: 1;
+  min-width: 0;
+  b,
+  small {
+    display: block;
+    overflow: hidden;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  b {
+    font-size: var(--pr-size);
+    font-weight: 600;
+  }
+  small {
+    font-size: var(--pr-size-small);
+    color: var(--pr-text-3);
+  }
+}
+
+// the control rows: a head, then the port of the controller
+.section {
+  display: flex;
+  align-items: center;
+  height: var(--bx-section);
+  padding: 0 var(--pr-space-3);
+  border-top: 1px solid var(--pr-line);
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: var(--pr-space-2);
+  height: var(--bx-foot);
+  padding: 0 var(--pr-space-3);
+  border-top: 1px solid var(--pr-line);
+}

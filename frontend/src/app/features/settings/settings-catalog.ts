@@ -21,23 +21,12 @@ export interface SettingEntry {
 
 const PAGES: readonly SettingsPage[] = [
   {
-    id: 'audio',
-    label: () => t('Audio'),
-    description: () => t('The sound card and how fast it answers.'),
-    keywords: 'asio wasapi core audio alsa jack latency',
-  },
-  {
-    id: 'turntables',
-    label: () => t('Turntables'),
-    description: () => t('The timecode signal of each record, and how it drives its deck.'),
+    id: 'connections',
+    label: () => t('Connections'),
+    description: () =>
+      t('Where the sound goes: the cables between the sound cards, the decks and the mixer.'),
     keywords:
-      'dvs vinyl cd timecode record side serato traktor rekordbox pioneer mixvibes djay scope',
-  },
-  {
-    id: 'mixing',
-    label: () => t('Mixing'),
-    description: () => t('Your mixer or the one in Prisme, and how it sounds.'),
-    keywords: 'crossfader limiter mixer booth microphone mic aux line talkover balance',
+      'cables ports sound card audio output input driver asio wasapi buffer latency turntables dvs timecode record mixer mixing crossfader curve limiter talkover recording format headphones booth microphone aux',
   },
   {
     id: 'dj',
@@ -84,133 +73,6 @@ const COMPUTER_ONLY: readonly SettingsCategory[] = ['shortcuts'];
 export const SETTINGS_PAGES = PHONE ? PAGES.filter((p) => !COMPUTER_ONLY.includes(p.id)) : PAGES;
 
 const ALL_SETTINGS: readonly SettingEntry[] = [
-  {
-    id: 'audio.driver',
-    page: 'audio',
-    label: () => t('Driver type'),
-    description: () =>
-      t(
-        'ASIO and JACK answer fastest, then WASAPI exclusive, which silences the other applications on the card; the others work with every device.',
-      ),
-  },
-  {
-    id: 'audio.output',
-    page: 'audio',
-    label: () => t('Output'),
-    description: () => t('Where the decks come out.'),
-  },
-  {
-    id: 'audio.buffer',
-    page: 'audio',
-    label: () => t('Buffer'),
-    description: () => t('Smaller is more responsive; raise it if the sound crackles.'),
-  },
-  {
-    id: 'audio.latency',
-    page: 'audio',
-    label: () => t('Latency'),
-    description: () =>
-      t(
-        'Join an output to an input with a cable and measure: the time from the turntables to the speakers through Prisme, with the devices in use.',
-      ),
-  },
-  {
-    id: 'turntables.input',
-    page: 'turntables',
-    label: () => t('Input (DVS interface)'),
-    description: () => t('Deck A reads inputs 1-2, deck B inputs 3-4.'),
-  },
-  {
-    id: 'turntables.simulate',
-    page: 'turntables',
-    label: () => t('Simulated turntable'),
-    description: () =>
-      t('A turntable played by Prisme on deck A, to try vinyl control without one.'),
-  },
-  {
-    id: 'turntables.playOn',
-    page: 'turntables',
-    label: () => t('Play on past the end of the record'),
-    description: () =>
-      t(
-        'The needle past the end of the timecode, the deck plays on by itself until a record takes it back. Off, it follows the record still and stops with it.',
-      ),
-  },
-  {
-    id: 'mixing.mode',
-    page: 'mixing',
-    label: () => t('Mixing'),
-    description: () =>
-      t(
-        'An external mixer takes one output pair per deck: A on 1-2, B on 3-4. The software mixer sends the master on 1-2.',
-      ),
-  },
-  {
-    id: 'mixing.allInOne',
-    page: 'mixing',
-    label: () => t('Mix for an all-in-one controller'),
-    description: () =>
-      t(
-        "With a controller that has no mixer of its own (a DDJ-SB2, an Inpulse), Prisme mixes whatever the mode above: its faders drive Prisme's.",
-      ),
-  },
-  {
-    id: 'mixing.headphones',
-    page: 'mixing',
-    label: () => t('Headphones'),
-    description: () =>
-      t(
-        'Where the software mixer plays the cued decks. Automatic takes outputs 3-4 of a DJ interface, never the surround channels of a computer.',
-      ),
-  },
-  {
-    id: 'mixing.booth',
-    page: 'mixing',
-    label: () => t('Booth'),
-    description: () =>
-      t('The monitors of the booth: the master on a pair of its own, at its own level.'),
-  },
-  {
-    id: 'mixing.mic',
-    page: 'mixing',
-    label: () => t('Microphone'),
-    description: () =>
-      t(
-        'On an input the turntables leave free, mixed into the master. Heard in the headphones only when cued there.',
-      ),
-  },
-  {
-    id: 'mixing.aux',
-    page: 'mixing',
-    label: () => t('Aux line'),
-    description: () =>
-      t('A phone, a CD player or a second mixer on a free pair of inputs, mixed into the master.'),
-  },
-  {
-    id: 'mixing.talkover',
-    page: 'mixing',
-    label: () => t('Talkover'),
-    description: () => t('While the microphone is on with TALK, the music ducks by this much.'),
-  },
-  {
-    id: 'mixing.curve',
-    page: 'mixing',
-    label: () => t('Crossfader curve'),
-    description: () => t('Smooth for blending, sharp for scratching.'),
-  },
-  {
-    id: 'mixing.limiter',
-    page: 'mixing',
-    label: () => t('Master limiter'),
-    description: () => t('No clipping on the master, for 1 ms of latency.'),
-  },
-  {
-    id: 'mixing.recordFormat',
-    page: 'mixing',
-    label: () => t('Recording format'),
-    description: () =>
-      t('FLAC keeps every detail of the sound in about half the room; WAV opens in every program.'),
-  },
   {
     id: 'dj.sync',
     page: 'dj',

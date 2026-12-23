@@ -4,16 +4,15 @@ import { closedByBack } from '../../core/back';
 import { ControllerService } from '../../core/control/controller.service';
 import { LANGUAGES, language, t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
-import { BACKEND_NAMES } from '../../core/models/audio';
 import { EngineService } from '../../core/services/engine.service';
 import { LibraryService } from '../../core/services/library.service';
-import { MixerService } from '../../core/services/mixer.service';
 import { NavigationService, SettingsCategory } from '../../core/services/navigation.service';
 import { PreferencesService } from '../../core/services/preferences.service';
+import { RigService } from '../../core/services/rig.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { UpdateService } from '../../core/services/update.service';
-import { deckLetter } from '../../shared/time';
 import { SETTINGS, SETTINGS_PAGES, matches, normalize } from '../settings/settings-catalog';
+import { statusOf } from '../connections/connections-model';
 import { SettingsDialog } from '../settings/settings-dialog';
 import { SettingsIcon } from '../settings/settings-icon';
 import type { QuantizeStep } from '../../core/models/backend';
@@ -33,7 +32,7 @@ const STEP_NAMES: Record<QuantizeStep, string> = {
 };
 
 const GROUPS: { label: (() => string) | null; pages: readonly SettingsCategory[] }[] = [
-  { label: () => t('During the set'), pages: ['audio', 'turntables', 'mixing', 'dj'] },
+  { label: () => t('During the set'), pages: ['connections', 'dj'] },
   { label: () => t('Before the set'), pages: ['library', 'controllers', 'shortcuts'] },
   { label: null, pages: ['interface', 'about'] },
 ];
@@ -80,7 +79,7 @@ const GROUPS: { label: (() => string) | null; pages: readonly SettingsCategory[]
         }
       } @else {
         <div class="home" animate.enter="pr-back-in">
-          <button class="sound" (click)="navigation.openSettings('audio')">
+          <button class="sound" (click)="navigation.openSettings('connections')">
             <span>
               <span class="pr-label">{{ 'Sound' | t }}</span>
               <span class="reading"><i [class]="sound().state"></i>{{ sound().word }}</span>
@@ -122,11 +121,11 @@ export class PhoneSettings {
   protected readonly navigation = inject(NavigationService);
   protected readonly settings = inject(SettingsService);
   private readonly engine = inject(EngineService);
-  private readonly mixer = inject(MixerService);
   private readonly preferences = inject(PreferencesService);
   private readonly library = inject(LibraryService);
   private readonly controllers = inject(ControllerService);
   private readonly update = inject(UpdateService);
+  private readonly rig = inject(RigService);
   private readonly pages = SETTINGS_PAGES;
   protected readonly groups = GROUPS.map((g) => ({
     label: g.label,
@@ -149,26 +148,13 @@ export class PhoneSettings {
 
   /** What each page is set to, in a few words. */
   protected readonly values = computed<Partial<Record<SettingsCategory, string>>>(() => {
-    const info = this.settings.info();
-    const decks = this.engine.decks();
-    const driven = this.engine.deckIndexes().filter((d) => decks[d].vinylEnabled);
     const dj = this.preferences.dj();
     const plugged = this.controllers.controllers().filter((c) => c.plugged && c.enabled);
     const folders = this.library.folders();
     const first = folders[0];
     const update = this.update.state();
     return {
-      audio:
-        this.engine.audioRunning() && info
-          ? info.device || BACKEND_NAMES[info.backend]
-          : t('Stopped'),
-      turntables:
-        driven.length > 1
-          ? t('Decks {decks}', { decks: driven.map(deckLetter).join(', ') })
-          : driven.length
-            ? t('Deck {deck}', { deck: deckLetter(driven[0]) })
-            : t('None'),
-      mixing: this.mixer.internal() ? t('Prisme mixer') : t('Your mixer'),
+      connections: statusOf(this.rig.schematic()).text,
       dj: `±${Math.round(dj.pitchRange * 100)} %${dj.quantize ? ` · Quantize${STEP_NAMES[dj.quantizeStep]}` : ''}`,
       library: first
         ? `${folderName(first.path)}${folders.length > 1 ? ` +${folders.length - 1}` : ''}`

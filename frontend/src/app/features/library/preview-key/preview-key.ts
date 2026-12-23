@@ -39,7 +39,7 @@ export class PreviewKey {
   protected readonly label = computed(() =>
     this.preview.heard()
       ? 'Preview in the headphones'
-      : 'No headphones of their own to preview in: choose their outputs in the settings',
+      : 'No headphones of their own to preview in: cable them in the connections',
   );
 
   protected play(event: Event) {

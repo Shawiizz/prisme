@@ -1,0 +1,61 @@
+@let n = node();
+<header class="head" (pointerdown)="board.dragNode(n, $event)">
+  <app-connection-icon name="prisme" />
+  <div class="titles">
+    <b>{{ n.title }}</b>
+  </div>
+  <span class="pr-label">{{ 'Mixing' | t }}</span>
+  <div class="pr-seg" role="radiogroup" [attr.aria-label]="'Mixing' | t">
+    <button
+      type="button"
+      role="radio"
+      [attr.aria-checked]="board.mixing() === 'software'"
+      (click)="mix('software')"
+    >
+      Prisme
+    </button>
+    <button
+      type="button"
+      role="radio"
+      [attr.aria-checked]="board.mixing() === 'external'"
+      (click)="mix('external')"
+    >
+      {{ 'External' | t }}
+    </button>
+  </div>
+</header>
+<div class="body" [class.is-through]="through()">
+  <div class="ins">
+    @for (port of n.sinks; track port.id) {
+      <app-connection-port [port]="port" [lane]="!through() || port.deck !== null" />
+    }
+  </div>
+  @if (!through()) {
+    <button
+      type="button"
+      class="mixer"
+      [attr.aria-label]="'Mixer' | t"
+      (click)="board.open({ kind: 'mixer' })"
+    >
+      @for (deck of decks(); track deck) {
+        <span class="level"><app-connection-meter [meter]="{ kind: 'deck', deck }" /></span>
+      }
+      <span class="xfade"><i [style.left.%]="crossfader() * 100"></i></span>
+      <span class="pr-label">{{ 'Prisme mixer' | t }}</span>
+    </button>
+  }
+  <div class="outs">
+    @for (port of n.sources; track port.id) {
+      <app-connection-port
+        [port]="port"
+        [alignEnd]="true"
+        [lane]="!through() || port.deck !== null"
+        [unnamed]="through() && port.deck !== null"
+      />
+    }
+    @if (n.control; as control) {
+      <div class="divider pr-label">{{ 'Control' | t }}</div>
+      <app-connection-port [port]="control" [alignEnd]="true" />
+    }
+  </div>
+</div>

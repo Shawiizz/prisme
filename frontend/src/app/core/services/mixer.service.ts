@@ -4,21 +4,18 @@ import type {
   Band,
   ChannelStrip,
   CrossfaderCurve,
-  HeadphonesOutput,
-  InputChannels,
   LiveSource,
   LiveState,
   MixerKnobs,
-  MixMode,
   RoutingState,
   StemPart,
   StripKnobs,
 } from '../models/backend';
 
 /**
- * Where the decks are heard: a hardware mixer, or the software mixer (channel strips,
- * faders, crossfader, the microphone and the aux line, master limiter and balance, booth)
- * and its headphones, as the backend tells them.
+ * The software mixer (channel strips, faders, crossfader, the microphone and the aux line,
+ * master limiter and balance) and its headphones, as the backend tells them. Where it is heard
+ * is the connections' (see `RigService`).
  */
 @Injectable({ providedIn: 'root' })
 export class MixerService {
@@ -26,65 +23,33 @@ export class MixerService {
 
   /** The mixer as the backend last told it: the same while it tells other sections. */
   private readonly told = computed(() => this.engine.told().mixer);
-  /** Where it is heard, as the backend last told it. */
-  private readonly routed = computed(() => this.engine.told().routing);
+  /** What the backend last told of the decks the mixer takes and of its live inputs. */
+  private readonly routed = computed<RoutingState>(() => this.engine.told().routing);
 
   /** The knobs beside the channels, and the crossfader, as the backend shows them. */
   readonly knobs = computed<MixerKnobs>(() => this.told().knobs);
-  /** The mode the user chose. */
-  readonly mode = computed<MixMode>(() => this.routed().mode);
-  /** Where the user wants the headphones: those of the software mixer, or with an external
-   * mixer those of the preview. */
-  readonly headphones = computed<HeadphonesOutput>(() => this.routed().headphones);
-  /** First output (0-based) of the headphones in use; `null` when they are not heard. With an
-   * external mixer, a pair no deck uses, for the preview alone. */
-  readonly headphonesInUse = computed(() => this.routed().headphonesInUse);
   /** Headphones: the cue on the left and the master on the right, each in mono. */
   readonly splitCue = computed(() => this.told().splitCue);
   readonly crossfaderCurve = computed<CrossfaderCurve>(() => this.told().crossfaderCurve);
   /** The crossfader's sides swapped: towards the left, the decks on the right come in. */
   readonly crossfaderReverse = computed(() => this.told().crossfaderReverse);
   readonly limiter = computed(() => this.told().limiter);
-  /** First output (0-based) of the booth the DJ wants, and of the booth in use. */
-  readonly booth = computed(() => this.routed().booth);
-  readonly boothInUse = computed(() => this.routed().boothInUse);
+  /** The microphone and the aux line: a cable comes into them (`wired`), they are on, they are
+   * heard in the headphones. */
   readonly mic = computed<LiveState>(() => this.routed().mic);
   readonly aux = computed<LiveState>(() => this.routed().aux);
   /** While the microphone is on, the music ducks by `talkoverDepthDb`. */
   readonly talkover = computed(() => this.told().talkover);
   readonly talkoverDepthDb = computed(() => this.told().talkoverDepthDb);
-  /** The software mixer is in use. */
+  /** The software mixer is in use for some deck. */
   readonly internal = computed(() => this.routed().internal);
-  /** External mode asked for, but the device has too few outputs (it needs this many): the
-   * software mixer runs. */
-  readonly fallback = computed(() => this.routed().fallback);
-  /** The controller with no mixer of its own whose sound card runs: Prisme mixes for it,
-   * unless the DJ chose otherwise (`allInOneMixes`). */
-  readonly allInOne = computed(() => this.routed().allInOne);
-  readonly allInOneMixes = computed(() => this.routed().allInOneMixes);
-  /** The routing as the backend tells it: first outputs of the decks, the pairs the
-   * headphones and the booth can take and where they are heard. */
-  readonly routing = computed<RoutingState>(() => this.routed());
   /** What the Rec menu offers. */
   readonly recordOptions = computed<RoutingState['recordOptions']>(
     () => this.routed().recordOptions,
   );
 
-  setHeadphones(output: HeadphonesOutput) {
-    return this.engine.call('set_headphones_output', { output });
-  }
-
-  setBooth(first: number | null) {
-    return this.engine.call('set_booth_output', { first });
-  }
-
   live(source: LiveSource) {
     return source === 'mic' ? this.mic : this.aux;
-  }
-
-  /** The inputs `source` comes in on, `null` for none. */
-  setLiveInput(source: LiveSource, input: InputChannels | null) {
-    return this.engine.call('set_live_input', { source, input });
   }
 
   setTalkoverDepth(db: number) {

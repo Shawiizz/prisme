@@ -1,0 +1,20 @@
+:host {
+  display: block;
+}
+.measure {
+  display: flex;
+  gap: var(--pr-space-2);
+  .pr-select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.error {
+  margin: 0;
+  padding: var(--pr-space-3) var(--pr-space-4);
+  font-size: var(--pr-size-small);
+  color: var(--pr-alert);
+}
+app-connection-set .error {
+  padding: 0;
+}

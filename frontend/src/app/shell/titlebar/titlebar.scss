@@ -34,9 +34,8 @@ app-menubar {
 
 .health {
   // grows into the free room; short of it, once the palette's key is at its narrowest, the
-  // device's chip and then the notices are cut, and the least needed chips go (below): the
-  // window buttons never leave the bar (a factor under 1, alone, would give up a share of
-  // what overflows only)
+  // device's chip is cut, and the least needed chips go (below): the window buttons never
+  // leave the bar (a factor under 1, alone, would give up a share of what overflows only)
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -54,14 +53,24 @@ app-menubar {
   .pr-chip {
     height: 26px;
   }
-  .device {
+  // the audio's state is a key to the connections: its chip fills it
+  .audio {
     flex: 0 1 auto;
+    display: flex;
     min-width: 70px;
     max-width: 260px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: var(--pr-radius-sm);
+    &.is-open .pr-chip {
+      color: var(--pr-text);
+      border-color: var(--pr-light);
+    }
   }
-  .notice {
-    flex: 0 1 auto;
-    min-width: 70px;
+  .device {
+    flex: 1 1 auto;
+    min-width: 0;
   }
   // the master's level, named, in segments as a mixer shows it
   .master {

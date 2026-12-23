@@ -1,0 +1,24 @@
+:host {
+  display: grid;
+  gap: var(--pr-space-2);
+  padding: var(--pr-space-3) var(--pr-space-4);
+  border-bottom: 1px solid var(--pr-line);
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pr-space-3);
+  min-height: var(--pr-h);
+}
+.name {
+  font-size: var(--pr-size);
+  color: var(--pr-text);
+}
+.pr-seg {
+  display: flex;
+  width: 100%;
+  > button {
+    flex: 1;
+  }
+}

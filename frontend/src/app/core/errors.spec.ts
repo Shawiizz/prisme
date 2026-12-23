@@ -10,7 +10,7 @@ describe('errorText', () => {
       'Allow Prisme to use the card UMC404HD 192k',
     );
     expect(errorText({ code: 'usbRefused', card: 'UMC404HD 192k' })).toBe(
-      'The card UMC404HD 192k was not allowed: choose it again in the settings',
+      'The card UMC404HD 192k was not allowed: cable it again in the connections',
     );
   });
 

@@ -1,0 +1,34 @@
+<header>
+  <h3>
+    {{ titles().title }}
+    @if (titles().subtitle; as subtitle) {
+      <small>{{ subtitle }}</small>
+    }
+  </h3>
+  <button
+    type="button"
+    class="pr-btn pr-btn--ghost pr-btn--icon pr-reach"
+    [attr.aria-label]="'Close' | t"
+    (click)="board.close()"
+  >
+    <app-connection-icon name="close" />
+  </button>
+</header>
+<div class="scroll">
+  @let d = drawer();
+  @if (d.kind === 'device') {
+    <app-device-drawer [device]="d.device" />
+  } @else if (d.kind === 'mixer') {
+    <app-mixer-drawer />
+  } @else {
+    <app-deck-drawer [deck]="d.deck" />
+  }
+</div>
+<footer>
+  @if (away()) {
+    <button type="button" class="pr-btn" (click)="forget()">{{ 'Forget' | t }}</button>
+  }
+  <button type="button" class="pr-btn pr-btn--light done" (click)="board.close()">
+    {{ 'Done' | t }}
+  </button>
+</footer>

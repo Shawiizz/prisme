@@ -1,62 +1,60 @@
 import { Injectable, Injector, effect, inject, untracked } from '@angular/core';
+import { listen } from '@tauri-apps/api/event';
 import { EngineService } from './engine.service';
 import { NavigationService } from './navigation.service';
-import { NoticeService } from '../../shared/notice/notice';
+import { RigService, offerText } from './rig.service';
+import { Notice, NoticeService } from '../../shared/notice/notice';
 import { t } from '../i18n/i18n';
+import type { DeviceKey, DeviceOffer } from '../models/backend';
 
 /**
- * Tells the DJ, where it shows, what happened to the sound card out of sight: the card chosen
- * held by another program, and taken back once it lets go; a controller with no mixer
- * of its own whose card Prisme now mixes for.
+ * Tells the DJ, where it shows, what happened to the sound card out of sight: the card held by
+ * another program, and taken back once it lets go; the sound gone to a device just plugged in; a
+ * device that would do better than what is there, which the DJ is asked about (on the connections
+ * screen it is asked there).
  */
 @Injectable({ providedIn: 'root' })
 export class SoundCardNoticesService {
   private readonly engine = inject(EngineService);
   private readonly notices = inject(NoticeService);
   private readonly navigation = inject(NavigationService);
+  private readonly rig = inject(RigService);
   private readonly injector = inject(Injector);
+  /** The question put to the DJ, and the device it is about. */
+  private asking: { device: DeviceKey; notice: Notice } | null = null;
 
   start() {
     let held: string | null = null;
     effect(
       () => {
-        const { busy, info, settings } = this.engine.told().audio;
+        const { busy, info } = this.engine.told().audio;
         const playing = info?.device ?? '';
         untracked(() => {
-          if (busy && busy !== held) this.tellHeld(busy, playing, settings.output !== null);
-          else if (!busy && held && settings.output !== null) this.tellFree(held);
+          if (busy && busy !== held) this.tellHeld(busy, playing);
+          else if (!busy && held) this.tellFree(held);
         });
         held = busy;
       },
       { injector: this.injector },
     );
-    // a controller plugged in, or its card chosen, while Prisme runs: told once; at the start
-    // the faders simply work
-    let mixedFor: string | null | undefined;
     effect(
       () => {
-        const { allInOne, allInOneMixes, mode } = this.engine.told().routing;
-        const now = allInOne && allInOneMixes && mode === 'external' ? allInOne : null;
-        untracked(() => {
-          if (now && mixedFor !== undefined && now !== mixedFor) this.tellMixedFor(now);
-        });
-        mixedFor = now;
+        const [first] = this.rig.schematic().offers;
+        const away = !this.navigation.connections();
+        untracked(() => this.ask(away ? first : undefined));
       },
       { injector: this.injector },
     );
+    void listen<string>('sound-moved', ({ payload }) => this.tellMoved(payload));
   }
 
-  private tellHeld(card: string, playing: string, chosen: boolean) {
+  private tellHeld(card: string, playing: string) {
     this.notices.show({
       text: t('{model} is used by another program', { model: card }),
-      detail: chosen
-        ? t(
-            'Another DJ program may hold it: close it, Prisme takes the card back by itself. Meanwhile the sound plays on {device}.',
-            { device: playing },
-          )
-        : t('An audio mixer such as VoiceMeeter may hold it: the sound plays on {device}.', {
-            device: playing,
-          }),
+      detail: t(
+        'Another DJ program may hold it: close it, Prisme takes the card back by itself. Meanwhile the sound plays on {device}.',
+        { device: playing },
+      ),
       warning: true,
       stays: true,
     });
@@ -70,14 +68,29 @@ export class SoundCardNoticesService {
     });
   }
 
-  private tellMixedFor(controller: string) {
-    this.notices.show({
-      text: t('Prisme mixes for {controller}', { controller }),
-      detail: t(
-        'It has no mixer of its own: its faders, crossfader and trims go through Prisme, the headphones too.',
-      ),
+  private tellMoved(device: string) {
+    this.notices.show({ text: t('The sound plays on {device}', { device }), prominent: true });
+  }
+
+  /** Asks whether `device` does what it is offered for; none: the question put goes. */
+  private ask(device: DeviceOffer | undefined) {
+    const shown = this.asking !== null && this.notices.shown() === this.asking.notice;
+    if (!device) {
+      if (shown) this.notices.close();
+      this.asking = null;
+      return;
+    }
+    if (shown && this.asking?.device === device.key) return;
+    const notice: Notice = {
+      text: offerText(device),
+      stays: true,
       prominent: true,
-      actions: [{ label: t('Mixing settings'), run: () => this.navigation.openSettings('mixing') }],
-    });
+      actions: [
+        { label: t('Yes'), run: () => void this.rig.adopt(device.key) },
+        { label: t('No'), run: () => void this.rig.decline(device.key) },
+      ],
+    };
+    this.asking = { device: device.key, notice };
+    this.notices.show(notice);
   }
 }

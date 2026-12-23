@@ -11,74 +11,83 @@
   <app-menubar />
 
   <div class="health" data-tauri-drag-region>
-    @if (engine.audioRunning()) {
-      @if (settings.info(); as info) {
-        @if (settings.asked(); as asked) {
-          <span class="pr-chip pr-chip--warn device" [title]="asked">
-            <span class="pr-sig pr-sig--weak"></span>
-            <span class="pr-chip__text">{{ asked }}</span>
-          </span>
-        } @else if (info.missing !== null) {
-          <span
-            class="pr-chip pr-chip--warn device"
-            [title]="
-              'The sound card chosen is missing: the sound plays on {device} until it is back'
-                | t: { device: info.device }
-            "
-          >
-            <span class="pr-sig pr-sig--weak"></span>
-            <span class="pr-chip__text">{{
-              info.missing
-                ? ('{device} not found' | t: { device: info.missing })
-                : ('Sound card not found' | t)
-            }}</span>
-          </span>
-        } @else if (engine.told().audio.busy; as busy) {
-          <span
-            class="pr-chip pr-chip--warn device"
-            [title]="
-              '{busy} is held by another application (an audio mixer such as VoiceMeeter): the sound plays on {device}'
-                | t: { busy: busy, device: info.device }
-            "
-          >
-            <span class="pr-sig pr-sig--weak"></span>
-            <span class="pr-chip__text">{{ '{device} busy' | t: { device: busy } }}</span>
-          </span>
-        } @else {
-          <span
-            class="pr-sig pr-sig--ok"
-            role="img"
-            [title]="BACKEND_NAMES[info.backend] + ' · ' + info.device"
-            [attr.aria-label]="info.device"
-          ></span>
+    <button
+      type="button"
+      class="audio"
+      [class.is-open]="navigation.connections()"
+      [attr.aria-pressed]="navigation.connections()"
+      (click)="navigation.toggleConnections()"
+    >
+      @if (engine.audioRunning()) {
+        @if (settings.info(); as info) {
+          @if (settings.asked(); as asked) {
+            <span class="pr-chip pr-chip--warn device" [title]="asked">
+              <span class="pr-sig pr-sig--weak"></span>
+              <span class="pr-chip__text">{{ asked }}</span>
+            </span>
+          } @else if (info.missing !== null) {
+            <span
+              class="pr-chip pr-chip--warn device"
+              [title]="
+                'The sound card chosen is missing: the sound plays on {device} until it is back'
+                  | t: { device: info.device }
+              "
+            >
+              <span class="pr-sig pr-sig--weak"></span>
+              <span class="pr-chip__text">{{
+                info.missing
+                  ? ('{device} not found' | t: { device: info.missing })
+                  : ('Sound card not found' | t)
+              }}</span>
+            </span>
+          } @else if (engine.told().audio.busy; as busy) {
+            <span
+              class="pr-chip pr-chip--warn device"
+              [title]="
+                '{busy} is held by another application (an audio mixer such as VoiceMeeter): the sound plays on {device}'
+                  | t: { busy: busy, device: info.device }
+              "
+            >
+              <span class="pr-sig pr-sig--weak"></span>
+              <span class="pr-chip__text">{{ '{device} busy' | t: { device: busy } }}</span>
+            </span>
+          } @else {
+            <span
+              class="pr-chip device"
+              [title]="BACKEND_NAMES[info.backend] + ' · ' + info.device"
+            >
+              <span class="pr-sig pr-sig--ok"></span>
+              <span class="pr-chip__text">{{ 'Connections' | t }}</span>
+            </span>
+          }
         }
+      } @else if (settings.asked(); as asked) {
+        <span class="pr-chip pr-chip--alert device" [title]="asked">
+          <span class="pr-sig pr-sig--none"></span>
+          <span class="pr-chip__text">{{ asked }}</span>
+        </span>
+      } @else if (engine.status()?.health?.deviceLost) {
+        <span class="pr-chip pr-chip--alert device">
+          <span class="pr-sig pr-sig--none"></span>
+          <span class="pr-chip__text">{{ 'audio device lost, reconnecting…' | t }}</span>
+        </span>
+      } @else if (engine.told().audio.busy; as busy) {
+        <span
+          class="pr-chip pr-chip--alert device"
+          [title]="
+            '{device} is held by another application (an audio mixer such as VoiceMeeter): choose another sound card in the connections'
+              | t: { device: busy }
+          "
+        >
+          <span class="pr-sig pr-sig--none"></span>
+          <span class="pr-chip__text">{{ '{device} busy' | t: { device: busy } }}</span>
+        </span>
+      } @else {
+        <span class="pr-chip">
+          <span class="pr-sig pr-sig--none"></span>{{ 'audio stopped' | t }}
+        </span>
       }
-    } @else if (settings.asked(); as asked) {
-      <span class="pr-chip pr-chip--alert device" [title]="asked">
-        <span class="pr-sig pr-sig--none"></span>
-        <span class="pr-chip__text">{{ asked }}</span>
-      </span>
-    } @else if (engine.status()?.health?.deviceLost) {
-      <span class="pr-chip pr-chip--alert device">
-        <span class="pr-sig pr-sig--none"></span>
-        <span class="pr-chip__text">{{ 'audio device lost, reconnecting…' | t }}</span>
-      </span>
-    } @else if (engine.told().audio.busy; as busy) {
-      <span
-        class="pr-chip pr-chip--alert device"
-        [title]="
-          '{device} is held by another application (an audio mixer such as VoiceMeeter): choose another output in the settings'
-            | t: { device: busy }
-        "
-      >
-        <span class="pr-sig pr-sig--none"></span>
-        <span class="pr-chip__text">{{ '{device} busy' | t: { device: busy } }}</span>
-      </span>
-    } @else {
-      <span class="pr-chip">
-        <span class="pr-sig pr-sig--none"></span>{{ 'audio stopped' | t }}
-      </span>
-    }
+    </button>
     @if (library.inMemory()) {
       <span
         class="pr-chip pr-chip--alert"
@@ -88,16 +97,6 @@
         "
         >{{ 'library not saved' | t }}</span
       >
-    }
-    @if (settings.turntables() && mixer.fallback(); as outputs) {
-      <span
-        class="pr-chip pr-chip--warn notice"
-        [title]="'Each deck needs its own pair of outputs' | t"
-      >
-        <span class="pr-chip__text">{{
-          'External mixer needs {n} outputs' | t: { n: outputs }
-        }}</span>
-      </span>
     }
     @if (engine.status()?.health; as h) {
       @if (h.engineFailed) {
@@ -109,7 +108,7 @@
         <span
           class="pr-chip pr-chip--warn"
           [title]="
-            'Slowest period: {us} µs. Raise the buffer in the settings.'
+            'Slowest period: {us} µs. Choose a more stable setting for the card in the connections.'
               | t: { us: h.worstCallbackUs.toFixed(0) }
           "
         >

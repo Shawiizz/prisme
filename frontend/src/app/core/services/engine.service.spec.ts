@@ -236,28 +236,28 @@ describe('EngineService', () => {
     });
   });
 
-  describe('a deck put on its record while the driver has the turntables off', () => {
+  describe('a deck put on its record while nothing comes into it', () => {
     afterEach(() => clearMocks());
 
-    const off = (target: string | null) => ({
-      code: 'confirmTurntables',
+    const nothing = (target: string | null) => ({
+      code: 'confirmInput',
       deck: 1,
-      driver: 'usb',
+      device: 'UMC404HD',
       target,
     });
 
-    it('asks to turn them on, the action of a controller performed again once the DJ says so', async () => {
+    it('asks to plug a card in, the action of a controller performed again once the DJ says so', async () => {
       const confirm = vi.spyOn(TestBed.inject(ConfirmService), 'ask');
       confirm.mockResolvedValueOnce(false);
-      expect(await engine.failed(off('deck2.vinyl.on'))).toBe(false);
+      expect(await engine.failed(nothing('deck2.vinyl.on'))).toBe(false);
       expect(calls).toEqual([]);
       expect(engine.error()).toBeNull();
       confirm.mockResolvedValueOnce(true);
-      expect(await engine.failed(off('deck2.vinyl.on'))).toBe(true);
+      expect(await engine.failed(nothing('deck2.vinyl.on'))).toBe(true);
       expect(confirm).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          title: 'Turn the turntables on?',
-          detail: expect.stringContaining('off for the USB driver: deck B'),
+          title: 'Plug UMC404HD into the decks?',
+          detail: expect.stringContaining('Nothing comes into deck B'),
         }),
       );
       expect(calls).toEqual([
@@ -273,12 +273,12 @@ describe('EngineService', () => {
       ]);
     });
 
-    it('chooses the mode of the deck again once the DJ turns them on', async () => {
+    it('chooses the mode of the deck again once the DJ says so', async () => {
       vi.mocked(engine.call).mockRestore();
       const asked: unknown[] = [];
       mockIPC((command, args) => {
         asked.push([command, args]);
-        if (!(args as { confirmed: boolean }).confirmed) throw off(null);
+        if (!(args as { confirmed: boolean }).confirmed) throw nothing(null);
       });
       vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValueOnce(true);
       expect(await engine.setDeckMode(1, 'absolute')).toBe(true);

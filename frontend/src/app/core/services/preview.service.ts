@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { Waveform, decodeWaveform } from '../models/engine';
 import { EngineService } from './engine.service';
-import { MixerService } from './mixer.service';
+import { RigService } from './rig.service';
 
 /**
  * The preview: a track of the library heard in the headphones alone before it goes on a deck,
@@ -16,7 +16,7 @@ import { MixerService } from './mixer.service';
 @Injectable({ providedIn: 'root' })
 export class PreviewService {
   private readonly engine = inject(EngineService);
-  private readonly mixer = inject(MixerService);
+  private readonly rig = inject(RigService);
 
   /** The track previewed, from when the engine has it. */
   readonly track = computed(() => this.engine.told().preview.track);
@@ -33,9 +33,7 @@ export class PreviewService {
     return status ? shareOf(status.positionS, status.durationS) : null;
   });
   /** The headphones are apart from what the audience hears: a preview can be heard. */
-  readonly heard = computed(
-    () => this.engine.audioRunning() && this.mixer.headphonesInUse() !== null,
-  );
+  readonly heard = computed(() => this.engine.audioRunning() && this.rig.headphones());
 
   constructor() {
     // from the backend's first status on: the service starts with the app

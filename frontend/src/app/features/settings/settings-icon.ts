@@ -7,15 +7,11 @@ import { SettingsCategory } from '../../core/services/navigation.service';
   template: `
     <svg viewBox="0 0 24 24" aria-hidden="true">
       @switch (page()) {
-        @case ('audio') {
-          <path d="M4 9h3l5-4v14l-5-4H4zM16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10" />
-        }
-        @case ('turntables') {
-          <circle cx="12" cy="12" r="8.5" />
-          <circle cx="12" cy="12" r="2.5" />
-        }
-        @case ('mixing') {
-          <path d="M7 4v16M17 4v16M4 9h6M14 15h6" />
+        @case ('connections') {
+          <circle cx="5.5" cy="12" r="2.5" />
+          <circle cx="18.5" cy="6.5" r="2.5" />
+          <circle cx="18.5" cy="17.5" r="2.5" />
+          <path d="M8 12h3.5c2 0 2.5-5.5 5-5.5M11.5 12c2 0 2.5 5.5 5 5.5" />
         }
         @case ('dj') {
           <path d="M4 17l4-6 4 3 4-7 4 5" />
