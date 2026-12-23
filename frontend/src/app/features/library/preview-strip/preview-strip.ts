@@ -51,7 +51,7 @@ export class PreviewStrip {
     const track = this.preview.track();
     if (!status || !track) return '';
     const clock = `${formatClock(status.positionS)} / ${formatClock(status.durationS)}`;
-    return track.keys > 1 ? `${clock} · ${track.key + 1}/${track.keys}` : clock;
+    return track.keys > 1 ? `${clock} Â· ${track.key + 1}/${track.keys}` : clock;
   });
 
   constructor() {
