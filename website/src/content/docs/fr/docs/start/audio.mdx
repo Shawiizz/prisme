@@ -1,54 +1,122 @@
 ---
 title: Carte son et latence
-description: Choisir le pilote et la carte son, régler le buffer, router les decks et le casque, et lire le compteur de décrochages.
+description: Câbler vos cartes son aux decks sur l’écran Branchements, choisir le pilote et sa réactivité, et lire le compteur de décrochages.
 sidebar:
   order: 3
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Prisme joue sur une seule carte son à la fois. Vous la choisissez, avec son pilote et son buffer, dans **Réglages** > **Audio** ; la sortie des decks et du casque se règle dans **Réglages** > **Mixage**. Ouvrez les réglages avec le bouton **Réglages** de la barre de titre ou <kbd>Ctrl</kbd> <kbd>,</kbd> (<kbd>⌘</kbd> <kbd>,</kbd> sur Mac).
+Les cartes son se règlent sur un seul écran, **Branchements** : un schéma de câbles entre vos cartes, les decks et la table de mixage. Prisme câble de lui-même ce que vous branchez : souvent, vous n’avez rien à y faire.
 
-## Appliquer et Annuler
+## Branchements
 
-La plupart des réglages s’appliquent aussitôt. Ceux qui redémarrent l’audio (le pilote, l’interface, le buffer, l’entrée des platines et le mode de mixage) attendent dans une barre en bas des réglages : **L’audio redémarre pour appliquer ces changements.** Appuyez sur **Appliquer** pour redémarrer l’audio avec eux, ou sur **Annuler** pour les abandonner. La fenêtre des réglages ne se ferme pas tant que des changements attendent : la barre clignote à la place.
+Ouvrez-le avec la pastille de la barre de titre (un point vert et **Branchements** quand tout va bien), avec **Branchements**, la première entrée des [Réglages](/fr/docs/settings/), ou depuis la [palette de commandes](/fr/docs/interface/keyboard/#palette-de-commandes).
+
+![L’écran Branchements avec un DDJ-FLX4 : au milieu Prisme, qui mixe les deux decks, son Master câblé aux sorties 1-2 du contrôleur et son Casque aux sorties 3-4](../../../../../assets/screens/docs/connections-controller.png)
+
+- **Au milieu, Prisme** : une ligne par deck, de ce qui entre dans le deck (à gauche) à l’endroit où il joue (à droite). **Mixage**, en haut, dit qui mixe : **Prisme** ou **Externe**.
+- **À droite**, les cartes qui jouent : un bloc par carte, un port par paire de sorties (**Sorties 1-2**).
+- **À gauche**, les cartes qui apportent du son, un port par paire d’entrées (**Entrées 1-2**).
+- Un contrôleur qui a sa propre carte son forme un seul bloc, avec un port **Contrôle** que Prisme relie tout seul.
+- Une carte débranchée reste là, en pointillés, ses câbles en rouge, avec une touche **Oublier**.
+
+En haut : **Decks** vous y ramène, puis quelques mots sur l’état des choses (**Tout est branché**, ce qui ne va pas, ou une question), **Ajouter** et **Ranger**. Quand aucun audio ne tourne, **Relancer l’audio** y est aussi. En bas : les couleurs des câbles (**Master** blanc, **Casque** jaune, **Decks** vert, **Contrôle** en pointillés) et comment tourne l’audio (pilote, durée d’une période, décrochages).
+
+## Câblé tout seul
+
+| Ce que vous branchez | Ce que fait Prisme |
+| --- | --- |
+| Un contrôleur sans table de mixage à lui (DDJ-FLX4, DDJ-SB2…) | Prisme mixe : master sur les sorties 1-2, casque sur 3-4. |
+| Une interface faite pour les DJ (quatre sorties ou plus) | Chaque deck sur sa paire de sorties, pour votre table de mixage, et les entrées dans les decks : le deck A sur les entrées 1-2, le deck B sur 3-4. |
+| Un ordinateur seul | Prisme mixe sur la sortie par défaut du système, et la suit quand vous la changez. Pas de casque : il n’y a que deux sorties. |
+
+Sur un téléphone ou une tablette, Prisme mixe, quoi que vous branchiez.
+
+Avec quatre decks, une carte à huit entrées ou sorties donne sa paire à chaque deck. Avec moins, le deck C partage les paires de A, et le deck D celles de B. Voir [Dispositions et menus](/fr/docs/interface/layouts/#quatre-decks).
+
+## Brancher un appareil
+
+Tant que rien ne joue et que le son sort sur la sortie de l’ordinateur, il passe sur le contrôleur ou l’interface DJ que vous branchez, et une notification le dit (**Le son sort sur DDJ-FLX4**). Prisme demande plutôt quand un deck joue ou quand vous avez câblé le son vous-même : **Jouer sur DDJ-FLX4 ?**, **Oui** ou **Non**. Il demande aussi quand vous branchez un contrôleur alors que le son sort sur une interface.
+
+À côté d’un contrôleur pour lequel Prisme mixe, une interface n’est proposée que pour ses entrées : **Brancher UMC404HD 192k sur les decks ?** Après un **Non**, la question n’est plus posée pour cet appareil. Vous pouvez toujours le faire venir avec **Ajouter**.
+
+Chaque appareil garde son câblage, avec vos corrections : rebranchez-le, il est comme vous l’avez laissé.
+
+## Changer les câbles
+
+- **Tirer un câble** : faites glisser depuis un port d’où quelque chose sort (le côté droit de Prisme, ou les entrées d’une carte) jusqu’au port où il va.
+- **Jouer sur une sortie de plus** : faites glisser de nouveau depuis le même port. La même chose peut jouer sur plusieurs sorties, sur plusieurs cartes.
+- **Déplacer un câble** : faites glisser son extrémité, là où il arrive, vers un autre port.
+- **Couper un câble** : pointez-le et appuyez sur la croix en son milieu, ou faites glisser son extrémité et lâchez-la dans le vide. Une notification propose **Annuler**.
+
+Le port d’un deck prend un seul câble. Une sortie en prend plusieurs, qui s’additionnent.
+
+Déplacez un bloc par son en-tête pour arranger l’écran. **Ranger**, après confirmation, coupe tous les câbles et les repose tout seul, les cartes remises à leur place.
+
+Au clavier : <kbd>Enter</kbd> sur un port prend un câble, <kbd>Enter</kbd> sur un autre port l’y branche, <kbd>Delete</kbd> le coupe, <kbd>Esc</kbd> le lâche.
+
+Un câble déplacé entre des appareils déjà en service prend effet aussitôt, sans coupure du son. Changer d’appareil, de pilote ou de période redémarre l’audio un instant.
 
 <Aside type="caution">
-Appliquer redémarre l’audio : le son se coupe un instant. Faites-le avant votre set, pas pendant.
+Choisissez vos cartes son, leurs pilotes et leur réactivité avant votre set, pas pendant.
 </Aside>
 
-![Réglages, Audio avec le type de pilote ASIO : le pilote ASIO, le buffer par défaut du pilote et la ligne de latence avec sa sortie, son entrée et la mesure](../../../../../assets/screens/docs/audio-asio.png)
+**Ajouter** propose les appareils branchés qui ne sont pas à l’écran, puis **Retour cabine**, **Micro**, **Ligne aux**, **Enregistrement** et **Disque simulé**. Choisissez de nouveau l’un de ces cinq pour le retirer, ses câbles coupés. Sous Windows et Linux, **Autre pilote…** cherche ce qu’aucune carte son du système ne représente : un pilote ASIO qui joue sur plusieurs cartes, le serveur JACK.
 
-## Type de pilote
+## Sorties par deck ou table de mixage logicielle
 
-La ligne **Type de pilote** liste les pilotes que propose votre système. ASIO et JACK répondent le plus vite, puis WASAPI exclusif ; les autres marchent avec tous les périphériques.
+**Mixage**, en haut de Prisme, décide qui mixe :
+
+| Mixage | Ce qui sort |
+| --- | --- |
+| **Prisme** | Les decks entrent dans la [table de mixage logicielle](/fr/docs/mixer/mixer/) de Prisme : une voie par deck, un crossfader, **Master**, **Casque** et, si vous l’ajoutez, **Retour cabine**, chacun câblé à une carte. |
+| **Externe** | La ligne de chaque deck file droit vers des sorties à lui, pour une table de mixage. **Casque** ne joue que l'[écoute d’un morceau](/fr/docs/mixer/headphones/#écoute-au-casque) de la bibliothèque. |
+
+En **Externe** avec moins de quatre sorties, un deck qui n’a pas de paire reste dans la table de Prisme.
+
+Appuyez sur **Table Prisme**, au milieu de Prisme, pour les réglages de la table : **Mixage**, **Courbe du crossfader** (**Douce** ou **Franche**), **Limiteur du master**, **Talkover** et **Format d’enregistrement** (**FLAC** ou **WAV**). En **Externe**, la touche à droite de **Mixage** ouvre ce qu’il en reste : **Mixage** et **Format d’enregistrement**.
+
+## Casque et retour cabine
+
+Faites glisser depuis **Casque** jusqu’à la paire de sorties de votre casque. Avec un contrôleur, ou une interface sur laquelle Prisme mixe, c’est fait pour vous sur les sorties 3-4. Pour des enceintes de cabine, **Ajouter** > **Retour cabine**, puis faites glisser depuis **Retour cabine** vers une paire libre. Voir [Casque et pré-écoute](/fr/docs/mixer/headphones/) et [Retour cabine](/fr/docs/mixer/inputs/#retour-cabine).
+
+## Les réglages d’une carte
+
+Appuyez sur l’en-tête d’une carte.
+
+![Les réglages d’une carte, ouverts à droite de l’écran Branchements : son pilote, sa réactivité, sa fréquence et la mesure de latence](../../../../../assets/screens/docs/connections-card.png)
+
+| Réglage | Effet |
+| --- | --- |
+| **Pilote** | **Auto** (le pilote ASIO du fabricant pour une carte faite pour les DJ, sinon celui du système), ou l’un des pilotes qui atteignent cette carte. Voir le tableau ci-dessous. |
+| **Réactivité** | **Auto**, **Rapide**, **Équilibrée** ou **Stable** : la période demandée au pilote, sa durée affichée à côté. |
+| **Fréquence** | La fréquence d’échantillonnage de la carte. |
+| **Latence** | Mesure l’aller-retour à travers la carte. Voir [Mesurer la latence](#mesurer-la-latence). |
+| **Profil** | Pour un contrôleur, le modèle sous lequel Prisme le connaît. |
+
+Un réglage qui n’offre aucun choix sur une carte n’apparaît pas.
+
+### Pilote
 
 | Pilote | Système | Ce que c’est |
 | --- | --- | --- |
-| **WASAPI** | Windows | L’audio partagé de Windows. Fonctionne avec tous les périphériques et laisse les autres applications jouer en même temps, avec plus de latence. Le choix par défaut sous Windows. |
+| **WASAPI** | Windows | L’audio partagé de Windows. Fonctionne avec tous les périphériques et laisse les autres applications jouer en même temps, avec plus de latence. Ce que prend **Auto** sous Windows pour une carte sans pilote de son fabricant. |
 | **WASAPI exclusif** | Windows | L’audio de Windows avec la carte son tenue par Prisme seul : quelques millisecondes de latence, et plus de son des autres applications sur cette carte tant que Prisme joue. |
-| **ASIO** | Windows | Le pilote basse latence propre à la carte son, installé avec son logiciel. Un seul pilote porte à la fois les sorties et les entrées. |
+| **ASIO** | Windows | Le pilote basse latence propre à la carte son, installé avec son logiciel. Un seul pilote porte à la fois les sorties et les entrées. Ce que prend **Auto** pour une carte faite pour les DJ (quatre sorties ou plus), une fois installé. |
 | **Core Audio** | macOS | L’audio de macOS, basse latence tel quel. |
-| **ALSA** | Linux | La carte son elle-même, ou le serveur de son via son périphérique `default`. Le choix par défaut sous Linux. |
+| **ALSA** | Linux | La carte son elle-même, ou le serveur de son via son périphérique `default`. Ce que prend **Auto** sous Linux. |
 | **JACK** | Linux | Le serveur JACK, ou PipeWire à sa place : basse latence, et partagé avec les autres applications audio. |
 | **AAudio** | Android | L’audio d’Android : le téléphone lui-même, ou la carte son qui y est branchée. |
 | **USB** | Android | Une carte son USB pilotée par Prisme lui-même, avec tous ses canaux, là où l’audio d’Android n’en atteint que certains. |
 
-Choisir un autre pilote remet l’interface et le buffer aux valeurs par défaut de ce pilote.
-
 ### Windows : WASAPI ou ASIO
 
-Avec une interface DJ, utilisez **ASIO** si son fabricant fournit un pilote ASIO : la latence est plus basse et les entrées des platines passent par le même pilote. Avec ASIO, la ligne de l’interface s’appelle **Pilote ASIO**, et sur la page **Platines** un interrupteur, **Platines branchées sur les entrées de ce pilote**, utilise les entrées de la même carte.
+Avec une interface DJ, installez le pilote ASIO de son fabricant, s’il y en a un : la latence est plus basse, et les entrées passent par le même pilote. Prisme le prend tout seul. S’il ne s’ouvre pas, parce qu’une autre application le tient, la carte joue par WASAPI jusqu’à ce que vous la rebranchiez. Pour une carte à deux sorties, choisissez **ASIO** sous **Pilote**.
 
-Avec **WASAPI**, les sorties et l’entrée des platines se choisissent séparément : la **Sortie** ici, l’**Entrée (interface DVS)** sur la page **Platines**. Quand la sortie est **Périphérique par défaut**, Prisme suit la sortie par défaut de Windows si vous la changez.
+Une interface à plus de quatre sorties n’est reconnue comme interface DJ qu’à travers ASIO : sans son pilote, câblez-la vous-même.
 
-Sans pilote ASIO, **WASAPI exclusif** s’en approche : Prisme tient la carte pour lui seul, et
-le **Buffer** descend jusqu’à la période la plus courte que prend la carte, souvent 3 ms. Les
-autres applications (un navigateur, un appel) n’ont plus de son sur cette carte pendant ce
-temps. Les sorties et l’entrée des platines se choisissent séparément, comme avec WASAPI. Si
-Windows refuse, autorisez-le dans les propriétés de la carte : dans le panneau **Son**, les
-**Propriétés** de la carte, onglet **Avancé**, **Autoriser les applications à prendre le
-contrôle exclusif de ce périphérique**.
+Sans pilote ASIO, **WASAPI exclusif** s’en approche : Prisme tient la carte pour lui seul, avec la période la plus courte qu’elle accepte, souvent 3 ms. Les autres applications (un navigateur, un appel) n’ont plus de son sur cette carte pendant ce temps. Si Windows refuse, autorisez-le dans les propriétés de la carte : dans le panneau **Son**, les **Propriétés** de la carte, onglet **Avancé**, **Autoriser les applications à prendre le contrôle exclusif de ce périphérique**.
 
 ### Linux : ALSA et JACK
 
@@ -56,39 +124,28 @@ contrôle exclusif de ce périphérique**.
 
 ### Android : AAudio et USB
 
-**AAudio** joue là où Android envoie le son : le haut-parleur ou le casque du téléphone, ou une carte son USB branchée. Certaines cartes n’arrivent sur Android qu’avec une partie de leurs canaux ; choisissez alors **USB**, et Prisme pilote la carte lui-même. Android vous demande d’autoriser Prisme à ouvrir la carte. Avec USB, la ligne de l’interface s’appelle **Carte son USB**, et **La première branchée** prend la première carte trouvée. Voir [Téléphone et tablette](/fr/docs/interface/phone/#cartes-son-usb).
+**AAudio** joue là où Android envoie le son : le haut-parleur ou le casque du téléphone, ou une carte son USB branchée. Certaines cartes n’arrivent sur Android qu’avec une partie de leurs canaux ; choisissez alors **USB**, et Prisme pilote la carte lui-même. Android vous demande d’autoriser Prisme à ouvrir la carte. Voir [Téléphone et tablette](/fr/docs/interface/phone/#cartes-son-usb).
 
-## Sortie
+### Réactivité
 
-La ligne **Sortie** liste les périphériques du pilote choisi, chacun avec son nombre de canaux et sa fréquence d’échantillonnage. **Périphérique par défaut** suit celui du système.
+La période, c’est la quantité d’audio que Prisme calcule à la fois. Elle fixe le délai entre un geste (une main sur le disque, un appui sur CUE) et ce que vous entendez.
 
-- **Deux sorties** (un portable, une carte USB simple) : les decks sont mixés par la table de mixage logicielle de Prisme sur les sorties 1-2.
-- **Quatre sorties ou plus** (une interface DJ) : chaque deck peut aller sur sa propre paire de sorties, vers une table de mixage. Voir [plus bas](#sorties-par-deck-ou-table-de-mixage-logicielle).
+- **Rapide** répond le plus vite. C’est ce que demande le scratch en vinyle timecode.
+- **Stable** est à prendre quand le son craque. Une période trop courte pour l’ordinateur provoque des décrochages : de courts trous qu’on entend comme des clics.
 
-Les entrées des platines se règlent sur la page **Platines** : le deck A lit les entrées 1-2, le deck B les entrées 3-4. Voir [Configurer le contrôle vinyle](/fr/docs/dvs/setup/).
+Pour trouver le vôtre, jouez deux decks avec stems et effets pendant quelques minutes et surveillez la pastille **Décrochages** de la barre de titre. Si elle ne vient pas, gardez votre réglage ; si elle apparaît, prenez le réglage plus stable suivant.
 
-## Buffer
-
-Le buffer, c’est la quantité d’audio que Prisme calcule à la fois. Il fixe le délai entre un geste (une main sur le disque, un appui sur CUE) et ce que vous entendez.
-
-La ligne **Buffer** propose **Valeur du pilote** et les tailles que l’interface accepte, de 32 à 2048 échantillons, chacune avec sa durée en millisecondes à la fréquence d’échantillonnage de l’interface. À 48 kHz, 256 échantillons durent 5,3 ms.
-
-- **Plus petit, c’est plus réactif.** Scratcher en vinyle timecode demande un petit buffer.
-- **Augmentez-le si le son craque.** Un buffer trop petit pour l’ordinateur provoque des décrochages : de courts trous qu’on entend comme des clics.
-
-Pour trouver le vôtre, partez de **Valeur du pilote**, jouez deux decks avec stems et effets pendant quelques minutes, et surveillez la pastille **Décrochages** de la barre de titre, qui apparaît dès le premier décrochage. Baissez le buffer d’un cran à la fois tant qu’il reste à zéro ; remontez d’un cran dès qu’il bouge.
-
-Avec JACK, le buffer est celui du serveur JACK : changez-le dans vos réglages JACK ou PipeWire.
+Avec JACK, la période est celle du serveur JACK : changez-la dans vos réglages JACK ou PipeWire.
 
 ## Mesurer la latence
 
-La ligne **Latence** mesure l’aller-retour réel à travers votre carte son, avec les périphériques en service : le temps des platines aux enceintes en passant par Prisme.
+**Latence**, dans les réglages d’une carte, mesure l’aller-retour réel à travers votre carte son : le temps des platines aux enceintes en passant par Prisme. Elle apparaît pour une carte qui a des entrées et des sorties.
 
 <Steps>
 
-1. Reliez une sortie de votre carte son à une entrée avec un câble.
+1. Reliez une sortie de votre carte son à l’une de ses entrées avec un câble audio.
 
-2. Choisissez cette sortie dans **Sortie** et cette entrée dans **Entrée**, numérotées comme sur la carte.
+2. Choisissez cette sortie dans la liste des sorties (**Sortie 1**…) et cette entrée dans celle des entrées (**Entrée 1**…), numérotées comme sur la carte.
 
 3. Appuyez sur **Mesurer**. Prisme arrête l’audio, joue des clics pendant trois secondes, chronomètre leur retour, puis relance l’audio. Le résultat s’affiche en millisecondes.
 
@@ -98,51 +155,38 @@ La ligne **Latence** mesure l’aller-retour réel à travers votre carte son, a
 Les clics sont joués à plein niveau. Débranchez vos enceintes et retirez votre casque de cette sortie avant de mesurer, et ne mesurez jamais pendant un set.
 </Aside>
 
-Le limiteur du master de la table de mixage logicielle ajoute 1 ms à ce que vous mesurez. Vous pouvez le désactiver dans **Réglages** > **Mixage** > **Limiteur du master**.
+Le limiteur du master de la table de mixage logicielle ajoute 1 ms à ce que vous mesurez. Vous pouvez le désactiver dans les [réglages de la table](#sorties-par-deck-ou-table-de-mixage-logicielle).
 
-## Sorties par deck ou table de mixage logicielle
+## Plusieurs cartes son à la fois
 
-**Réglages** > **Mixage** > **Mixage** décide qui mixe :
+Le son peut jouer sur la carte de votre contrôleur pendant que les decks prennent leurs entrées sur une interface, des decks peuvent jouer sur des cartes à eux, et le master sur deux cartes. Il suffit de câbler.
 
-| Choix | Ce qui sort |
-| --- | --- |
-| **Table de mixage externe : deck A sur les sorties 1-2, deck B sur 3-4** | Chaque deck sur sa propre paire, vers les voies d’une table de mixage. La colonne de mixage n’affiche pas de table, seulement le niveau envoyé aux sorties de chaque deck. Le choix par défaut sur un ordinateur. |
-| **Table de mixage logicielle : master sur les sorties 1-2** | Prisme mixe : une voie par deck avec trim, égaliseur et fader, un crossfader, le master sur les sorties 1-2 et le casque sur une autre paire. Le choix par défaut sur un téléphone. |
+La première carte mène ; les autres suivent son horloge à travers un petit tampon, qui leur ajoute 10 à 35 ms selon leurs pilotes. Gardez autant que possible sur la même carte ce qui doit être immédiat (les disques que vous scratchez, le son principal et le casque). Des cartes réglées sur des fréquences différentes jouent ensemble : la première garde la sienne, et Prisme convertit pour les autres.
 
-Si vous choisissez la table externe mais que l’interface n’a pas assez de sorties, c’est la table de mixage logicielle qui tourne, et la barre de titre indique **Table externe : 4 sorties nécessaires** quand des platines sont configurées. Changer le mode de mixage attend **Appliquer**.
+- Windows charge un seul pilote ASIO à la fois. En **Auto**, une deuxième carte prend WASAPI.
+- **WASAPI exclusif**, et **USB** sur Android, ne tournent que seuls.
 
-Avec quatre decks, une interface qui a une paire de sorties par deck donne la sienne à chacun (C sur 5-6, D sur 7-8). Sur une interface à quatre sorties, C partage les sorties et la platine de A, et D celles de B. Voir [Dispositions et menus](/fr/docs/interface/layouts/#quatre-decks).
-
-La table de mixage logicielle elle-même est décrite dans [La table de mixage](/fr/docs/mixer/mixer/).
-
-## Casque
-
-**Réglages** > **Mixage** > **Casque** choisit la paire de sorties sur laquelle joue le casque :
-
-- **Automatique** prend les sorties 3-4 d’une interface DJ, jamais les canaux surround d’un ordinateur.
-- **Sorties 3-4**, **Sorties 5-6** et ainsi de suite le mettent sur la paire de votre choix.
-- **Pas de casque** ne l’envoie nulle part.
-
-Sous la ligne, Prisme indique où il s’entend sur l’interface en service (**En ce moment sur les sorties 3-4.**) ou qu’il n’y en a **Pas de casque sur ce périphérique.**
-
-Avec la table de mixage logicielle, le casque joue les decks en pré-écoute et le master, mélangés ou séparés. Avec une table de mixage externe, la pré-écoute se fait sur la table : seule l’écoute d’un morceau de la bibliothèque joue sur la paire casque de Prisme, sur une paire qu’aucun deck n’utilise. Voir [Casque et pré-écoute](/fr/docs/mixer/headphones/).
-
-Sur une interface à quatre sorties ou plus, **Retour cabine** envoie le master vers les enceintes de la cabine sur une paire à lui, à son propre niveau.
+Une carte qui ne peut pas tourner à côté des autres est signalée comme non utilisée, en haut des **Branchements**.
 
 ## La barre de titre
 
-La barre de titre montre d’un coup d’œil l’état de l’audio :
+La pastille de la barre de titre dit comment va le son. Appuyez dessus pour ouvrir les **Branchements**.
 
 | Pastille | Signification |
 | --- | --- |
-| Voyant vert | L’audio tourne. Posez le pointeur dessus pour voir le pilote et l’interface. |
+| Point vert, **Branchements** | L’audio tourne. Posez le pointeur dessus pour voir le pilote et l’interface. |
+| Une question | Prisme attend votre autorisation d’utiliser une carte son USB (Android). |
+| **… introuvable**, **Carte son introuvable** | Une carte que vous avez câblée est absente : le son sort sur un autre appareil en attendant son retour. |
+| **… occupé** | Une autre application, un mixeur audio comme VoiceMeeter, tient la carte. |
+| **interface audio perdue, reconnexion…** | L’interface a disparu. Prisme relance l’audio dès qu’il le peut. |
+| **audio arrêté** | Aucun audio ne tourne : ouvrez les **Branchements** et appuyez sur **Relancer l’audio**. |
+
+D’autres pastilles peuvent l’accompagner :
+
+| Pastille | Signification |
+| --- | --- |
 | **Décrochages** *n* | Les périodes que le moteur n’a pas pu finir à temps depuis le démarrage de l’audio. Affichée, en ambre, dès le premier. Posez le pointeur dessus pour la période la plus lente. |
-| **audio arrêté** | Aucun audio ne tourne : ouvrez **Réglages** > **Audio**. |
-| **interface audio perdue, reconnexion…** | L’interface a disparu. Prisme relance l’audio dès qu’elle revient. |
-| **erreur du moteur audio** | Le moteur audio a échoué. Appliquez à nouveau les réglages pour le relancer. |
-| **… introuvable**, **Carte son introuvable** | La carte son que vous avez choisie est absente : le son sort sur une autre interface en attendant son retour. |
-| **… occupé** | Une autre application, un mixeur audio comme VoiceMeeter, tient l’interface que vous avez choisie : le son sort sur une autre sortie. |
-| **Table externe : 4 sorties nécessaires** | Avec des platines configurées, chaque deck a besoin de sa propre paire de sorties et l’interface ne les a pas. |
+| **erreur du moteur audio** | Le moteur audio a échoué : appuyez sur la pastille pour le relancer. Si cela revient, prenez une **Réactivité** plus stable ou un autre **Pilote** dans les réglages de la carte. |
 | **bibliothèque non enregistrée** | La bibliothèque n’a pas pu être ouverte : voir [Dépannage](/fr/docs/help/troubleshooting/). |
 
 À côté, le vumètre du master : gris jusqu’à −6 dB, ambre au-dessus, son dernier segment rouge au maximum.
@@ -155,7 +199,7 @@ Quand le compteur bouge :
 
 <Steps>
 
-1. Augmentez le buffer d’un cran dans **Réglages** > **Audio** et appliquez.
+1. Dans les réglages de la carte, prenez une **Réactivité** plus stable.
 
 2. Fermez les autres applications gourmandes et, sur un portable, branchez le chargeur : sur batterie, le processeur peut ralentir.
 
@@ -167,10 +211,10 @@ Quand le compteur bouge :
 
 ## Quand l’interface disparaît
 
-Si la carte son est débranchée ou s’arrête, Prisme affiche **interface audio perdue, reconnexion…** et réessaie, tout de suite puis toutes les quelques secondes. Quand la carte revient, l’audio redémarre avec les decks là où ils en étaient. Si la carte était éteinte au démarrage de Prisme, l’audio démarre sur les périphériques par défaut du système et passe sur votre carte dès qu’elle apparaît. En attendant, la pastille de la carte son dans la barre de titre passe en orange et dit quelle carte manque (**UMC404HD 192k introuvable**) : vous voyez d’un coup d’œil que le son ne sort pas là où vous l’attendez.
+Si la carte sur laquelle sort le son est débranchée, ses câbles l’attendent. Le son sort sur la sortie par défaut du système pendant ce temps, la barre de titre dit quelle carte manque (**UMC404HD 192k introuvable**), et le son revient tout seul sur la carte quand vous la rebranchez, les decks là où ils en étaient. Débrancher une carte qui ne fait qu’alimenter les decks n’arrête pas la musique.
 
-Prisme retient aussi l’audio réglé sur chaque carte son : son pilote, ses sorties, les entrées des platines. Rebranchez cette carte, ou démarrez Prisme avec elle quand celle enregistrée manque, et ses réglages reviennent tout seuls. Si un deck joue, la carte vous est proposée à la place, pour que rien ne change sous vos mains.
+Pour retirer une carte dont vous ne vous servez plus, appuyez sur **Oublier**.
 
-## Platine simulée
+## Disque simulé
 
-Pour essayer le contrôle vinyle sans platines, activez **Réglages** > **Platines** > **Platine simulée** : Prisme joue une platine sur le deck A, timecode compris. L’entrée des platines est désactivée pendant ce temps. Voir [Configurer le contrôle vinyle](/fr/docs/dvs/setup/).
+Pour essayer le contrôle vinyle sans platine, **Ajouter** > **Disque simulé**, puis faites-le glisser jusqu’au deck A. Prisme y joue un disque à lui, timecode compris, et ne lit pas les vraies entrées pendant ce temps. Voir [Configurer le contrôle vinyle](/fr/docs/dvs/setup/).

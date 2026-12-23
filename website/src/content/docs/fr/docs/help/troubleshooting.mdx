@@ -15,7 +15,7 @@ disques timecode, voir [Dépannage du timecode](/fr/docs/dvs/troubleshooting/).
 
 ## La barre de titre
 
-Dans la barre de titre, un voyant vert dit que l’audio tourne (posez le pointeur dessus pour voir le pilote et l’interface), et des pastilles apparaissent quand quelque chose ne va pas :
+Dans la barre de titre, une pastille avec un point vert, **Branchements**, dit que l’audio tourne (posez le pointeur dessus pour voir le pilote et l’interface ; appuyez dessus pour ouvrir les [Branchements](/fr/docs/start/audio/#branchements)). Des pastilles disent quand quelque chose ne va pas :
 
 | Pastille | Signification |
 | --- | --- |
@@ -26,19 +26,18 @@ Dans la barre de titre, un voyant vert dit que l’audio tourne (posez le pointe
 | **… introuvable**, **Carte son introuvable** | La carte son que vous avez choisie est absente ; le son sort sur une autre interface en attendant son retour. |
 | **… occupé** | Une autre application tient la carte son que vous avez choisie ; le son sort sur une autre sortie. |
 | **bibliothèque non enregistrée** | La bibliothèque n’a pas pu être ouverte : les cues, corrections et crates modifiés maintenant seront perdus en quittant. |
-| **Table externe : 4 sorties nécessaires** | Chaque deck a besoin de sa propre paire de sorties, et le périphérique ne les a pas. |
 
 ## Décrochages audio
 
 Des clics, des craquements ou de courts trous dans le son, et le compteur **Décrochages** qui
 grimpe. Chaque décrochage est une période que l’ordinateur n’a pas terminée à temps.
 
-- **Augmentez le buffer.** Dans **Réglages**, **Audio**, **Buffer**, prenez la taille
-  au-dessus, appuyez sur **Appliquer**, et jouez un moment. Survolez la pastille
-  **Décrochages** : elle affiche la période la plus lente ; si celle-ci approche la durée
-  d’une période, le buffer est trop petit pour cet ordinateur.
-- **Prenez le pilote le plus rapide.** Sur Windows, ASIO tient en général un buffer plus
-  petit que WASAPI ; sans pilote ASIO, WASAPI exclusif. Sur Linux, JACK (PipeWire compris) plutôt qu’ALSA à travers le serveur de
+- **Prenez un réglage plus stable.** Aux **Branchements**, appuyez sur la carte et choisissez
+  la **Réactivité** suivante, puis jouez un moment. Survolez la pastille **Décrochages** : elle
+  affiche la période la plus lente ; si celle-ci approche la durée d’une période, la période est
+  trop courte pour cet ordinateur.
+- **Prenez le pilote le plus rapide.** Sur Windows, ASIO tient en général une période plus
+  courte que WASAPI ; sans pilote ASIO, WASAPI exclusif. Sur Linux, JACK (PipeWire compris) plutôt qu’ALSA à travers le serveur de
   son.
 - **Laissez le processeur au son.** Gardez **Mettre l’analyse de la bibliothèque en pause
   quand un deck joue** activé (**Réglages**, **Bibliothèque**). Séparer des stems sur le
@@ -62,30 +61,29 @@ titre affiche **interface audio perdue, reconnexion…**. Prisme réessaie aussi
 fois dans la seconde qui suit, puis toutes les deux secondes. Dès que l’interface est de
 retour, l’audio redémarre avec les decks là où ils en étaient, en lecture s’ils jouaient.
 
-Si l’interface choisie est absente au démarrage de Prisme, il joue en attendant sur le
-périphérique par défaut du système, garde votre choix dans les réglages, et passe sur votre
-interface dès qu’elle apparaît.
+Si l’interface que vous avez câblée est absente au démarrage de Prisme, il joue en attendant
+sur la sortie par défaut du système, garde vos câbles, et passe sur votre interface dès
+qu’elle apparaît.
 
 ## L’erreur du moteur audio
 
 **erreur du moteur audio** signifie que le moteur audio est tombé en panne. Prisme le
 redémarre tout seul, jusqu’à trois fois par minute ; au-delà, la panne ne ferait que revenir,
-il reste donc silencieux. Ouvrez **Réglages**, **Audio**, ne changez rien et appliquez à
-nouveau, ou choisissez un autre buffer ou un autre pilote et appuyez sur **Appliquer**.
-Enregistrez ensuite un rapport de diagnostic (voir plus bas) et envoyez-le : cela ne devrait
-pas arriver.
+il reste donc silencieux. Changez la **Réactivité** ou le **Pilote** de la carte aux
+**Branchements**, ou redémarrez Prisme. Enregistrez ensuite un rapport de diagnostic (voir
+plus bas) et envoyez-le : cela ne devrait pas arriver.
 
 ## Pas de son, ou audio arrêté
 
-- **audio arrêté** : l’audio n’a pas pu démarrer. Ouvrez **Réglages**, **Audio**, choisissez
-  la **Sortie** (ou un autre **Type de pilote**) et appuyez sur **Appliquer**. En cas
-  d’échec, la raison s’affiche en bas de la page.
-- L’audio tourne mais on n’entend rien : vérifiez **Mixage** dans **Réglages**, **Mixage**.
-  Avec **Table de mixage externe**, le deck A joue sur les sorties 1-2 et le deck B sur les
-  3-4, vers une table de mixage ; si rien n’est branché sur ces sorties, vous n’entendez rien.
-  Avec **Table de mixage logicielle**, le master est sur les sorties 1-2.
-- Sur Android, si Prisme n’a pas été autorisé à écouter les entrées, les réglages indiquent
-  **Autorisez Prisme à écouter les entrées de la carte son, puis appliquez à nouveau**.
+- **audio arrêté** : l’audio n’a pas pu démarrer. Ouvrez les **Branchements** et regardez les
+  cartes : une carte en pointillés est débranchée, et le haut de l’écran dit ce qui ne va pas.
+  Essayez un autre **Pilote** dans les réglages de la carte, ou **Ranger**.
+- L’audio tourne mais on n’entend rien : suivez les câbles aux **Branchements**. Avec
+  **Mixage** sur **Externe**, chaque deck joue sur ses sorties, vers une table de mixage ; si
+  rien n’y est branché, vous n’entendez rien. Avec **Prisme**, le son sort par le câble
+  **Master**.
+- Sur Android, si Prisme n’a pas été autorisé à écouter les entrées, autorisez-le quand Android
+  le demande.
 - **… occupé**, dans la barre de titre : un autre logiciel (de DJ, de MAO, un mixeur audio
   comme VoiceMeeter) tient votre carte son, et le son sort ailleurs en attendant.
   Fermez ce logiciel : Prisme reprend la carte tout seul et vous le dit.

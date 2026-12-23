@@ -66,7 +66,7 @@ The track does not start at the very edge of the record: on the Serato records i
 seconds in (20.7 seconds of music at 45 rpm), on the control CD at once. The grooves before are where you put the needle down;
 the deck plays silence there, its track waiting at the start, and the music begins when the
 needle reaches that point. Set another start in the **Lead-in (s)** field of the turntable's
-panel, see [Lead-in](/docs/dvs/setup/#lead-in).
+deck's settings, see [Lead-in](/docs/dvs/setup/#lead-in).
 
 ## Relative mode (REL)
 
@@ -99,7 +99,7 @@ The deck plays by itself with its own PLAY button, CUE and tempo fader, as witho
 turntables. Choosing REL or ABS again hands it back to the record.
 
 Choosing INT while the record plays, or giving the turntable to the other deck of the pair
-(see [Choose the inputs](/docs/dvs/setup/#choose-the-inputs)), does not stop the music: the deck
+(see [Cable the decks](/docs/dvs/setup/#cable-the-decks)), does not stop the music: the deck
 plays on at the record's tempo, which its tempo fader moves to, and in the record's direction.
 A record standing still leaves it stopped.
 
@@ -116,7 +116,8 @@ were.
 By default the deck follows the record to its end, and stops with it: a record often runs on
 with nothing to play, and a set on side B leaves 15 minutes before the end.
 
-Turn on **Play on past the end of the record** in **Settings**, **Turntables**, and when the
+Turn on **Play on past the end of the record** in the settings of a deck, in
+**Connections**, and when the
 needle reaches the end of the timecode while the track plays forward (at least at half speed),
 the deck does not stop with the music: it plays on by itself at the speed the record last
 had. The deck's mode list then reads **INT**, and its light says **The needle reached the end of the
@@ -148,13 +149,14 @@ backspins sound as they are played. A few things help:
 - Held still under a finger, the track barely sounds, and dragged slowly it is softer, as a
   needle in a groove. A scratch is at full level.
 - Needle bounces are held: when the signal drops for a moment while the record turns, the
-  speed is kept until it comes back, and the turntable's panel reads **unsteady**. Clicks of
+  speed is kept until it comes back, and the deck's settings read **unsteady**. Clicks of
   dust on the record are ignored.
 - In ABS a needle that skips makes the track skip by the same amount. REL ignores skips.
-- For cuts, set the crossfader curve to **SHARP** in **Settings**, **Mixing**, or use a
+- For cuts, set the crossfader curve to **Sharp** in the [mixer's settings](/docs/start/audio/#outputs-per-deck-or-software-mixer), or use a
   hardware mixer's own curve.
 
 <Aside type="tip">
-To try all this without turntables, turn on **Simulated turntable** in **Settings**,
-**Turntables**: deck A is fed a record that plays for four seconds then scratches for two.
+To try all this without turntables, choose **Add** > **Simulated record** in **Connections**
+and drag it into deck A: it plays for four seconds then scratches for two.
+
 </Aside>

@@ -7,41 +7,35 @@ sidebar:
 
 import { Aside } from '@astrojs/starlight/components';
 
-La plupart des problèmes de timecode se voient sur le panneau de la platine avant de
-s’entendre. Ouvrez **Réglages**, **Platines**, jouez le disque, et regardez l’oscilloscope et
-les quatre indications de son panneau (voir [Lire le signal](/fr/docs/dvs/setup/#lire-le-signal)).
+La plupart des problèmes de timecode se voient sur le signal du deck avant de s’entendre.
+Ouvrez les **Branchements**, appuyez sur le nom du deck, jouez le disque, et regardez
+l’oscilloscope et ses indications (voir [Lire le signal](/fr/docs/dvs/setup/#lire-le-signal)).
 Cherchez ensuite le symptôme ci-dessous.
 
 ## La liste des modes n’apparaît pas sur le deck
 
-Le deck n’affiche sa liste des modes (**INT**, **REL**, **ABS**, **THRU**) que lorsque Prisme lit des platines. Vérifiez,
-dans **Réglages**, **Platines**, que **Entrée (interface DVS)** indique bien votre interface
-(avec ASIO, que **Platines branchées sur les entrées de ce pilote** est activé) et que vous
-avez appuyé sur **Appliquer**. La liste des entrées affiche chaque périphérique avec son nombre
-de canaux, par exemple **4 canaux**.
+Le deck n’affiche sa liste des modes (**INT**, **REL**, **ABS**, **THRU**) que lorsque quelque
+chose entre dans les decks. Vérifiez aux **Branchements** qu’un câble va d’une paire d’entrées
+de votre interface au deck, et que l’interface n’est pas en pointillés (débranchée). Si elle
+n’a pas d’entrées à l’écran, essayez un autre **Pilote** dans ses réglages : sous Windows,
+**ASIO**.
 
-Le périphérique doit avoir au moins deux canaux d’entrée. S’il n’en a aucun, les sorties et
-les entrées sont peut-être deux périphériques distincts : avec WASAPI, Core Audio et ALSA,
-choisissez les entrées sous **Entrée (interface DVS)**, séparément de la **Sortie** dans
-**Audio**.
-
-Sur Android, Prisme doit être autorisé à écouter les entrées. Si vous avez refusé, les
-réglages affichent **Autorisez Prisme à écouter les entrées de la carte son, puis appliquez
-à nouveau**.
+Sur Android, Prisme doit être autorisé à écouter les entrées : autorisez-le quand Android le
+demande.
 
 ## Pas de signal
 
-Le panneau indique **Signal : aucun**, l’oscilloscope montre un point, la barre **Niveau**
+Les réglages du deck indiquent **aucun**, l’oscilloscope montre un point, la barre **Niveau**
 est vide.
 
 - Le disque tourne-t-il, le diamant est-il posé ?
-- La platine est-elle branchée sur les bonnes entrées : 1-2 pour le deck A, 3-4 pour le
-  deck B ? Faites tourner l’autre platine et regardez l’autre panneau.
+- La platine est-elle branchée sur les entrées câblées à ce deck ? Faites tourner l’autre
+  platine et regardez l’autre deck.
 - Le sélecteur de l’interface est-il sur **phono** pour une platine vinyle ? Une platine
   est-elle branchée sur une entrée ligne sans préampli ? Son signal est alors bien trop
   faible, voir [Phono ou ligne](/fr/docs/dvs/setup/#phono-ou-ligne).
 - Avec quatre decks sur une interface pour deux platines, le deck C lit la platine A et le
-  deck D la platine B : le panneau de C montre le signal de A.
+  deck D la platine B : le deck C montre le signal de A.
 
 ## Signal faible
 
@@ -61,26 +55,23 @@ le morceau bégaie ou ralentit.
 **Signal** indique **verrouillé**, la vitesse est juste, mais **Disque** reste sur `—`, poser
 le diamant ailleurs ne fait rien en ABS et le deck ne continue jamais seul à la fin du disque.
 
-Le disque et celui choisi pour sa platine ne correspondent pas. La vitesse vient du son
-continu du disque, le même sur toutes les faces ; la position vient des bits qui y sont
-gravés, et ceux-là diffèrent. Dans **Réglages**, **Platines**, vérifiez **Timecode** et
-**Face** dans le panneau de cette platine : **Control vinyl CV02** face **A** pour la face A,
-face **B** pour la face B, **Control CD** pour le CD. Chaque platine a le sien : un disque
-retourné demande de changer sa face dans son panneau. Le choix s’applique aussitôt.
+Le disque et celui choisi pour son deck ne correspondent pas. La vitesse vient de la tonalité
+du disque, que toutes les faces partagent ; la position vient des bits gravés, et ceux-là
+diffèrent. Dans les réglages du deck, vérifiez **Disque** et **Face** : **Control vinyl CV02**
+face **A** pour la face A, face **B** pour la face B, **Control CD** pour le CD. Chaque deck a
+les siens : un disque retourné demande de changer sa face. Le choix s’applique aussitôt.
 
 ## Le morceau joue à l’envers
 
 Le disque est lu à l’envers alors que le plateau tourne à l’endroit : les câbles gauche et
-droit sont croisés. Au bout d’environ cinq secondes, Prisme vous le signale dans le panneau
-de la platine, avec un bouton **Inverser gauche / droite**. Croisez les câbles, ou appuyez sur
-le bouton.
+droit sont croisés. Au bout d’environ cinq secondes, les réglages du deck le signalent.
+Croisez les câbles, ou activez **Inverser gauche / droite**.
 
 ## Le tempo est d’un tiers trop rapide ou trop lent
 
-La **Vitesse** du panneau indique environ `+1.350×` en lecture normale, ou environ
-`+0.741×` : la platine tourne à 45 tours alors que le deck attend du 33, ou l’inverse. Réglez
-**Vitesse du disque** dans le panneau de la platine sur la vitesse à laquelle tourne le
-plateau.
+La **Vitesse** du deck indique environ `+1.350×` en lecture normale, ou environ `+0.741×` :
+la platine tourne à 45 tours alors que le deck attend du 33, ou l’inverse. Réglez **Vitesse
+du disque**, dans les réglages du deck, sur la vitesse à laquelle tourne le plateau.
 
 ## Ronflement
 
@@ -109,20 +100,19 @@ Le diamant saute des sillons quand vous scratchez ou quand la cabine vibre.
 ## Le disque répond en retard
 
 Chaque poussée ou scratch vous parvient après le temps que met la carte son à faire entrer le
-signal et sortir la musique. Mesurez-le dans **Réglages**, **Audio**, **Latence** (voir
+signal et sortir la musique. Mesurez-le avec **Latence**, dans les réglages de l’interface (voir
 [Vérifier la latence](/fr/docs/dvs/setup/#vérifier-la-latence)), puis :
 
 - Utilisez le pilote le plus rapide de votre système : **ASIO** sur Windows plutôt que
   **WASAPI** (ou **WASAPI exclusif** sans pilote ASIO), **JACK** sur Linux plutôt qu’**ALSA** à travers le serveur de son. Core Audio
   sur Mac est rapide tel quel.
-- Baissez le **Buffer** dans **Réglages**, **Audio**, un cran à la fois, jusqu’à ce que le
-  compteur **Décrochages** de la barre de titre commence à grimper, puis remontez d’un cran.
-  La liste des buffers affiche la durée d’une période, par exemple **128 échantillons · 2.7 ms**.
+- Prenez **Rapide** comme **Réactivité** de l’interface. Si le compteur **Décrochages** de la
+  barre de titre grimpe alors, revenez à **Équilibrée**.
 - Pensez au limiteur du master : il ajoute 1 ms à la table de mixage logicielle. Ne coupez
-  **Limiteur du master** dans **Réglages**, **Mixage** que si vous tenez vos niveaux.
+  **Limiteur du master** dans les réglages de la table que si vous tenez vos niveaux.
 
-Voir [Décrochages audio](/fr/docs/help/troubleshooting/#décrochages-audio) si baisser le
-buffer fait craquer le son.
+Voir [Décrochages audio](/fr/docs/help/troubleshooting/#décrochages-audio) si un réglage plus
+rapide fait craquer le son.
 
 ## Le deck continue sans le disque
 

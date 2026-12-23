@@ -1,6 +1,6 @@
 ---
 title: Setting up timecode vinyl
-description: Wire the turntables, choose the inputs and the record of each turntable, read the signal, and hand a deck to its record.
+description: Wire the turntables, cable their inputs to the decks, choose the record of each deck, read its signal, and hand the deck to it.
 sidebar:
   order: 2
 ---
@@ -8,9 +8,9 @@ sidebar:
 import { Steps, Aside } from '@astrojs/starlight/components';
 
 Setting up vinyl control takes three things: the turntables wired to inputs Prisme can hear,
-the record of each turntable chosen in the settings, and each deck handed to its record. The
-**Turntables** page of the settings shows the signal of every turntable as it comes in, so
-you can check each step as you go.
+those inputs cabled into the decks with the right record chosen, and each deck handed to its
+record. The first is usually all you have to do by hand: Prisme cables an interface made for
+DJs by itself. Each deck shows the signal of its record, so you can check as you go.
 
 ## Wire the turntables
 
@@ -27,7 +27,7 @@ you can check each step as you go.
    turntable, **line** for a CD player.
 
 4. Plug the outputs: with a hardware mixer, outputs 1-2 into the channel of deck A and 3-4
-   into the channel of deck B, each set to line. With Prisme's software mixer, outputs 1-2
+   into the channel of deck B, each set to line. With Prisme's mixer, outputs 1-2
    go to the speakers and 3-4 to the headphones.
 
 5. Put the timecode records on the platters, or the control CD in the CD players.
@@ -51,40 +51,41 @@ Prisme does not amplify it: the timecode has to reach the sound card already bro
 Below about −50 dBFS Prisme hears no timecode at all; too much gain clips the signal and
 distorts it. Aim for a full **Level** bar without clipping.
 
-## Choose the sound card
+## Cable the decks
+
+Plug your interface in and open [Connections](/docs/start/audio/#connections). With an
+interface made for DJs (four outputs or more), everything is cabled: inputs 1-2 into deck A,
+3-4 into deck B, and each deck on its own pair of outputs to your mixer.
+
+![The Connections screen with an interface: its inputs cabled into decks A and B, and each deck to its own pair of outputs, for an external mixer](../../../../assets/screens/docs/connections-vinyl.png)
+
+If not:
 
 <Steps>
 
-1. Open **Settings** (<kbd>Ctrl</kbd> <kbd>,</kbd>, or <kbd>Cmd</kbd> <kbd>,</kbd> on a
-   Mac) and go to **Audio**. Choose the **Driver type** and the **Output** as described in
-   [Audio setup](/docs/start/audio/). ASIO on Windows, Core Audio on a Mac and JACK on
-   Linux answer fastest, which matters with a record under your hand.
+1. Add the interface with **Add**, if it is not on the screen.
 
-2. Go to **Turntables**. Under **Input (DVS interface)**, choose your interface.
-   With ASIO, or a USB card driven by Prisme on a phone, outputs and inputs are one device:
-   the row reads **Turntables plugged into the inputs of this driver** and is a switch to
-   turn on.
+2. Drag from **Inputs 1-2** of the interface to deck A, then from **Inputs 3-4** to deck B.
 
-3. A bar appears at the bottom: **The audio restarts to apply these changes.** Press
-   **Apply**. (**Undo** puts the settings back as they were.)
+3. Under **Mixing**, choose **External** for a hardware mixer, or **Prisme** to mix in Prisme.
 
 </Steps>
 
-Then, in the panel of each turntable below, choose the record it plays under **Timecode**
-and **Side**: see [The record of each turntable](#the-record-of-each-turntable).
+On Windows, install the ASIO driver of the interface if its maker has one: Prisme takes it by itself
+(see [WASAPI or ASIO](/docs/start/audio/#windows-wasapi-or-asio)). If the interface only feeds the
+decks, beside a controller, Prisme asks **Plug UMC404HD 192k into the decks?**: answer
+**Yes**. A deck you hand to its record with nothing plugged into it asks the same.
 
-## Choose the inputs
-
-Prisme gives each deck a fixed pair of inputs; there is nothing to assign by hand.
-
-| Deck | Inputs |
+| Deck | Inputs, as Prisme cables them |
 | --- | --- |
 | A | 1-2 |
 | B | 3-4 |
 | C | 5-6, on a card with at least eight inputs |
 | D | 7-8, on a card with at least eight inputs |
 
-With four decks on a card with fewer inputs (**Settings**, **DJ**, **Decks**), deck C reads
+You can cable a deck to any pair of inputs of any card.
+
+With four decks on a card with fewer inputs (**Settings** > **DJ** > **Decks**), deck C reads
 the turntable of deck A and deck D that of deck B, as the layers of a two-deck controller.
 Only one deck of each pair follows the turntable at a time: putting deck C on REL or ABS
 takes the turntable from deck A, which leaves the record and goes back to INT, and the
@@ -97,10 +98,10 @@ Inputs the turntables leave free can take a microphone or an aux line, see
 
 ## Read the signal
 
-**Settings**, **Turntables** shows a panel for each deck, **Turntable A**,
-**Turntable B** and so on. Each has a scope and four readings.
+Press the name of a deck, on the left of Prisme in **Connections**. What comes into it opens:
+a scope with its readings, then the record's settings.
 
-![Settings, Turntables: the panels of turntables A and B. A is driven by the simulated turntable, locked, its scope showing the ring of the signal; B has no signal. Under each, its Timecode chosen by maker (Serato · Control vinyl CV02), the side A or B, Vinyl control with REL and ABS, and the record speed](../../../../assets/screens/docs/dvs-turntables.png)
+![The settings of deck A, open at the right of the Connections screen: the signal of its record, locked, its scope showing a ring, then Record, Side, Record speed and Lead-in](../../../../assets/screens/docs/connections-deck.png)
 
 **The scope** draws the left channel across and the right channel up. A clean timecode
 traces a round circle while the record turns. The scope zooms by itself to follow the
@@ -151,7 +152,7 @@ deck, by its **CUE** and **PLAY** keys, a list chooses who drives the deck:
 | **ABS** | follows the speed and the position of the record. |
 | **THRU** | plays its inputs as they come: a real record, a CD player. |
 
-The list shows once Prisme reads turntables (or simulates one). Choose **REL** or **ABS**
+The list shows once something comes into the decks (a turntable, or the simulated record). Choose **REL** or **ABS**
 and the deck follows the record at once; choose **INT** to take it back, and it plays on at the
 record's tempo, in its direction.
 
@@ -162,42 +163,36 @@ with [MIDI learn](/docs/controllers/learn/).
 
 Which mode to choose is the subject of [Absolute and relative modes](/docs/dvs/modes/).
 
-## The settings of each turntable
+## The settings of each deck
 
-The panel of each turntable, in **Settings**, **Turntables**, holds the settings of its
-deck. They are kept for the next start.
+Press the name of a deck in **Connections**. Its settings apply at once and are kept for the
+next start.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| **Timecode** | The record on the turntable, by maker then record: **Serato** › **Control vinyl CV02** or **Control CD**, **Native Instruments** › **Traktor Scratch MK1**, **Pioneer DJ** › **rekordbox DVS control vinyl**, **MixVibes** › **Control vinyl V2** or **Control vinyl 7"**, **Algoriddim** › **djay control vinyl**. All but Serato's read **(not verified)**: not tried on a real record yet. | Control vinyl CV02 |
+| **Record** | The record on the turntable, by maker: **Serato** › **Control vinyl CV02** or **Control CD**, **Native Instruments** › **Traktor Scratch MK1**, **Pioneer DJ** › **rekordbox DVS control vinyl**, **MixVibes** › **Control vinyl V2** or **Control vinyl 7"**, **Algoriddim** › **djay control vinyl**. All but Serato's read **(not verified)**: not tried on a real record yet. | Control vinyl CV02 |
 | **Side** | **A** or **B**, for a record whose sides carry different timecodes. Not shown for the CD and the MixVibes records. | A |
-| **Vinyl control** | The deck follows its record. Same as REL or ABS in the deck's mode list. | Off |
-| **REL** / **ABS** | The mode the record drives the deck in. | ABS |
 | **Record speed** | **33** or **45**: the speed the record turns at when the track plays at its own tempo. | 33 |
 | **Lead-in (s)** | Where the track starts on the record, in absolute mode. Empty: the record's own. | The record's own |
 | **Swap left / right** | The left and right cables are crossed: Prisme swaps them back. | Off |
+| **Play on past the end of the record** | For every deck. See [The end of the record](/docs/dvs/modes/#the-end-of-the-record). | Off |
 
-### The record of each turntable
+Whether a deck follows its record (REL, ABS or THRU) is chosen on the deck itself.
 
-Each turntable reads its own record: deck A can play side A of a Control vinyl CV02 while
-deck B plays side B, or the Control CD in a CD player. Under **Timecode**, the list gives
+### The record of each deck
+
+Each deck reads its own record: deck A can play side A of a Control vinyl CV02 while
+deck B plays side B, or the Control CD in a CD player. Under **Record**, the list gives
 the records by maker; **Side** follows when the record has two sides that differ. Turn a
-record over and choose its other side in its panel: the sides carry different bits, and a
+record over and choose its other side: the sides carry different bits, and a
 deck set to the wrong one keeps its speed but never finds its position.
 
-The choice applies at once, the audio running on, and is kept for the next start. What
-depends on the record follows it: where the track starts on it (the lead-in), where it
-ends, and the simulated turntable, which plays the record of deck A. Changing that one
-while the simulated turntable is on starts the audio again, the decks where they were.
+What depends on the record follows it: where the track starts on it (the lead-in), where it
+ends, and the simulated record, which is that of deck A.
 
 With four decks on an interface for two turntables, decks C and D read the turntables of
-A and B, and so their records: their panels read **That of turntable A** (or **B**), and the
-record is chosen in the panel of A or B, for both decks at once. Records saved apart for two
-such decks give way to that of the deck on the record when the audio starts (the first one if
-neither is).
-
-A settings file from a Prisme that had one timecode for every turntable gives that one to
-each of them.
+A and B, and so their records: their settings read **That of deck A** (or **B**), and the
+record is chosen on deck A or B, for both decks at once.
 
 ### Record speed: 33 or 45
 
@@ -221,17 +216,18 @@ own. Before that point the deck plays silence, the track waiting at its start.
 ### Swap left / right
 
 If the record reads backwards while the platter turns forwards, its left and right cables
-are crossed. Prisme notices it after about five seconds of steady backward play: the panel
-shows **The record has been playing backwards for a while: if the platter turns
-forwards, the left and right cables are crossed.** with a **Swap left / right** button,
-and the deck's light warns **Left and right cables crossed? See Settings,
-Turntables**. Swap the cables, or turn the swap on.
+are crossed. Prisme notices it after about five seconds of steady backward play: the deck's
+settings show **The record has been playing backwards for a while: if the platter turns
+forwards, the left and right cables are crossed.** and the deck's light warns **Left and
+right cables crossed? See the deck in the connections**. Swap the cables, or turn
+**Swap left / right** on.
 
 ## Check the latency
 
-The time from the platter to the speakers is what you feel when you nudge or scratch. In
-**Settings**, **Audio**, **Latency** measures it on your own setup: join an output to an
-input with a cable, choose them, and press **Measure**. Prisme plays clicks at full level
-for a few seconds, so keep speakers and headphones off that output. See
+The time from the platter to the speakers is what you feel when you nudge or scratch.
+**Latency**, in the settings of your interface in **Connections**, measures it on your own
+setup: join an output to an input with a cable, choose them, and press **Measure**. Prisme
+plays clicks at full level for a few seconds, so keep speakers and headphones off that
+output. See [Measure the latency](/docs/start/audio/#measure-the-latency), and
 [Timecode troubleshooting](/docs/dvs/troubleshooting/#the-record-feels-late) to bring it
 down.

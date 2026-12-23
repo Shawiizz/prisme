@@ -11,30 +11,26 @@ Cette page vous mène du premier lancement à un premier enchaînement entre deu
 
 ## 1. Régler l’audio
 
-Prisme démarre sur la sortie son par défaut de votre système. Un voyant vert dans la barre de titre dit que l’audio tourne ; posez le pointeur dessus pour voir le pilote et l’interface sur laquelle il joue.
+Prisme câble de lui-même ce que vous branchez : un contrôleur, une interface DJ, ou à défaut la sortie de votre ordinateur. Un point vert et **Branchements** dans la barre de titre disent que l’audio tourne.
 
 <Steps>
 
-1. Ouvrez les **Réglages** avec le bouton de la barre de titre, <kbd>Ctrl</kbd> <kbd>,</kbd> (<kbd>⌘</kbd> <kbd>,</kbd> sur Mac), ou **Fichier** > **Réglages…**. Ils s’ouvrent sur la page **Audio**.
+1. Branchez votre contrôleur ou votre carte son. Une notification peut demander **Jouer sur … ?** : répondez **Oui**.
 
-2. Dans **Type de pilote**, choisissez le pilote de votre carte son : **ASIO** pour une interface DJ sous Windows si elle en a un, sinon celui du système (**WASAPI**, **Core Audio**, **ALSA**).
+2. Appuyez sur **Branchements** dans la barre de titre pour voir où va le son.
 
-3. Dans **Sortie**, choisissez votre carte son.
+3. Vérifiez **Mixage**, en haut de Prisme : **Externe** si chaque deck va sur sa propre voie d’une table de mixage, **Prisme** si vous mixez dans Prisme, depuis un portable seul ou un contrôleur.
 
-4. Laissez **Buffer** sur **Valeur du pilote** pour l’instant.
-
-5. Ouvrez la page **Mixage** et choisissez qui mixe dans **Mixage** :
-   - **Table de mixage externe** si chaque deck va sur sa propre voie d’une table de mixage (une carte son à quatre sorties ou plus) ;
-   - **Table de mixage logicielle** si vous mixez dans Prisme, depuis un portable seul ou un contrôleur.
-
-6. Appuyez sur **Appliquer** dans la barre du bas. L’audio redémarre sur votre carte.
+4. Quand Prisme mixe, vérifiez que **Master** est câblé à vos enceintes et **Casque** à votre casque. Appuyez sur **Decks** pour revenir.
 
 </Steps>
 
-Chaque réglage est expliqué dans [Carte son et latence](/fr/docs/start/audio/).
+![L’écran Branchements avec un contrôleur : Prisme mixe, le Master câblé aux sorties 1-2 et le Casque aux sorties 3-4](../../../../../assets/screens/docs/connections-controller.png)
+
+Tout le reste est expliqué dans [Carte son et latence](/fr/docs/start/audio/).
 
 <Aside type="tip">
-Sur une carte son à deux sorties seulement, Prisme mixe lui-même quel que soit votre choix : il n’y a pas la place pour une paire de sorties par deck.
+Sur une carte son à deux sorties seulement, laissez **Mixage** sur **Prisme** : il n’y a pas la place pour une paire de sorties par deck.
 </Aside>
 
 ## 2. Ajouter votre musique
@@ -71,7 +67,7 @@ Appuyez sur l’anneau **PLAY** du deck A, ou sur <kbd>S</kbd>. Le vumètre du m
 2. Chargez-le sur le deck B.
 
 3. Écoutez-le au casque :
-   - avec la table de mixage logicielle, appuyez sur la touche **CUE** de la voie du deck B. **Réglages** > **Mixage** > **Casque** définit où il joue ;
+   - avec la table de mixage logicielle, appuyez sur la touche **CUE** de la voie du deck B. Le câble **Casque**, aux **Branchements**, dit où il joue ;
    - avec une table de mixage externe, appuyez sur la touche cue de la voie du deck B sur votre table.
 
    Sans le charger, la touche casque de la ligne d’un morceau le pré-écoute là.

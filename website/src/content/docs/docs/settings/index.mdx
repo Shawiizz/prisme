@@ -1,6 +1,6 @@
 ---
 title: Settings reference
-description: Every page and option of the Settings window, what each changes, and its default.
+description: Every page and option of the Settings window, what each changes, and its default. The sound cards are set up on the Connections screen.
 sidebar:
   order: 1
 ---
@@ -13,80 +13,25 @@ or with <kbd>Ctrl</kbd> <kbd>,</kbd> (<kbd>Cmd</kbd> <kbd>,</kbd> on a Mac). The
 description. The [command palette](/docs/interface/keyboard/) (<kbd>Ctrl</kbd>
 <kbd>K</kbd>) finds settings too and opens the window on the right row.
 
-Most settings apply at once. Those that restart the audio (the driver, the devices, the
-buffer, the turntable input, the timecode, the simulated turntable and the mixing mode) wait
-in a bar at the bottom, **The audio restarts to apply these changes.**, until you press
-**Apply**; **Undo** drops them. The window does not close while changes wait: the bar
-flashes instead.
+Settings apply at once. The sound cards, the turntables and the mixer are not set here but on
+the **Connections** screen, the first entry of the list.
 
 Everything you choose is kept for the next start.
 
-![The Settings window on the Audio page: the search field and the list of pages on the left, the Driver type, Output, Buffer and Latency rows on the right](../../../../assets/screens/docs/settings-audio.png)
+## Connections
 
-## Audio
+**Connections** opens the diagram of cables between your sound cards, the decks and the mixer.
+See [Sound card and latency](/docs/start/audio/).
 
-The sound card and how fast it answers. See [Audio setup](/docs/start/audio/).
+| Where, on that screen | What you set there |
+| --- | --- |
+| The top of Prisme | **Mixing**: **Prisme** or **External**. |
+| The head of a card | **Driver**, **Responsiveness**, **Latency**. See [A card's settings](/docs/start/audio/#a-cards-settings). |
+| The name of a deck | Its timecode record: **Record**, **Side**, **Record speed**, **Lead-in (s)**, **Swap left / right**, **Play on past the end of the record**. See [Setting up timecode vinyl](/docs/dvs/setup/#the-settings-of-each-deck). |
+| **Prisme mixer** | **Crossfader curve**, **Master limiter**, **Talkover**, **Recording format**. See [The mixer](/docs/mixer/mixer/). |
+| The cables | Where the master, the headphones and the booth play, what comes into the decks, the microphone and the aux line. |
 
-| Setting | What it does | Default |
-| --- | --- | --- |
-| **Driver type** | The audio system Prisme plays through. **ASIO** and **JACK** answer fastest, then **WASAPI exclusive**; the others work with every device. Only those your system offers are shown: **WASAPI**, **WASAPI exclusive** and **ASIO** (with an ASIO driver installed) on Windows, **Core Audio** on a Mac, **ALSA** and **JACK** on Linux, **AAudio** and **USB** on Android. | WASAPI on Windows, Core Audio on a Mac, ALSA on Linux, AAudio on Android |
-| **Output** | Where the decks come out: a device, with its number of outputs and its sample rate. With ASIO it is the **ASIO driver** (**Default driver** first), with USB the **USB sound card** (**The first plugged in**). | **Default device** |
-| **Buffer** | The size of an audio period, in samples and milliseconds, from 32 to 2048 samples among those the driver accepts. Smaller is more responsive; raise it if the sound crackles. | **Driver default** |
-| **Latency** | Measures the round trip from an output to an input joined by a cable: the time from the turntables to the speakers through Prisme. Choose **Out** and **In**, press **Measure**. | — |
-
-<Aside type="caution">
-**Measure** plays clicks at full level on the chosen output for a few seconds. Unplug
-speakers and headphones from it first.
-</Aside>
-
-A sound card plugged in while Prisme plays elsewhere is offered: a notice says **New sound
-card**, with **Use**, which plays on it (and reads the turntables from it if they are read), and
-**Ignore**, after which it is not offered again. The card you chose, unplugged and plugged back,
-takes the sound again by itself.
-
-## Turntables
-
-The timecode signal of each record, and how it drives its deck. See
-[Setting up timecode vinyl](/docs/dvs/setup/).
-
-| Setting | What it does | Default |
-| --- | --- | --- |
-| **Input (DVS interface)** | The device the turntables are plugged into. Deck A reads inputs 1-2, deck B inputs 3-4. With ASIO or USB it is a switch, **Turntables plugged into the inputs of this driver**. Unavailable while the simulated turntable is on. | **None** |
-| **Simulated turntable** | A turntable played by Prisme on deck A, to try vinyl control without one: it plays four seconds, then scratches for two. | Off |
-| **Play on past the end of the record** | The needle past the end of the timecode, the deck plays on by itself until a record takes it back. Off, it follows the record still and stops with it. See [The end of the record](/docs/dvs/modes/#the-end-of-the-record). | Off |
-
-Below them, a panel for each deck (**Turntable A**, **Turntable B**…) shows the signal on a
-scope with its **Signal**, **Level**, **Speed** and **Record** readings, and holds the vinyl
-settings of that deck. They apply at once:
-
-| Setting | What it does | Default |
-| --- | --- | --- |
-| **Timecode** | The record or the CD on the turntable, by maker: **Serato** › **Control vinyl CV02** or **Control CD**, **Native Instruments** › **Traktor Scratch MK1**, **Pioneer DJ** › **rekordbox DVS control vinyl**, **MixVibes** › **Control vinyl V2** or **Control vinyl 7"**, **Algoriddim** › **djay control vinyl**. All but Serato's read **(not verified)**: not tried on a real record yet. Each turntable has its own; decks C and D layered on the turntables of A and B read theirs. | Control vinyl CV02 |
-| **Side** | **A** or **B**, for a record whose sides differ (all but the Control CD and the MixVibes records). | A |
-| **Vinyl control** | The deck follows its record. | Off |
-| **REL** / **ABS** | Relative: the record drives the speed only. Absolute: the speed and the position. | ABS |
-| **Record speed** | **33** or **45**: the speed the record turns at for the track's own tempo. | 33 |
-| **Lead-in (s)** | Where the track starts on the record in absolute mode. Empty: the record's own (28 s on the Serato records at 33 rpm, 20.7 s at 45; 10 s on the Traktor Scratch MK1 and rekordbox records, 7.4 s at 45; 0 on the control CD and the MixVibes and Algoriddim records), shown greyed out. | Empty |
-| **Swap left / right** | For crossed left and right cables. | Off |
-
-## Mixing
-
-Your mixer or the one in Prisme, and how it sounds. See [Mixer](/docs/mixer/mixer/).
-
-| Setting | What it does | Default |
-| --- | --- | --- |
-| **Mixing** | **External mixer: deck A on outputs 1-2, deck B on 3-4**, each deck to its own channel of a hardware mixer; or **Software mixer: master on outputs 1-2**. An external mixer takes one output pair per deck. Waits for **Apply**. | External mixer on a computer, software mixer on a phone |
-| **Headphones** | Where the software mixer plays the cued decks: **Automatic**, a pair of outputs (**Outputs 3-4**…), or **No headphones**. Automatic takes outputs 3-4 of a DJ interface, never the surround channels of a computer. With an external mixer, only the track previewed from the library plays there, on a pair no deck uses. The row tells where they are heard now. | Automatic |
-| **Booth** | The booth monitors: the master on a pair of its own, at its own level. The headphones' pair is not offered. Shown when the device has a pair to spare. | **No booth** |
-| **Microphone** | The input of a microphone, among those the turntables leave free, mixed into the master; switch it on from a controller, a key or the [command palette](/docs/interface/keyboard/#command-palette). Heard in the headphones only when cued there. | **None** |
-| **Aux line** | A phone, a CD player or a second mixer on a free pair of inputs, mixed into the master. | **None** |
-| **Talkover** | While the microphone is on with **TALK**, the music ducks by **−6 dB**, **−12 dB**, **−18 dB** or **−24 dB**. | −18 dB |
-| **Crossfader curve** | **SMOOTH** for blending, **SHARP** for scratching (the sound cuts only at the very ends). | SMOOTH |
-| **Master limiter** | No clipping on the master, for 1 ms of latency. | On |
-| **Recording format** | FLAC keeps every detail of the sound in about half the room; WAV opens in every program. See [Recording a mix](/docs/mixer/recording/). | FLAC |
-
-More on the inputs in [Microphone and aux inputs](/docs/mixer/inputs/), on the headphones in
-[Headphones](/docs/mixer/headphones/).
+![The settings of a card on the Connections screen: its driver, its responsiveness, its sample rate and the latency measurement](../../../../assets/screens/docs/connections-card.png)
 
 ## DJ
 

@@ -66,8 +66,8 @@ saute : un craquement ou une rayure sur le disque n’envoie pas le morceau ail
 Le morceau ne commence pas tout au bord du disque : sur les disques Serato, il commence à
 28 secondes (20,7 secondes de musique à 45 tours), sur le CD de contrôle tout de suite. Les sillons d’avant servent à poser le
 diamant ; le deck y joue du silence, son morceau attendant au début, et la musique démarre
-quand le diamant atteint ce point. Réglez un autre début dans le champ **Amorce (s)** du
-panneau de la platine, voir [Amorce](/fr/docs/dvs/setup/#amorce).
+quand le diamant atteint ce point. Réglez un autre début dans le champ **Amorce (s)** des
+réglages du deck, voir [Amorce](/fr/docs/dvs/setup/#amorce).
 
 ## Mode relatif (REL)
 
@@ -100,7 +100,7 @@ Le deck joue tout seul avec ses propres boutons PLAY et CUE et son fader de temp
 platines. Choisir à nouveau REL ou ABS le rend au disque.
 
 Choisir INT pendant que le disque tourne, ou donner la platine à l’autre deck de la paire (voir
-[Choisir les entrées](/fr/docs/dvs/setup/#choisir-les-entrées)), n’arrête pas la musique : le deck continue
+[Câbler les decks](/fr/docs/dvs/setup/#câbler-les-decks)), n’arrête pas la musique : le deck continue
 au tempo du disque, sur lequel se place son fader de tempo, et dans le sens du disque. Un disque
 à l’arrêt le laisse à l’arrêt.
 
@@ -117,7 +117,8 @@ nouveau le morceau ; les réglages vinyle restent tels quels.
 Par défaut, le deck suit le disque jusqu’à sa fin, et s’arrête avec lui : un disque tourne
 souvent sans rien à jouer, et un set sur la face B laisse 15 minutes avant la fin.
 
-Activez **Continuer seul après la fin du disque** dans **Réglages**, **Platines**, et quand le
+Activez **Continuer seul après la fin du disque** dans les réglages d’un deck, aux
+**Branchements**, et quand le
 diamant atteint la fin du timecode pendant que le morceau joue en avant (au moins à
 mi-vitesse), le deck ne s’arrête pas avec la musique : il continue tout seul à la dernière
 vitesse du disque. La liste des modes du deck affiche alors **INT**, et son voyant indique **Le diamant
@@ -152,13 +153,15 @@ backspins sonnent comme vous les jouez. Quelques points aident :
 - Retenu immobile sous le doigt, le morceau s’entend à peine, et traîné lentement il est plus
   doux, comme un diamant dans un sillon. Un scratch est à plein niveau.
 - Les sauts de diamant sont amortis : quand le signal décroche un instant pendant que le
-  disque tourne, la vitesse est maintenue jusqu’à son retour, et le panneau de la platine
-  indique **instable**. Les clics de poussière sur le disque sont ignorés.
+  disque tourne, la vitesse est maintenue jusqu’à son retour, et les réglages du deck
+  indiquent **instable**. Les clics de poussière sur le disque sont ignorés.
 - En ABS, un diamant qui saute fait sauter le morceau d’autant. REL ignore les sauts.
-- Pour les cuts, réglez la courbe du crossfader sur **FRANCHE** dans **Réglages**,
-  **Mixage**, ou utilisez la courbe propre à une table de mixage.
+- Pour les cuts, réglez la courbe du crossfader sur **Franche** dans les [réglages de la table](/fr/docs/start/audio/#sorties-par-deck-ou-table-de-mixage-logicielle),
+  ou utilisez la courbe propre à une table de mixage.
 
 <Aside type="tip">
-Pour essayer tout cela sans platines, activez **Platine simulée** dans **Réglages**,
-**Platines** : le deck A reçoit un disque qui joue quatre secondes puis scratche pendant deux.
+Pour essayer tout cela sans platines, choisissez **Ajouter** > **Disque simulé** dans les
+**Branchements** et faites-le glisser jusqu’au deck A : il joue quatre secondes puis scratche
+pendant deux.
+
 </Aside>

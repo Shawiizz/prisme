@@ -22,7 +22,7 @@ Prisme is in alpha: expect bugs, and keep another DJ software at hand for a set 
 | Linux | Ubuntu 22.04 or a distribution as recent, 64-bit x86 | `.deb` or AppImage |
 | Android | Android 10 or later, a 64-bit ARM phone or tablet | Package, `…-android-arm64.apk` |
 
-The window needs at least 1280 × 640 pixels: a 1080p laptop screen at 150 % scaling fits. A sound card with four outputs lets each deck go to its own channel of a hardware mixer; with two, Prisme uses its software mixer. See [Sound card and latency](/docs/start/audio/).
+The window needs at least 1280 × 640 pixels: a 1080p laptop screen at 150 % scaling fits. A sound card with four outputs lets each deck go to its own channel of a hardware mixer; with two, Prisme uses its own mixer. See [Sound card and latency](/docs/start/audio/).
 
 ## Install
 
@@ -41,7 +41,7 @@ The window needs at least 1280 × 640 pixels: a 1080p laptop screen at 150 % sca
 
 </Steps>
 
-For the lowest latency, install the ASIO driver of your sound card from its maker's website: Prisme then offers **ASIO** next to **WASAPI** in **Settings** > **Audio**.
+For the lowest latency, install the ASIO driver of your DJ interface or controller from its maker's website: Prisme then plays through it by itself. See [WASAPI or ASIO](/docs/start/audio/#windows-wasapi-or-asio).
 
 </TabItem>
 <TabItem label="macOS">
@@ -82,7 +82,7 @@ Two packages are offered:
   ./Prisme-*-linux-x64.AppImage
   ```
 
-Prisme plays through **ALSA**, which works everywhere, or through **JACK** for the lowest latency. On a system with PipeWire, JACK applications go through PipeWire when its JACK support is installed (the `pipewire-jack` package on most distributions). You choose between them in **Settings** > **Audio**: see [Sound card and latency](/docs/start/audio/#linux-alsa-and-jack).
+Prisme plays through **ALSA**, which works everywhere, or through **JACK** for the lowest latency. On a system with PipeWire, JACK applications go through PipeWire when its JACK support is installed (the `pipewire-jack` package on most distributions). You choose between them with the card's **Driver**, in **Connections**: see [Sound card and latency](/docs/start/audio/#linux-alsa-and-jack).
 
 </TabItem>
 <TabItem label="Android">

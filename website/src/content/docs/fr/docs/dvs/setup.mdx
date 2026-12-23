@@ -1,6 +1,6 @@
 ---
 title: Configurer le vinyle timecode
-description: Brancher les platines, choisir les entrées et le disque de chaque platine, lire le signal, et confier chaque deck à son disque.
+description: Brancher les platines, câbler leurs entrées aux decks, choisir le disque de chaque deck, lire son signal et lui confier le deck.
 sidebar:
   order: 2
 ---
@@ -8,9 +8,10 @@ sidebar:
 import { Steps, Aside } from '@astrojs/starlight/components';
 
 Mettre en place le contrôle vinyle demande trois choses : des platines branchées sur des
-entrées que Prisme entend, le disque de chaque platine choisi dans les réglages, et chaque
-deck confié à son disque. La page **Platines** des réglages montre le signal de chaque
-platine à mesure qu’il arrive : vous pouvez donc vérifier chaque étape au fur et à mesure.
+entrées que Prisme entend, ces entrées câblées aux decks avec le bon disque choisi, et chaque
+deck confié à son disque. D’ordinaire, seule la première se fait à la main : Prisme câble de
+lui-même une interface faite pour les DJ. Chaque deck montre le signal de son disque : vous
+pouvez vérifier au fur et à mesure.
 
 ## Brancher les platines
 
@@ -51,41 +52,43 @@ Prisme ne l’amplifie pas : le timecode doit arriver à la carte son déjà re
 En dessous d’environ −50 dBFS, Prisme n’entend plus aucun timecode ; trop de gain fait
 saturer le signal et le déforme. Visez une barre **Niveau** pleine, sans saturation.
 
-## Choisir la carte son
+## Câbler les decks
+
+Branchez votre interface et ouvrez les [Branchements](/fr/docs/start/audio/#branchements).
+Avec une interface faite pour les DJ (quatre sorties ou plus), tout est câblé : les entrées
+1-2 dans le deck A, 3-4 dans le deck B, et chaque deck sur sa paire de sorties vers votre
+table de mixage.
+
+![L’écran Branchements avec une interface : ses entrées câblées aux decks A et B, et chaque deck à sa paire de sorties, vers une table de mixage externe](../../../../../assets/screens/docs/connections-vinyl.png)
+
+Sinon :
 
 <Steps>
 
-1. Ouvrez les **Réglages** (<kbd>Ctrl</kbd> <kbd>,</kbd>, ou <kbd>Cmd</kbd> <kbd>,</kbd> sur
-   Mac) et allez dans **Audio**. Choisissez le **Type de pilote** et la **Sortie** comme
-   expliqué dans [Réglage de l’audio](/fr/docs/start/audio/). ASIO sur Windows, Core Audio
-   sur Mac et JACK sur Linux répondent le plus vite, ce qui compte quand on a un disque sous
-   la main.
+1. Ajoutez l’interface avec **Ajouter**, si elle n’est pas à l’écran.
 
-2. Allez dans **Platines**. Sous **Entrée (interface DVS)**, choisissez votre interface. Avec
-   ASIO, ou une carte USB pilotée par Prisme sur un téléphone, sorties et entrées ne forment
-   qu’un seul périphérique : la ligne s’intitule **Platines branchées sur les entrées de ce
-   pilote** et c’est un interrupteur à activer.
+2. Faites glisser depuis **Entrées 1-2** de l’interface jusqu’au deck A, puis depuis **Entrées 3-4** jusqu’au deck B.
 
-3. Une barre apparaît en bas : **L’audio redémarre pour appliquer ces changements.** Appuyez
-   sur **Appliquer**. (**Annuler** remet les réglages comme avant.)
+3. Sous **Mixage**, choisissez **Externe** pour une table de mixage, ou **Prisme** pour mixer dans Prisme.
 
 </Steps>
 
-Puis, dans le panneau de chaque platine plus bas, choisissez le disque qu’elle joue sous
-**Timecode** et **Face** : voir [Le disque de chaque platine](#le-disque-de-chaque-platine).
+Sous Windows, installez le pilote ASIO de l’interface si son fabricant en a un : Prisme le prend tout
+seul (voir [WASAPI ou ASIO](/fr/docs/start/audio/#windows-wasapi-ou-asio)). Si l’interface ne fait
+qu’alimenter les decks, à côté d’un contrôleur, Prisme demande **Brancher UMC404HD 192k sur
+les decks ?** : répondez **Oui**. Un deck que vous confiez à son disque alors que rien n’y
+est branché pose la même question.
 
-## Choisir les entrées
-
-Prisme attribue à chaque deck une paire d’entrées fixe ; il n’y a rien à assigner à la main.
-
-| Deck | Entrées |
+| Deck | Entrées, telles que Prisme les câble |
 | --- | --- |
 | A | 1-2 |
 | B | 3-4 |
 | C | 5-6, sur une carte d’au moins huit entrées |
 | D | 7-8, sur une carte d’au moins huit entrées |
 
-Avec quatre decks sur une carte qui a moins d’entrées (**Réglages**, **DJ**, **Decks**), le
+Vous pouvez câbler un deck à n’importe quelle paire d’entrées de n’importe quelle carte.
+
+Avec quatre decks sur une carte qui a moins d’entrées (**Réglages** > **DJ** > **Decks**), le
 deck C lit la platine du deck A et le deck D celle du deck B, comme les couches d’un
 contrôleur à deux decks. Un seul deck de chaque paire suit la platine à la fois : mettre le
 deck C en REL ou ABS prend la platine au deck A, qui lâche le disque et repasse en INT, et
@@ -98,10 +101,10 @@ voir [Entrées micro et aux](/fr/docs/mixer/inputs/).
 
 ## Lire le signal
 
-**Réglages**, **Platines** affiche un panneau par deck, **Platine A**, **Platine B**, et
-ainsi de suite. Chacun a un oscilloscope et quatre indications.
+Appuyez sur le nom d’un deck, à gauche de Prisme dans les **Branchements**. Ce qui y entre
+s’ouvre : un oscilloscope et ses indications, puis les réglages du disque.
 
-![Réglages, Platines : les panneaux des platines A et B. La A suit la platine simulée, calée, son scope montrant l’anneau du signal ; la B n’a pas de signal. Sous chacune, son timecode choisi par fabricant (Serato · Control vinyl CV02), la face A ou B, le contrôle vinyle avec REL et ABS, et la vitesse du disque](../../../../../assets/screens/docs/dvs-turntables.png)
+![Les réglages du deck A, ouverts à droite de l’écran Branchements : le signal de son disque, verrouillé, son oscilloscope montrant un anneau, puis Disque, Face, Vitesse du disque et Amorce](../../../../../assets/screens/docs/connections-deck.png)
 
 **L’oscilloscope** trace le canal gauche à l’horizontale et le canal droit à la verticale.
 Un timecode propre dessine un cercle bien rond pendant que le disque tourne. L’oscilloscope
@@ -156,7 +159,7 @@ lecture de chaque deck, près de ses touches **CUE** et **PLAY**, une liste choi
 | **ABS** | suit la vitesse et la position du disque. |
 | **THRU** | joue ses entrées telles quelles : un vrai disque, une platine CD. |
 
-La liste apparaît dès que Prisme lit des platines (ou en simule une). Choisissez
+La liste apparaît dès que quelque chose entre dans les decks (une platine, ou le disque simulé). Choisissez
 **REL** ou **ABS** et le deck suit aussitôt le disque ; choisissez **INT** pour le
 reprendre, et il continue au tempo du disque, dans son sens.
 
@@ -167,43 +170,37 @@ ou pouvez les assigner avec le [MIDI learn](/fr/docs/controllers/learn/).
 
 Le choix du mode fait l’objet de [Modes absolu et relatif](/fr/docs/dvs/modes/).
 
-## Les réglages de chaque platine
+## Les réglages de chaque deck
 
-Le panneau de chaque platine, dans **Réglages**, **Platines**, contient les réglages de son
-deck. Ils sont conservés pour le prochain démarrage.
+Appuyez sur le nom d’un deck dans les **Branchements**. Ses réglages s’appliquent aussitôt et
+sont conservés pour le prochain démarrage.
 
 | Réglage | Effet | Par défaut |
 | --- | --- | --- |
-| **Timecode** | Le disque sur la platine, par marque puis par disque : **Serato** › **Control vinyl CV02** ou **Control CD**, **Native Instruments** › **Traktor Scratch MK1**, **Pioneer DJ** › **rekordbox DVS control vinyl**, **MixVibes** › **Control vinyl V2** ou **Control vinyl 7"**, **Algoriddim** › **djay control vinyl**. Tous sauf ceux de Serato portent **(non vérifié)** : pas encore essayés sur un vrai disque. | Control vinyl CV02 |
+| **Disque** | Le disque sur la platine, par marque : **Serato** › **Control vinyl CV02** ou **Control CD**, **Native Instruments** › **Traktor Scratch MK1**, **Pioneer DJ** › **rekordbox DVS control vinyl**, **MixVibes** › **Control vinyl V2** ou **Control vinyl 7"**, **Algoriddim** › **djay control vinyl**. Tous sauf ceux de Serato portent **(non vérifié)** : pas encore essayés sur un vrai disque. | Control vinyl CV02 |
 | **Face** | **A** ou **B**, pour un disque dont les faces portent des timecodes différents. Absent pour le CD et les disques MixVibes. | A |
-| **Contrôle vinyle** | Le deck suit son disque. Comme REL ou ABS dans la liste des modes du deck. | Désactivé |
-| **REL** / **ABS** | Le mode dans lequel le disque pilote le deck. | ABS |
 | **Vitesse du disque** | **33** ou **45** : la vitesse à laquelle tourne le disque quand le morceau joue à son tempo d’origine. | 33 |
 | **Amorce (s)** | Où commence le morceau sur le disque, en mode absolu. Vide : celle du disque. | Celle du disque |
 | **Inverser gauche / droite** | Les câbles gauche et droit sont croisés : Prisme les remet dans l’ordre. | Désactivé |
+| **Continuer seul après la fin du disque** | Pour tous les decks. Voir [La fin du disque](/fr/docs/dvs/modes/#la-fin-du-disque). | Désactivé |
 
-### Le disque de chaque platine
+Qu’un deck suive son disque (REL, ABS ou THRU) se choisit sur le deck lui-même.
 
-Chaque platine lit son propre disque : le deck A peut jouer la face A d’un Control vinyl CV02
-pendant que le deck B joue la face B, ou le Control CD dans une platine CD. Sous
-**Timecode**, la liste donne les disques par marque ; **Face** suit quand le disque a deux
-faces qui diffèrent. Retournez un disque et choisissez son autre face dans son panneau : les
-faces portent des bits différents, et un deck réglé sur la mauvaise garde sa vitesse mais ne
-trouve jamais sa position.
+### Le disque de chaque deck
 
-Le choix s’applique aussitôt, sans couper l’audio, et il est gardé pour le prochain
-démarrage. Ce qui dépend du disque le suit : où le morceau commence dessus (l’amorce), où il
-finit, et la platine simulée, qui joue le disque du deck A. Changer celui-ci pendant que la
-platine simulée est activée redémarre l’audio, les decks là où ils étaient.
+Chaque deck lit son propre disque : le deck A peut jouer la face A d’un Control vinyl CV02
+pendant que le deck B joue la face B, ou le Control CD dans une platine CD. Sous **Disque**,
+la liste donne les disques par marque ; **Face** suit quand le disque a deux faces qui
+diffèrent. Retournez un disque et choisissez son autre face : les faces portent des bits
+différents, et un deck réglé sur la mauvaise garde sa vitesse mais ne trouve jamais sa
+position.
+
+Ce qui dépend du disque le suit : où le morceau commence dessus (l’amorce), où il finit, et le
+disque simulé, qui est celui du deck A.
 
 Avec quatre decks sur une interface prévue pour deux platines, les decks C et D lisent les
-platines de A et B, donc leurs disques : leurs panneaux indiquent **Celui de la platine A**
-(ou **B**), et le disque se choisit dans le panneau de A ou de B, pour les deux decks à la
-fois. Des disques enregistrés différents pour deux tels decks cèdent, au démarrage de
-l’audio, à celui du deck sur le disque (le premier si aucun ne l’est).
-
-Un fichier de réglages d’un Prisme qui n’avait qu’un timecode pour toutes les platines le
-donne à chacune.
+platines de A et B, donc leurs disques : leurs réglages indiquent **Celui du deck A** (ou
+**B**), et le disque se choisit sur le deck A ou B, pour les deux decks à la fois.
 
 ### Vitesse du disque : 33 ou 45
 
@@ -229,17 +226,18 @@ joue du silence, le morceau attendant à son début.
 
 Si le disque est lu à l’envers alors que le plateau tourne à l’endroit, ses câbles gauche et
 droit sont croisés. Prisme s’en aperçoit après environ cinq secondes de lecture continue à
-l’envers : le panneau affiche **Le disque est lu à l’envers depuis un moment : si le plateau
-tourne à l’endroit, les câbles gauche et droit sont inversés.** avec un bouton **Inverser
-gauche / droite**, et le voyant du deck prévient **Câbles gauche et droit
-inversés ? Voir Réglages, Platines**. Croisez les câbles, ou activez l’inversion.
+l’envers : les réglages du deck affichent **Le disque est lu à l’envers depuis un moment : si
+le plateau tourne à l’endroit, les câbles gauche et droit sont inversés.** et le voyant du
+deck prévient **Câbles gauche et droit inversés ? Voyez le deck dans les branchements**.
+Croisez les câbles, ou activez **Inverser gauche / droite**.
 
 ## Vérifier la latence
 
 Le temps qui sépare le plateau des enceintes, c’est ce que vous ressentez quand vous poussez
-le disque ou scratchez. Dans **Réglages**, **Audio**, **Latence** le mesure sur votre propre
-installation : reliez une sortie à une entrée avec un câble, choisissez-les, et appuyez sur
-**Mesurer**. Prisme joue des clics à plein niveau pendant quelques secondes : gardez les
-enceintes et le casque à l’écart de cette sortie. Voir
+le disque ou scratchez. **Latence**, dans les réglages de votre interface aux
+**Branchements**, le mesure sur votre propre installation : reliez une sortie à une entrée
+avec un câble, choisissez-les, et appuyez sur **Mesurer**. Prisme joue des clics à plein
+niveau pendant quelques secondes : gardez les enceintes et le casque à l’écart de cette
+sortie. Voir [Mesurer la latence](/fr/docs/start/audio/#mesurer-la-latence), et
 [Dépannage du timecode](/fr/docs/dvs/troubleshooting/#le-disque-répond-en-retard) pour la
 faire baisser.

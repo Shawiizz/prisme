@@ -23,31 +23,19 @@ all-in-one controller, a single sound card, or a phone.
 | Headphones | On your mixer; Prisme's own only for the [preview](/docs/mixer/headphones/#the-preview-player) | Prisme's [headphones](/docs/mixer/headphones/) |
 | Microphone, aux line, booth, Auto DJ, recording the master | No | Yes |
 
-On a computer Prisme starts with the external mixer; on a phone, with the software mixer.
+Prisme chooses by itself: the external mixer with a DJ interface, the software mixer with a controller
+that has no mixer of its own, with a computer's own output, and on a phone.
 
 An all-in-one controller with no mixer of its own (a DDJ-SB2, an Inpulse) only sends what its
-faders, crossfader and trims do: while one is plugged in, Prisme mixes for it, whatever **Mixing**
-says, its profile telling Prisme which controllers drive its faders. When you plug one in while
-Prisme runs, Prisme offers the sound card plugged in with it (**Play on it**) and tells you it
-mixes for it. To keep the external mixer even then, turn off
-**Mix for an all-in-one controller** in **Settings**, **Mixing**.
+faders, crossfader and trims do: Prisme mixes for it, its profile telling Prisme which controllers
+drive its faders.
 
-<Steps>
+To choose yourself, open [Connections](/docs/start/audio/#connections) and set **Mixing**, at the
+top of Prisme, to **External** or **Prisme**. Your choice is kept with the device.
 
-1. Open **Settings** (<kbd>Ctrl</kbd> <kbd>,</kbd>) and go to **Mixing**.
-
-2. Under **Mixing**, pick **External mixer: deck A on outputs 1-2, deck B on 3-4** or
-   **Software mixer: master on outputs 1-2**.
-
-3. Press **Apply** in the bar that appears at the bottom: the audio restarts with the new routing.
-   **Undo** leaves things as they were.
-
-</Steps>
-
-An external mixer needs a pair of outputs per deck. If you ask for it on a device with fewer than
-four outputs, Prisme runs the software mixer instead and the title bar says **External mixer needs 4
-outputs**. With four decks on a four-output interface, C plays on the outputs of A and D on those of
-B (see [four decks](#four-decks)).
+An external mixer needs a pair of outputs per deck. On a device with fewer than four outputs, a
+deck that has no pair stays in Prisme's mixer. With four decks on a four-output interface, C plays
+on the outputs of A and D on those of B (see [four decks](#four-decks)).
 
 ## The channel
 
@@ -131,12 +119,12 @@ deck is set from a controller or the command palette (<kbd>Ctrl</kbd> <kbd>K</kb
 actions **On the left of the crossfader**, **Heard whatever the crossfader** and **On the right of
 the crossfader**.
 
-The curve is chosen in **Settings** > **Mixing** > **Crossfader curve**:
+The curve, **Crossfader curve**, is chosen in the [mixer's settings](/docs/start/audio/#outputs-per-deck-or-software-mixer):
 
 | Curve | What it does |
 | --- | --- |
-| **SMOOTH** | An equal-power curve: both decks are at about −3 dB in the middle, with no dip in the blend. For long mixes. |
-| **SHARP** | Both decks at full volume over the whole travel but the last 4 % at each end, where the deck of the other side cuts. For scratching and cuts. |
+| **Smooth** | An equal-power curve: both decks are at about −3 dB in the middle, with no dip in the blend. For long mixes. |
+| **Sharp** | Both decks at full volume over the whole travel but the last 4 % at each end, where the deck of the other side cuts. For scratching and cuts. |
 
 A controller can also swap the sides, so that towards the left the decks on the right come in, for
 hamster style: **Crossfader sides swapped**.
@@ -168,7 +156,7 @@ and EQ add up to, the master never goes past just under full scale. It looks 1 m
 peaks before they happen, which adds 1 ms of latency to the software mixer. The headphones are held
 back by the same millisecond, so the cue and the master stay in time.
 
-Turn it off in **Settings** > **Mixing** > **Master limiter** if you want the
+Turn it off in the [mixer's settings](/docs/start/audio/#outputs-per-deck-or-software-mixer) if you want the
 lowest latency and watch your levels yourself.
 
 <Aside type="caution">

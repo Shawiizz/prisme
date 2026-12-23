@@ -23,32 +23,21 @@ sorties par deck ; la seconde avec un contrôleur tout-en-un, une seule carte s
 | Casque | Sur votre table ; celui de Prisme seulement pour l’[écoute au casque](/fr/docs/mixer/headphones/#écoute-au-casque) | Le [casque](/fr/docs/mixer/headphones/) de Prisme |
 | Micro, ligne aux, retour cabine, Auto DJ, enregistrement du master | Non | Oui |
 
-Sur un ordinateur, Prisme démarre avec la table externe ; sur un téléphone, avec la table logicielle.
+Prisme choisit de lui-même : la table externe avec une interface DJ, la table logicielle avec un
+contrôleur sans table à lui, avec la sortie d’un ordinateur, et sur un téléphone.
 
 Un contrôleur tout-en-un sans table de mixage à lui (une DDJ-SB2, une Inpulse) ne fait qu’envoyer
-ce que font ses faders, son crossfader et ses trims : tant qu’il est branché, Prisme mixe pour lui,
-quoi que dise **Mixage**, son profil disant à Prisme quels contrôleurs pilotent ses faders. Si
-vous en branchez un pendant que Prisme tourne, Prisme propose la carte son branchée avec lui
-(**Jouer dessus**) et vous dit qu’il mixe pour lui. Pour garder la
-table externe malgré tout, désactivez **Mixer pour un contrôleur tout-en-un** dans **Réglages**,
-**Mixage**.
+ce que font ses faders, son crossfader et ses trims : Prisme mixe pour lui, son profil disant à
+Prisme quels contrôleurs pilotent ses faders.
 
-<Steps>
+Pour choisir vous-même, ouvrez les [Branchements](/fr/docs/start/audio/#branchements) et réglez
+**Mixage**, en haut de Prisme, sur **Externe** ou **Prisme**. Votre choix est gardé avec
+l’appareil.
 
-1. Ouvrez les **Réglages** (<kbd>Ctrl</kbd> <kbd>,</kbd>) et allez dans **Mixage**.
-
-2. Sous **Mixage**, choisissez **Table de mixage externe : deck A sur les sorties 1-2, deck B sur 3-4**
-   ou **Table de mixage logicielle : master sur les sorties 1-2**.
-
-3. Appuyez sur **Appliquer** dans la barre qui apparaît en bas : l’audio redémarre avec le nouveau
-   routage. **Annuler** laisse tout comme avant.
-
-</Steps>
-
-Une table externe demande une paire de sorties par deck. Si vous la choisissez sur une interface de
-moins de quatre sorties, Prisme passe sur la table logicielle et la barre de titre affiche **Table
-externe : 4 sorties nécessaires**. Avec quatre decks sur une interface à quatre sorties, C joue sur
-les sorties de A et D sur celles de B (voir [quatre decks](#quatre-decks)).
+Une table externe demande une paire de sorties par deck. Sur un appareil de moins de quatre
+sorties, un deck qui n’a pas de paire reste dans la table de Prisme. Avec quatre decks sur une
+interface à quatre sorties, C joue sur les sorties de A et D sur celles de B (voir [quatre
+decks](#quatre-decks)).
 
 ## La voie
 
@@ -134,12 +123,12 @@ chaque deck se règle depuis un contrôleur ou la palette de commandes (<kbd>Ctr
 avec les actions du deck **À gauche du crossfader**, **Entendu quel que soit le crossfader** et **À
 droite du crossfader**.
 
-La courbe se choisit dans **Réglages** > **Mixage** > **Courbe du crossfader** :
+La courbe, **Courbe du crossfader**, se choisit dans les [réglages de la table](/fr/docs/start/audio/#sorties-par-deck-ou-table-de-mixage-logicielle) :
 
 | Courbe | Ce qu’elle fait |
 | --- | --- |
-| **DOUCE** | Une courbe à puissance constante : les deux decks sont à environ −3 dB au milieu, sans creux dans le mélange. Pour les longs enchaînements. |
-| **FRANCHE** | Les deux decks à plein volume sur toute la course sauf les derniers 4 % de chaque côté, où le deck d’en face est coupé. Pour le scratch et les cuts. |
+| **Douce** | Une courbe à puissance constante : les deux decks sont à environ −3 dB au milieu, sans creux dans le mélange. Pour les longs enchaînements. |
+| **Franche** | Les deux decks à plein volume sur toute la course sauf les derniers 4 % de chaque côté, où le deck d’en face est coupé. Pour le scratch et les cuts. |
 
 Un contrôleur peut aussi inverser les côtés, pour que vers la gauche ce soient les decks de droite qui entrent, pour le style
 hamster : **Côtés du crossfader inversés**.
@@ -171,7 +160,7 @@ Il anticipe d’1 ms pour attraper les crêtes avant qu’elles arrivent, ce qui
 la table logicielle. Le casque est retardé de la même milliseconde, pour que la pré-écoute et le
 master restent calés.
 
-Coupez-le dans **Réglages** > **Mixage** > **Limiteur du master** si vous
+Coupez-le dans les [réglages de la table](/fr/docs/start/audio/#sorties-par-deck-ou-table-de-mixage-logicielle) si vous
 voulez la latence la plus basse et surveillez vos niveaux vous-même.
 
 <Aside type="caution">

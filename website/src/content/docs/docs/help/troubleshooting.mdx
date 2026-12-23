@@ -15,7 +15,7 @@ to do. For problems with timecode records, see
 
 ## The title bar
 
-In the title bar, a green light says the audio runs (rest the pointer on it for the driver and the device), and chips appear when something is wrong:
+In the title bar, a chip with a green dot, **Connections**, says the audio runs (rest the pointer on it for the driver and the device; press it to open [Connections](/docs/start/audio/#connections)). Chips say when something is wrong:
 
 | Chip | Meaning |
 | --- | --- |
@@ -26,17 +26,16 @@ In the title bar, a green light says the audio runs (rest the pointer on it for 
 | **… not found**, **Sound card not found** | The sound card you chose is missing; the sound plays on another device until it is back. |
 | **… busy** | Another application holds the sound card you chose; the sound plays on another output. |
 | **library not saved** | The library could not be opened: cues, corrections and crates changed now are lost at exit. |
-| **External mixer needs 4 outputs** | Each deck needs its own pair of outputs, and the device does not have them. |
 
 ## Audio dropouts
 
 Clicks, crackles or short gaps in the sound, and the **Dropouts** counter climbing. Each
 dropout is a period the computer did not finish in time.
 
-- **Raise the buffer.** In **Settings**, **Audio**, **Buffer**, take the next size up, press
-  **Apply**, and play for a while. Hover the **Dropouts** chip: it shows the slowest period;
-  if it comes close to the length of a period, the buffer is too small for this computer.
-- **Use the fastest driver.** On Windows, ASIO usually holds a smaller buffer than WASAPI;
+- **Take a steadier setting.** In **Connections**, press the card and choose the next
+  **Responsiveness**, then play for a while. Hover the **Dropouts** chip: it shows the slowest
+  period; if it comes close to the length of a period, the period is too short for this computer.
+- **Use the fastest driver.** On Windows, ASIO usually holds a shorter period than WASAPI;
   without an ASIO driver, WASAPI exclusive.
   On Linux, JACK (PipeWire included) rather than ALSA through the sound server.
 - **Leave the processor to the sound.** Keep **Pause the analysis of the library while a
@@ -61,29 +60,26 @@ When the interface is unplugged, switched off or its driver resets, the title ba
 the next second, then every two seconds. As soon as the device is back, the audio restarts
 with the decks where they were, playing if they were.
 
-If the interface you chose is missing when Prisme starts, it plays on the system's default
-device meanwhile, keeps your choice in the settings, and moves to your interface as soon as
-it appears.
+If the interface you cabled is missing when Prisme starts, it plays on the system's default
+output meanwhile, keeps your cables, and moves to your interface as soon as it appears.
 
 ## The audio engine error
 
 **audio engine error** means the audio engine failed. Prisme restarts it by itself, up to
-three times a minute; beyond that the failure would only come back, so it stays silent. Open
-**Settings**, **Audio**, change nothing and apply again, or choose another buffer or driver
-and press **Apply**. Then save a diagnostic report (see below) and send it: this should not
-happen.
+three times a minute; beyond that, the failure would only come back, so it stays silent. Change
+the card's **Responsiveness** or **Driver** in **Connections**, or restart Prisme. Then save a
+diagnostic report (see below) and send it: this should not happen.
 
 ## No sound, or audio stopped
 
-- **audio stopped**: the audio could not start. Open **Settings**, **Audio**, choose the
-  **Output** (or another **Driver type**) and press **Apply**. If it fails, the reason shows
-  at the bottom of the page.
-- The audio runs but nothing is heard: check **Mixing** in **Settings**, **Mixing**. With
-  **External mixer**, deck A plays on outputs 1-2 and deck B on 3-4, into a hardware mixer;
-  with nothing plugged into those outputs you hear nothing. With **Software mixer**, the
-  master is on outputs 1-2.
-- On Android, if Prisme was not allowed to listen to the inputs, the settings say **allow
-  Prisme to listen to the inputs of the sound card, then apply again**.
+- **audio stopped**: the audio could not start. Open **Connections** and look at the cards: a
+  card drawn dashed is unplugged, and the top of the screen says what is wrong. Try another
+  **Driver** in the card's settings, or **Tidy up**.
+- The audio runs but nothing is heard: follow the cables in **Connections**. With **Mixing**
+  on **External**, each deck plays on outputs of its own, into a hardware mixer; with nothing
+  plugged into those outputs you hear nothing. With **Prisme**, the sound leaves by the
+  **Master** cable.
+- On Android, if Prisme was not allowed to listen to the inputs, allow it when Android asks.
 - **… busy**, in the title bar: another program (a DJ program, a DAW, an audio mixer such as
   VoiceMeeter) holds your sound card, so the sound plays on another output meanwhile. Close
   that program: Prisme takes the card back by itself and says so.

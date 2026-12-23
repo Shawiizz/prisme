@@ -1,53 +1,122 @@
 ---
 title: Sound card and latency
-description: Choose the driver and the sound card, set the buffer, route the decks and the headphones, and read the dropouts counter.
+description: Cable your sound cards to the decks on the Connections screen, choose the driver and how fast it answers, and read the dropouts counter.
 sidebar:
   order: 3
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Prisme plays through one sound card at a time. You choose it, its driver and its buffer in **Settings** > **Audio**; where the decks and the headphones come out is set in **Settings** > **Mixing**. Open the settings with the **Settings** button of the title bar or <kbd>Ctrl</kbd> <kbd>,</kbd> (<kbd>⌘</kbd> <kbd>,</kbd> on a Mac).
+The sound cards are set up on one screen, **Connections**: a diagram of cables between your cards, the decks and the mixer. Prisme cables what you plug in by itself, so you often have nothing to do there.
 
-## Apply and Undo
+## Connections
 
-Most settings apply at once. Those that restart the audio (the driver, the device, the buffer, the turntable input and the mixing mode) wait in a bar at the bottom of the settings: **The audio restarts to apply these changes.** Press **Apply** to restart the audio with them, or **Undo** to drop them. The settings window does not close while changes wait: the bar flashes instead.
+Open it with the chip in the title bar (a green dot and **Connections** when all is well), with **Connections**, the first entry of the [Settings](/docs/settings/), or from the [command palette](/docs/interface/keyboard/#command-palette).
+
+![The Connections screen with a DDJ-FLX4: in the middle Prisme, mixing the two decks, its Master cabled to outputs 1-2 of the controller and its Headphones to outputs 3-4](../../../../assets/screens/docs/connections-controller.png)
+
+- **In the middle, Prisme**: one line per deck, from what comes into the deck (left) to where it plays (right). **Mixing**, at its top, says who mixes: **Prisme** or **External**.
+- **On the right**, the cards that play: a block per card, a port per pair of outputs (**Outputs 1-2**).
+- **On the left**, the cards that bring sound in, a port per pair of inputs (**Inputs 1-2**).
+- A controller with a sound card of its own is one block, with a **Control** port that Prisme joins by itself.
+- A card that is unplugged stays, drawn dashed, its cables red, with a **Forget** key.
+
+At the top: **Decks** takes you back, then a few words on how things stand (**Everything is cabled**, what is wrong, or a question), **Add** and **Tidy up**. When no audio runs, **Start the audio again** is there too. At the bottom: the colours of the cables (**Master** white, **Headphones** yellow, **Decks** green, **Control** dotted) and how the audio runs (driver, length of a period, dropouts).
+
+## Cabled by itself
+
+| What you plug in | What Prisme does |
+| --- | --- |
+| A controller with no mixer of its own (DDJ-FLX4, DDJ-SB2…) | Prisme mixes: master on outputs 1-2, headphones on 3-4. |
+| An interface made for DJs (four outputs or more) | Each deck on its own pair of outputs, for your hardware mixer, and the inputs into the decks: deck A on inputs 1-2, deck B on 3-4. |
+| A computer alone | Prisme mixes on the system's default output, and follows it when you change it. No headphones: there are only two outputs. |
+
+On a phone or a tablet, Prisme mixes, whatever you plug in.
+
+With four decks, a card with eight inputs or outputs gives each deck its own pair. With fewer, deck C shares the pairs of A, and deck D those of B. See [Layouts and menus](/docs/interface/layouts/#four-decks).
+
+## Plugging a device in
+
+While nothing plays, and the sound is on the computer's own output, it moves to the controller or the DJ interface you plug in, and a notice says so (**The sound plays on DDJ-FLX4**). Prisme asks instead when a deck is playing or when you have cabled the sound yourself: **Play on DDJ-FLX4?**, **Yes** or **No**. It also asks when you plug a controller in while the sound plays on an interface.
+
+Beside a controller that Prisme mixes for, an interface is only offered for its inputs: **Plug UMC404HD 192k into the decks?** Answered **No**, a device is not asked about again. You can still bring it in with **Add**.
+
+Each device keeps its own wiring, with your corrections: plug it in again and it is as you left it.
+
+## Changing the cables
+
+- **Lay a cable**: drag from a port that something plays from (on Prisme's right side, or a card's inputs) to the port it goes to.
+- **Play on one more output**: drag from the same port again. The same thing can play on several outputs, on several cards.
+- **Move a cable**: drag its end, where it arrives, to another port.
+- **Cut a cable**: point at it and press the cross in its middle, or drag its end and drop it on nothing. A notice lets you **Undo**.
+
+A deck's port takes one cable. An output takes several, and they add up.
+
+Drag a block by its head to arrange the screen. **Tidy up**, after asking you, cuts every cable and lays them again by itself, the cards back in their places.
+
+With the keyboard: <kbd>Enter</kbd> on a port holds a cable, <kbd>Enter</kbd> on another port plugs it in there, <kbd>Delete</kbd> cuts it, <kbd>Esc</kbd> lets go.
+
+A cable moved between devices already in use changes at once, without a cut in the sound. Changing a device, a driver or a period restarts the audio for a moment.
 
 <Aside type="caution">
-Applying restarts the audio: the sound cuts for a moment. Do it before your set, not during it.
+Choose your sound cards, drivers and responsiveness before your set, not during it.
 </Aside>
 
-![Settings, Audio with the ASIO driver type chosen: the ASIO driver, Buffer at the driver's default, and the Latency row with its output, input and Measure](../../../../assets/screens/docs/audio-asio.png)
+**Add** offers the devices plugged in that are not on the screen, then **Booth**, **Microphone**, **Aux line**, **Recording** and **Simulated record**. Choose one of these five again to take it off, its cables cut. On Windows and Linux, **Other driver…** looks for what no sound card of the system stands for: an ASIO driver that plays on several cards, the JACK server.
 
-## Driver type
+## Outputs per deck or software mixer
 
-The **Driver type** row lists the drivers your system offers. ASIO and JACK answer fastest, then WASAPI exclusive; the others work with every device.
+**Mixing**, at the top of Prisme, decides who mixes:
+
+| Mixing | What comes out |
+| --- | --- |
+| **Prisme** | The decks go into Prisme's [software mixer](/docs/mixer/mixer/): a channel per deck, a crossfader, **Master**, **Headphones** and, if you add it, **Booth**, each cabled to a card. |
+| **External** | Each deck's line runs straight through to outputs of its own, for a hardware mixer. **Headphones** only plays the [preview](/docs/mixer/headphones/#the-preview-player) of the library. |
+
+With **External** and fewer than four outputs, a deck that has no pair stays in Prisme's mixer.
+
+Press **Prisme mixer**, in the middle of Prisme, for the mixer's settings: **Mixing**, **Crossfader curve** (**Smooth** or **Sharp**), **Master limiter**, **Talkover** and **Recording format** (**FLAC** or **WAV**). With **External**, the key at the right of **Mixing** opens what is left of them: **Mixing** and **Recording format**.
+
+## Headphones and booth
+
+Drag from **Headphones** to the pair of outputs your headphones are on. With a controller, or an interface that Prisme mixes on, this is done for you on outputs 3-4. For monitors in the booth, **Add** > **Booth**, then drag from **Booth** to a free pair. See [Headphones and preview](/docs/mixer/headphones/) and [Booth output](/docs/mixer/inputs/#booth-output).
+
+## A card's settings
+
+Press the head of a card.
+
+![The settings of a card, open at the right of the Connections screen: its driver, its responsiveness, its sample rate and the latency measurement](../../../../assets/screens/docs/connections-card.png)
+
+| Setting | What it does |
+| --- | --- |
+| **Driver** | **Auto** (its maker's ASIO driver for a card made for DJs, else the system's own), or one of the drivers that reach this card. See the table below. |
+| **Responsiveness** | **Auto**, **Fast**, **Balanced** or **Stable**: the period asked of the driver, its length shown beside it. |
+| **Sample rate** | The rate the card runs at. |
+| **Latency** | Measures the round trip through the card. See [Measure the latency](#measure-the-latency). |
+| **Profile** | For a controller, the model Prisme knows it as. |
+
+A setting with nothing to choose on a card is not shown.
+
+### Driver
 
 | Driver | System | What it is |
 | --- | --- | --- |
-| **WASAPI** | Windows | Windows' shared audio. Works with every device and lets other apps play at the same time, with more latency. The default on Windows. |
+| **WASAPI** | Windows | Windows' shared audio. Works with every device and lets other apps play at the same time, with more latency. What **Auto** takes on Windows for a card without a driver of its maker's. |
 | **WASAPI exclusive** | Windows | Windows' audio with the sound card held by Prisme alone: a few milliseconds of latency, and no sound from the other apps on that card while Prisme plays. |
-| **ASIO** | Windows | The sound card's own low-latency driver, installed with the card's software. One driver carries both the outputs and the inputs. |
+| **ASIO** | Windows | The sound card's own low-latency driver, installed with the card's software. One driver carries both the outputs and the inputs. What **Auto** takes for a card made for DJs (four outputs or more), once it is installed. |
 | **Core Audio** | macOS | The audio of macOS, low latency as it is. |
-| **ALSA** | Linux | The sound card itself, or the sound server through its `default` device. The default on Linux. |
+| **ALSA** | Linux | The sound card itself, or the sound server through its `default` device. What **Auto** takes on Linux. |
 | **JACK** | Linux | The JACK server, or PipeWire in its place: low latency, and shared with other audio apps. |
 | **AAudio** | Android | Android's audio: the phone itself, or the sound card plugged into it. |
 | **USB** | Android | A USB sound card driven by Prisme itself, with all its channels, where Android's audio reaches only some of them. |
 
-Choosing another driver resets the device and the buffer to that driver's defaults.
-
 ### Windows: WASAPI or ASIO
 
-With a DJ interface, use **ASIO** if its maker provides an ASIO driver: the latency is lower and the turntable inputs come through the same driver. With ASIO the device row is called **ASIO driver**, and on the **Turntables** page a switch, **Turntables plugged into the inputs of this driver**, uses the inputs of the same card.
+With a DJ interface, install the ASIO driver its maker provides, if there is one: the latency is lower, and the inputs come through the same driver. Prisme takes it by itself. If it does not open, because another application holds it, the card plays through WASAPI until it is plugged in again. For a card with two outputs, choose **ASIO** under **Driver**.
 
-With **WASAPI**, the outputs and the turntable input are chosen apart: the **Output** here, the **Input (DVS interface)** on the **Turntables** page. When the output is **Default device**, Prisme follows Windows' default output if you change it.
+An interface with more than four outputs is only recognised as one for DJs through ASIO: without its driver, cable it yourself.
 
-Without an ASIO driver, **WASAPI exclusive** comes close: Prisme holds the card for itself, and
-the **Buffer** goes down to the shortest period the card takes, often 3 ms. The other apps (a
-browser, a call) have no sound on that card meanwhile. The outputs and the turntable input are
-chosen apart, as with WASAPI. If Windows refuses, allow it in the card's properties: in the
-**Sound** control panel, the card's **Properties**, **Advanced** tab, **Allow applications to
-take exclusive control of this device**.
+Without an ASIO driver, **WASAPI exclusive** comes close: Prisme holds the card for itself, with the shortest period the card takes, often 3 ms. The other apps (a browser, a call) have no sound on that card meanwhile. If Windows refuses, allow it in the card's properties: in the **Sound** control panel, the card's **Properties**, **Advanced** tab, **Allow applications to take exclusive control of this device**.
 
 ### Linux: ALSA and JACK
 
@@ -55,37 +124,26 @@ take exclusive control of this device**.
 
 ### Android: AAudio and USB
 
-**AAudio** plays where Android sends the sound: the phone's speaker or headphones, or a USB sound card plugged in. Some cards reach Android with only part of their channels; choose **USB** then, and Prisme drives the card itself. Android asks you to let Prisme open the card. With USB the device row is called **USB sound card**, and **The first plugged in** takes the first card found. See [Phone and tablet](/docs/interface/phone/#usb-sound-cards).
+**AAudio** plays where Android sends the sound: the phone's speaker or headphones, or a USB sound card plugged in. Some cards reach Android with only part of their channels; choose **USB** then, and Prisme drives the card itself. Android asks you to let Prisme open the card. See [Phone and tablet](/docs/interface/phone/#usb-sound-cards).
 
-## Output
+### Responsiveness
 
-The **Output** row lists the devices of the chosen driver, each with its number of channels and its sample rate. **Default device** follows the system's.
+The period is how much audio Prisme computes at a time. It sets the delay between a gesture (a hand on the record, a press of CUE) and what you hear.
 
-- **Two outputs** (a laptop, a simple USB card): the decks are mixed by Prisme's software mixer into outputs 1-2.
-- **Four outputs or more** (a DJ interface): each deck can go to its own pair of outputs, to a hardware mixer. See [below](#outputs-per-deck-or-software-mixer).
+- **Fast** answers quickest. Scratching on timecode vinyl wants it.
+- **Stable** is the one to take when the sound crackles. A period too short for the computer makes dropouts: short gaps heard as clicks.
 
-The turntables' inputs are set on the **Turntables** page: deck A reads inputs 1-2, deck B inputs 3-4. See [Setting up vinyl control](/docs/dvs/setup/).
+To find yours, play two decks with stems and effects for a few minutes and watch the **Dropouts** chip of the title bar. If it stays away, keep your setting; if it appears, take the next steadier one.
 
-## Buffer
-
-The buffer is how much audio Prisme computes at a time. It sets the delay between a gesture (a hand on the record, a press of CUE) and what you hear.
-
-The **Buffer** row offers **Driver default** and the sizes the device accepts, from 32 to 2048 samples, each with its length in milliseconds at the device's sample rate. At 48 kHz, 256 samples last 5.3 ms.
-
-- **Smaller is more responsive.** Scratching on timecode vinyl wants a small buffer.
-- **Raise it if the sound crackles.** A buffer too small for the computer makes dropouts: short gaps heard as clicks.
-
-To find yours, start from **Driver default**, play two decks with stems and effects for a few minutes, and watch the **Dropouts** chip of the title bar, which appears from the first dropout. Lower the buffer one step at a time while it stays at zero; go back up one step when it moves.
-
-With JACK, the buffer is the JACK server's: change it in your JACK or PipeWire settings.
+With JACK, the period is the JACK server's: change it in your JACK or PipeWire settings.
 
 ## Measure the latency
 
-The **Latency** row measures the real round trip through your sound card, with the devices in use: the time from the turntables to the speakers through Prisme.
+**Latency**, in a card's settings, measures the real round trip through your sound card: the time from the turntables to the speakers through Prisme. It shows for a card that has both inputs and outputs.
 
 <Steps>
 
-1. Join an output of your sound card to an input with a cable.
+1. Join an output of your sound card to one of its inputs with an audio cable.
 
 2. Choose that output in **Out** and that input in **In**, numbered as printed on the card.
 
@@ -97,51 +155,38 @@ The **Latency** row measures the real round trip through your sound card, with t
 The clicks play at full level. Unplug your speakers and take off your headphones from that output before you measure, and never measure during a set.
 </Aside>
 
-The master limiter of the software mixer adds 1 ms to what you measure. You can turn it off in **Settings** > **Mixing** > **Master limiter**.
+The master limiter of the software mixer adds 1 ms to what you measure. You can turn it off in the [mixer's settings](#outputs-per-deck-or-software-mixer).
 
-## Outputs per deck or software mixer
+## Several sound cards at once
 
-**Settings** > **Mixing** > **Mixing** decides who mixes:
+The sound can play on your controller's card while the decks take their inputs from an interface, decks can play on cards of their own, and the master can play on two cards. Just cable it.
 
-| Choice | What comes out |
-| --- | --- |
-| **External mixer: deck A on outputs 1-2, deck B on 3-4** | Each deck on its own pair, to the channels of a hardware mixer. The mixer column shows no mixer, only the level sent to each deck's outputs. The default on a computer. |
-| **Software mixer: master on outputs 1-2** | Prisme mixes: a channel per deck with trim, EQ and fader, a crossfader, the master on outputs 1-2 and the headphones on another pair. The default on a phone. |
+The first card leads; the others follow its clock through a small buffer, which adds 10 to 35 ms to them, according to their drivers. Keep what must be immediate (the records you scratch, the main sound and the headphones) on the same card when you can. Cards set to different sample rates play together: the first keeps its own, and Prisme converts for the others.
 
-If you choose the external mixer but the device has too few outputs, the software mixer runs instead, and the title bar says **External mixer needs 4 outputs** when turntables are set up. Changing the mixing mode waits for **Apply**.
+- Windows loads one ASIO driver at a time. With **Auto**, a second card takes WASAPI.
+- **WASAPI exclusive**, and **USB** on Android, only run alone.
 
-With four decks, an interface with a pair of outputs per deck gives each deck its own (C on 5-6, D on 7-8). On an interface with four outputs, C shares the outputs and the turntable of A, and D those of B. See [Layouts and menus](/docs/interface/layouts/#four-decks).
-
-The software mixer itself is described in [The mixer](/docs/mixer/mixer/).
-
-## Headphones
-
-**Settings** > **Mixing** > **Headphones** picks the pair of outputs the headphones play on:
-
-- **Automatic** takes outputs 3-4 of a DJ interface, never the surround channels of a computer.
-- **Outputs 3-4**, **Outputs 5-6** and so on put them on a pair of your choice.
-- **No headphones** sends them nowhere.
-
-Under the row, Prisme tells where they are heard on the running device (**Now on outputs 3-4.**) or that they are **Not heard on this device.**
-
-With the software mixer, the headphones play the decks you cue and the master, blended or split. With an external mixer, you cue on the hardware mixer: only the preview of a track from the library plays on Prisme's headphones pair, on a pair no deck uses. See [Headphones and preview](/docs/mixer/headphones/).
-
-On an interface with four outputs or more, **Booth** sends the master to the booth monitors on a pair of its own, at its own level.
+A card that cannot run beside the others is said not to be used, at the top of **Connections**.
 
 ## The title bar
 
-The title bar tells how the audio is doing, at a glance:
+The chip in the title bar tells how the sound is doing. Press it to open **Connections**.
 
 | Chip | Meaning |
 | --- | --- |
-| Green light | The audio runs. Rest the pointer on it for the driver and the device. |
+| Green dot, **Connections** | The audio runs. Rest the pointer on it for the driver and the device. |
+| A question | Prisme needs your leave to use a USB sound card (Android). |
+| **… not found**, **Sound card not found** | A card you cabled is missing: the sound plays on another device until it is back. |
+| **… busy** | Another application, an audio mixer such as VoiceMeeter, holds the card. |
+| **audio device lost, reconnecting…** | The device went away. Prisme starts the audio again as soon as it can. |
+| **audio stopped** | No audio is running: open **Connections** and press **Start the audio again**. |
+
+Other chips can stand beside it:
+
+| Chip | Meaning |
+| --- | --- |
 | **Dropouts** *n* | Periods the engine could not finish in time since the audio started. Shown, amber, from the first. Rest the pointer on it for the slowest period. |
-| **audio stopped** | No audio is running: open **Settings** > **Audio**. |
-| **audio device lost, reconnecting…** | The device went away. Prisme starts the audio again as soon as it is back. |
-| **audio engine error** | The audio engine failed. Apply the settings again to restart it. |
-| **… not found**, **Sound card not found** | The sound card you chose is missing: the sound plays on another device until it is back. |
-| **… busy** | Another application, an audio mixer such as VoiceMeeter, holds the device you chose: the sound plays on another output. |
-| **External mixer needs 4 outputs** | With turntables set up, each deck needs its own pair of outputs and the device does not have them. |
+| **audio engine error** | The audio engine failed: press the chip to start it again. If it comes back, take a steadier **Responsiveness** or another **Driver** in the card's settings. |
 | **library not saved** | The library could not be opened: see [Troubleshooting](/docs/help/troubleshooting/#the-library-is-not-saved). |
 
 Next to them, the master level meter: grey up to −6 dB, amber above, its last segment red at full scale.
@@ -154,7 +199,7 @@ When the counter moves:
 
 <Steps>
 
-1. Raise the buffer one step in **Settings** > **Audio** and apply.
+1. In the card's settings, take a steadier **Responsiveness**.
 
 2. Close other heavy apps, and on a laptop plug in the charger: on battery, the processor may slow down.
 
@@ -166,10 +211,10 @@ When the counter moves:
 
 ## When the device goes away
 
-If the sound card is unplugged or stops, Prisme says **audio device lost, reconnecting…** and tries again, at once and then every few seconds. When the card is back, the audio restarts with the decks where they were. If the card was off when Prisme started, the audio starts on the system's default devices and moves to your card as soon as it appears. Meanwhile the sound card chip of the title bar turns orange and says which card is missing (**UMC404HD 192k not found**), so you know at a glance that the sound is not where you expect it.
+If the card the sound plays on is unplugged, its cables wait for it. The sound plays on the system's default output meanwhile, the title bar says which card is missing (**UMC404HD 192k not found**), and the sound comes back to the card by itself when you plug it in again, the decks where they were. Unplugging a card that only feeds the decks does not stop the music.
 
-Prisme also remembers the audio you set up on each sound card: its driver, its outputs, the turntable inputs. Plug that card in again, or start Prisme with it while the one saved is missing, and its setup comes back by itself. With a deck playing, the card is offered instead, so nothing changes under your hands.
+To remove a card you no longer use, press **Forget** on it.
 
-## Simulated turntable
+## Simulated record
 
-To try vinyl control without turntables, turn on **Settings** > **Turntables** > **Simulated turntable**: Prisme plays a turntable on deck A, timecode included. The turntable input is disabled meanwhile. See [Setting up vinyl control](/docs/dvs/setup/).
+To try vinyl control without a turntable, **Add** > **Simulated record**, then drag it into deck A. Prisme plays a record of its own there, timecode included, and does not read the real inputs meanwhile. See [Setting up vinyl control](/docs/dvs/setup/).

@@ -17,14 +17,12 @@ All three need the software mixer. With an external mixer, plug the microphone, 
 the booth into your mixer instead.
 </Aside>
 
-## Which inputs are free
+## Which inputs
 
-Prisme keeps an input pair for each deck's turntable: inputs 1-2 for deck A, 3-4 for deck B, and so
-on as far as the device goes. A microphone or an aux line can only use the inputs after those. On a
-DJ interface with four inputs and two decks, there are none left; with six inputs, 5-6 are free.
-
-If every input is taken, the settings say **The turntables take every input of this device.**, and
-the choice is greyed out.
+A microphone or an aux line comes in by the inputs of a sound card, cabled in
+[Connections](/docs/start/audio/#connections). Take a pair no turntable uses: on a DJ interface
+with four inputs and two decks, there are none left; with six inputs, 5-6 are free. A second sound
+card will do too, and so will a USB microphone, which is a card with one input.
 
 ## Microphone
 
@@ -32,10 +30,9 @@ the choice is greyed out.
 
 1. Plug the microphone into a free input of your sound card.
 
-2. In **Settings** > **Mixing** > **Microphone**, choose its input: a single input (**Input 5**),
-   heard in the middle of the stereo, or a pair (**Inputs 5-6**).
+2. In **Connections**, choose **Add** > **Microphone**, then drag from the card's pair of inputs (**Inputs 5-6**…) to **Microphone**. It is heard in the middle, whichever of the two it is on. To leave the other one out, press **Microphone** and choose its input (**5**, **6** or **5-6**).
 
-3. Close the settings. The microphone is closed until you open it, from the command palette
+3. Press **Decks** to come back. The microphone is closed until you open it, from the command palette
    (<kbd>Ctrl</kbd> <kbd>K</kbd>, then type "microphone"), a key you gave **Microphone on / off** (see
    [Changing the shortcuts](/docs/interface/keyboard/#changing-the-shortcuts)) or a controller.
 
@@ -55,7 +52,7 @@ The microphone is closed and out of the headphones each time Prisme starts, so i
 surprise. Its input and its level are kept.
 
 Your voice goes in and out of the sound card through Prisme, so it reaches the speakers as late as
-that round trip. Keep the buffer small (see [Audio setup](/docs/start/audio/)) if you talk a lot over the music. You do not
+that round trip. Keep a fast **Responsiveness** (see [Sound card and latency](/docs/start/audio/#responsiveness)) if you talk a lot over the music. You do not
 hear the microphone in the master of your headphones, only when you cue it.
 
 ### Talkover
@@ -64,7 +61,7 @@ Talkover turns the music down while the microphone is open, and back up when you
 can talk over the music without reaching for a fader.
 
 1. Turn on **Talkover: the music ducks under the microphone**, with a key or a controller's button.
-2. Choose how far the music goes down in **Settings** > **Mixing** > **Talkover**: **−6 dB**,
+2. Choose how far the music goes down with **Talkover**, in the [mixer's settings](/docs/start/audio/#outputs-per-deck-or-software-mixer): **−6 dB**,
    **−12 dB**, **−18 dB** (the default) or **−24 dB**.
 
 The music ducks in a tenth of a second when you open the microphone and comes back over about half a
@@ -77,8 +74,8 @@ The aux line brings a stereo source into the master: a phone or a laptop for a g
 the output of another mixer.
 
 1. Plug the source into a free input pair.
-2. In **Settings** > **Mixing** > **Aux line**, choose the pair (**Inputs 5-6**…). The aux line
-   takes pairs only.
+2. In **Connections**, choose **Add** > **Aux line**, then drag from that pair (**Inputs 5-6**…) to
+   **Aux line**. For a source on one input alone, press **Aux line** and choose it.
 3. Use **Aux line on / off**, **Aux line in the headphones** and **Aux line level**, which work as
    the microphone's.
 
@@ -86,9 +83,8 @@ the output of another mixer.
 limited with it, recorded with it, heard in the booth, and ducked under the microphone when talkover
 is on. It is not on the crossfader.
 
-If the microphone and the aux line need the same inputs, each list only offers what the other leaves.
-A source set on inputs the current device does not have shows **Not on this device.** and comes
-back when you plug that device in again.
+Cut a cable, or choose **Microphone** or **Aux line** again in **Add**, to take it away. The cables
+are kept with the card: they are there again when you plug it back in.
 
 ## Booth output
 
@@ -99,12 +95,8 @@ room's.
 
 1. Plug the booth monitors into a free output pair of your sound card.
 
-2. In **Settings** > **Mixing** > **Booth**, choose that pair (**Outputs 5-6**…). Outputs 1-2 are
-   the master's and the headphones' pair is theirs: neither is offered. If you move the headphones
-   onto the booth's pair, the headphones win: the booth's choice shows as **Outputs 3-4: the
-   headphones**, greyed out, and the setting says **Not heard: the headphones are on outputs
-   3-4.** Choose another pair for the booth. A pair the current device does not have shows
-   **Not on this device.**
+2. In **Connections**, choose **Add** > **Booth**, then drag from **Booth** to that pair
+   (**Outputs 5-6**…). Pick a pair of its own: an output takes several cables, which add up.
 
 3. Set the level with a controller's **Booth level** knob. It goes from
    silence to 0 dB, the master's own level.
@@ -112,8 +104,7 @@ room's.
 </Steps>
 
 The booth gets the master after the master limiter, without the master balance: you can lean the
-room's speakers to one side and keep the booth centred. The **Booth** setting only appears when the
-device has an output pair beyond the master's.
+room's speakers to one side and keep the booth centred.
 
 ## From a controller
 

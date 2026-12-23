@@ -11,30 +11,26 @@ This page takes you from the first launch to a first blend between two tracks, p
 
 ## 1. Set up the audio
 
-Prisme starts on your system's default sound output. A green light in the title bar says the audio runs; rest the pointer on it for the driver and the device it plays on.
+Prisme cables what you plug in by itself: a controller, a DJ interface, or else your computer's own output. A green dot and **Connections** in the title bar say the audio runs.
 
 <Steps>
 
-1. Open **Settings** with the button of the title bar, <kbd>Ctrl</kbd> <kbd>,</kbd> (<kbd>⌘</kbd> <kbd>,</kbd> on a Mac), or **File** > **Settings…**. It opens on the **Audio** page.
+1. Plug in your controller or your sound card. A notice may ask **Play on …?**: answer **Yes**.
 
-2. In **Driver type**, choose the driver for your sound card: **ASIO** for a DJ interface on Windows if it has one, otherwise the system's (**WASAPI**, **Core Audio**, **ALSA**).
+2. Press **Connections** in the title bar to see where the sound goes.
 
-3. In **Output**, choose your sound card.
+3. Check **Mixing**, at the top of Prisme: **External** if each deck goes to its own channel of a hardware mixer, **Prisme** if you mix in Prisme, from a laptop alone or a controller.
 
-4. Leave **Buffer** on **Driver default** for now.
-
-5. Open the **Mixing** page and choose who mixes in **Mixing**:
-   - **External mixer** if each deck goes to its own channel of a hardware mixer (a sound card with four outputs or more);
-   - **Software mixer** if you mix in Prisme, from a laptop alone or a controller.
-
-6. Press **Apply** in the bar at the bottom. The audio restarts on your card.
+4. With Prisme mixing, check that **Master** is cabled to your speakers and **Headphones** to your headphones. Press **Decks** to come back.
 
 </Steps>
 
-Each setting is explained in [Sound card and latency](/docs/start/audio/).
+![The Connections screen with a controller: Prisme mixes, the Master cabled to outputs 1-2 and the Headphones to outputs 3-4](../../../../assets/screens/docs/connections-controller.png)
+
+Everything else is explained in [Sound card and latency](/docs/start/audio/).
 
 <Aside type="tip">
-On a sound card with only two outputs, Prisme mixes by itself whatever you choose: there is no room for one pair of outputs per deck.
+On a sound card with only two outputs, leave **Mixing** on **Prisme**: there is no room for one pair of outputs per deck.
 </Aside>
 
 ## 2. Add your music
@@ -71,7 +67,7 @@ Press the **PLAY** ring of deck A, or <kbd>S</kbd>. The master meter of the titl
 2. Load it on deck B.
 
 3. Listen to it in the headphones:
-   - with the software mixer, press the **CUE** key of deck B's channel. **Settings** > **Mixing** > **Headphones** sets where they play;
+   - with the software mixer, press the **CUE** key of deck B's channel. The **Headphones** cable in **Connections** says where they play;
    - with an external mixer, press the cue key of deck B's channel on your mixer.
 
    Without loading it, the headphones key of a track's row previews it there.

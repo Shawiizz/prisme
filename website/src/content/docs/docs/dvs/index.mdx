@@ -35,14 +35,13 @@ MixVibes and Algoriddim.
 
 Only Serato's have been tried on real records. Prisme reads the others as xwax, the decoder
 of Mixxx, describes them, and they have been tested on signals made from that description,
-not yet on a real record: the settings mark them **(not verified)**. If you play one, a word
+not yet on a real record: the list of records marks them **(not verified)**. If you play one, a word
 on how it behaves, on the [issues page](https://github.com/Shawiizz/prisme/issues), helps.
 The Traktor Scratch MK2 records and CD use another encoding and are not read yet.
 
-Each turntable has its own record, chosen in its panel of **Settings**, **Turntables**: one
-deck can play side A while the other plays side B, or a CD player with the control CD sit
-beside a turntable. See
-[The record of each turntable](/docs/dvs/setup/#the-record-of-each-turntable).
+Each deck has its own record, chosen in its settings in **Connections**: one deck can play
+side A while the other plays side B, or a CD player with the control CD sit beside a
+turntable. See [The record of each deck](/docs/dvs/setup/#the-record-of-each-deck).
 
 The usable part of each Serato medium, at 33 rpm, before the needle reaches the end of the
 timecode:
@@ -93,8 +92,8 @@ in [Setting up timecode vinyl](/docs/dvs/setup/#phono-or-line).
 outputs 1-2 and your headphones on 3-4. See [Mixer](/docs/mixer/mixer/).
 
 <Aside type="tip" title="No turntables yet?">
-Turn on **Simulated turntable** in **Settings**, **Turntables**: Prisme plays a
-turntable of its own into deck A, which plays for four seconds and then scratches back and
+Choose **Add** > **Simulated record** in **Connections** and drag it into deck A: Prisme
+plays a record of its own there, which plays for four seconds and then scratches back and
 forth for two, over and over. It lets you see how the decks follow a record before you plug
 anything in.
 </Aside>
@@ -105,20 +104,19 @@ With four decks on an interface for two turntables, deck C shares the turntable,
 and the outputs of deck A, and deck D those of deck B. The deck you put on REL or ABS takes the
 turntable; the other one leaves the record and goes back to INT. With eight inputs, each of
 the four decks has a turntable of its own. See
-[Choose the inputs](/docs/dvs/setup/#choose-the-inputs).
+[Cable the decks](/docs/dvs/setup/#cable-the-decks).
 
 ## On a phone or a tablet
 
 On Android, vinyl control works through a USB sound card with inputs plugged into the
 phone. Android asks whether Prisme may listen to the inputs the first time they are needed;
-if you refuse, Prisme cannot read the timecode until you allow it and apply the settings
-again. See [Prisme on a phone](/docs/interface/phone/).
+if you refuse, Prisme cannot read the timecode until you allow it. See [Prisme on a phone](/docs/interface/phone/).
 
 ## Next
 
 <CardGrid>
-	<LinkCard title="Setting up timecode vinyl" href="/docs/dvs/setup/" description="Wiring, inputs, the record of each turntable, the signal display." />
+	<LinkCard title="Setting up timecode vinyl" href="/docs/dvs/setup/" description="Wiring, cabling the decks, the record of each deck, the signal display." />
 	<LinkCard title="Absolute and relative modes" href="/docs/dvs/modes/" description="Which mode for what, needle drops, the end of the record." />
 	<LinkCard title="Timecode troubleshooting" href="/docs/dvs/troubleshooting/" description="Weak signal, wrong side, hum, skips, latency." />
-	<LinkCard title="Audio setup" href="/docs/start/audio/" description="Choosing the driver, the device and the buffer." />
+	<LinkCard title="Sound card and latency" href="/docs/start/audio/" description="The Connections screen, drivers and responsiveness." />
 </CardGrid>

@@ -17,15 +17,13 @@ Ces trois fonctions demandent la table logicielle. Avec une table externe, branc
 la source aux et le retour cabine sur votre table.
 </Aside>
 
-## Quelles entrées sont libres
+## Quelles entrées
 
-Prisme réserve une paire d’entrées à la platine de chaque deck : les entrées 1-2 pour le deck A, 3-4
-pour le deck B, et ainsi de suite tant que l’interface en a. Un micro ou une ligne aux ne peut prendre
-que les entrées qui suivent. Sur une interface DJ à quatre entrées avec deux decks, il n’en reste
-aucune ; avec six entrées, 5-6 sont libres.
-
-Si toutes les entrées sont prises, les réglages affichent **Les platines prennent toutes les entrées
-de ce périphérique.** et le choix est grisé.
+Un micro ou une ligne aux entre par les entrées d’une carte son, câblées aux
+[Branchements](/fr/docs/start/audio/#branchements). Prenez une paire qu’aucune platine n’utilise :
+sur une interface DJ à quatre entrées avec deux decks, il n’en reste aucune ; avec six entrées, 5-6
+sont libres. Une seconde carte son convient aussi, tout comme un micro USB, qui est une carte à une
+entrée.
 
 ## Micro
 
@@ -33,10 +31,9 @@ de ce périphérique.** et le choix est grisé.
 
 1. Branchez le micro sur une entrée libre de votre carte son.
 
-2. Dans **Réglages** > **Mixage** > **Micro**, choisissez son entrée : une entrée seule
-   (**Entrée 5**), placée au milieu de la stéréo, ou une paire (**Entrées 5-6**).
+2. Aux **Branchements**, choisissez **Ajouter** > **Micro**, puis faites glisser depuis la paire d’entrées de la carte (**Entrées 5-6**…) jusqu’à **Micro**. On l’entend au milieu, quelle que soit celle des deux où il est. Pour laisser l’autre de côté, appuyez sur **Micro** et choisissez son entrée (**5**, **6** ou **5-6**).
 
-3. Fermez les réglages. Le micro est fermé tant que vous ne l’ouvrez pas, depuis la palette de commandes
+3. Appuyez sur **Decks** pour revenir. Le micro est fermé tant que vous ne l’ouvrez pas, depuis la palette de commandes
    (<kbd>Ctrl</kbd> <kbd>K</kbd>, puis tapez « micro »), une touche que vous avez donnée à **Micro ouvert / fermé** (voir
    [Changer les raccourcis](/fr/docs/interface/keyboard/#changer-les-raccourcis)) ou un contrôleur.
 
@@ -56,7 +53,7 @@ Le micro est fermé et retiré du casque à chaque démarrage de Prisme, pour qu
 surprise. Son entrée et son niveau sont conservés.
 
 Votre voix entre dans la carte son et en ressort en passant par Prisme : elle arrive aux enceintes
-avec le retard de cet aller-retour. Gardez un petit buffer (voir [Réglage audio](/fr/docs/start/audio/))
+avec le retard de cet aller-retour. Gardez une **Réactivité** rapide (voir [Carte son et latence](/fr/docs/start/audio/#réactivité))
 si vous parlez beaucoup sur la musique. Vous n’entendez pas le micro dans le master de votre casque,
 seulement quand vous le pré-écoutez.
 
@@ -66,7 +63,7 @@ Le talkover baisse la musique tant que le micro est ouvert et la remonte quand v
 parlez par-dessus la musique sans aller chercher un fader.
 
 1. Activez **Talkover : la musique baisse sous le micro**, avec une touche ou un bouton de contrôleur.
-2. Choisissez de combien la musique baisse dans **Réglages** > **Mixage** > **Talkover** : **−6 dB**,
+2. Choisissez de combien la musique baisse avec **Talkover**, dans les [réglages de la table](/fr/docs/start/audio/#sorties-par-deck-ou-table-de-mixage-logicielle) : **−6 dB**,
    **−12 dB**, **−18 dB** (par défaut) ou **−24 dB**.
 
 La musique baisse en un dixième de seconde quand vous ouvrez le micro et remonte en une demi-seconde
@@ -79,8 +76,10 @@ La ligne aux fait entrer une source stéréo dans le master : le téléphone ou
 un lecteur CD, la sortie d’une autre table.
 
 1. Branchez la source sur une paire d’entrées libre.
-2. Dans **Réglages** > **Mixage** > **Ligne aux**, choisissez la paire (**Entrées 5-6**…). La ligne
-   aux ne prend que des paires.
+2. Aux **Branchements**, choisissez **Ajouter** > **Ligne aux**, puis faites glisser depuis cette
+   paire (**Entrées 5-6**…) jusqu’à **Ligne aux**. Pour une source sur une seule entrée, appuyez sur
+   **Ligne aux** et choisissez-la.
+
 3. Servez-vous de **Ligne aux ouverte / fermée**, **Ligne aux au casque** et **Niveau de la ligne aux**, qui fonctionnent comme
    celles du micro.
 
@@ -88,9 +87,8 @@ un lecteur CD, la sortie d’une autre table.
 elle passe par le limiteur avec lui, est enregistrée avec lui, s’entend dans le retour cabine et baisse
 sous le micro quand le talkover est activé. Elle n’est pas sur le crossfader.
 
-Si le micro et la ligne aux ont besoin des mêmes entrées, chaque liste ne propose que ce que l’autre
-laisse. Une source réglée sur des entrées que l’interface actuelle n’a pas affiche **Pas sur ce
-périphérique.** et revient quand vous rebranchez cette interface.
+Coupez un câble, ou choisissez de nouveau **Micro** ou **Ligne aux** dans **Ajouter**, pour le
+retirer. Les câbles sont gardés avec la carte : ils reviennent quand vous la rebranchez.
 
 ## Retour cabine
 
@@ -101,21 +99,17 @@ part de celui de la salle.
 
 1. Branchez les enceintes de la cabine sur une paire de sorties libre de votre carte son.
 
-2. Dans **Réglages** > **Mixage** > **Retour cabine**, choisissez cette paire (**Sorties 5-6**…). Les
-   sorties 1-2 sont celles du master et la paire du casque est la sienne : aucune n’est proposée. Si
-   vous mettez le casque sur la paire du retour cabine, le casque l’emporte : le choix du retour
-   cabine s’affiche en grisé, **Sorties 3-4 : le casque**, et le réglage indique **Pas entendu :
-   le casque est sur les sorties 3-4.** Choisissez une autre paire pour le retour cabine. Une paire que
-   l’interface actuelle n’a pas affiche **Pas sur ce périphérique.**
+2. Aux **Branchements**, choisissez **Ajouter** > **Retour cabine**, puis faites glisser depuis
+   **Retour cabine** jusqu’à cette paire (**Sorties 5-6**…). Prenez-lui une paire à part : une
+   sortie prend plusieurs câbles, qui s’additionnent.
 
 3. Réglez le niveau avec le potard **Niveau du retour cabine** d’un contrôleur. Il va du
    silence à 0 dB, le niveau du master lui-même.
 
 </Steps>
 
-Le retour cabine reçoit le master après le limiteur du master, sans la balance du master : vous pouvez
-pencher les enceintes de la salle d’un côté et garder la cabine centrée. Le réglage **Retour cabine**
-n’apparaît que si l’interface a une paire de sorties en plus de celle du master.
+Le retour cabine reçoit le master après le limiteur du master, sans la balance du master : vous
+pouvez pencher les enceintes de la salle d’un côté et garder la cabine centrée.
 
 ## Depuis un contrôleur
 

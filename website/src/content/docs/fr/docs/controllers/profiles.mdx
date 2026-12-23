@@ -35,7 +35,7 @@ Pour en créer un, partez d’un fichier écrit par **Exporter en profil…**, o
 }
 ```
 
-Les commandes d’une platine s’écrivent une seule fois, dans `deck`, avec des actions qui ne nomment aucune platine (`play`) : chaque côté du contrôleur pilote sa propre platine avec elles. Les autres sont dans `controls`, avec des actions complètes (`mixer.crossfader`). Tous les nombres MIDI sont en décimal.
+Les commandes d’un deck s’écrivent une seule fois, dans `deck`, avec des actions qui ne nomment aucun deck (`play`) : chaque côté du contrôleur pilote son propre deck avec elles. Les autres sont dans `controls`, avec des actions complètes (`mixer.crossfader`). Tous les nombres MIDI sont en décimal.
 
 ## Le schéma
 
@@ -65,8 +65,8 @@ Le dossier de données est décrit dans [MIDI learn et votre propre profil](/fr/
 | `variant` | `true` ou `false` | `true` pour un autre profil d’un modèle, pour un firmware ou une édition à part sur les mêmes ports : il n’est jamais choisi de lui-même, c’est le profil du modèle qui l’est, et les réglages le proposent sous le contrôleur (voir [Variantes](/fr/docs/controllers/#variantes)). Par défaut `false`. |
 | `driver` | texte | La famille de son [pilote](#pilotes) (`pioneer`, `numark`, `native-instruments-hid`…), pour un modèle qui fait plus que des notes et des contrôleurs allumés par leurs propres valeurs. |
 | `jogSteps` | nombre | Les pas qu’envoie le contrôleur pour un tour complet d’un jog, mesurés sur lui. Ils règlent de combien un scratch déplace le morceau. Par défaut 720 ; un pilote HID donne les siens. |
-| `channels` | objet | Les canaux MIDI des platines. Voir [Côtés et platines](#côtés-et-platines). |
-| `sides` | liste | Les moitiés du contrôleur. Voir [Côtés et platines](#côtés-et-platines). |
+| `channels` | objet | Les canaux MIDI des decks. Voir [Côtés et decks](#côtés-et-decks). |
+| `sides` | liste | Les moitiés du contrôleur. Voir [Côtés et decks](#côtés-et-decks). |
 | `deck` | objet | Les commandes de chaque côté, par nom. Voir [Commandes](#commandes). |
 | `controls` | objet | Les commandes d’aucun côté, par nom : table de mixage, bibliothèque, effets. |
 | `pages` | objet | Les actions d’une commande dans chaque page, comme une rangée de pads. Voir [Pages](#pages). |
@@ -78,25 +78,25 @@ Le dossier de données est décrit dans [MIDI learn et votre propre profil](/fr/
 Le nom d’un port diffère d’un système à l’autre : `DDJ-SB2` sous Windows, `PIONEER DDJ-SB2:PIONEER DDJ-SB2 MIDI 1 24:0` sous Linux. Donnez dans `ports` la partie que tous les systèmes affichent, comme le nom du modèle.
 </Aside>
 
-## Côtés et platines
+## Côtés et decks
 
-La plupart des contrôleurs ont deux moitiés semblables, qui pilotent chacune une platine à la fois. `sides` les liste, chacune avec son `name` et ses `decks`, la première étant celle qu’elle pilote au départ :
+La plupart des contrôleurs ont deux moitiés semblables, qui pilotent chacune un deck à la fois. `sides` les liste, chacune avec son `name` et ses `decks`, le premier étant celui qu’elle pilote au départ :
 
 ```json
 "sides": [{ "name": "left", "decks": [1, 3] }, { "name": "right", "decks": [2, 4] }]
 ```
 
-La façon dont un côté change de platine dépend de son contrôleur :
+La façon dont un côté change de deck dépend de son contrôleur :
 
-- **Chaque platine sur son propre canal.** `channels.deck` donne le canal de chaque platine, à partir de la platine 1 : `[0, 1, 2, 3]`. Le contrôleur envoie lui-même les commandes d’un côté sur le canal de la platine où il est, et Prisme les lit ainsi. Les autres canaux qu’utilisent les commandes d’une platine sont nommés à côté (`"pads": [7, 8, 9, 10]`), et une commande les nomme par `"channel": "pads"`.
-- **Un canal par côté.** Sans `channels.deck`, chaque côté a un `channel`, et une touche à lui change sa platine : `deck.next`, `deck.first`, `deck.second` ou `deck.<n>`.
+- **Chaque deck sur son propre canal.** `channels.deck` donne le canal de chaque deck, à partir du deck 1 : `[0, 1, 2, 3]`. Le contrôleur envoie lui-même les commandes d’un côté sur le canal du deck où il est, et Prisme les lit ainsi. Les autres canaux qu’utilisent les commandes d’un deck sont nommés à côté (`"pads": [7, 8, 9, 10]`), et une commande les nomme par `"channel": "pads"`.
+- **Un canal par côté.** Sans `channels.deck`, chaque côté a un `channel`, et une touche à lui change son deck : `deck.next`, `deck.first`, `deck.second` ou `deck.<n>`.
 
 ```json
 "sides": [{ "name": "left", "decks": [1, 3], "channel": 0 }, { "name": "right", "decks": [2, 4], "channel": 1 }],
 "deck": { "deck-switch": { "note": 114, "do": "deck.next" } }
 ```
 
-Un contrôleur d’une seule platine, ou sans platine du tout, n’a pas de `sides` : ses commandes sont toutes dans `controls`.
+Un contrôleur d’un seul deck, ou sans deck du tout, n’a pas de `sides` : ses commandes sont toutes dans `controls`.
 
 ## Commandes
 
@@ -169,7 +169,7 @@ Dans l’ordre, sur un côté : un fader de tempo 14 bits, en haut au plus lent
 
 ## Actions
 
-`do` nomme l’une des actions que liste la [référence des actions](/fr/docs/controllers/actions/) (`deck1.play`, `deck2.hotcue3`, `mixer.crossfader`…). Dans `deck`, une action ne nomme aucune platine : `play` est le play de la platine où est son côté, `hotcue3` son troisième hot cue. Les actions d’aucune platine (`general`, `mixer`, `library`, `autodj`, `sampler`, `main`) s’écrivent en entier, et `{deck}` tient lieu de la platine du côté là où une action a besoin de son numéro : `library.load{deck}`.
+`do` nomme l’une des actions que liste la [référence des actions](/fr/docs/controllers/actions/) (`deck1.play`, `deck2.hotcue3`, `mixer.crossfader`…). Dans `deck`, une action ne nomme aucun deck : `play` est le play du deck où est son côté, `hotcue3` son troisième hot cue. Les actions d’aucun deck (`general`, `mixer`, `library`, `autodj`, `sampler`, `main`) s’écrivent en entier, et `{deck}` tient lieu du deck du côté là où une action a besoin de son numéro : `library.load{deck}`.
 
 Certaines actions sont propres au profil :
 
@@ -178,7 +178,7 @@ Certaines actions sont propres au profil :
 | `shift` | La touche qui fait passer les autres commandes dans leur seconde couche (leur `shift`) tant qu’elle est maintenue : dans `deck`, les commandes de son côté seulement ; dans `controls`, celles de tout le contrôleur. |
 | `shift.<name>` | Une touche maintenue, par son nom : les commandes donnent ce qu’elles font pendant ce temps dans `while`. Dans `deck`, chaque côté a la sienne. |
 | `page.<name>` | Une touche qui affiche une page. Voir [Pages](#pages). |
-| `deck.first`, `deck.second`, `deck.next`, `deck.<n>` | Une touche qui change la platine de son côté : la première ou la deuxième de ses `decks`, la suivante, ou la `n`-ième. |
+| `deck.first`, `deck.second`, `deck.next`, `deck.<n>` | Une touche qui change le deck de son côté : le premier ou le deuxième de ses `decks`, le suivant, ou le `n`-ième. |
 
 et les actions nommées par une mesure :
 
@@ -190,7 +190,7 @@ et les actions nommées par une mesure :
 | `key.<demi-tons>` | La tonalité déplacée de tant de demi-tons : `key.+2`, `key.-1`. |
 | `sample<n>.velocity` | Le sample `n` (1 à 16) joué aussi fort que son pad est frappé. |
 
-Dans `controls`, elles prennent leur platine : `deck1.jump.-8`.
+Dans `controls`, elles prennent leur deck : `deck1.jump.-8`.
 
 ## Pages
 
@@ -211,7 +211,7 @@ Une rangée de pads pilote souvent d’autres actions dans chacune de ses pages�
 
 Une entrée est une action, les champs d’une commande, ou `null` là où la commande ne fait rien : elle y reste éteinte. Les commandes qui ont les mêmes pages les tournent ensemble : une touche faisant `page.<name>` affiche cette page sur toutes les commandes de son côté (ou de tout le contrôleur, dans `controls`) qui l’ont, et s’allume `on` tant qu’elle est affichée. Avec `held`, elle n’affiche la page que tant qu’elle est maintenue, avec `once` pour un appui sur une commande de la page, et avec `toggle`, pressée de nouveau, elle revient à la première.
 
-Un côté qui change de platine par une touche garde ses pages d’une platine à l’autre ; une platine sur son propre canal a ses propres pages. Une commande peut avoir plusieurs jeux de pages, une liste, chacun tourné par ses propres touches ; là où aucun ne lui donne d’action, elle fait son propre `do`.
+Un côté qui change de deck par une touche garde ses pages d’un deck à l’autre ; un deck sur son propre canal a ses propres pages. Une commande peut avoir plusieurs jeux de pages, une liste, chacun tourné par ses propres touches ; là où aucun ne lui donne d’action, elle fait son propre `do`.
 
 ## Voyants
 
@@ -239,7 +239,7 @@ Le voyant d’une action qu’aucune commande ne pilote, une LED à côté d’u
 "clip": { "note": 72, "shows": "clip", "light": { "on": 127 } }
 ```
 
-Le voyant d’un hot cue prend la couleur du hot cue quand le pilote du modèle donne ses valeurs par couleur, et celui d’une platine la couleur de la platine quand le pilote la donne.
+Le voyant d’un hot cue prend la couleur du hot cue quand le pilote du modèle donne ses valeurs par couleur, et celui d’un deck la couleur du deck quand le pilote la donne.
 
 ## Vumètres et anneaux
 
@@ -268,8 +268,8 @@ Une commande avec `ring` affiche une valeur de 0 à 1, de `min` (par défaut 0) 
 | `ring.of` | |
 | --- | --- |
 | L’action d’un fader | Son réglage : `fx.mix`, `eq.low`, `mixer.crossfader`… |
-| `pitch` | Où est le tempo de la platine sur son fader, quoi qui l’ait déplacé : 1 au bout le plus rapide, le tempo propre du morceau au milieu. |
-| `position` | Où en est la platine dans son morceau. |
+| `pitch` | Où est le tempo du deck sur son fader, quoi qui l’ait déplacé : 1 au bout le plus rapide, le tempo propre du morceau au milieu. |
+| `position` | Où en est le deck dans son morceau. |
 | `turn` | Où en est le disque dans son tour, à 33⅓ : le point qui fait le tour d’un jog. |
 
 ```json
@@ -280,8 +280,8 @@ Une commande avec `ring` affiche une valeur de 0 à 1, de `min` (par défaut 0) 
 
 Ce qu’un profil ne dit pas revient à son pilote, du code dans Prisme (`crates/prisme-control/src/driver`), nommé par `driver` :
 
-- avant que le contrôleur s’ouvre : ses commandes par nom, comme champs de ses rapports HID ; comment on le trouve et comment on lui écrit en HID ; les valeurs de ses voyants par couleur ; la couleur de chaque platine ; les pas de ses jogs ;
-- tant qu’il est ouvert : les messages qu’on lui envoie à l’ouverture et à la fermeture, ou encore et encore pour qu’il continue de répondre ; ce qu’il affiche des platines à chaque instant et qu’un profil ne peut pas dire, comme les nombres d’un écran ou un vumètre allumé LED par LED par un script à lui.
+- avant que le contrôleur s’ouvre : ses commandes par nom, comme champs de ses rapports HID ; comment on le trouve et comment on lui écrit en HID ; les valeurs de ses voyants par couleur ; la couleur de chaque deck ; les pas de ses jogs ;
+- tant qu’il est ouvert : les messages qu’on lui envoie à l’ouverture et à la fermeture, ou encore et encore pour qu’il continue de répondre ; ce qu’il affiche des decks à chaque instant et qu’un profil ne peut pas dire, comme les nombres d’un écran ou un vumètre allumé LED par LED par un script à lui.
 
 La plupart des modèles sont une table de leur famille ; quelques-uns ont leur propre code, comme les écrans des jogs de Numark. Le profil d’un contrôleur HID nomme ses commandes par les noms de son pilote, sans `note` ni `cc` :
 

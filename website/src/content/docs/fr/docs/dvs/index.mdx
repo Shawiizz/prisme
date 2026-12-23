@@ -36,14 +36,14 @@ MixVibes et Algoriddim.
 
 Seuls ceux de Serato ont été essayés sur de vrais disques. Prisme lit les autres tels que les
 décrit xwax, le décodeur de Mixxx, et ils ont été testés sur des signaux fabriqués d’après
-cette description, pas encore sur un vrai disque : les réglages les marquent
+cette description, pas encore sur un vrai disque : la liste des disques les marque
 **(non vérifié)**. Si vous en jouez un, un retour sur son comportement, sur la
 [page des issues](https://github.com/Shawiizz/prisme/issues), nous aide. Les disques et le CD
 Traktor Scratch MK2 utilisent un autre codage et ne sont pas encore lus.
 
-Chaque platine a son propre disque, choisi dans son panneau de **Réglages**, **Platines** :
-un deck peut jouer la face A pendant que l’autre joue la face B, ou une platine CD avec le CD
-de contrôle côtoyer une platine vinyle. Voir [Le disque de chaque platine](/fr/docs/dvs/setup/#le-disque-de-chaque-platine).
+Chaque deck a son propre disque, choisi dans ses réglages aux **Branchements** : un deck peut
+jouer la face A pendant que l’autre joue la face B, ou une platine CD avec le CD de contrôle
+côtoyer une platine vinyle. Voir [Le disque de chaque deck](/fr/docs/dvs/setup/#le-disque-de-chaque-deck).
 
 La partie utilisable de chaque support Serato, à 33 tours, avant que le diamant n’atteigne la fin
 du timecode :
@@ -97,10 +97,11 @@ logicielle de Prisme avec le master sur les sorties 1-2 et votre casque sur les 
 [Table de mixage](/fr/docs/mixer/mixer/).
 
 <Aside type="tip" title="Pas encore de platines ?">
-Activez **Platine simulée** dans **Réglages**, **Platines** : Prisme envoie une platine à
-lui dans le deck A, qui joue pendant quatre secondes puis scratche d’avant en arrière
-pendant deux, en boucle. Vous voyez ainsi comment les decks suivent un disque avant même
-d’avoir branché quoi que ce soit.
+Choisissez **Ajouter** > **Disque simulé** dans les **Branchements** et faites-le glisser
+jusqu’au deck A : Prisme y joue un disque à lui, qui joue pendant quatre secondes puis
+scratche d’avant en arrière pendant deux, en boucle. Vous voyez ainsi comment les decks
+suivent un disque avant même d’avoir branché quoi que ce soit.
+
 </Aside>
 
 ## Deux platines, quatre decks
@@ -109,21 +110,21 @@ Avec quatre decks sur une interface prévue pour deux platines, le deck C partag
 son disque et les sorties du deck A, et le deck D celles du deck B. Le deck que vous mettez en REL ou
 ABS prend la platine ; l’autre lâche le disque et repasse en INT. Avec huit entrées, chacun
 des quatre decks a sa propre platine. Voir
-[Choisir les entrées](/fr/docs/dvs/setup/#choisir-les-entrées).
+[Câbler les decks](/fr/docs/dvs/setup/#câbler-les-decks).
 
 ## Sur un téléphone ou une tablette
 
 Sur Android, le contrôle vinyle passe par une carte son USB avec entrées, branchée sur le
 téléphone. Android demande si Prisme peut écouter les entrées la première fois qu’il en a
 besoin ; si vous refusez, Prisme ne peut pas lire le timecode tant que vous ne l’avez pas
-autorisé et que vous n’avez pas appliqué les réglages à nouveau. Voir
+autorisé. Voir
 [Prisme sur un téléphone](/fr/docs/interface/phone/).
 
 ## Et ensuite
 
 <CardGrid>
-	<LinkCard title="Configurer le vinyle timecode" href="/fr/docs/dvs/setup/" description="Branchements, entrées, le disque de chaque platine, affichage du signal." />
+	<LinkCard title="Configurer le vinyle timecode" href="/fr/docs/dvs/setup/" description="Branchements, câblage des decks, le disque de chaque deck, affichage du signal." />
 	<LinkCard title="Modes absolu et relatif" href="/fr/docs/dvs/modes/" description="Quel mode pour quoi, diamant posé, fin du disque." />
 	<LinkCard title="Dépannage du timecode" href="/fr/docs/dvs/troubleshooting/" description="Signal faible, mauvaise face, ronflement, sauts, latence." />
-	<LinkCard title="Réglage de l’audio" href="/fr/docs/start/audio/" description="Choisir le pilote, le périphérique et le buffer." />
+	<LinkCard title="Carte son et latence" href="/fr/docs/start/audio/" description="L’écran Branchements, les pilotes et la réactivité." />
 </CardGrid>
