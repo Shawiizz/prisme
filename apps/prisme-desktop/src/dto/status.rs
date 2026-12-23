@@ -194,7 +194,7 @@ impl StatusDto {
         let health = stream.map(|(stats, rate)| AudioHealthDto::of(stats, rate));
         let sample_rate = stream.map_or(1.0, |(_, rate)| f64::from(rate));
         Self {
-            audio_running: health.as_ref().is_some_and(|h| !h.device_lost),
+            audio_running: health.as_ref().is_some_and(|h| !h.device_lost && !h.stalled),
             decks: (0..view.decks_in_use).map(|d| DeckStatusDto::of(view, d)).collect(),
             plays: s.decks.iter().any(plays),
             meters,

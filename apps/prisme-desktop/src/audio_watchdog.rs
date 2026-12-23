@@ -17,6 +17,7 @@ use crate::rig::discovery::Plugged;
 use crate::state::{lock, AppState};
 use prisme_audio_io::{default_output, output_opens, system_devices, usb_asks, DeviceRef, Present};
 use std::collections::VecDeque;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 use tracing::{error, info, warn};
@@ -71,9 +72,10 @@ pub fn start(app: AppHandle) {
                         s.periods(),
                         s.settings.clone(),
                         s.output.clone(),
+                        s.plan.clone(),
                     )
                 });
-                let Some((id, lost, failed, periods, settings, device)) = session else {
+                let Some((id, lost, failed, periods, settings, device, plan)) = session else {
                     last_periods = None;
                     if !silent {
                         silent = true;
@@ -118,16 +120,20 @@ pub fn start(app: AppHandle) {
                 last_periods = Some(periods);
                 // a phone's system stops calling an application in the background: its audio
                 // starts again when it comes back, unless a deck plays meanwhile
-                let paused = stalled
-                    && !failed
-                    && state.hidden.load(std::sync::atomic::Ordering::Relaxed)
-                    && !state.is_playing();
-                if (failed || stalled) && !paused && restarts.allow(Instant::now()) {
+                let paused =
+                    stalled && !failed && state.hidden.load(Ordering::Relaxed) && !state.is_playing();
+                let ailing = (failed || stalled) && !paused;
+                if ailing && restarts.allow(Instant::now()) {
                     warn!("audio {}, restarting it", if failed { "engine failed" } else { "stalled" });
-                    if let Err(e) = start_audio_instead_of(&state, id, &settings) {
+                    // a maker's driver that stalls again and again is left for the system's
+                    let left = stalled && restarts.again() && state.leave_the_makers_drivers(&plan);
+                    let wanted = if left { state.rig_settings() } else { settings };
+                    if let Err(e) = start_audio_instead_of(&state, id, &wanted) {
                         error!("audio could not restart: {e}");
                     }
                     last_periods = None;
+                } else {
+                    tell_stalled(&state, id, ailing && stalled);
                 }
             }
         })
@@ -145,9 +151,7 @@ pub extern "system" fn Java_com_shawiizz_prisme_MainActivity_shown(
     shown: jni::sys::jboolean,
 ) {
     if let Some(app) = crate::android_jni::app() {
-        app.state::<AppState>()
-            .hidden
-            .store(shown == jni::sys::JNI_FALSE, std::sync::atomic::Ordering::Relaxed);
+        app.state::<AppState>().hidden.store(shown == jni::sys::JNI_FALSE, Ordering::Relaxed);
     }
 }
 
@@ -363,6 +367,13 @@ fn recover(app: &AppHandle, state: &AppState, settings: &AudioSettings, plugs: &
     }
 }
 
+/// Whether the driver of the audio of session `id` no longer calls it, restarted in vain.
+fn tell_stalled(state: &AppState, id: u64, stalled: bool) {
+    if let Some(session) = lock(&state.session).as_ref().filter(|s| s.id == id) {
+        session.stats.stalled.store(stalled, Ordering::Relaxed);
+    }
+}
+
 /// Recent restarts, to stop restarting a failure that keeps coming back.
 #[derive(Default)]
 struct Restarts(VecDeque<Instant>);
@@ -378,6 +389,11 @@ impl Restarts {
         }
         allowed
     }
+
+    /// The last one came after another.
+    fn again(&self) -> bool {
+        self.0.len() > 1
+    }
 }
 
 #[cfg(test)]
@@ -390,7 +406,7 @@ mod tests {
         let card = |id: &str| Present {
             device: DeviceRef { id: id.into(), name: id.into() },
             kind: DeviceKind::Output,
-            card: Card { id: id.into(), name: id.into() },
+            card: Card { id: id.into(), name: id.into(), built_in: false },
         };
         let controller = || Plugged {
             controller: prisme_rig::Controller {

@@ -331,6 +331,15 @@ impl Drop for AwaitedAnalysis<'_> {
     }
 }
 
+/// Says that the audio starts again for as long as it lives (see [`AppState::restarting`]).
+pub struct Restarting<'a>(&'a Mutex<Option<Instant>>);
+
+impl Drop for Restarting<'_> {
+    fn drop(&mut self) {
+        *lock(self.0) = None;
+    }
+}
+
 /// What the audio could not open.
 #[derive(Default)]
 pub struct Refused {
@@ -359,6 +368,8 @@ pub struct AppState {
     pub recorded: Mirrored<Option<RecordingDto>>,
     /// Held while the audio starts: the watchdog and the user never start it at once.
     pub audio_start: Mutex<()>,
+    /// Since when the audio is stopped to start again (see [`AppState::audio_restarts`]).
+    restarting: Mutex<Option<Instant>>,
     /// The default output another application held as the audio started (a mixer such as
     /// VoiceMeeter takes the speakers for itself), until the DJ chooses devices.
     pub busy_output: Mutex<Option<String>>,
@@ -648,6 +659,7 @@ impl AppState {
             recorder: Mutex::new(None),
             recorded: Mirrored::new(None, &revisions, Section::Mixer),
             audio_start: Mutex::new(()),
+            restarting: Mutex::new(None),
             busy_output: Mutex::new(None),
             refused: Mutex::default(),
             rig_controllers: Mutex::default(),
@@ -744,6 +756,25 @@ impl AppState {
             self.revisions.moved(section);
         }
         previous
+    }
+
+    /// The audio that runs is about to stop to start again, until what is returned is dropped: none
+    /// if none runs, or if that is said already.
+    pub fn restarting(&self) -> Option<Restarting<'_>> {
+        let runs = lock(&self.session).as_ref().is_some_and(|s| !s.is_down());
+        let mut since = lock(&self.restarting);
+        if !runs || since.is_some() {
+            return None;
+        }
+        *since = Some(Instant::now());
+        Some(Restarting(&self.restarting))
+    }
+
+    /// The audio is stopped for the moment it takes to start again: what shows of it stays as it
+    /// was, on the screen and on the controllers.
+    pub fn audio_restarts(&self) -> bool {
+        const A_MOMENT: Duration = Duration::from_secs(1);
+        lock(&self.restarting).is_some_and(|since| since.elapsed() < A_MOMENT)
     }
 
     /// What the running engine shows of every deck.
@@ -1583,6 +1614,18 @@ mod tests {
 
     fn crossfader_moves(count: usize) -> Vec<Command> {
         (0..count).map(|i| Command::SetCrossfader { position: i as f32 / count as f32 }).collect()
+    }
+
+    #[test]
+    fn what_shows_of_the_audio_waits_while_it_starts_again_not_while_it_is_off() {
+        let bench = crate::actions::bench::Bench::new();
+        let restarting = bench.state.restarting();
+        assert!(restarting.is_some() && bench.state.audio_restarts());
+        assert!(bench.state.restarting().is_none(), "said already");
+        drop(restarting);
+        assert!(!bench.state.audio_restarts());
+        bench.state.replace_session(None);
+        assert!(bench.state.restarting().is_none() && !bench.state.audio_restarts());
     }
 
     #[test]

@@ -174,6 +174,7 @@ mod tests {
             }],
             controller: None::<Controller>,
             is_default: false,
+            built_in: false,
         }
     }
 

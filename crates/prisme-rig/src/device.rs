@@ -79,6 +79,8 @@ pub struct Device {
     pub controller: Option<Controller>,
     /// What the system plays on by default.
     pub is_default: bool,
+    /// It is part of the computer, or of no hardware (a virtual card), where the system tells.
+    pub built_in: bool,
 }
 
 impl Device {
@@ -112,9 +114,12 @@ impl Device {
 
     /// An interface made for DJs: four outputs, or more through a driver that shows the card's
     /// own channels and not a computer's speakers: outputs 3-4 are the headphones' there, and
-    /// not the centre and the subwoofer of a surround.
+    /// not the centre and the subwoofer of a surround. Nothing built into the computer is one, nor
+    /// whatever the computer plays on.
     pub fn dj_interface(&self, chosen: Option<Backend>) -> bool {
-        let Some(driver) = self.driver(chosen) else { return false };
+        let Some(driver) = self.driver(chosen).filter(|_| !self.built_in && !self.is_default) else {
+            return false;
+        };
         let own_channels = matches!(driver.backend, Backend::Asio | Backend::Usb | Backend::WasapiExclusive);
         driver.outputs >= 4 && (driver.outputs == 4 || own_channels)
     }
@@ -165,6 +170,7 @@ pub(crate) mod testing {
             drivers: vec![driver(Backend::Wasapi, outputs, inputs)],
             controller: None,
             is_default: false,
+            built_in: false,
         }
     }
 
@@ -201,6 +207,8 @@ mod tests {
         assert!(card("DJ", 4, 4).dj_interface(None));
         assert!(!card("Speakers", 2, 0).dj_interface(None));
         assert!(!card("5.1", 6, 0).dj_interface(None));
+        assert!(!Device { built_in: true, ..card("Front and rear", 4, 2) }.dj_interface(None));
+        assert!(!Device { is_default: true, ..card("Front and rear", 4, 0) }.dj_interface(None));
         let mut asio = card("Big", 10, 10);
         asio.drivers = vec![driver(Backend::Asio, 10, 10)];
         assert!(asio.dj_interface(None));

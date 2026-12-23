@@ -117,7 +117,7 @@ pub(crate) fn list() -> Vec<DeviceInfo> {
         for (kind, channels) in [(DeviceKind::Output, outputs), (DeviceKind::Input, inputs)] {
             list.push(DeviceInfo {
                 id: key.clone(),
-                card: Card { id: key.clone(), name: name.clone() },
+                card: Card { id: key.clone(), name: name.clone(), built_in: false },
                 name: name.clone(),
                 kind,
                 backend: Backend::Usb,

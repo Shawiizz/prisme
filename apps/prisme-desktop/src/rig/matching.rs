@@ -3,7 +3,7 @@
 use prisme_audio_io::base_device_name;
 
 /// Words that name a driver or a kind of device more than a model.
-const DRIVER_WORDS: [&str; 7] = ["asio", "driver", "audio", "usb", "sound", "device", "interface"];
+const DRIVER_WORDS: [&str; 8] = ["asio", "driver", "audio", "usb", "sound", "device", "interface", "virtual"];
 
 /// Whether the cards named `a` and `b` are one model: the same name wherever they are plugged,
 /// or one inside the other ("UMC404HD 192k", "USB Audio (UMC404HD 192k)").
@@ -13,9 +13,9 @@ pub fn same_card(a: &str, b: &str) -> bool {
     short.len() >= 3 && long.contains(short.as_str())
 }
 
-/// Whether the driver named `driver` is likely the card `card`'s own: a word of its name begins
-/// one of the card's ("UMC ASIO Driver", "UMC404HD 192k").
-pub fn driver_of(driver: &str, card: &str) -> bool {
+/// How many words of the name of the driver `driver` begin one of the card's, `card`: the more, the
+/// likelier it is the card's own ("UMC ASIO Driver", "UMC404HD 192k": one).
+pub fn words_shared(driver: &str, card: &str) -> usize {
     let words = |name: &str| -> Vec<String> {
         let lower = name.to_lowercase();
         lower
@@ -25,7 +25,12 @@ pub fn driver_of(driver: &str, card: &str) -> bool {
             .collect()
     };
     let card = words(card);
-    words(driver).iter().any(|w| card.iter().any(|c| c.starts_with(w.as_str())))
+    words(driver).iter().filter(|w| card.iter().any(|c| c.starts_with(w.as_str()))).count()
+}
+
+/// Whether the driver named `driver` is likely the card `card`'s own.
+pub fn driver_of(driver: &str, card: &str) -> bool {
+    same_card(driver, card) || words_shared(driver, card) > 0
 }
 
 /// Whether a controller of a model whose MIDI ports hold `ports` comes with the card named
@@ -52,6 +57,10 @@ mod tests {
         assert!(driver_of("UMC ASIO Driver", "UMC404HD 192k"));
         assert!(!driver_of("Realtek ASIO", "UMC404HD 192k"));
         assert!(!driver_of("ASIO Driver", "UMC404HD 192k"), "only words that name no driver count");
+        assert!(!driver_of("Voicemeeter Virtual ASIO", "VB-Audio Virtual Cable"));
+        let s4 = |driver| words_shared(driver, "Traktor Kontrol S4 MK3 (WDM)");
+        assert!(s4("Traktor Kontrol S4 MK3") > 0 && s4("Traktor Audio 6") > 0);
+        assert!(s4("Traktor Kontrol S4 MK3") > s4("Traktor Audio 6"), "the nearest name");
     }
 
     #[test]

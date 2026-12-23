@@ -89,6 +89,12 @@ impl AudioSession {
         self.stats.device_lost.load(Ordering::Relaxed)
     }
 
+    /// Nothing is heard of it, whatever is played: its device went away or no longer runs, or its
+    /// engine failed.
+    pub fn is_down(&self) -> bool {
+        self.device_lost() || self.engine_failed() || self.stats.stalled.load(Ordering::Relaxed)
+    }
+
     /// The engine failed: the audio is silent until it is restarted.
     pub fn engine_failed(&self) -> bool {
         self.stats.callback_failed.load(Ordering::Relaxed)

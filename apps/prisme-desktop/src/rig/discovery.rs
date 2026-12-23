@@ -1,7 +1,7 @@
 //! The devices plugged in, as the rig sees them: a sound card and the controller that comes with
 //! it are one device.
 
-use super::matching::{comes_with, driver_of, same_card};
+use super::matching::{comes_with, driver_of, same_card, words_shared};
 use crate::dev_startup;
 use prisme_audio_io::{asio_drivers, base_device_name, list_devices, Backend, DeviceInfo, DeviceKind};
 use prisme_rig::{Controller, Device, DeviceKey, Driver, Handle, Rig};
@@ -33,6 +33,7 @@ pub fn discover(controllers: &[Plugged], rig: &Rig) -> Vec<Device> {
                 drivers: Vec::new(),
                 controller: Some(plugged.controller.clone()),
                 is_default: false,
+                built_in: false,
             }),
         }
     }
@@ -47,7 +48,10 @@ pub fn discover(controllers: &[Plugged], rig: &Rig) -> Vec<Device> {
             Some(chosen) if device.drivers.iter().all(|d| d.backend != chosen) => {
                 device.drivers.extend(driver_of_device(device, chosen));
             }
-            None if !device.is_default && makers.iter().any(|name| driver_of(name, &device.name)) => {
+            None if !device.is_default
+                && !device.built_in
+                && makers.iter().any(|name| driver_of(name, &device.name)) =>
+            {
                 let makers = driver_of_device(device, Backend::Asio).filter(|d| d.outputs >= DJ_OUTPUTS);
                 device.drivers.splice(0..0, makers);
             }
@@ -99,6 +103,7 @@ fn cards() -> Vec<Device> {
             drivers: Vec::new(),
             controller: None,
             is_default: false,
+            built_in: info.card.built_in,
         });
         add_side(device, &info);
     }
@@ -130,6 +135,7 @@ fn system_default() -> Option<Device> {
         }],
         controller: None,
         is_default: true,
+        built_in: false,
     })
 }
 
@@ -192,23 +198,24 @@ fn driver_among(
     backend: Backend,
     reached: &mut Reached,
 ) -> Option<Driver> {
-    let mine = |info: &&DeviceInfo| {
-        same_card(&info.card.name, &device.name)
-            || same_card(&info.name, &device.name)
-            || driver_of(&info.name, &device.name)
+    let likeness = |info: &DeviceInfo| {
+        let same = same_card(&info.card.name, &device.name) || same_card(&info.name, &device.name);
+        if same {
+            usize::MAX
+        } else {
+            words_shared(&info.name, &device.name)
+        }
     };
-    let infos: Vec<&DeviceInfo> = listed.iter().filter(mine).collect();
-    if infos.is_empty() {
-        return None;
-    }
+    let nearest = listed.iter().map(likeness).max().filter(|&words| words > 0)?;
     let mut found = Device {
         key: device.key.clone(),
         name: device.name.clone(),
         drivers: Vec::new(),
         controller: None,
         is_default: false,
+        built_in: false,
     };
-    for info in infos.iter().filter(|i| i.channels > 0) {
+    for info in listed.iter().filter(|i| likeness(i) == nearest && i.channels > 0) {
         add_side(&mut found, info);
     }
     let key = (found.key, backend);
@@ -232,11 +239,7 @@ fn alone(backend: Backend) -> Vec<Device> {
     let cards = cards();
     let mut found: BTreeMap<DeviceKey, Device> = BTreeMap::new();
     for info in listed(backend).iter().filter(|i| i.channels > 0) {
-        let of_a_card = |d: &Device| {
-            same_card(&info.card.name, &d.name)
-                || same_card(&info.name, &d.name)
-                || driver_of(&info.name, &d.name)
-        };
+        let of_a_card = |d: &Device| same_card(&info.card.name, &d.name) || driver_of(&info.name, &d.name);
         if cards.iter().any(of_a_card) {
             continue;
         }
@@ -247,6 +250,7 @@ fn alone(backend: Backend) -> Vec<Device> {
             drivers: Vec::new(),
             controller: None,
             is_default: false,
+            built_in: false,
         });
         add_side(device, info);
         device.is_default = false;
@@ -283,7 +287,7 @@ mod tests {
         DeviceInfo {
             id: format!("asio:{name}"),
             name: name.into(),
-            card: Card { id: name.into(), name: name.into() },
+            card: Card { id: name.into(), name: name.into(), built_in: false },
             kind,
             backend: Backend::Asio,
             channels,
@@ -301,6 +305,7 @@ mod tests {
             drivers: Vec::new(),
             controller: None,
             is_default: false,
+            built_in: false,
         };
         let listed = |channels| {
             let both = [DeviceKind::Output, DeviceKind::Input];

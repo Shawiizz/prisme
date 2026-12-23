@@ -54,6 +54,10 @@ export type AudioHealth = {
   inputDropped: number;
   deviceLost: boolean;
   /**
+   * The driver no longer calls the engine, and starting it again did not help.
+   */
+  stalled: boolean;
+  /**
    * The engine failed and could not be restarted: the audio is silent.
    */
   engineFailed: boolean;

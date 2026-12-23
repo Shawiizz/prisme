@@ -529,6 +529,7 @@ mod tests {
             drivers: vec![driver(outputs, inputs)],
             controller: None,
             is_default: false,
+            built_in: false,
         }
     }
 

@@ -27,6 +27,12 @@ pub(crate) fn card_of(endpoint: &str) -> Option<String> {
     }
 }
 
+/// Whether the card `card`, as [`card_of`] tells it, is an adapter: of the computer itself
+/// (`…\\?\hdaudio#…`), or of a program (`…\\?\root#media#…`).
+pub(crate) fn is_built_in(card: &str) -> bool {
+    card.contains(r"\\?\")
+}
+
 /// The endpoint of cpal's id `id` ("wasapi:{0.0.0.00000000}.{…}"): its MMDevice id.
 pub(crate) fn endpoint_of(id: &str) -> &str {
     id.split_once(':').map_or(id, |(_, endpoint)| endpoint)

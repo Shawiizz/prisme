@@ -151,6 +151,8 @@ pub struct DeviceRef {
 pub struct Card {
     pub id: String,
     pub name: String,
+    /// It is part of the computer, or of no hardware (a virtual card), where the system tells.
+    pub built_in: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -231,7 +233,7 @@ fn unread_drivers(listed: &[DeviceInfo], installed: Vec<String>) -> Vec<DeviceIn
         .flat_map(|name| {
             [DeviceKind::Output, DeviceKind::Input].map(|kind| DeviceInfo {
                 id: id_of(&name),
-                card: Card { id: id_of(&name), name: name.clone() },
+                card: Card { id: id_of(&name), name: name.clone(), built_in: false },
                 name: name.clone(),
                 kind,
                 backend: Backend::Asio,
@@ -315,17 +317,18 @@ pub(crate) fn card_id(backend: Backend, id: &str) -> String {
 /// The card `device` of `backend` is a side of, its id `id` and its name `name`.
 fn card_of(backend: Backend, device: &cpal::Device, id: &str, name: &str) -> Card {
     let Some(card) = system_card(backend, id) else {
-        return Card { id: id.to_owned(), name: name.to_owned() };
+        return Card { id: id.to_owned(), name: name.to_owned(), built_in: false };
     };
     // Windows names a card by its interface ("PIONEER DDJ-SB2"), the endpoint by what it is
     // ("Speakers (…)")
     #[cfg(windows)]
     if matches!(backend, Backend::Wasapi | Backend::WasapiExclusive) {
         let interface = device.description().ok().and_then(|d| d.driver().map(str::to_owned));
-        return Card { id: card, name: interface.unwrap_or_else(|| name.to_owned()) };
+        let built_in = crate::windows_cards::is_built_in(&card);
+        return Card { id: card, name: interface.unwrap_or_else(|| name.to_owned()), built_in };
     }
     let _ = device;
-    Card { id: card, name: name.to_owned() }
+    Card { id: card, name: name.to_owned(), built_in: false }
 }
 
 /// Whether an output and an input of `backend` are sides of one card, as their ids and names tell:
@@ -654,7 +657,7 @@ mod unread_drivers_tests {
         let playing = DeviceInfo {
             id: "asio:ASIO4ALL v2".into(),
             name: "ASIO4ALL v2".into(),
-            card: Card { id: "asio:ASIO4ALL v2".into(), name: "ASIO4ALL v2".into() },
+            card: Card { id: "asio:ASIO4ALL v2".into(), name: "ASIO4ALL v2".into(), built_in: false },
             kind: DeviceKind::Output,
             backend: Backend::Asio,
             channels: 2,

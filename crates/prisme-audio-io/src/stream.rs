@@ -48,6 +48,9 @@ pub struct StreamStats {
     /// The device went away or changed (unplugged, another default device, another format):
     /// the stream must be restarted.
     pub device_lost: AtomicBool,
+    /// The driver no longer calls, and opening the device again did not help: who watches over the
+    /// stream tells it.
+    pub stalled: AtomicBool,
     /// The callback panicked: it is no longer called, the output is silent.
     pub callback_failed: AtomicBool,
     /// The system has performance hints but gave the audio thread none (told when the stream

@@ -157,6 +157,9 @@ impl Clock {
 
     fn tick(&mut self, app: &AppHandle) {
         let state = app.state::<AppState>();
+        if state.audio_restarts() {
+            return;
+        }
         let actions = app.state::<Actions>();
         // read before what it is of: a change after moves it again
         let revision = state.revision();

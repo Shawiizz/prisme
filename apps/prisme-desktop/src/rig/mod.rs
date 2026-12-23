@@ -180,6 +180,7 @@ mod tests {
             drivers: vec![by(Backend::Asio), by(Backend::SYSTEM)],
             controller: None,
             is_default: false,
+            built_in: false,
         };
         let state = AppState::new(JsonFile::in_memory(Default::default()));
         lock(&state.rig_listed).stand_in(vec![card]);

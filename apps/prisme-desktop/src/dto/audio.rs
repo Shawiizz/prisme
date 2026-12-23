@@ -191,6 +191,8 @@ pub struct AudioHealthDto {
     /// Input frames dropped: more had come than the output took.
     pub input_dropped: u64,
     pub device_lost: bool,
+    /// The driver no longer calls the engine, and starting it again did not help.
+    pub stalled: bool,
     /// The engine failed and could not be restarted: the audio is silent.
     pub engine_failed: bool,
     /// Frames per period, as the driver calls the engine (0 before the first period).
@@ -217,6 +219,7 @@ impl From<&StreamStats> for AudioHealthDto {
             input_underruns: s.input_underruns.load(Ordering::Relaxed),
             input_dropped: s.input_dropped.load(Ordering::Relaxed),
             device_lost: s.device_lost.load(Ordering::Relaxed),
+            stalled: s.stalled.load(Ordering::Relaxed),
             engine_failed: s.callback_failed.load(Ordering::Relaxed),
             period_frames: s.frames.load(Ordering::Relaxed) / s.callbacks.load(Ordering::Relaxed).max(1),
             period_ms: None,

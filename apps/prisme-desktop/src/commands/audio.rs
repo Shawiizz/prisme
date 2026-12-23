@@ -25,10 +25,8 @@ pub fn apply_rig(state: &AppState) -> AppResult<()> {
     let _starting = lock(&state.audio_start);
     let plan = state.rig_plan();
     let wanted = settings_of(&plan);
-    let running = lock(&state.session)
-        .as_ref()
-        .filter(|s| !s.device_lost() && !s.engine_failed())
-        .map(|s| (s.plan.clone(), s.settings.clone()));
+    let running =
+        lock(&state.session).as_ref().filter(|s| !s.is_down()).map(|s| (s.plan.clone(), s.settings.clone()));
     if let Some((running_plan, settings)) = &running {
         if running_plan.same_devices(&plan) && settings.same_devices(&wanted) {
             state.rewire(plan);
@@ -182,6 +180,7 @@ fn card_alone(state: &AppState, device: &DeviceKey) -> Option<StreamSettings> {
 /// system's drivers then, where Prisme chose their makers', else on fewer of them, so that one that
 /// refuses does not silence the others.
 fn start(state: &AppState, settings: &AudioSettings) -> AppResult<AudioInfo> {
+    let _restarting = state.restarting();
     let mut plans = plan_for(state, settings).fewer().into_iter();
     let whole = plans.next().expect("a plan is the first of its own");
     let refused = match restart(state, settings, &whole, || ()) {

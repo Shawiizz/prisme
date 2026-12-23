@@ -76,6 +76,7 @@ pub fn fake_devices() -> Option<Vec<Device>> {
                 mixes_in_software,
             }),
             is_default,
+            built_in: false,
         };
     let devices = wanted
         .split(',')
