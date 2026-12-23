@@ -2240,10 +2240,9 @@ export type Schematic = {
   mixing: Mixing;
   decks: number;
   /**
-   * Devices a better wiring would use, which waits for the DJ: a deck plays, and the sound
-   * would stop to move.
+   * Devices plugged in that the sound would play better on: the DJ is asked whether it moves.
    */
-  pending: Array<string>;
+  pending: Array<KnownDevice>;
 };
 
 /**

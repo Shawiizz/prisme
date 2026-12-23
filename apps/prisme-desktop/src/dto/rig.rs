@@ -201,9 +201,8 @@ pub struct SchematicDto {
     pub problems: Vec<Problem>,
     pub mixing: MixingDto,
     pub decks: usize,
-    /// Devices a better wiring would use, which waits for the DJ: a deck plays, and the sound
-    /// would stop to move.
-    pub pending: Vec<String>,
+    /// Devices plugged in that the sound would play better on: the DJ is asked whether it moves.
+    pub pending: Vec<Known>,
 }
 
 /// A driver a device can be reached by.

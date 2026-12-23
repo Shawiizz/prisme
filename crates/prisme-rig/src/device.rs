@@ -82,6 +82,11 @@ pub struct Device {
 }
 
 impl Device {
+    /// What the rig keeps of it to tell it again.
+    pub fn known(&self) -> Known {
+        Known { key: self.key.clone(), name: self.name.clone() }
+    }
+
     /// The driver `chosen` if the device has it, else the best.
     pub fn driver(&self, chosen: Option<Backend>) -> Option<&Driver> {
         chosen.and_then(|b| self.drivers.iter().find(|d| d.backend == b)).or_else(|| self.drivers.first())

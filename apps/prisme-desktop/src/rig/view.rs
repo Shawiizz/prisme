@@ -124,15 +124,8 @@ pub fn mixing(rig: &Rig, decks: usize) -> MixingDto {
     }
 }
 
-/// The schematic of `rig` on `devices`, `plan` its plan, `pending` the names of the devices that
-/// wait for the DJ.
-pub fn schematic(
-    rig: &Rig,
-    devices: &[Device],
-    plan: &Plan,
-    ctx: Context,
-    pending: Vec<String>,
-) -> SchematicDto {
+/// The schematic of `rig` on `devices`, `plan` its plan.
+pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan, ctx: Context) -> SchematicDto {
     let mixing = mixing(rig, ctx.decks);
     let mut nodes: Vec<NodeDto> = Vec::new();
     let mut built: Vec<Built> = Vec::new();
@@ -440,11 +433,8 @@ pub fn schematic(
     let add_menu = [Shown::Booth, Shown::Mic, Shown::Aux, Shown::Turntables, Shown::Simulated]
         .map(|item| AddDto { item, added: rig.shows(item) })
         .to_vec();
-    let others = devices
-        .iter()
-        .filter(|d| !rig.sees(d) && !d.drivers.is_empty())
-        .map(|d| Known { key: d.key.clone(), name: d.name.clone() })
-        .collect();
+    let others =
+        devices.iter().filter(|d| !rig.sees(d) && !d.drivers.is_empty()).map(Device::known).collect();
     SchematicDto {
         nodes,
         cables,
@@ -453,7 +443,7 @@ pub fn schematic(
         problems: plan.problems.clone(),
         mixing,
         decks: ctx.decks,
-        pending,
+        pending: rig.suggested(devices).into_iter().map(Device::known).collect(),
     }
 }
 
@@ -499,7 +489,7 @@ mod tests {
     }
 
     fn drawn(rig: &Rig, devices: &[Device]) -> SchematicDto {
-        schematic(rig, devices, &plan(rig, devices, TWO), TWO, Vec::new())
+        schematic(rig, devices, &plan(rig, devices, TWO), TWO)
     }
 
     fn node<'a>(schematic: &'a SchematicDto, id: &str) -> &'a NodeDto {
@@ -548,6 +538,21 @@ mod tests {
             CableKindDto::Control
         );
         assert!(drawn.cables.iter().all(|c| !c.broken) && drawn.problems.is_empty());
+    }
+
+    #[test]
+    fn a_controller_plugged_in_while_the_sound_plays_elsewhere_is_suggested_until_declined() {
+        let speakers = card("Speakers", 2, 0);
+        let mut rig = Rig::default();
+        rig.autowire(std::slice::from_ref(&speakers), TWO);
+        let devices = [speakers, controller("DDJ-FLX4", 4)];
+        let names = |s: &SchematicDto| s.pending.iter().map(|k| k.name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&drawn(&rig, &devices)), ["DDJ-FLX4"]);
+        rig.decline(&DeviceKey::new("DDJ-FLX4"));
+        assert!(drawn(&rig, &devices).pending.is_empty(), "the DJ said no");
+        rig.accept(&DeviceKey::new("DDJ-FLX4"));
+        rig.adopt(&devices[1], &devices, TWO);
+        assert!(drawn(&rig, &devices).pending.is_empty(), "the sound plays there now");
     }
 
     #[test]

@@ -81,6 +81,6 @@ impl AppState {
         let ctx = self.rig_context();
         let rig = self.rig();
         let plan = plan(&rig, &devices, ctx);
-        view::schematic(&rig, &devices, &plan, ctx, Vec::new())
+        view::schematic(&rig, &devices, &plan, ctx)
     }
 }
