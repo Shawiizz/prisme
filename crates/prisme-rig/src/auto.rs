@@ -286,7 +286,7 @@ impl Rig {
         }
         if !self.is_unwired(Role::Headphones) && !plays(self, &Source::Headphones) {
             let pair = if mixed {
-                home.dj_interface(driver).then_some(1)
+                (home.all_in_one() || home.dj_interface(driver)).then_some(1)
             } else {
                 let last = layered_pair(ctx.decks - 1, ctx.decks, outputs);
                 (home.driver(driver).is_some_and(|d| d.backend == Backend::Asio)).then_some(last + 1)
@@ -385,6 +385,15 @@ mod tests {
         assert!(has(&rig, Source::Headphones, out("DDJ-FLX4", 1)));
         assert_eq!(rig.cables.len(), 4);
         assert!(!rig.by_hand);
+    }
+
+    #[test]
+    fn a_controller_the_system_took_for_its_default_output_has_its_headphones_too() {
+        let flx4 = Device { is_default: true, ..flx4() };
+        let speakers = Device { is_default: false, ..speakers() };
+        let rig = wired(&[speakers, flx4], TWO);
+        assert!(has(&rig, Source::Master, out("DDJ-FLX4", 0)));
+        assert!(has(&rig, Source::Headphones, out("DDJ-FLX4", 1)));
     }
 
     #[test]
