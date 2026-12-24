@@ -23,15 +23,23 @@ import { ConnectionNode } from './connection-node';
 import { ConnectionsBoard } from './connections-board';
 import { AddEntry, Status } from './connections-model';
 import { PrismeNode } from './prisme-node';
-import type { DriverDevice, SchematicItem } from '../../core/models/backend';
+import type { CableKind, DriverDevice, SchematicItem } from '../../core/models/backend';
 
 const ITEM_ICONS: Record<SchematicItem, IconName> = {
+  headphones: 'headphones',
   booth: 'booth',
   mic: 'mic',
   aux: 'line',
   record: 'rec',
   simulated: 'record',
 };
+
+/** The cables told apart by their colour. */
+const LEGEND: { kind: CableKind; label: () => string }[] = [
+  { kind: 'master', label: () => t('Master') },
+  { kind: 'headphones', label: () => t('Headphones') },
+  { kind: 'deck', label: () => t('Decks') },
+];
 
 /** The systems with drivers that reach sound cards on their own: ASIO, JACK. */
 const OTHER_DRIVERS = !PHONE && !/Mac/.test(navigator.platform);
@@ -87,11 +95,9 @@ export class Connections {
       '--bx-head': px(m.head),
       '--bx-slot': px(m.slot),
       '--bx-port': px(m.port),
-      '--bx-section': px(m.section),
       '--bx-foot': px(m.foot),
       '--bx-ins': px(m.ins),
       '--bx-outs': px(m.outs),
-      '--bx-body': px(m.body),
     };
   });
   /** Where an input is asked for, while no card has any: where the cards of the inputs go. */
@@ -101,6 +107,12 @@ export class Connections {
     const at = prisme && this.board.places()[prisme.id];
     const none = !PHONE && nodes.every((n) => n.column !== 'left');
     return none && at ? { x: this.board.metrics.margin, y: at.y } : null;
+  });
+
+  /** The colours there are on the page. */
+  protected readonly legend = computed(() => {
+    const kinds = new Set(this.board.cables().map((c) => c.kind));
+    return LEGEND.filter((key) => kinds.has(key.kind));
   });
 
   /** How the audio runs, in a line: its driver, how long a period lasts, whether it broke up. */

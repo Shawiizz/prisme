@@ -3,7 +3,18 @@ import type { NodeIcon } from '../../core/models/backend';
 
 /** What an icon of the connections can be: those of the nodes and of the menu that adds. */
 export type IconName =
-  NodeIcon | 'booth' | 'mic' | 'line' | 'rec' | 'tune' | 'plus' | 'back' | 'close' | 'check';
+  | NodeIcon
+  | 'phone'
+  | 'headphones'
+  | 'booth'
+  | 'mic'
+  | 'line'
+  | 'rec'
+  | 'tune'
+  | 'plus'
+  | 'back'
+  | 'close'
+  | 'check';
 
 /** The sign of a node, of an item of the menu that adds, or of a key of the screen. */
 @Component({
@@ -27,9 +38,18 @@ export type IconName =
           <rect x="4" y="4" width="12" height="8" rx="1" />
           <path d="M2 15.5h16" />
         }
+        @case ('phone') {
+          <rect x="6" y="2.5" width="8" height="15" rx="1.5" />
+          <path d="M9 15h2" />
+        }
         @case ('record') {
           <circle cx="10" cy="10" r="7" />
           <circle cx="10" cy="10" r="2" />
+        }
+        @case ('headphones') {
+          <path d="M4 12v-1.5a6 6 0 0112 0V12" />
+          <rect x="2.5" y="11.5" width="3" height="5.5" rx="1.2" />
+          <rect x="14.5" y="11.5" width="3" height="5.5" rx="1.2" />
         }
         @case ('mic') {
           <rect x="7.5" y="2.5" width="5" height="9" rx="2.5" />

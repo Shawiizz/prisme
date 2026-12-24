@@ -38,6 +38,8 @@ export class PrismeNode {
   protected readonly width = computed(() => this.board.size(this.node()).width);
   /** The decks play on outputs of their own, some of them at least. */
   protected readonly through = computed(() => this.board.mixing() !== 'software');
+  /** A controller drives the mixer, whose port has its name. */
+  protected readonly driven = computed(() => this.node().left.some((p) => p.flow === 'mixer'));
   protected readonly decks = computed(() =>
     Array.from({ length: this.board.decks() }, (_, deck) => deck),
   );

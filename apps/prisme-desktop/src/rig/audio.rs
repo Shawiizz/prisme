@@ -174,7 +174,7 @@ mod tests {
                 buffer_range: None,
             }],
             controller: None::<Controller>,
-            is_default: false,
+            computer: false,
             built_in: false,
         }
     }

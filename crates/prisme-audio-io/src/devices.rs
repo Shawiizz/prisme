@@ -2,6 +2,7 @@
 
 use crate::AudioError;
 use cpal::traits::{DeviceTrait, HostTrait};
+use cpal::DeviceType;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::sync::{Mutex, MutexGuard};
@@ -151,8 +152,19 @@ pub struct DeviceRef {
 pub struct Card {
     pub id: String,
     pub name: String,
-    /// It is part of the computer, or of no hardware (a virtual card), where the system tells.
-    pub built_in: bool,
+    pub kind: CardKind,
+}
+
+/// Where a card is, as far as its system tells.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum CardKind {
+    /// Plugged in, or of a system that does not tell.
+    #[default]
+    Plugged,
+    /// In the computer.
+    BuiltIn,
+    /// In no hardware: a program's.
+    Virtual,
 }
 
 #[derive(Debug, Clone)]
@@ -168,6 +180,9 @@ pub struct DeviceInfo {
     /// Periods the driver accepts (frames), when it says.
     pub buffer_range: Option<(u32, u32)>,
     pub is_default: bool,
+    /// It is speakers or headphones, where the system tells: neither a screen's sound nor a
+    /// digital output.
+    pub speakers: bool,
 }
 
 /// Input and output devices of `backend` (an ASIO driver appears once in each list).
@@ -195,6 +210,7 @@ pub fn list_devices(backend: Backend) -> Result<Vec<DeviceInfo>, AudioError> {
             };
             list.push(DeviceInfo {
                 is_default: Some(&id) == default.as_ref(),
+                speakers: speakers(&device),
                 card: card_of(backend, &device, &id, &name),
                 id,
                 name,
@@ -233,7 +249,7 @@ fn unread_drivers(listed: &[DeviceInfo], installed: Vec<String>) -> Vec<DeviceIn
         .flat_map(|name| {
             [DeviceKind::Output, DeviceKind::Input].map(|kind| DeviceInfo {
                 id: id_of(&name),
-                card: Card { id: id_of(&name), name: name.clone(), built_in: false },
+                card: Card { id: id_of(&name), name: name.clone(), kind: CardKind::default() },
                 name: name.clone(),
                 kind,
                 backend: Backend::Asio,
@@ -241,6 +257,7 @@ fn unread_drivers(listed: &[DeviceInfo], installed: Vec<String>) -> Vec<DeviceIn
                 sample_rate: 0,
                 buffer_range: None,
                 is_default: false,
+                speakers: false,
             })
         })
         .collect()
@@ -317,18 +334,25 @@ pub(crate) fn card_id(backend: Backend, id: &str) -> String {
 /// The card `device` of `backend` is a side of, its id `id` and its name `name`.
 fn card_of(backend: Backend, device: &cpal::Device, id: &str, name: &str) -> Card {
     let Some(card) = system_card(backend, id) else {
-        return Card { id: id.to_owned(), name: name.to_owned(), built_in: false };
+        return Card { id: id.to_owned(), name: name.to_owned(), kind: CardKind::default() };
     };
     // Windows names a card by its interface ("PIONEER DDJ-SB2"), the endpoint by what it is
     // ("Speakers (…)")
     #[cfg(windows)]
     if matches!(backend, Backend::Wasapi | Backend::WasapiExclusive) {
         let interface = device.description().ok().and_then(|d| d.driver().map(str::to_owned));
-        let built_in = crate::windows_cards::is_built_in(&card);
-        return Card { id: card, name: interface.unwrap_or_else(|| name.to_owned()), built_in };
+        let kind = crate::windows_cards::kind_of(&card);
+        return Card { id: card, name: interface.unwrap_or_else(|| name.to_owned()), kind };
     }
     let _ = device;
-    Card { id: card, name: name.to_owned(), built_in: false }
+    Card { id: card, name: name.to_owned(), kind: CardKind::default() }
+}
+
+/// Whether the system tells that `device` is speakers or headphones.
+fn speakers(device: &cpal::Device) -> bool {
+    device.description().is_ok_and(|d| {
+        matches!(d.device_type(), DeviceType::Speaker | DeviceType::Headphones | DeviceType::Headset)
+    })
 }
 
 /// Whether an output and an input of `backend` are sides of one card, as their ids and names tell:
@@ -352,13 +376,17 @@ pub(crate) fn same_card(backend: Backend, output: &DeviceRef, input: &DeviceRef)
         .unwrap_or_else(|| card_id(backend, &output.id) == card_id(backend, &input.id))
 }
 
-/// A device's name as Windows gives any device of its model, lower case: without the
-/// "2- " it puts in for a second one, or for one plugged into another port
-/// (`Line (2- SL3)`). Two names for the same interface, wherever it is plugged.
+/// A device's name in lower case, the same wherever it is plugged (see [`plain_device_name`]):
+/// two names of one model are compared by it.
 pub fn base_device_name(name: &str) -> String {
-    let lower = name.to_lowercase();
-    let mut base = String::with_capacity(lower.len());
-    let mut rest = lower.as_str();
+    plain_device_name(&name.to_lowercase())
+}
+
+/// A device's name as Windows gives any device of its model: without the "2- " it puts in for a
+/// second one, or for one plugged into another port (`Line (2- SL3)`).
+pub fn plain_device_name(name: &str) -> String {
+    let mut base = String::with_capacity(name.len());
+    let mut rest = name;
     while let Some(start) = rest.find(|c: char| c.is_ascii_digit()) {
         let end = rest[start..].find(|c: char| !c.is_ascii_digit()).map_or(rest.len(), |n| start + n);
         let numbered = (start == 0 || rest[..start].ends_with('(')) && rest[end..].starts_with("- ");
@@ -631,13 +659,19 @@ mod card_channels_tests {
 
 #[cfg(test)]
 mod base_name_tests {
-    use super::base_device_name;
+    use super::{base_device_name, plain_device_name};
 
     #[test]
     fn windows_numbers_are_left_out() {
         assert_eq!(base_device_name("Line (2- SL3)"), "line (sl3)");
         assert_eq!(base_device_name("2- DJControl Inpulse 200"), "djcontrol inpulse 200");
         assert_eq!(base_device_name("Speakers (12- USB Audio)"), "speakers (usb audio)");
+    }
+
+    #[test]
+    fn a_name_shown_keeps_its_capitals() {
+        assert_eq!(plain_device_name("2- DDJ-FLX4"), "DDJ-FLX4");
+        assert_eq!(plain_device_name("Ligne (2- DDJ-FLX4)"), "Ligne (DDJ-FLX4)");
     }
 
     #[test]
@@ -650,20 +684,25 @@ mod base_name_tests {
 
 #[cfg(all(test, windows))]
 mod unread_drivers_tests {
-    use super::{unread_drivers, Backend, Card, DeviceInfo, DeviceKind};
+    use super::{unread_drivers, Backend, Card, CardKind, DeviceInfo, DeviceKind};
 
     #[test]
     fn a_driver_that_could_not_load_is_listed_by_its_name_both_ways() {
         let playing = DeviceInfo {
             id: "asio:ASIO4ALL v2".into(),
             name: "ASIO4ALL v2".into(),
-            card: Card { id: "asio:ASIO4ALL v2".into(), name: "ASIO4ALL v2".into(), built_in: false },
+            card: Card {
+                id: "asio:ASIO4ALL v2".into(),
+                name: "ASIO4ALL v2".into(),
+                kind: CardKind::default(),
+            },
             kind: DeviceKind::Output,
             backend: Backend::Asio,
             channels: 2,
             sample_rate: 44_100,
             buffer_range: None,
             is_default: false,
+            speakers: false,
         };
         let installed = vec!["ASIO4ALL v2".to_owned(), "UMC ASIO Driver".to_owned()];
         let unread = unread_drivers(&[playing], installed);

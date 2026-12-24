@@ -390,6 +390,11 @@ export type Controller = {
 };
 
 /**
+ * A half of a controller that has a deck either side of its mixer.
+ */
+export type ControllerHalf = "left" | "right";
+
+/**
  * A control of a controller driving one of the application's actions.
  */
 export type ControllerMapping = {
@@ -491,6 +496,12 @@ export type ControllerMapping = {
   palette?: { [key in string]: number };
 };
 
+/**
+ * A part of a controller: a side of its mixer, the mixer itself, or all of it where it is one
+ * block.
+ */
+export type ControllerPart = "left" | "centre" | "right" | "whole";
+
 export type ControllerProfile = {
   file: string;
   name: string;
@@ -523,6 +534,17 @@ export type ControllerProfiles = {
    * The folder of the DJ's own profiles, if Prisme has a data folder.
    */
   folder: string | null;
+};
+
+/**
+ * A part of a controller, and the decks it drives.
+ */
+export type ControllerSide = {
+  /**
+   * None for a controller all in one block.
+   */
+  half: ControllerHalf | null;
+  decks: Array<number>;
 };
 
 /**
@@ -835,10 +857,10 @@ export type DeviceSetup = {
 };
 
 /**
- * The sides of a device a node shows: a card with inputs and outputs is two nodes, its inputs
- * on the left of Prisme and its outputs on the right.
+ * The side of a device a node shows: what comes from it into Prisme on the left, its inputs and
+ * what it drives as a controller, its outputs on the right.
  */
-export type DeviceSide = "inputs" | "outputs" | "control";
+export type DeviceSide = "inputs" | "outputs";
 
 /**
  * A folder looked into to add it to the music folders: the folders in it, and how many tracks.
@@ -1175,6 +1197,11 @@ export type ImportSummary = {
 };
 
 /**
+ * What is plugged into outputs that have no numbers.
+ */
+export type Jack = "speakers" | "headphones" | "computer";
+
+/**
  * How much the edge of a jog wheel pushes or holds back the track that plays.
  */
 export type JogNudge = "soft" | "normal" | "strong";
@@ -1203,7 +1230,14 @@ export type KnobState = {
 /**
  * A device met before, which may be plugged in or not.
  */
-export type KnownDevice = { key: DeviceKey; name: string };
+export type KnownDevice = {
+  key: DeviceKey;
+  name: string;
+  /**
+   * It is a controller Prisme mixes for (see [`Device::all_in_one`]).
+   */
+  allInOne: boolean;
+};
 
 export type Label = { key: string; params?: Record<string, LabelParam> };
 
@@ -1750,9 +1784,9 @@ export type NodeDevice = {
    */
   controller: RigController | null;
   /**
-   * What the system plays on by default.
+   * The computer's own sound: its node has a name only where that is not of its own card.
    */
-  isDefault: boolean;
+  computer: boolean;
 };
 
 /**
@@ -1870,13 +1904,15 @@ export type PluggedIn = { "kind": "opened"; device: string; model: string } | {
 } | { "kind": "waiting"; device: string; model: string };
 
 /**
- * The end a port is, and which side of its node it is on: a source's cables leave on the
- * right, a sink's arrive on the left; a control port, at the bottom, is joined by Prisme itself.
+ * The end a port is, and which side of its node it is on: the cables of a source, or of a part
+ * of a controller, leave on the right; those of a sink, or of the mixer, arrive on the left.
+ * What a controller drives is joined by Prisme itself.
  */
-export type PortEnd = { "flow": "source"; source: CableSource } | {
-  "flow": "sink";
-  sink: CableSink;
-} | { "flow": "control" };
+export type PortEnd =
+  | { "flow": "source"; source: CableSource }
+  | { "flow": "sink"; sink: CableSink }
+  | { "flow": "control"; part: ControllerPart }
+  | { "flow": "mixer" };
 
 /**
  * The level a port can show.
@@ -2147,9 +2183,10 @@ export type RigCable = { from: CableSource; to: CableSink };
  */
 export type RigController = {
   /**
-   * The MIDI or HID port it is opened on.
+   * The MIDI or HID port it is opened on; none while only its card is there, which the system
+   * may show first.
    */
-  port: string;
+  port: string | null;
   /**
    * What Prisme knows it as.
    */
@@ -2162,6 +2199,11 @@ export type RigController = {
    * It mixes the cue and the master itself in the headphones plugged into it.
    */
   mixesHeadphones: boolean;
+  sides: Array<ControllerSide>;
+  /**
+   * It is open: Prisme does what it sends.
+   */
+  open: boolean;
 };
 
 /**
@@ -2308,6 +2350,10 @@ export type Schematic = {
    */
   problems: Array<RigProblem>;
   mixing: Mixing;
+  /**
+   * An external mixer may be plugged into the device the sound goes to: the DJ says who mixes.
+   */
+  mayMixOutside: boolean;
   decks: number;
   /**
    * Devices plugged in that would do better than what is there: the DJ is asked about them.
@@ -2339,7 +2385,7 @@ export type SchematicCable = {
    */
   broken: boolean;
   /**
-   * What is sent back to cut it; none for a control cable.
+   * What is sent back to cut it; none for what a controller drives.
    */
   cable: RigCable | null;
 };
@@ -2347,7 +2393,13 @@ export type SchematicCable = {
 /**
  * What the DJ asked the schematic to show though no cable asks for it.
  */
-export type SchematicItem = "booth" | "mic" | "aux" | "record" | "simulated";
+export type SchematicItem =
+  | "headphones"
+  | "booth"
+  | "mic"
+  | "aux"
+  | "record"
+  | "simulated";
 
 export type SchematicNode = {
   id: string;
@@ -2373,10 +2425,14 @@ export type SchematicPort = {
    */
   id: string;
   end: PortEnd;
+  /**
+   * What is plugged there, for outputs that have no numbers.
+   */
+  jack: Jack | null;
   state: PortState;
   meter: PortMeter | null;
   /**
-   * The ports a cable from this one can go to: nothing, if it is a control port.
+   * The ports a cable from this one can go to: none for what Prisme joins itself.
    */
   targets: Array<string>;
 };

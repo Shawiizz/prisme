@@ -23,8 +23,6 @@ export interface Metrics {
   port: number;
   /** Over and under the rows of a column of Prisme. */
   pad: number;
-  /** The head of the control rows. */
-  section: number;
   /** The foot of a card unplugged. */
   foot: number;
   /** Cards, and Prisme. */
@@ -33,8 +31,6 @@ export interface Metrics {
   /** The width of what comes into Prisme and of what plays from it, either side of its mixer. */
   ins: number;
   outs: number;
-  /** The least height of Prisme's body. */
-  body: number;
   /** Prisme is in the middle of the canvas, else next to the column on its left. */
   centred: boolean;
   /** Between the edge of the canvas and a column. */
@@ -53,13 +49,11 @@ export const DESKTOP: Metrics = {
   slot: 46,
   port: 28,
   pad: 8,
-  section: 28,
   foot: 49,
   card: 300,
   hub: 440,
   ins: 144,
   outs: 132,
-  body: 200,
   centred: true,
   margin: 40,
   gap: 78,
@@ -83,41 +77,33 @@ export const TOUCH: Metrics = {
   top: 16,
 };
 
-/** The rows under Prisme's head: what comes in, its mixer and what plays side by side. */
-function hubBody(node: NodeView, m: Metrics): number {
-  const outs = node.sources.length * m.slot + (node.control ? m.section + m.slot : 0);
-  return Math.max(m.body, 2 * m.pad + node.sinks.length * m.slot, 2 * m.pad + outs);
+/** The rows of Prisme's mixer: the level of each deck and the crossfader, then its name where no
+ * port says it; none while the decks run through to outputs of their own. */
+function mixerRows({ left, right }: NodeView): number {
+  if (right.some((p) => p.deck !== null)) return 0;
+  const decks = left.filter((p) => p.deck !== null).length;
+  return decks + (left.some((p) => p.flow === 'mixer') ? 1 : 2);
 }
 
 export function sizeOf(node: NodeView, m: Metrics): Size {
   const frame = 2 * m.border + m.head;
   if (node.kind === 'prisme') {
-    return { width: m.hub, height: frame + hubBody(node, m) };
+    // what comes in, the mixer and what plays, side by side
+    const rows = Math.max(node.left.length, node.right.length, mixerRows(node));
+    return { width: m.hub, height: frame + 2 * m.pad + rows * m.slot };
   }
-  const rows = (node.sinks.length + node.sources.length) * m.slot;
-  const control = node.control ? m.section + m.slot : 0;
-  return { width: m.card, height: frame + rows + control + (node.ghost ? m.foot : 0) };
+  const rows = (node.left.length + node.right.length) * m.slot;
+  return { width: m.card, height: frame + rows + (node.ghost ? m.foot : 0) };
 }
 
-/** Where the dot of `portId` lies from the top left corner of `node`: on its left edge for a
- * sink, its right edge for a source, and for the control port on the side it says; `null` for
- * a port the node does not have. */
+/** Where the dot of `portId` lies from the top left corner of `node`, on the edge it is of;
+ * `null` for a port the node does not have. */
 export function portOffset(node: NodeView, portId: string, m: Metrics): Point | null {
-  const width = sizeOf(node, m).width;
-  const prisme = node.kind === 'prisme';
-  const top = m.border + m.head + (prisme ? m.pad : 0);
-  const middle = m.slot / 2;
-  const sinkAt = node.sinks.findIndex((p) => p.id === portId);
-  if (sinkAt >= 0) return { x: 0, y: top + sinkAt * m.slot + middle };
-  const sourceAt = node.sources.findIndex((p) => p.id === portId);
-  if (sourceAt >= 0) return { x: width, y: top + sourceAt * m.slot + middle };
-  if (node.control?.id !== portId) return null;
-  // the control rows come after the column the port is in: Prisme's outputs, a card's ports
-  const rows = (prisme ? node.sources.length : node.sinks.length + node.sources.length) * m.slot;
-  return {
-    x: node.control.side === 'right' ? width : 0,
-    y: top + rows + m.section + middle,
-  };
+  const top = m.border + m.head + (node.kind === 'prisme' ? m.pad : 0) + m.slot / 2;
+  const leftAt = node.left.findIndex((p) => p.id === portId);
+  if (leftAt >= 0) return { x: 0, y: top + leftAt * m.slot };
+  const rightAt = node.right.findIndex((p) => p.id === portId);
+  return rightAt < 0 ? null : { x: sizeOf(node, m).width, y: top + rightAt * m.slot };
 }
 
 /** The middle of the cable from `from` to `to` (see [cablePath]), which bends as much either side. */

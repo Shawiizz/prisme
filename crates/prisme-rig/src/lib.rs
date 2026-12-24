@@ -15,7 +15,7 @@ mod ports;
 mod rig;
 
 pub use auto::{layered_pair, Context, Part, Style};
-pub use device::{Controller, Device, DeviceKey, Driver, Handle, Known, Setup};
+pub use device::{Controller, ControllerSide, Device, DeviceKey, Driver, Half, Handle, Known, Setup};
 pub use plan::{plan, Endpoint, Plan, Problem, Resolved, Slot, Wiring};
 pub use ports::{Cable, Refusal, Sink, Source, Span};
 pub use rig::{Position, Rig, Role, Shown, Table};

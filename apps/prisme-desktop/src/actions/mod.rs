@@ -863,7 +863,7 @@ pub(crate) mod bench {
                     buffer_range: None,
                 }],
                 controller: None,
-                is_default: false,
+                computer: false,
                 built_in: false,
             });
             lock(&self.state.rig_listed).stand_in(card.into_iter().collect());

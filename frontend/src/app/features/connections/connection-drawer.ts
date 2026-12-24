@@ -41,7 +41,7 @@ export class ConnectionDrawer {
         return {
           title: t('Mixer'),
           subtitle:
-            this.board.mixing() === 'external' ? t('External mixing') : t('Mixing by Prisme'),
+            this.board.mixing() === 'external' ? t('Hardware mixer') : t('Mixing by Prisme'),
         };
       case 'deck':
         return { title: t('Deck {deck}', { deck: deckLetter(drawer.deck) }), subtitle: null };

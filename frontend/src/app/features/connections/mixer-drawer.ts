@@ -5,6 +5,7 @@ import { MixerService } from '../../core/services/mixer.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { RigService } from '../../core/services/rig.service';
 import { Choice, ConnectionChoice, ConnectionSwitch } from './connection-set';
+import { ConnectionsBoard } from './connections-board';
 import type { CrossfaderCurve, Mixing, RecordFormat } from '../../core/models/backend';
 
 /** The mixer: whose it is, and how it sounds: the crossfader's curve, the limiter, how far the
@@ -13,12 +14,14 @@ import type { CrossfaderCurve, Mixing, RecordFormat } from '../../core/models/ba
   selector: 'app-mixer-drawer',
   imports: [ConnectionChoice, ConnectionSwitch, TPipe],
   template: `
-    <app-connection-choice
-      [name]="'Mixing' | t"
-      [choices]="mixings()"
-      [value]="mixing()"
-      (chosen)="mix($event)"
-    />
+    @if (mixings(); as mixings) {
+      <app-connection-choice
+        [name]="'Mixing' | t"
+        [choices]="mixings"
+        [value]="mixing()"
+        (chosen)="mix($event)"
+      />
+    }
     @if (software()) {
       <app-connection-choice
         [name]="'Crossfader curve' | t"
@@ -51,14 +54,20 @@ export class MixerDrawer {
   protected readonly mixer = inject(MixerService);
   protected readonly preferences = inject(PreferencesService);
   private readonly rig = inject(RigService);
+  private readonly board = inject(ConnectionsBoard);
 
   protected readonly mixing = computed(() => this.rig.schematic().mixing);
   /** Prisme mixes some of the decks: with a mixer of the DJ's for all, its settings do nothing. */
   protected readonly software = computed(() => this.mixing() !== 'external');
-  protected readonly mixings = computed<Choice<Mixing>[]>(() => [
-    { id: 'software', label: t('Prisme mixer') },
-    { id: 'external', label: t('External mixer') },
-  ]);
+  protected readonly mixings = computed<Choice<Mixing>[] | null>(() => {
+    const mixers = this.board.mixers();
+    return (
+      mixers && [
+        { id: 'software', label: mixers.software },
+        { id: 'external', label: mixers.external },
+      ]
+    );
+  });
   protected readonly curves = computed<Choice<CrossfaderCurve>[]>(() => [
     { id: 'smooth', label: t('Smooth') },
     { id: 'sharp', label: t('Sharp') },

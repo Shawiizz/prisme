@@ -9,6 +9,7 @@ use super::{
 use crate::actions::{Gesture, Host, Moved, Source};
 use crate::controller_hid;
 use crate::controller_profiles;
+use crate::dev_startup;
 use crate::dto::OpenedDto;
 use crate::error::{AppError, AppResult};
 use crate::state::{lock, AppState};
@@ -25,6 +26,9 @@ use tracing::{error, info, warn};
 impl Controllers {
     /// The controllers plugged in: the MIDI ports, and the HID devices that may be controllers.
     pub(super) fn plugged() -> Vec<String> {
+        if dev_startup::fake_devices().is_some() {
+            return Vec::new();
+        }
         let midi = MidiInput::new(CLIENT).map(|input| input_ports(&input)).unwrap_or_else(|e| {
             warn!("MIDI ports not listed: {e}");
             Vec::new()
@@ -56,6 +60,9 @@ impl Controllers {
     /// [`Self::plug_in`]). On a thread of its own: opening a MIDI port may take seconds (see
     /// `midi`), which must not hold the start.
     pub fn watch(app: AppHandle) {
+        if dev_startup::fake_devices().is_some() {
+            return;
+        }
         let spawned = std::thread::Builder::new().name("prisme-midi-watch".into()).spawn(move || {
             #[cfg(target_os = "android")]
             crate::android_jni::attach_for_life();
@@ -186,7 +193,7 @@ impl Controllers {
     }
 
     /// The ports the controllers are open on.
-    fn ports_open(&self) -> Vec<String> {
+    pub(super) fn ports_open(&self) -> Vec<String> {
         lock(&self.connections).iter().map(|c| c.port.clone()).collect()
     }
 

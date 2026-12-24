@@ -3,6 +3,7 @@ import type {
   CableSink,
   CableSource,
   ChannelSpan,
+  ControllerPart,
   DeviceSide,
   NodeColumn,
   PortEnd,
@@ -44,7 +45,7 @@ export function port(
   end: PortEnd,
   more: Partial<Omit<SchematicPort, 'id' | 'end'>> = {},
 ): SchematicPort {
-  return { id, end, state: 'free', meter: null, targets: [], ...more };
+  return { id, end, jack: null, state: 'free', meter: null, targets: [], ...more };
 }
 
 export function source(
@@ -63,8 +64,8 @@ export function sink(
   return port(id, { flow: 'sink', sink: to }, more);
 }
 
-export function control(id: string): SchematicPort {
-  return port(id, { flow: 'control' }, { state: 'linked' });
+export function control(id: string, part: ControllerPart): SchematicPort {
+  return port(id, { flow: 'control', part }, { state: 'linked' });
 }
 
 export function node(
@@ -93,15 +94,15 @@ export function cardSide(
   ports: SchematicPort[],
   more: Partial<Omit<SchematicNode, 'id' | 'ports' | 'device'>> & {
     controller?: RigController | null;
-    isDefault?: boolean;
+    computer?: boolean;
   } = {},
 ): SchematicNode {
-  const { controller = null, isDefault = false, ...rest } = more;
+  const { controller = null, computer = false, ...rest } = more;
   const column: NodeColumn = side === 'inputs' ? 'left' : 'right';
   return node(`device:${key}:${side}`, ports, {
     name: key,
     column,
-    device: { key, side, controller, isDefault },
+    device: { key, side, controller, computer },
     ...rest,
   });
 }
@@ -130,6 +131,7 @@ export function schematic(parts: Partial<Schematic>): Schematic {
     others: [],
     problems: [],
     mixing: 'software',
+    mayMixOutside: false,
     decks: 2,
     offers: [],
     ...parts,
@@ -157,10 +159,17 @@ const FLX4: RigController = {
   model: 'DDJ-FLX4',
   mixesInSoftware: true,
   mixesHeadphones: true,
+  sides: [
+    { half: 'left', decks: [0] },
+    { half: 'right', decks: [1] },
+  ],
+  open: true,
 };
+const FLX4_IN = 'device:DDJ-FLX4:inputs';
 const FLX4_OUT = 'device:DDJ-FLX4:outputs';
 
-/** A controller with its sound card, the master and the headphones cabled to it: all there is. */
+/** A controller that drives the decks and the mixer, the master and the headphones cabled to its
+ * sound card: all there is. */
 export function flx4(): Schematic {
   const outputs = [`${FLX4_OUT}|pair0`, `${FLX4_OUT}|pair1`];
   return schematic({
@@ -168,31 +177,42 @@ export function flx4(): Schematic {
       node(
         'prisme',
         [
-          sink('prisme|input0', intoDeck(0)),
-          sink('prisme|input1', intoDeck(1)),
+          sink('prisme|input0', intoDeck(0), { state: 'linked' }),
+          sink('prisme|input1', intoDeck(1), { state: 'linked' }),
+          port('prisme|mixer', { flow: 'mixer' }, { state: 'linked' }),
           source('prisme|master', MASTER, {
             state: 'linked',
             meter: MASTER_METER,
             targets: outputs,
           }),
           source('prisme|headphones', HEADPHONES, { state: 'linked', targets: outputs }),
-          control('prisme|control'),
         ],
         { kind: 'prisme', name: 'Prisme', icon: 'prisme', column: 'center' },
+      ),
+      cardSide(
+        'DDJ-FLX4',
+        'inputs',
+        [
+          control(`${FLX4_IN}|left`, 'left'),
+          control(`${FLX4_IN}|right`, 'right'),
+          control(`${FLX4_IN}|centre`, 'centre'),
+        ],
+        { icon: 'controller', controller: FLX4 },
       ),
       cardSide(
         'DDJ-FLX4',
         'outputs',
         [
           sink(outputs[0], output('DDJ-FLX4', 0), {
+            jack: 'speakers',
             state: 'linked',
             targets: ['prisme|master', 'prisme|headphones'],
           }),
           sink(outputs[1], output('DDJ-FLX4', 1), {
+            jack: 'headphones',
             state: 'linked',
             targets: ['prisme|master', 'prisme|headphones'],
           }),
-          control(`${FLX4_OUT}|control`),
         ],
         { icon: 'controller', controller: FLX4 },
       ),
@@ -205,13 +225,15 @@ export function flx4(): Schematic {
         'headphones',
         cableOf(HEADPHONES, output('DDJ-FLX4', 1)),
       ),
-      cable('prisme|control', `${FLX4_OUT}|control`, 'control', null),
+      cable(`${FLX4_IN}|left`, 'prisme|input0', 'deck', null),
+      cable(`${FLX4_IN}|right`, 'prisme|input1', 'deck', null),
+      cable(`${FLX4_IN}|centre`, 'prisme|mixer', 'control', null),
     ],
   });
 }
 
-/** A card that comes into the decks, each on outputs of its own for a mixer of the DJ's; or the
- * same with the card `away`. */
+/** A card that comes into the decks, each on outputs of its own for a mixer of the DJ's, who asked
+ * for the headphones too; or the same with the card `away`. */
 export function vinyl(away = false): Schematic {
   const present: Partial<SchematicNode> = { present: !away };
   const state: PortState = away ? 'broken' : 'linked';
@@ -220,6 +242,7 @@ export function vinyl(away = false): Schematic {
   const targets = away ? [] : undefined;
   return schematic({
     mixing: 'external',
+    mayMixOutside: true,
     nodes: [
       node(
         'prisme',

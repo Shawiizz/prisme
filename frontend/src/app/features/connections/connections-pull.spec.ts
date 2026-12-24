@@ -62,8 +62,9 @@ describe('what a press takes in hand', () => {
     expect(pull.anchor).toBe(`${FLX4_OUT}|pair1`);
   });
 
-  it('is nothing on a control port, on a port that goes nowhere, on one that is not there', () => {
-    expect(beginPull(flx4(), 'prisme|control')).toBeNull();
+  it('is nothing on what a controller drives, on a port that goes nowhere, on one that is not there', () => {
+    expect(beginPull(flx4(), 'prisme|mixer')).toBeNull();
+    expect(beginPull(flx4(), 'device:DDJ-FLX4:inputs|left')).toBeNull();
     expect(beginPull(schematic({}), 'prisme|master')).toBeNull();
     const [, card] = flx4().nodes;
     const lone = schematic({
@@ -82,7 +83,7 @@ describe('what a press takes in hand', () => {
   it('finds the cable that is alone on a port', () => {
     expect(soleCable(flx4(), 'prisme|master')?.kind).toBe('master');
     expect(soleCable(bothPairs(), 'prisme|master')).toBeNull();
-    expect(soleCable(flx4(), 'prisme|control')).toBeNull();
+    expect(soleCable(flx4(), 'prisme|mixer')).toBeNull();
   });
 });
 
@@ -158,7 +159,7 @@ describe('what letting go does', () => {
     const pull = beginPull(found, `${FLX4_OUT}|pair0`)!;
     const cut = { kind: 'cut', cable: cableOf(MASTER, output('DDJ-FLX4', 0)) };
     expect(dropOutcome(found, pull, null)).toEqual(cut);
-    expect(dropOutcome(found, pull, 'prisme|control')).toEqual(cut);
+    expect(dropOutcome(found, pull, 'prisme|mixer')).toEqual(cut);
   });
 
   it('does nothing for a new cable dropped over nothing', () => {

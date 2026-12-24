@@ -58,16 +58,14 @@ pub enum IconDto {
     Record,
 }
 
-/// The sides of a device a node shows: a card with inputs and outputs is two nodes, its inputs
-/// on the left of Prisme and its outputs on the right.
+/// The side of a device a node shows: what comes from it into Prisme on the left, its inputs and
+/// what it drives as a controller, its outputs on the right.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "DeviceSide"))]
 pub enum SideDto {
     Inputs,
     Outputs,
-    /// A controller: no sound.
-    Control,
 }
 
 /// The device a node is a side of.
@@ -79,19 +77,51 @@ pub struct NodeDeviceDto {
     pub side: SideDto,
     /// The controller that comes with it, if one does.
     pub controller: Option<Controller>,
-    /// What the system plays on by default.
-    pub is_default: bool,
+    /// The computer's own sound: its node has a name only where that is not of its own card.
+    pub computer: bool,
 }
 
-/// The end a port is, and which side of its node it is on: a source's cables leave on the
-/// right, a sink's arrive on the left; a control port, at the bottom, is joined by Prisme itself.
+/// A part of a controller: a side of its mixer, the mixer itself, or all of it where it is one
+/// block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "ControllerPart"))]
+pub enum ControllerPartDto {
+    Left,
+    Centre,
+    Right,
+    Whole,
+}
+
+/// What is plugged into outputs that have no numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "Jack"))]
+pub enum JackDto {
+    Speakers,
+    Headphones,
+    /// The computer's speakers, or the headphones plugged into it.
+    Computer,
+}
+
+/// The end a port is, and which side of its node it is on: the cables of a source, or of a part
+/// of a controller, leave on the right; those of a sink, or of the mixer, arrive on the left.
+/// What a controller drives is joined by Prisme itself.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "flow", rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "PortEnd"))]
 pub enum EndDto {
-    Source { source: Source },
-    Sink { sink: Sink },
-    Control,
+    Source {
+        source: Source,
+    },
+    Sink {
+        sink: Sink,
+    },
+    Control {
+        part: ControllerPartDto,
+    },
+    /// The mixer, driven by the faders and the knobs of controllers.
+    Mixer,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -121,9 +151,11 @@ pub struct PortDto {
     /// By which the cables name it.
     pub id: String,
     pub end: EndDto,
+    /// What is plugged there, for outputs that have no numbers.
+    pub jack: Option<JackDto>,
     pub state: PortStateDto,
     pub meter: Option<MeterDto>,
-    /// The ports a cable from this one can go to: nothing, if it is a control port.
+    /// The ports a cable from this one can go to: none for what Prisme joins itself.
     pub targets: Vec<String>,
 }
 
@@ -152,12 +184,12 @@ pub enum CableKindDto {
     Master,
     Headphones,
     Booth,
-    /// What comes into a deck, or a deck on outputs of its own.
+    /// What comes into a deck or drives it, or a deck on outputs of its own.
     Deck,
     /// The microphone, the aux line.
     Live,
     Record,
-    /// The MIDI of a controller, which Prisme joins by itself.
+    /// What a controller drives of the mixer.
     Control,
 }
 
@@ -172,7 +204,7 @@ pub struct CableDto {
     pub kind: CableKindDto,
     /// Its device is away.
     pub broken: bool,
-    /// What is sent back to cut it; none for a control cable.
+    /// What is sent back to cut it; none for what a controller drives.
     pub cable: Option<Cable>,
 }
 
@@ -199,6 +231,8 @@ pub struct SchematicDto {
     /// What is wrong with the cables: empty when all is well.
     pub problems: Vec<Problem>,
     pub mixing: MixingDto,
+    /// An external mixer may be plugged into the device the sound goes to: the DJ says who mixes.
+    pub may_mix_outside: bool,
     pub decks: usize,
     /// Devices plugged in that would do better than what is there: the DJ is asked about them.
     pub offers: Vec<OfferDto>,

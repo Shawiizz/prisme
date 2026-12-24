@@ -7,14 +7,16 @@
 //! * `PRISME_DATA_DIR`: folder of the settings and the library, instead of the user's;
 //! * `PRISME_MUSIC_DIR`: music folder, instead of the user's;
 //! * `PRISME_FAKE_DEVICES`: devices in place of the system's, to try the connections without the
-//!   hardware: `flx4`, `ddj400`, `umc`, `asio` (ten in and out), `speakers`, separated by commas.
+//!   hardware: `flx4`, `ddj400`, `dv1` (no sound card), `umc`, `asio` (ten in and out),
+//!   `computer`, separated by commas. The controllers plugged in are left alone.
 
 use crate::library_service::LibraryService;
+use crate::rig::discovery::Plugged;
 use crate::state::AppState;
-use crate::track_loading;
+use crate::{controller_profiles, track_loading};
 use prisme_audio_io::Backend;
 use prisme_engine::MAX_DECKS;
-use prisme_rig::{Controller, Device, DeviceKey, Driver};
+use prisme_rig::{Device, DeviceKey, Driver};
 use std::path::PathBuf;
 use tauri::AppHandle;
 use tracing::warn;
@@ -55,48 +57,43 @@ pub fn master_gain() -> Option<f32> {
 /// The devices the environment asks for in place of the system's (see the head of this file).
 pub fn fake_devices() -> Option<Vec<Device>> {
     let wanted = std::env::var("PRISME_FAKE_DEVICES").ok()?;
-    // with no handle, what the system plays on by default is opened in their place
-    let driver = |backend: Backend, outputs: u16, inputs: u16| Driver {
-        backend,
-        output: None,
-        input: None,
-        outputs,
-        inputs,
-        sample_rate: 48_000,
-        buffer_range: None,
+    let device = |name: &str, drivers: Vec<Driver>| Device {
+        key: DeviceKey::new(name.to_lowercase()),
+        name: name.to_owned(),
+        drivers,
+        controller: None,
+        computer: false,
+        built_in: false,
     };
-    let device =
-        |name: &str, drivers: Vec<Driver>, controller: Option<(&str, bool)>, is_default: bool| Device {
-            key: DeviceKey::new(name.to_lowercase()),
-            name: name.to_owned(),
-            drivers,
-            controller: controller.map(|(model, mixes_in_software)| Controller {
-                port: name.to_owned(),
-                model: model.to_owned(),
-                mixes_in_software,
-                mixes_headphones: true,
-            }),
-            is_default,
-            built_in: false,
+    // with no handle, what the system plays on by default is opened in their place
+    let card = |name: &str, backend: Backend, outputs: u16, inputs: u16| {
+        let driver = Driver {
+            backend,
+            output: None,
+            input: None,
+            outputs,
+            inputs,
+            sample_rate: 48_000,
+            buffer_range: None,
         };
+        device(name, vec![driver])
+    };
+    let controller = |device: Device| {
+        let model = controller_profiles::of(&device.name)?;
+        let controller = Plugged::of(&model, Some(&device.name), true).controller;
+        Some(Device { controller: Some(controller), ..device })
+    };
     let devices = wanted
         .split(',')
         .filter_map(|name| match name.trim() {
-            "flx4" => Some(device(
-                "DDJ-FLX4",
-                vec![driver(Backend::SYSTEM, 4, 0)],
-                Some(("Pioneer DDJ-FLX4", true)),
-                false,
-            )),
-            "ddj400" => Some(device(
-                "DDJ-400",
-                vec![driver(Backend::SYSTEM, 4, 0)],
-                Some(("Pioneer DDJ-400", false)),
-                false,
-            )),
-            "umc" => Some(device("UMC404HD 192k", vec![driver(Backend::SYSTEM, 4, 4)], None, false)),
-            "asio" => Some(device("Big interface", vec![driver(Backend::Asio, 10, 10)], None, false)),
-            "speakers" => Some(device("Speakers", vec![driver(Backend::SYSTEM, 2, 0)], None, true)),
+            "flx4" => controller(card("DDJ-FLX4", Backend::SYSTEM, 4, 2)),
+            "ddj400" => controller(card("DDJ-400", Backend::SYSTEM, 4, 2)),
+            "dv1" => controller(device("CMD DV-1", Vec::new())),
+            "umc" => Some(card("UMC404HD 192k", Backend::SYSTEM, 4, 4)),
+            "asio" => Some(card("Big interface", Backend::Asio, 10, 10)),
+            "computer" => {
+                Some(Device { computer: true, built_in: true, ..card("Computer", Backend::SYSTEM, 2, 0) })
+            }
             _ => None,
         })
         .collect();

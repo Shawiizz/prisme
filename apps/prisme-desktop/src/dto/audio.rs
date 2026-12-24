@@ -101,6 +101,19 @@ impl AudioSettings {
         ids(&self.outputs) == ids(&other.outputs) && ids(&self.inputs) == ids(&other.inputs)
     }
 
+    /// Whether `other` opens the same while the system plays on `default`, which an output none
+    /// is chosen for is.
+    pub fn same_on(&self, other: &Self, default: Option<&DeviceRef>) -> bool {
+        let named = |settings: &Self| {
+            let mut settings = settings.clone();
+            for output in settings.outputs.iter_mut().filter(|o| o.device.is_none()) {
+                output.device = default.map(|d| DeviceChoice { id: d.id.clone(), name: d.name.clone() });
+            }
+            settings
+        };
+        named(self) == named(other)
+    }
+
     /// The device that calls the engine, if one is chosen.
     pub fn main_output(&self) -> Option<&Opened> {
         self.outputs.first()

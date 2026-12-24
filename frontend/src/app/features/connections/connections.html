@@ -140,10 +140,9 @@
 </div>
 
 <footer class="foot">
-  <span class="key kind-master"><i></i>{{ 'Master' | t }}</span>
-  <span class="key kind-headphones"><i></i>{{ 'Headphones' | t }}</span>
-  <span class="key kind-deck"><i></i>{{ 'Decks' | t }}</span>
-  <span class="key kind-control"><i></i>{{ 'Control' | t }}</span>
+  @for (key of legend(); track key.kind) {
+    <span class="key" [class]="'kind-' + key.kind"><i></i>{{ key.label() }}</span>
+  }
   <span class="grow"></span>
   @if (!PHONE) {
     <span class="health" [class.is-broken]="broke()">{{ health() }}</span>

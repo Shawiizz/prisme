@@ -6,8 +6,8 @@ use crate::dto::{AudioInfo, AudioSettings, Opened};
 use crate::error::{AppError, AppResult};
 use crate::input_access;
 use prisme_audio_io::{
-    is_available, start_multi, AudioCallback, DeviceKind, DeviceRef, Endpoint, MultiFormat, MultiSettings,
-    StreamSettings, StreamStats,
+    is_available, plain_device_name, start_multi, AudioCallback, DeviceKind, DeviceRef, Endpoint,
+    MultiFormat, MultiSettings, StreamSettings, StreamStats,
 };
 use prisme_engine::{Engine, EngineConfig, EngineController, MAX_DECKS};
 use prisme_rig::{Plan, Resolved};
@@ -216,9 +216,11 @@ pub fn start(
         match (started, created) {
             (Ok(running), Some((controller, config, resolved))) => {
                 let main = running.outputs[0].clone();
+                let mut opened = wired.outputs.iter();
+                let planned = opened.find(|e| e.driver.output.as_ref().is_some_and(|o| o.id == main.id));
                 let info = AudioInfo {
                     backend,
-                    device: main.name.clone(),
+                    device: planned.map_or_else(|| plain_device_name(&main.name), |e| e.name.clone()),
                     sample_rate: running.format.sample_rate,
                     decks: config.decks,
                     simulated: simulate,

@@ -13,6 +13,7 @@ import { HEADPHONES, MASTER, flx4, output, vinyl } from './connections-fixtures'
 type Call = [command: string, args: Record<string, unknown>];
 
 const VIEWPORT = { width: 1278, height: 665 };
+const FLX4_IN = 'device:DDJ-FLX4:inputs';
 const FLX4_OUT = 'device:DDJ-FLX4:outputs';
 
 /** What the promises of the backend's answers have done once the page's tasks have run. */
@@ -37,7 +38,7 @@ describe('ConnectionsBoard', () => {
   const port = (id: string): PortView =>
     board
       .nodes()
-      .flatMap((n) => [...n.sinks, ...n.sources, ...(n.control ? [n.control] : [])])
+      .flatMap((n) => [...n.left, ...n.right])
       .find((p) => p.id === id)!;
 
   beforeEach(() => TestBed.configureTestingModule({ providers: [ConnectionsBoard] }));
@@ -47,6 +48,7 @@ describe('ConnectionsBoard', () => {
     it('puts each node where its column goes, and sizes the canvas to the window', () => {
       open();
       expect(board.places()).toEqual({
+        [FLX4_IN]: { x: 40, y: 150 },
         prisme: { x: 419, y: 150 },
         [FLX4_OUT]: { x: 938, y: 150 },
       });
@@ -65,7 +67,13 @@ describe('ConnectionsBoard', () => {
       const master = board.cables().find((c) => c.kind === 'master')!;
       expect(master.d).toBe('M859 226 C898.5 226 898.5 218 938 218');
       expect(master.middle).toEqual({ x: 898.5, y: 222 });
-      expect(board.cables().map((c) => c.kind)).toEqual(['master', 'headphones', 'control']);
+      expect(board.cables().map((c) => c.kind)).toEqual([
+        'master',
+        'headphones',
+        'deck',
+        'deck',
+        'control',
+      ]);
       expect(board.point('prisme|master')).toEqual({ x: 859, y: 226 });
       expect(board.point('nowhere')).toBeNull();
     });
@@ -79,6 +87,13 @@ describe('ConnectionsBoard', () => {
         ),
       });
       expect(board.places()['prisme']).toEqual({ x: 12, y: 34 });
+    });
+
+    it('asks who mixes only where the DJ may have a mixer of their own', () => {
+      open();
+      expect(board.mixers()).toBeNull();
+      open(vinyl());
+      expect(board.mixers()).toEqual({ software: 'Prisme', external: 'Hardware mixer' });
     });
 
     it('shows the drawer of a device that is on the schematic, of a deck there is', () => {
@@ -148,9 +163,10 @@ describe('ConnectionsBoard', () => {
       expect(calls).toEqual([]);
     });
 
-    it('is none on the control port, which Prisme joins by itself', () => {
+    it('is none on the mixer nor on a controller, which Prisme joins by itself', () => {
       open();
-      board.activate(port('prisme|control'));
+      board.activate(port('prisme|mixer'));
+      board.activate(port(`${FLX4_IN}|left`));
       expect(board.holding()).toBe(false);
     });
 
@@ -301,7 +317,7 @@ describe('ConnectionsBoard', () => {
       world.className = 'world';
       world.innerHTML = `
         <div data-port="${FLX4_OUT}|pair1" id="pair1"></div>
-        <div data-port="prisme|control" id="control"></div>
+        <div data-port="prisme|mixer" id="control"></div>
         <div id="nothing"></div>
         <button id="dot"></button>`;
       document.body.append(world);

@@ -65,14 +65,6 @@
   }
 }
 
-// the control rows: a head, then the port of the controller
-.section {
-  display: flex;
-  align-items: center;
-  height: var(--bx-section);
-  padding: 0 var(--pr-space-3);
-  border-top: 1px solid var(--pr-line);
-}
 .foot {
   display: flex;
   align-items: center;

@@ -32,6 +32,8 @@ pub enum Role {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "SchematicItem"))]
 pub enum Shown {
+    /// The headphones, where an external mixer has its own.
+    Headphones,
     /// The booth's monitors.
     Booth,
     Mic,
@@ -186,7 +188,8 @@ impl Rig {
     fn needs(cable: &Cable, item: Shown) -> bool {
         matches!(
             (&cable.from, &cable.to, item),
-            (Source::Booth, _, Shown::Booth)
+            (Source::Headphones, _, Shown::Headphones)
+                | (Source::Booth, _, Shown::Booth)
                 | (_, Sink::Mic, Shown::Mic)
                 | (_, Sink::Aux, Shown::Aux)
                 | (_, Sink::Record, Shown::Record)
@@ -194,11 +197,11 @@ impl Rig {
         )
     }
 
-    /// Whether the schematic shows the device `key`: a cable goes to it, a controller comes with
-    /// it, it is what the system plays on, or the DJ asked for it.
+    /// Whether the schematic shows `device`: a cable goes to it, a controller comes with it, it is
+    /// the computer's own sound, or the DJ asked for it.
     pub fn sees(&self, device: &Device) -> bool {
         device.controller.is_some()
-            || device.is_default
+            || device.computer
             || self.revealed.contains(&device.key)
             || self.uses(&device.key)
     }
@@ -318,10 +321,11 @@ impl Rig {
         });
     }
 
-    /// Remembers a device, as the last met.
+    /// Remembers a device, as the last met. A controller stays one while only its card is there.
     pub fn know(&mut self, device: Known) {
-        self.known.retain(|k| k.key != device.key);
-        self.known.insert(0, device);
+        let met = self.known.iter().position(|k| k.key == device.key).map(|at| self.known.remove(at));
+        let kept = met.filter(|met| met.all_in_one && !device.all_in_one);
+        self.known.insert(0, kept.unwrap_or(device));
     }
 
     /// The devices known and not plugged in among `devices`.

@@ -3,6 +3,7 @@
 //! inputs, the MIDI ports of a controller); what is built into the computer shares the
 //! computer's container, and is told apart by the adapter its endpoint is wired to.
 
+use crate::devices::CardKind;
 use windows::core::{GUID, PCWSTR};
 use windows::Win32::Devices::Properties::DEVPKEY_Device_ContainerId;
 use windows::Win32::Foundation::PROPERTYKEY;
@@ -27,10 +28,16 @@ pub(crate) fn card_of(endpoint: &str) -> Option<String> {
     }
 }
 
-/// Whether the card `card`, as [`card_of`] tells it, is an adapter: of the computer itself
-/// (`…\\?\hdaudio#…`), or of a program (`…\\?\root#media#…`).
-pub(crate) fn is_built_in(card: &str) -> bool {
-    card.contains(r"\\?\")
+/// Where the card `card`, as [`card_of`] tells it, is: in the computer, its id that of an adapter
+/// (`…\\?\hdaudio#…`), or in a program, under the root of the devices (`…\\?\root#media#…`).
+pub(crate) fn kind_of(card: &str) -> CardKind {
+    if card.contains(r"\\?\root#") {
+        CardKind::Virtual
+    } else if card.contains(r"\\?\") {
+        CardKind::BuiltIn
+    } else {
+        CardKind::Plugged
+    }
 }
 
 /// The endpoint of cpal's id `id` ("wasapi:{0.0.0.00000000}.{…}"): its MMDevice id.
@@ -89,5 +96,17 @@ impl Drop for Com {
             // SAFETY: entered by `enter` on this same thread
             unsafe { CoUninitialize() };
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_card_is_told_in_the_computer_in_a_program_or_plugged_in() {
+        assert_eq!(kind_of(r"{2}.\\?\intelaudio#func_01&ven_10ec&dev_0245"), CardKind::BuiltIn);
+        assert_eq!(kind_of(r"{2}.\\?\root#media#0001"), CardKind::Virtual);
+        assert_eq!(kind_of("7D5F0BA1-5F1C-11F0-9C9B-0A0027000003"), CardKind::Plugged);
     }
 }

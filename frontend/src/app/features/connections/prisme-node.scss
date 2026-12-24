@@ -44,7 +44,6 @@
 .body {
   display: grid;
   grid-template-columns: var(--bx-ins) minmax(0, 1fr) var(--bx-outs);
-  min-height: var(--bx-body);
 }
 // a deck's line runs from one edge to the other
 .body.is-through {
@@ -55,13 +54,6 @@
   display: grid;
   align-content: start;
   padding: var(--pr-space-2) 0;
-}
-.divider {
-  display: flex;
-  align-items: center;
-  height: var(--bx-section);
-  padding: 0 var(--pr-space-3);
-  border-top: 1px solid var(--pr-line);
 }
 
 // Prisme's mixer: the level of each deck on its line, the crossfader under them

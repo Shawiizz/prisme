@@ -1,10 +1,10 @@
 //! Keeps the audio going, with the decks where they were: restarts it when its device
 //! comes back after a loss, when the engine failed, or when the driver stopped calling it,
 //! moves it to the saved devices once they appear (the audio started on the default ones
-//! because the interface was off) and to a device made for DJs plugged in while nothing plays,
-//! follows Windows' default output when it plays on it, starts it when devices appear if there
-//! was none, and on the saved devices once the DJ lets Prisme listen to their inputs or open
-//! their USB card.
+//! because the interface was off) and to a device made for DJs plugged in while nothing plays or
+//! that Windows moved the sound to, follows Windows' default output when it plays on it, starts
+//! it when devices appear if there was none, and on the saved devices once the DJ lets Prisme
+//! listen to their inputs or open their USB card.
 
 use crate::audio_host::{devices_available, main_stream};
 use crate::commands::audio::{
@@ -15,7 +15,9 @@ use crate::input_access;
 use crate::rig::audio::settings_of;
 use crate::rig::discovery::Plugged;
 use crate::state::{lock, AppState};
-use prisme_audio_io::{default_output, output_opens, system_devices, usb_asks, DeviceRef, Present};
+use prisme_audio_io::{
+    default_output, output_opens, plain_device_name, system_devices, usb_asks, DeviceRef, Present,
+};
 use std::collections::VecDeque;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
@@ -94,12 +96,16 @@ pub fn start(app: AppHandle) {
                     last_periods = None;
                     continue;
                 }
-                if answered || plugs.moving() || last_look.elapsed() >= RETRY {
+                let look = answered || plugs.moving() || last_look.elapsed() >= RETRY;
+                if look {
                     last_look = Instant::now();
                     if take_what_is_plugged(&app, &state, &mut plugs) {
                         last_periods = None;
                         continue;
                     }
+                }
+                // a controller comes in several times, and Windows may play on it meanwhile
+                if look && !plugs.moving() {
                     let plan = state.rig_plan();
                     state.follow_headphones(&plan);
                     let saved = settings_of(&plan);
@@ -109,6 +115,11 @@ pub fn start(app: AppHandle) {
                     }
                     if saved == settings {
                         devices = None;
+                    } else if saved.same_on(&settings, prisme_audio_io::default_output().as_ref()) {
+                        // the computer's own card, whether the system plays on it by default or not
+                        if let Some(session) = lock(&state.session).as_mut().filter(|s| s.id == id) {
+                            session.settings = saved;
+                        }
                     } else if move_to_saved(&state, id, &saved, &settings, &mut devices, &mut looks_left) {
                         last_periods = None;
                         continue;
@@ -250,7 +261,7 @@ fn follow_default_output(
 /// The name of the card `device` is a side of ("PIONEER DDJ-SB2"), else its own.
 pub fn card_of(device: &DeviceRef) -> String {
     let present = system_devices().into_iter().find(|p| p.device.id == device.id);
-    present.map_or_else(|| device.name.clone(), |p| p.card.name)
+    plain_device_name(&present.map_or_else(|| device.name.clone(), |p| p.card.name))
 }
 
 /// With no audio at all (no device when Prisme started, or a restart that failed), starts it
@@ -401,24 +412,17 @@ impl Restarts {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use prisme_audio_io::{Card, DeviceKind};
+    use prisme_audio_io::{Card, CardKind, DeviceKind};
 
     #[test]
     fn what_is_plugged_in_is_told_once_it_no_longer_moves() {
         let card = |id: &str| Present {
             device: DeviceRef { id: id.into(), name: id.into() },
             kind: DeviceKind::Output,
-            card: Card { id: id.into(), name: id.into(), built_in: false },
+            card: Card { id: id.into(), name: id.into(), kind: CardKind::Plugged },
         };
-        let controller = || Plugged {
-            controller: prisme_rig::Controller {
-                port: "FLX4".into(),
-                model: "FLX4".into(),
-                mixes_in_software: true,
-                mixes_headphones: true,
-            },
-            ports: Vec::new(),
-        };
+        let model = crate::controller_profiles::of("DDJ-FLX4").expect("a DDJ-FLX4");
+        let controller = || Plugged::of(&model, Some("DDJ-FLX4"), true);
         let mut plugs = Plugs::default();
         let alone = || (vec![card("speakers")], Vec::new());
         assert_eq!(plugs.look(alone()), None, "as it was at the start");

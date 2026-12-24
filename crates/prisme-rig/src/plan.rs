@@ -301,7 +301,8 @@ impl Builder<'_> {
         let setup: Setup = self.rig.setup_of(key);
         let device = self.device(key)?;
         let driver = device.driver(setup.driver)?.clone();
-        let (name, channels) = (device.name.clone(), if output { driver.outputs } else { driver.inputs });
+        let (name, channels) =
+            (device.title().to_owned(), if output { driver.outputs } else { driver.inputs });
         if span.end() > usize::from(channels) {
             let problem = Problem::Beyond { device: key.clone(), name };
             if !self.plan.problems.contains(&problem) {

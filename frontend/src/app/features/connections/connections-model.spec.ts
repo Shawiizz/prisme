@@ -2,7 +2,9 @@ import type { OfferPart, Schematic, SchematicNode } from '../../core/models/back
 import {
   addMenu,
   buildView,
+  mixers,
   nodeSubtitle,
+  nodeTitle,
   portIndex,
   portLabel,
   statusOf,
@@ -18,7 +20,7 @@ function nodeOf(found: Schematic, id: string): SchematicNode {
 
 function portsOf(view: View, id: string) {
   const found = view.nodes.find((n) => n.id === id)!;
-  return [...found.sinks, ...found.sources, ...(found.control ? [found.control] : [])];
+  return [...found.left, ...found.right];
 }
 
 describe('the view of the schematic', () => {
@@ -30,19 +32,23 @@ describe('the view of the schematic', () => {
     ]);
   });
 
-  it('names the ports by what plays and takes there, as a card prints its channels', () => {
+  it('names the ports of a controller by what they are on it, those of a card as it prints its channels', () => {
     const view = buildView(flx4());
     expect(portsOf(view, 'prisme').map((p) => p.label)).toEqual([
       'Deck A',
       'Deck B',
+      'Mixing',
       'Master',
       'Headphones',
-      'Controllers',
+    ]);
+    expect(portsOf(view, 'device:DDJ-FLX4:inputs').map((p) => p.label)).toEqual([
+      'Left side',
+      'Right side',
+      'Faders and knobs',
     ]);
     expect(portsOf(view, 'device:DDJ-FLX4:outputs').map((p) => p.label)).toEqual([
-      'Outputs 1-2',
-      'Outputs 3-4',
-      'DDJ-FLX4',
+      'Speakers',
+      'Headphones',
     ]);
     const decks = buildView(vinyl());
     expect(portsOf(decks, 'prisme').map((p) => p.label)).toEqual([
@@ -71,7 +77,7 @@ describe('the view of the schematic', () => {
       ],
     });
     const index = portIndex(found);
-    const label = (id: string) => portLabel(index.get(id)!.node, index.get(id)!.port);
+    const label = (id: string) => portLabel(index.get(id)!.port);
     expect([label('in'), label('out')]).toEqual(['Input 3', 'Output 3']);
   });
 
@@ -81,67 +87,88 @@ describe('the view of the schematic', () => {
     expect(nodeSubtitle(nodeOf(vinyl(true), 'device:UMC:inputs'))).toBe(
       'Sound card · inputs · unplugged',
     );
-    const controller = nodeOf(flx4(), 'device:DDJ-FLX4:outputs');
-    expect(nodeSubtitle(controller)).toBe('Controller and sound card');
-    const speakers = cardSide('Speakers', 'outputs', [], { isDefault: true, icon: 'computer' });
-    expect(nodeSubtitle(speakers)).toBe('Computer · default output');
-    const pad = cardSide('Pad', 'control', [], { controller: controller.device!.controller });
-    expect(nodeSubtitle(pad)).toBe('Controller');
+    expect(nodeSubtitle(nodeOf(flx4(), 'device:DDJ-FLX4:inputs'))).toBe('Controller');
+    expect(nodeSubtitle(nodeOf(flx4(), 'device:DDJ-FLX4:outputs'))).toBe('Sound card');
     expect(nodeSubtitle(node('simulated', [], { kind: 'simulated' }))).toBe('To try');
     expect(nodeSubtitle(nodeOf(flx4(), 'prisme'))).toBeNull();
   });
 
-  it('says on a card’s port what plays on it', () => {
-    const view = buildView(vinyl());
-    expect(view.nodes.find((n) => n.id === 'device:UMC:inputs')!.sources.map((p) => p.tag)).toEqual(
-      ['Deck A', 'Deck B'],
+  it('calls the computer the computer, and says what plays its sound if that is not its own card', () => {
+    const computer = (name: string) =>
+      cardSide('computer', 'outputs', [], { name, computer: true });
+    expect([nodeTitle(computer('')), nodeSubtitle(computer(''))]).toEqual(['Computer', null]);
+    const headset = computer('WH-1000XM4');
+    expect([nodeTitle(headset), nodeSubtitle(headset)]).toEqual(['Computer', 'WH-1000XM4']);
+  });
+
+  it('says in the settings of a device what it is, whichever side they are opened from', () => {
+    const about = (found: Schematic) => buildView(found).nodes.map((n) => n.about);
+    expect(about(flx4())).toEqual(['Controller and sound card', null, 'Controller and sound card']);
+    const silent = flx4().nodes.filter((n) => n.id !== 'device:DDJ-FLX4:outputs');
+    expect(about({ ...flx4(), nodes: silent })).toEqual(['Controller', null]);
+  });
+
+  it('names Prisme’s mixer by the controller that drives it, while it does', () => {
+    expect(mixers(vinyl())).toEqual({ software: 'Prisme', external: 'Hardware mixer' });
+    expect(mixers(flx4()).software).toBe('DDJ-FLX4');
+    const off = flx4();
+    off.nodes.forEach(
+      (n) => n.device && (n.device.controller = { ...n.device.controller!, open: false }),
     );
-    expect(view.nodes.find((n) => n.id === 'device:UMC:outputs')!.sinks.map((p) => p.tag)).toEqual([
-      'Deck A',
-      'Deck B',
-    ]);
-    const prisme = view.nodes.find((n) => n.id === 'prisme')!;
-    expect(prisme.sources.map((p) => p.tag)).toEqual([null, null, null]);
+    expect(mixers(off).software).toBe('Prisme');
+  });
+
+  it('says on a device’s port what is at the other end, unless it has that very name', () => {
+    const tags = (found: Schematic, id: string) => portsOf(buildView(found), id).map((p) => p.tag);
+    expect(tags(vinyl(), 'device:UMC:inputs')).toEqual(['Deck A', 'Deck B']);
+    expect(tags(vinyl(), 'device:UMC:outputs')).toEqual(['Deck A', 'Deck B']);
+    expect(tags(vinyl(), 'prisme')).toEqual([null, null, null, null, null]);
+    expect(tags(flx4(), 'device:DDJ-FLX4:inputs')).toEqual(['Deck A', 'Deck B', 'Mixing']);
+    expect(tags(flx4(), 'device:DDJ-FLX4:outputs')).toEqual(['Master', null]);
   });
 
   it('shows on a card’s output the level of what plays on it', () => {
-    const outputs = buildView(vinyl()).nodes.find((n) => n.id === 'device:UMC:outputs')!;
-    expect(outputs.sinks.map((p) => p.meter)).toEqual([
+    const meters = (found: Schematic, id: string) =>
+      portsOf(buildView(found), id).map((p) => p.meter);
+    expect(meters(vinyl(), 'device:UMC:outputs')).toEqual([
       { kind: 'deck', deck: 0 },
       { kind: 'deck', deck: 1 },
     ]);
-    const card = buildView(flx4()).nodes.find((n) => n.id === 'device:DDJ-FLX4:outputs')!;
-    expect(card.sinks.map((p) => p.meter)).toEqual([{ kind: 'master' }, null]);
+    expect(meters(flx4(), 'device:DDJ-FLX4:outputs')).toEqual([{ kind: 'master' }, null]);
   });
 
-  it('colours a port by what its cable carries, and counts its cables', () => {
-    const [master, headphones, control] = portsOf(buildView(flx4()), 'prisme').slice(2);
-    expect([master.kind, headphones.kind, control.kind]).toEqual(['master', 'headphones', null]);
-    expect([master.cables, control.cables]).toEqual([1, 0]);
+  it('colours a port by what its cable carries, and leaves alone what a controller drives', () => {
+    const ports = portsOf(buildView(flx4()), 'prisme');
+    expect(ports.map((p) => p.kind)).toEqual(['deck', 'deck', 'control', 'master', 'headphones']);
+    expect(ports.map((p) => p.fixed)).toEqual([false, false, true, false, false]);
+    const parts = portsOf(buildView(flx4()), 'device:DDJ-FLX4:inputs');
+    expect(parts.every((p) => p.fixed)).toBe(true);
   });
 
-  it('puts the dots of sources on the right, of sinks on the left, and the control port of Prisme on the right', () => {
-    const [prisme, card] = buildView(flx4()).nodes;
-    expect(prisme.sources.map((p) => p.side)).toEqual(['right', 'right']);
-    expect(card.sinks.map((p) => p.side)).toEqual(['left', 'left']);
-    expect([prisme.control?.side, card.control?.side]).toEqual(['right', 'left']);
+  it('puts what leaves a node on its right, what arrives on its left', () => {
+    const [driving, prisme, card] = buildView(flx4()).nodes;
+    expect([driving.left.length, driving.right.length]).toEqual([0, 3]);
+    expect([prisme.left.length, prisme.right.length]).toEqual([3, 2]);
+    expect([card.left.length, card.right.length]).toEqual([2, 0]);
   });
 
   it('knows the deck at each end of its line, and what a reader of the screen is told', () => {
     const hub = buildView(vinyl()).nodes.find((n) => n.id === 'prisme')!;
-    expect(hub.sinks.map((p) => p.deck)).toEqual([0, 1]);
-    expect(hub.sources.map((p) => p.deck)).toEqual([0, 1, null]);
-    expect(hub.sinks[0].description).toBe('Prisme: Deck A, cabled');
-    expect(hub.sources[2].description).toBe('Prisme: Headphones, free');
+    expect(hub.left.map((p) => p.deck)).toEqual([0, 1]);
+    expect(hub.right.map((p) => p.deck)).toEqual([0, 1, null]);
+    expect(hub.left[0].description).toBe('Prisme: Deck A, cabled');
+    expect(hub.right[2].description).toBe('Prisme: Headphones, free');
     const away = buildView(vinyl(true)).nodes.find((n) => n.id === 'device:UMC:inputs')!;
     expect(away.ghost).toBe(true);
-    expect(away.sources[0].description).toBe('UMC: Inputs 1-2, device away');
+    expect(away.right[0].description).toBe('UMC: Inputs 1-2, device away');
   });
 
-  it('keeps every cable, the control cable too, with what cuts it', () => {
+  it('keeps every cable, with what cuts those of the DJ', () => {
     expect(buildView(flx4()).cables.map((c) => [c.kind, c.cable !== null])).toEqual([
       ['master', true],
       ['headphones', true],
+      ['deck', false],
+      ['deck', false],
       ['control', false],
     ]);
   });
@@ -187,6 +214,16 @@ describe('the status', () => {
     expect(unused.text).toBe('HDMI is not used: its driver does not run beside the other cards');
   });
 
+  it('names a device as the page does', () => {
+    const computer = cardSide('computer', 'outputs', [], { computer: true });
+    const wrong: Schematic = {
+      ...flx4(),
+      nodes: [...flx4().nodes, computer],
+      problems: [{ kind: 'beyond', device: 'computer', name: 'Speakers (Realtek)' }],
+    };
+    expect(statusOf(wrong).text).toBe('Computer has fewer channels than its cables ask');
+  });
+
   it('is in the view', () => {
     expect(buildView(vinyl(true)).status).toEqual(statusOf(vinyl(true)));
   });
@@ -208,7 +245,7 @@ describe('the menu that adds', () => {
     const entries = addMenu({
       ...flx4(),
       add: [{ item: 'mic', added: false }],
-      others: [{ key: 'hdmi', name: 'HDMI' }],
+      others: [{ key: 'hdmi', name: 'HDMI', allInOne: false }],
     });
     expect(entries).toEqual([
       { kind: 'device', device: 'hdmi', label: 'HDMI', note: 'plugged in' },

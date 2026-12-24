@@ -25,15 +25,11 @@
     ></span>
   }
 </header>
-@for (port of n.sinks; track port.id) {
+@for (port of n.left; track port.id) {
   <app-connection-port [port]="port" />
 }
-@for (port of n.sources; track port.id) {
+@for (port of n.right; track port.id) {
   <app-connection-port [port]="port" />
-}
-@if (n.control; as control) {
-  <div class="section pr-label">{{ 'Control' | t }}</div>
-  <app-connection-port [port]="control" />
 }
 @if (n.ghost) {
   <div class="foot">

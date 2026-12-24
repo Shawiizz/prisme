@@ -178,6 +178,18 @@ mod tests {
     }
 
     #[test]
+    fn an_output_none_is_chosen_for_is_what_the_system_plays_on() {
+        let on = |device: Option<&str>| AudioSettings {
+            outputs: vec![Opened { device: device.map(DeviceChoice::from), ..Default::default() }],
+            ..Default::default()
+        };
+        let default = prisme_audio_io::DeviceRef { id: "Speakers".into(), name: "Speakers".into() };
+        assert!(on(None).same_on(&on(Some("Speakers")), Some(&default)));
+        assert!(!on(None).same_on(&on(Some("DDJ-FLX4")), Some(&default)));
+        assert!(on(None).same_on(&on(None), None));
+    }
+
+    #[test]
     fn a_vinyl_setting_is_changed_by_its_name_but_never_put_on() {
         let lead_in: VinylChangeDto = serde_json::from_str(r#"{"setting":"leadIn","value":null}"#).unwrap();
         assert_eq!(lead_in, VinylChangeDto::LeadIn(None));

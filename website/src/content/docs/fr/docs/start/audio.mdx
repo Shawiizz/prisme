@@ -13,33 +13,34 @@ Les cartes son se règlent sur un seul écran, **Branchements** : un schéma de
 
 Ouvrez-le avec la pastille de la barre de titre (un point vert et **Branchements** quand tout va bien), avec **Branchements**, la première entrée des [Réglages](/fr/docs/settings/), ou depuis la [palette de commandes](/fr/docs/interface/keyboard/#palette-de-commandes).
 
-![L’écran Branchements avec un DDJ-FLX4 : au milieu Prisme, qui mixe les deux decks, son Master câblé aux sorties 1-2 du contrôleur et son Casque aux sorties 3-4](../../../../../assets/screens/docs/connections-controller.png)
+![L’écran Branchements avec un DDJ-FLX4 : son côté gauche pilote le deck A, son côté droit le deck B, ses faders et ses boutons le mixage ; le Master de Prisme va à ses enceintes, le Casque à son casque](../../../../../assets/screens/docs/connections-controller.png)
 
-- **Au milieu, Prisme** : une ligne par deck, de ce qui entre dans le deck (à gauche) à l’endroit où il joue (à droite). **Mixage**, en haut, dit qui mixe : **Prisme** ou **Externe**.
-- **À droite**, les cartes qui jouent : un bloc par carte, un port par paire de sorties (**Sorties 1-2**).
-- **À gauche**, les cartes qui apportent du son, un port par paire d’entrées (**Entrées 1-2**).
-- Un contrôleur qui a sa propre carte son forme un seul bloc, avec un port **Contrôle** que Prisme relie tout seul.
+- **À gauche, ce que vous manipulez** : votre contrôleur, son **Côté gauche** et son **Côté droit** sur un deck chacun, ses **Faders et boutons** sur le mixage de Prisme ; et les cartes qui apportent du son, un port par paire d’entrées (**Entrées 1-2**). Prisme relie un contrôleur tout seul : ces câbles-là ne se déplacent pas.
+- **Au milieu, Prisme** : une ligne par deck, de ce qui le pilote à l’endroit où il joue.
+- **À droite, là où vous écoutez** : un bloc par carte, un port par paire de sorties (**Sorties 1-2**). Un contrôleur pour lequel Prisme mixe a **Enceintes** et **Casque** à la place, selon ce que vous y branchez. **Ordinateur** a une seule prise, ses haut-parleurs ou le casque branché sur son jack.
 - Une carte débranchée reste là, en pointillés, ses câbles en rouge, avec une touche **Oublier**.
 
-En haut : **Decks** vous y ramène, puis quelques mots sur l’état des choses (**Tout est branché**, ce qui ne va pas, ou une question), **Ajouter** et **Ranger**. Quand aucun audio ne tourne, **Relancer l’audio** y est aussi. En bas : les couleurs des câbles (**Master** blanc, **Casque** jaune, **Decks** vert, **Contrôle** en pointillés) et comment tourne l’audio (pilote, durée d’une période, décrochages).
+En haut : **Decks** vous y ramène, puis quelques mots sur l’état des choses (**Tout est branché**, ce qui ne va pas, ou une question), **Ajouter** et **Ranger**. Quand aucun audio ne tourne, **Relancer l’audio** y est aussi. En bas : les couleurs des câbles (**Master** blanc, **Casque** jaune, **Decks** vert) et comment tourne l’audio (pilote, durée d’une période, décrochages).
 
 ## Câblé tout seul
 
 | Ce que vous branchez | Ce que fait Prisme |
 | --- | --- |
-| Un contrôleur sans table de mixage à lui (DDJ-FLX4, DDJ-SB2…) | Prisme mixe : master sur les sorties 1-2, casque sur 3-4. |
+| Un contrôleur sans table de mixage à lui (DDJ-FLX4, DDJ-SB2…) | Prisme mixe, selon les faders et les boutons du contrôleur : le master va à ses enceintes, le casque à son casque. |
 | Une interface faite pour les DJ (quatre sorties ou plus) | Chaque deck sur sa paire de sorties, pour votre table de mixage, et les entrées dans les decks : le deck A sur les entrées 1-2, le deck B sur 3-4. |
-| Un ordinateur seul | Prisme mixe sur la sortie par défaut du système, et la suit quand vous la changez. Pas de casque : il n’y a que deux sorties. |
+| Un ordinateur seul | Prisme mixe là où joue l’ordinateur, et le suit quand vous le changez. Pas de casque : il n’y a qu’une sortie. |
 
 Sur un téléphone ou une tablette, Prisme mixe, quoi que vous branchiez.
 
 Avec quatre decks, une carte à huit entrées ou sorties donne sa paire à chaque deck. Avec moins, le deck C partage les paires de A, et le deck D celles de B. Voir [Dispositions et menus](/fr/docs/interface/layouts/#quatre-decks).
 
+Windows joue tous les sons sur un contrôleur ou une interface dès qu’on le branche. **Ordinateur** reste la carte de l’ordinateur lui-même.
+
 ## Brancher un appareil
 
-Tant que rien ne joue et que le son sort sur la sortie de l’ordinateur, il passe sur le contrôleur ou l’interface DJ que vous branchez, et une notification le dit (**Le son sort sur DDJ-FLX4**). Prisme demande plutôt quand un deck joue ou quand vous avez câblé le son vous-même : **Jouer sur DDJ-FLX4 ?**, **Oui** ou **Non**. Il demande aussi quand vous branchez un contrôleur alors que le son sort sur une interface.
+Tant que rien ne joue et que le son sort sur l’ordinateur, il passe sur le contrôleur ou l’interface DJ que vous branchez, et une notification le dit (**Le son sort sur Pioneer DDJ-FLX4**). Il y passe aussi pendant qu’un deck joue, si Windows y envoie ses propres sons. Sinon, ou quand vous avez câblé le son vous-même, Prisme demande : **Jouer sur Pioneer DDJ-FLX4 ?**, **Oui** ou **Non**. Il demande aussi quand vous branchez un contrôleur alors que le son sort sur une interface.
 
-À côté d’un contrôleur pour lequel Prisme mixe, une interface n’est proposée que pour ses entrées : **Brancher UMC404HD 192k sur les decks ?** Après un **Non**, la question n’est plus posée pour cet appareil. Vous pouvez toujours le faire venir avec **Ajouter**.
+À côté d’un contrôleur pour lequel Prisme mixe, une interface n’est proposée que pour ses entrées : **Brancher UMC404HD 192k sur les decks ?** Elles vont aux decks que le contrôleur ne pilote pas, s’il y en a : avec [quatre decks](/fr/docs/interface/layouts/#quatre-decks) et un DDJ-FLX4 sur A et B, les platines sont sur C et D. Après un **Non**, la question n’est plus posée pour cet appareil. Vous pouvez toujours le faire venir avec **Ajouter**.
 
 Chaque appareil garde son câblage, avec vos corrections : rebranchez-le, il est comme vous l’avez laissé.
 
@@ -62,24 +63,22 @@ Un câble déplacé entre des appareils déjà en service prend effet aussitôt,
 Choisissez vos cartes son, leurs pilotes et leur réactivité avant votre set, pas pendant.
 </Aside>
 
-**Ajouter** propose les appareils branchés qui ne sont pas à l’écran, puis **Retour cabine**, **Micro**, **Ligne aux**, **Enregistrement** et **Disque simulé**. Choisissez de nouveau l’un de ces cinq pour le retirer, ses câbles coupés. Sous Windows et Linux, **Autre pilote…** cherche ce qu’aucune carte son du système ne représente : un pilote ASIO qui joue sur plusieurs cartes, le serveur JACK.
+**Ajouter** propose les appareils branchés qui ne sont pas à l’écran, puis **Retour cabine**, **Micro**, **Ligne aux**, **Enregistrement** et **Disque simulé** ; avec une vraie table de mixage, **Casque** aussi. Choisissez de nouveau l’un d’eux pour le retirer, ses câbles coupés. Le micro branché sur un contrôleur apparaît sur son bloc une fois **Micro** ajouté. Sous Windows et Linux, **Autre pilote…** cherche ce qu’aucune carte son du système ne représente : un pilote ASIO qui joue sur plusieurs cartes, le serveur JACK.
 
 ## Sorties par deck ou table de mixage logicielle
 
-**Mixage**, en haut de Prisme, décide qui mixe :
+Une carte à quatre sorties ou plus peut alimenter une vraie table de mixage. Quand le son sort sur une telle carte, **Mixage**, en haut de Prisme, dit qui mixe. La question ne se pose pas pour un contrôleur pour lequel Prisme mixe : ses sorties sont vos enceintes et votre casque.
 
 | Mixage | Ce qui sort |
 | --- | --- |
-| **Prisme** | Les decks entrent dans la [table de mixage logicielle](/fr/docs/mixer/mixer/) de Prisme : une voie par deck, un crossfader, **Master**, **Casque** et, si vous l’ajoutez, **Retour cabine**, chacun câblé à une carte. |
-| **Externe** | La ligne de chaque deck file droit vers des sorties à lui, pour une table de mixage. **Casque** ne joue que l'[écoute d’un morceau](/fr/docs/mixer/headphones/#écoute-au-casque) de la bibliothèque. |
+| **Prisme**, ou le nom du contrôleur qui pilote sa table | Les decks entrent dans la [table de mixage logicielle](/fr/docs/mixer/mixer/) de Prisme : une voie par deck, un crossfader, **Master**, **Casque** et, si vous l’ajoutez, **Retour cabine**, chacun câblé à une carte. |
+| **Vraie table** | La ligne de chaque deck file droit vers des sorties à lui, une voie de votre table chacun. Votre casque est sur la table ; **Ajouter** > **Casque** fait revenir celui de Prisme, pour la seule [écoute d’un morceau](/fr/docs/mixer/headphones/#écoute-au-casque) de la bibliothèque. |
 
-En **Externe** avec moins de quatre sorties, un deck qui n’a pas de paire reste dans la table de Prisme.
-
-Appuyez sur **Table Prisme**, au milieu de Prisme, pour les réglages de la table : **Mixage**, **Courbe du crossfader** (**Douce** ou **Franche**), **Limiteur du master**, **Talkover** et **Format d’enregistrement** (**FLAC** ou **WAV**). En **Externe**, la touche à droite de **Mixage** ouvre ce qu’il en reste : **Mixage** et **Format d’enregistrement**.
+Appuyez sur la table, au milieu de Prisme, pour ses réglages : **Courbe du crossfader** (**Douce** ou **Franche**), **Limiteur du master**, **Talkover** et **Format d’enregistrement** (**FLAC** ou **WAV**). Avec **Vraie table**, la touche à droite de **Mixage** ouvre ce qu’il en reste.
 
 ## Casque et retour cabine
 
-Faites glisser depuis **Casque** jusqu’à la paire de sorties de votre casque. Avec un contrôleur, ou une interface sur laquelle Prisme mixe, c’est fait pour vous sur les sorties 3-4. Pour des enceintes de cabine, **Ajouter** > **Retour cabine**, puis faites glisser depuis **Retour cabine** vers une paire libre. Voir [Casque et pré-écoute](/fr/docs/mixer/headphones/) et [Retour cabine](/fr/docs/mixer/inputs/#retour-cabine).
+Faites glisser depuis **Casque** jusqu’à la prise de votre casque : une paire de sorties, **Casque** sur un contrôleur, ou **Ordinateur** pour celui du jack de l’ordinateur. Avec un contrôleur, c’est fait pour vous, et sur une interface sur laquelle Prisme mixe, il est sur les sorties 3-4. Pour des enceintes de cabine, **Ajouter** > **Retour cabine**, puis faites glisser depuis **Retour cabine** vers une paire libre. Voir [Casque et pré-écoute](/fr/docs/mixer/headphones/) et [Retour cabine](/fr/docs/mixer/inputs/#retour-cabine).
 
 ## Les réglages d’une carte
 
@@ -211,7 +210,7 @@ Quand le compteur bouge :
 
 ## Quand l’interface disparaît
 
-Si la carte sur laquelle sort le son est débranchée, ses câbles l’attendent. Le son sort sur la sortie par défaut du système pendant ce temps, la barre de titre dit quelle carte manque (**UMC404HD 192k introuvable**), et le son revient tout seul sur la carte quand vous la rebranchez, les decks là où ils en étaient. Débrancher une carte qui ne fait qu’alimenter les decks n’arrête pas la musique.
+Si la carte sur laquelle sort le son est débranchée, ses câbles l’attendent. Le son sort sur l’ordinateur pendant ce temps, la barre de titre dit quelle carte manque (**UMC404HD 192k introuvable**), et le son revient tout seul sur la carte quand vous la rebranchez, les decks là où ils en étaient. Débrancher une carte qui ne fait qu’alimenter les decks n’arrête pas la musique.
 
 Pour retirer une carte dont vous ne vous servez plus, appuyez sur **Oublier**.
 

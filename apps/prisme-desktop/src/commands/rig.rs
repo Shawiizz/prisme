@@ -105,7 +105,7 @@ pub async fn rig_add_driver(app: AppHandle, device: DriverDevice) -> AppResult<(
         state.edit_rig(|rig, _, _| {
             rig.set_driver(&device.key, Some(device.backend));
             rig.reveal(&device.key);
-            rig.know(Known { key: device.key, name: device.name });
+            rig.know(Known { key: device.key, name: device.name, all_in_one: false });
         });
     })
     .await
@@ -182,7 +182,7 @@ pub async fn rig_device(app: AppHandle, device: DeviceKey) -> AppResult<DeviceSe
         let known = rig.known.iter().find(|k| k.key == device).map(|k| k.name.clone());
         let found = devices.iter().find(|d| d.key == device);
         let (name, present, controller) = match found {
-            Some(d) => (d.name.clone(), true, d.controller.clone()),
+            Some(d) => (d.title().to_owned(), true, d.controller.clone()),
             None => (known.ok_or_else(|| AppError::Other("no such device".into()))?, false, None),
         };
         let drivers = found.map(drivers_of).unwrap_or_default();

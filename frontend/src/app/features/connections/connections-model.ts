@@ -1,4 +1,5 @@
 import { t } from '../../core/i18n/i18n';
+import { PHONE } from '../../core/platform';
 import { offerText } from '../../core/services/rig.service';
 import { deckLetter } from '../../shared/time';
 import type {
@@ -6,7 +7,9 @@ import type {
   CableSink,
   CableSource,
   ChannelSpan,
+  ControllerPart,
   DeviceKey,
+  Jack,
   LiveSource,
   NodeColumn,
   NodeIcon,
@@ -25,8 +28,7 @@ import type {
   SignalState,
 } from '../../core/models/backend';
 
-/** Where a port's dot sits on its node: a source's cables leave on the right, a sink's arrive
- * on the left. */
+/** Where a port's dot sits on its node: what leaves is on the right, what arrives on the left. */
 export type Side = 'left' | 'right';
 
 /** A port, as the page draws it. */
@@ -49,8 +51,8 @@ export interface PortView {
   live: LiveSource | null;
   /** The ports a cable from this one can go to. */
   targets: readonly string[];
-  /** How many cables are on it, the control cable aside. */
-  cables: number;
+  /** Joined by Prisme itself: no cable of the DJ's goes there. */
+  fixed: boolean;
   /** What a screen reader reads. */
   description: string;
 }
@@ -64,19 +66,16 @@ export interface NodeView {
   subtitle: string | null;
   /** What its device is, whichever side of it this is. */
   about: string | null;
-  icon: NodeIcon;
+  icon: NodeIcon | 'phone';
   /** Unplugged, kept for its cables. */
   ghost: boolean;
   device: DeviceKey | null;
   controller: RigController | null;
   /** Where the DJ put it, if they did. */
   position: NodePosition | null;
-  /** What takes cables, on the left. */
-  sinks: readonly PortView[];
-  /** What cables leave from, on the right. */
-  sources: readonly PortView[];
-  /** The control port, joined by Prisme itself. */
-  control: PortView | null;
+  /** Its ports, by the edge their dots are on. */
+  left: readonly PortView[];
+  right: readonly PortView[];
 }
 
 export interface CableView {
@@ -85,7 +84,7 @@ export interface CableView {
   to: string;
   kind: CableKind;
   broken: boolean;
-  /** What is sent back to cut it; none for a control cable. */
+  /** What is sent back to cut it; none for what a controller drives. */
   cable: RigCable | null;
 }
 
@@ -119,6 +118,19 @@ export const SIGNALS: Record<SignalState, { mark: string; label: () => string }>
   ok: { mark: 'pr-sig--ok', label: () => t('locked') },
   bounce: { mark: 'pr-sig--weak', label: () => t('unsteady') },
   none: { mark: 'pr-sig--none', label: () => t('none') },
+};
+
+const JACKS: Record<Jack, () => string> = {
+  speakers: () => t('Speakers'),
+  headphones: () => t('Headphones'),
+  computer: () => t('Speakers or headphones'),
+};
+
+const PARTS: Record<ControllerPart, () => string> = {
+  left: () => t('Left side'),
+  centre: () => t('Faders and knobs'),
+  right: () => t('Right side'),
+  whole: () => t('Controls'),
 };
 
 const COLUMNS: Record<NodeColumn, number> = { left: 0, center: 1, right: 2 };
@@ -182,7 +194,7 @@ function liveOf(end: PortEnd): LiveSource | null {
 
 /** What a cable on `end` carries, where that does not depend on the other end. */
 function carriesOf(end: PortEnd): CableKind | null {
-  if (end.flow === 'control') return 'control';
+  if (end.flow === 'control' || end.flow === 'mixer') return null;
   if (end.flow === 'source') {
     switch (end.source.kind) {
       case 'master':
@@ -212,18 +224,25 @@ function carriesOf(end: PortEnd): CableKind | null {
   }
 }
 
-/** The name of a port: what plays or takes there. */
-export function portLabel(node: SchematicNode, port: SchematicPort): string {
-  const end = port.end;
-  if (end.flow === 'source') return sourceLabel(end.source);
-  if (end.flow === 'sink') return sinkLabel(end.sink);
-  return node.kind === 'prisme'
-    ? t('Controllers')
-    : (node.device?.controller?.model ?? t('Controller'));
+/** The name of a port: what is plugged there, else what plays or takes there. */
+export function portLabel({ end, jack }: SchematicPort): string {
+  if (jack) return JACKS[jack]();
+  switch (end.flow) {
+    case 'source':
+      return sourceLabel(end.source);
+    case 'sink':
+      return sinkLabel(end.sink);
+    case 'control':
+      return PARTS[end.part]();
+    case 'mixer':
+      return t('Mixing');
+  }
 }
 
 export function nodeTitle(node: SchematicNode): string {
-  return node.kind === 'simulated' ? t('Simulated record') : node.name;
+  if (node.kind === 'simulated') return t('Simulated record');
+  if (node.device?.computer) return PHONE ? t('This device') : t('Computer');
+  return node.name;
 }
 
 /** What a card of inputs or of outputs is called, plugged in or not. */
@@ -238,26 +257,35 @@ const CARDS = {
   },
 };
 
-/** What a device is, as its settings say it. */
-export function deviceSubtitle(node: SchematicNode): string {
-  const device = node.device;
+/** What the device of a node is, as its settings say it. */
+export function deviceSubtitle(schematic: Schematic, { device, name, present }: SchematicNode) {
+  if (device?.computer) return name || null;
   if (device?.controller) {
-    return device.side === 'control' ? t('Controller') : t('Controller and sound card');
+    const sounds = schematic.nodes.some(
+      (n) => n.device?.key === device.key && n.device.side === 'outputs',
+    );
+    return sounds ? t('Controller and sound card') : t('Controller');
   }
-  if (device?.isDefault) return t('Computer · default output');
-  return node.present ? t('Sound card') : t('Sound card · unplugged');
+  return present ? t('Sound card') : t('Sound card · unplugged');
 }
 
-/** What a device node says under its name: what the device is, and which side of it this is. */
-export function nodeSubtitle(node: SchematicNode): string | null {
-  if (node.kind === 'prisme') return null;
-  if (node.kind === 'simulated') return t('To try');
-  const device = node.device;
-  if (device && !device.controller && !device.isDefault && device.side !== 'control') {
-    const card = CARDS[device.side];
-    return node.present ? card.here() : card.away();
-  }
-  return deviceSubtitle(node);
+/** What a node says under its name: which side of its device it is; of the computer, what plays
+ * its sound where that is not its own card. */
+export function nodeSubtitle({ kind, device, name, present }: SchematicNode): string | null {
+  if (kind === 'simulated') return t('To try');
+  if (!device) return null;
+  if (device.computer) return name || null;
+  if (device.controller) return device.side === 'inputs' ? t('Controller') : t('Sound card');
+  const card = CARDS[device.side];
+  return present ? card.here() : card.away();
+}
+
+/** Who may mix, as the DJ is asked: Prisme, driven by the controller plugged in whose faders are
+ * for it, if one is; or a mixer of theirs. */
+export function mixers({ nodes }: Schematic): Record<'software' | 'external', string> {
+  const controllers = nodes.flatMap((n) => n.device?.controller ?? []);
+  const mixing = controllers.find((c) => c.open && c.mixesInSoftware);
+  return { software: mixing?.model ?? 'Prisme', external: t('Hardware mixer') };
 }
 
 /** The ports of `schematic` by their ids, each with its node. */
@@ -278,29 +306,27 @@ const STATE_WORDS: Record<PortState, () => string> = {
 /** The view of `schematic`: the nodes from the left to the right, with what each port says. */
 export function buildView(schematic: Schematic): ConnectionsView {
   const index = portIndex(schematic);
-  const labels = new Map(
-    [...index].map(([id, { node, port }]) => [id, portLabel(node, port)] as const),
-  );
-  const cablesOn = (id: string) =>
-    schematic.cables.filter((c) => c.kind !== 'control' && (c.from === id || c.to === id));
+  const labels = new Map([...index].map(([id, { port }]) => [id, portLabel(port)] as const));
+  const cablesOn = (id: string) => schematic.cables.filter((c) => c.from === id || c.to === id);
 
   const portView = (node: SchematicNode, port: SchematicPort): PortView => {
     const on = cablesOn(port.id);
     const first = on.at(0);
     const { flow } = port.end;
-    const prisme = node.kind === 'prisme';
-    // a card's port says what plays on it, and shows the level of that
-    const carried = prisme
-      ? []
-      : on.map((c) => labels.get(c.from === port.id ? c.to : c.from) ?? '');
-    const feeding = flow === 'sink' && first ? index.get(first.from)?.port.meter : null;
     const label = labels.get(port.id) ?? '';
+    // a device's port says what is at the other end, unless that has its very name, and shows
+    // the level of what plays on it
+    const carried =
+      node.kind === 'prisme'
+        ? []
+        : on.map((c) => labels.get(c.from === port.id ? c.to : c.from) ?? '');
+    const feeding = flow === 'sink' && first ? index.get(first.from)?.port.meter : null;
     return {
       id: port.id,
       flow,
-      side: flow === 'source' || (flow === 'control' && prisme) ? 'right' : 'left',
+      side: flow === 'source' || flow === 'control' ? 'right' : 'left',
       label,
-      tag: carried.length > 0 ? carried.join(' · ') : null,
+      tag: carried.filter((name) => name !== label).join(' · ') || null,
       state: port.state,
       kind: first?.kind ?? null,
       carries: carriesOf(port.end),
@@ -308,7 +334,7 @@ export function buildView(schematic: Schematic): ConnectionsView {
       deck: deckOf(port.end),
       live: liveOf(port.end),
       targets: port.targets,
-      cables: on.length,
+      fixed: flow === 'control' || flow === 'mixer',
       description: t('{node}: {port}, {state}', {
         node: nodeTitle(node),
         port: label,
@@ -327,15 +353,14 @@ export function buildView(schematic: Schematic): ConnectionsView {
         column: node.column,
         title: nodeTitle(node),
         subtitle: nodeSubtitle(node),
-        about: node.device ? deviceSubtitle(node) : null,
-        icon: node.icon,
+        about: node.device ? deviceSubtitle(schematic, node) : null,
+        icon: PHONE && node.icon === 'computer' ? 'phone' : node.icon,
         ghost: !node.present,
         device: node.device?.key ?? null,
         controller: node.device?.controller ?? null,
         position: node.position,
-        sinks: ports.filter((p) => p.flow === 'sink'),
-        sources: ports.filter((p) => p.flow === 'source'),
-        control: ports.find((p) => p.flow === 'control') ?? null,
+        left: ports.filter((p) => p.side === 'left'),
+        right: ports.filter((p) => p.side === 'right'),
       };
     });
 
@@ -354,7 +379,10 @@ export function buildView(schematic: Schematic): ConnectionsView {
   };
 }
 
-function problemText({ kind, name }: RigProblem): string {
+/** What is wrong with a device, by the name it has on the page. */
+function problemText({ kind, device, name: known }: RigProblem, nodes: Schematic['nodes']): string {
+  const drawn = nodes.find((n) => n.device?.key === device);
+  const name = drawn ? nodeTitle(drawn) : known;
   switch (kind) {
     case 'absent':
       return t('{name} is unplugged', { name });
@@ -367,12 +395,12 @@ function problemText({ kind, name }: RigProblem): string {
 
 /** How the schematic stands: the first thing wrong, with how many more there are; else the
  * device the DJ is asked about; else that all is cabled. */
-export function statusOf({ problems, offers }: Schematic): Status {
+export function statusOf({ nodes, problems, offers }: Schematic): Status {
   const wrong = problems.filter(
     (p, i) => problems.findIndex((q) => q.kind === p.kind && q.device === p.device) === i,
   );
   if (wrong.length > 0) {
-    const first = problemText(wrong[0]);
+    const first = problemText(wrong[0], nodes);
     const more = wrong.length - 1;
     return { ok: false, text: more > 0 ? t('{first} and {n} more', { first, n: more }) : first };
   }
@@ -381,6 +409,7 @@ export function statusOf({ problems, offers }: Schematic): Status {
 }
 
 const ITEMS: Record<SchematicItem, { label: () => string; note: () => string }> = {
+  headphones: { label: () => t('Headphones'), note: () => t('output') },
   booth: { label: () => t('Booth'), note: () => t('output') },
   mic: { label: () => t('Microphone'), note: () => t('input') },
   aux: { label: () => t('Aux line'), note: () => t('input') },

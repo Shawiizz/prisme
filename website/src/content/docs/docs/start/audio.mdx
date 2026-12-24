@@ -13,33 +13,34 @@ The sound cards are set up on one screen, **Connections**: a diagram of cables b
 
 Open it with the chip in the title bar (a green dot and **Connections** when all is well), with **Connections**, the first entry of the [Settings](/docs/settings/), or from the [command palette](/docs/interface/keyboard/#command-palette).
 
-![The Connections screen with a DDJ-FLX4: in the middle Prisme, mixing the two decks, its Master cabled to outputs 1-2 of the controller and its Headphones to outputs 3-4](../../../../assets/screens/docs/connections-controller.png)
+![The Connections screen with a DDJ-FLX4: its left side drives deck A, its right side deck B, its faders and knobs the mixing; Prisme's Master goes to its speakers, the Headphones to its headphones](../../../../assets/screens/docs/connections-controller.png)
 
-- **In the middle, Prisme**: one line per deck, from what comes into the deck (left) to where it plays (right). **Mixing**, at its top, says who mixes: **Prisme** or **External**.
-- **On the right**, the cards that play: a block per card, a port per pair of outputs (**Outputs 1-2**).
-- **On the left**, the cards that bring sound in, a port per pair of inputs (**Inputs 1-2**).
-- A controller with a sound card of its own is one block, with a **Control** port that Prisme joins by itself.
+- **On the left, what you play with**: your controller, the **Left side** and the **Right side** of it on a deck each, its **Faders and knobs** on Prisme's mixing; and the cards that bring sound in, a port per pair of inputs (**Inputs 1-2**). Prisme joins a controller by itself: those cables do not move.
+- **In the middle, Prisme**: one line per deck, from what drives it to where it plays.
+- **On the right, what you hear on**: a block per card, a port per pair of outputs (**Outputs 1-2**). A controller Prisme mixes for has **Speakers** and **Headphones** instead, for what you plug into it. **Computer** has a single port, its speakers or the headphones on its jack.
 - A card that is unplugged stays, drawn dashed, its cables red, with a **Forget** key.
 
-At the top: **Decks** takes you back, then a few words on how things stand (**Everything is cabled**, what is wrong, or a question), **Add** and **Tidy up**. When no audio runs, **Start the audio again** is there too. At the bottom: the colours of the cables (**Master** white, **Headphones** yellow, **Decks** green, **Control** dotted) and how the audio runs (driver, length of a period, dropouts).
+At the top: **Decks** takes you back, then a few words on how things stand (**Everything is cabled**, what is wrong, or a question), **Add** and **Tidy up**. When no audio runs, **Start the audio again** is there too. At the bottom: the colours of the cables (**Master** white, **Headphones** yellow, **Decks** green) and how the audio runs (driver, length of a period, dropouts).
 
 ## Cabled by itself
 
 | What you plug in | What Prisme does |
 | --- | --- |
-| A controller with no mixer of its own (DDJ-FLX4, DDJ-SB2…) | Prisme mixes: master on outputs 1-2, headphones on 3-4. |
+| A controller with no mixer of its own (DDJ-FLX4, DDJ-SB2…) | Prisme mixes, as the controller's faders and knobs say: the master goes to its speakers, the headphones to its headphones. |
 | An interface made for DJs (four outputs or more) | Each deck on its own pair of outputs, for your hardware mixer, and the inputs into the decks: deck A on inputs 1-2, deck B on 3-4. |
-| A computer alone | Prisme mixes on the system's default output, and follows it when you change it. No headphones: there are only two outputs. |
+| A computer alone | Prisme mixes on what the computer plays on, and follows it when you change it. No headphones: there is a single output. |
 
 On a phone or a tablet, Prisme mixes, whatever you plug in.
 
 With four decks, a card with eight inputs or outputs gives each deck its own pair. With fewer, deck C shares the pairs of A, and deck D those of B. See [Layouts and menus](/docs/interface/layouts/#four-decks).
 
+Windows plays every sound on a controller or an interface as soon as it is plugged in. **Computer** stays the computer's own card.
+
 ## Plugging a device in
 
-While nothing plays, and the sound is on the computer's own output, it moves to the controller or the DJ interface you plug in, and a notice says so (**The sound plays on DDJ-FLX4**). Prisme asks instead when a deck is playing or when you have cabled the sound yourself: **Play on DDJ-FLX4?**, **Yes** or **No**. It also asks when you plug a controller in while the sound plays on an interface.
+While nothing plays, and the sound is on the computer, it moves to the controller or the DJ interface you plug in, and a notice says so (**The sound plays on Pioneer DDJ-FLX4**). It moves while a deck plays too, if Windows sends its own sound there. Otherwise, or when you have cabled the sound yourself, Prisme asks: **Play on Pioneer DDJ-FLX4?**, **Yes** or **No**. It also asks when you plug a controller in while the sound plays on an interface.
 
-Beside a controller that Prisme mixes for, an interface is only offered for its inputs: **Plug UMC404HD 192k into the decks?** Answered **No**, a device is not asked about again. You can still bring it in with **Add**.
+Beside a controller that Prisme mixes for, an interface is only offered for its inputs: **Plug UMC404HD 192k into the decks?** They go into the decks the controller does not drive, if there are some: with [four decks](/docs/interface/layouts/#four-decks) and a DDJ-FLX4 on A and B, the turntables are on C and D. Answered **No**, a device is not asked about again. You can still bring it in with **Add**.
 
 Each device keeps its own wiring, with your corrections: plug it in again and it is as you left it.
 
@@ -62,24 +63,22 @@ A cable moved between devices already in use changes at once, without a cut in t
 Choose your sound cards, drivers and responsiveness before your set, not during it.
 </Aside>
 
-**Add** offers the devices plugged in that are not on the screen, then **Booth**, **Microphone**, **Aux line**, **Recording** and **Simulated record**. Choose one of these five again to take it off, its cables cut. On Windows and Linux, **Other driver…** looks for what no sound card of the system stands for: an ASIO driver that plays on several cards, the JACK server.
+**Add** offers the devices plugged in that are not on the screen, then **Booth**, **Microphone**, **Aux line**, **Recording** and **Simulated record**; with a hardware mixer, **Headphones** too. Choose one of these again to take it off, its cables cut. The microphone plugged into a controller shows on its block once **Microphone** is there. On Windows and Linux, **Other driver…** looks for what no sound card of the system stands for: an ASIO driver that plays on several cards, the JACK server.
 
 ## Outputs per deck or software mixer
 
-**Mixing**, at the top of Prisme, decides who mixes:
+A card with four outputs or more can feed a hardware mixer. With the sound on such a card, **Mixing**, at the top of Prisme, says who mixes. A controller Prisme mixes for is not asked about: its outputs are your speakers and your headphones.
 
 | Mixing | What comes out |
 | --- | --- |
-| **Prisme** | The decks go into Prisme's [software mixer](/docs/mixer/mixer/): a channel per deck, a crossfader, **Master**, **Headphones** and, if you add it, **Booth**, each cabled to a card. |
-| **External** | Each deck's line runs straight through to outputs of its own, for a hardware mixer. **Headphones** only plays the [preview](/docs/mixer/headphones/#the-preview-player) of the library. |
+| **Prisme**, or the name of the controller that drives its mixer | The decks go into Prisme's [software mixer](/docs/mixer/mixer/): a channel per deck, a crossfader, **Master**, **Headphones** and, if you add it, **Booth**, each cabled to a card. |
+| **Hardware mixer** | Each deck's line runs straight through to outputs of its own, a channel of your mixer each. Your headphones are on the mixer; **Add** > **Headphones** brings Prisme's back, for the [preview](/docs/mixer/headphones/#the-preview-player) of the library alone. |
 
-With **External** and fewer than four outputs, a deck that has no pair stays in Prisme's mixer.
-
-Press **Prisme mixer**, in the middle of Prisme, for the mixer's settings: **Mixing**, **Crossfader curve** (**Smooth** or **Sharp**), **Master limiter**, **Talkover** and **Recording format** (**FLAC** or **WAV**). With **External**, the key at the right of **Mixing** opens what is left of them: **Mixing** and **Recording format**.
+Press the mixer, in the middle of Prisme, for its settings: **Crossfader curve** (**Smooth** or **Sharp**), **Master limiter**, **Talkover** and **Recording format** (**FLAC** or **WAV**). With **Hardware mixer**, the key at the right of **Mixing** opens what is left of them.
 
 ## Headphones and booth
 
-Drag from **Headphones** to the pair of outputs your headphones are on. With a controller, or an interface that Prisme mixes on, this is done for you on outputs 3-4. For monitors in the booth, **Add** > **Booth**, then drag from **Booth** to a free pair. See [Headphones and preview](/docs/mixer/headphones/) and [Booth output](/docs/mixer/inputs/#booth-output).
+Drag from **Headphones** to where your headphones are plugged in: a pair of outputs, **Headphones** on a controller, or **Computer** for those on the computer's jack. With a controller this is done for you, and on an interface that Prisme mixes on they are on outputs 3-4. For monitors in the booth, **Add** > **Booth**, then drag from **Booth** to a free pair. See [Headphones and preview](/docs/mixer/headphones/) and [Booth output](/docs/mixer/inputs/#booth-output).
 
 ## A card's settings
 
@@ -211,7 +210,7 @@ When the counter moves:
 
 ## When the device goes away
 
-If the card the sound plays on is unplugged, its cables wait for it. The sound plays on the system's default output meanwhile, the title bar says which card is missing (**UMC404HD 192k not found**), and the sound comes back to the card by itself when you plug it in again, the decks where they were. Unplugging a card that only feeds the decks does not stop the music.
+If the card the sound plays on is unplugged, its cables wait for it. The sound plays on the computer meanwhile, the title bar says which card is missing (**UMC404HD 192k not found**), and the sound comes back to the card by itself when you plug it in again, the decks where they were. Unplugging a card that only feeds the decks does not stop the music.
 
 To remove a card you no longer use, press **Forget** on it.
 

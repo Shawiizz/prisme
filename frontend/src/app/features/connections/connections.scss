@@ -99,9 +99,6 @@ h2 {
     height: 0;
     border-top: 2px solid var(--wire);
   }
-  &.kind-control i {
-    border-top-style: dotted;
-  }
 }
 
 .stage {
@@ -141,10 +138,6 @@ h2 {
   stroke: var(--wire, var(--pr-text-2));
   stroke-width: 2;
   stroke-linecap: round;
-  .kind-control & {
-    stroke-width: 1.5;
-    stroke-dasharray: 1 6;
-  }
   &.is-broken {
     stroke: var(--pr-alert);
     stroke-dasharray: 7 6;

@@ -142,19 +142,12 @@ impl Controllers {
     /// they are one device with it.
     fn find_plugged(&self, state: &AppState, library: &controller_profiles::Library) {
         let setup = self.setup();
+        let open = self.ports_open();
         let plugged: Vec<Plugged> = lock(&self.plugged)
             .iter()
             .filter_map(|port| {
                 let known = library.chosen(port, setup.profile(port))?;
-                Some(Plugged {
-                    controller: prisme_rig::Controller {
-                        port: port.clone(),
-                        model: known.model.name.clone(),
-                        mixes_in_software: known.model.mixes_in_software(),
-                        mixes_headphones: known.model.mixes_headphones,
-                    },
-                    ports: known.model.ports.clone(),
-                })
+                Some(Plugged::of(&known.model, Some(port), open.contains(port)))
             })
             .collect();
         if *lock(&state.rig_controllers) != plugged {

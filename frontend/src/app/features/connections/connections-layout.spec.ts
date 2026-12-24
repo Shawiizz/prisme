@@ -17,26 +17,25 @@ function nodeOf(view: ReturnType<typeof buildView>, id: string): NodeView {
 }
 
 describe('the size of a node', () => {
-  it('is that of Prisme’s body, whoever mixes', () => {
-    for (const found of [flx4(), vinyl()]) {
-      const hub = nodeOf(buildView(found), 'prisme');
-      expect(sizeOf(hub, DESKTOP)).toEqual({ width: 440, height: 2 + 44 + 200 });
-      expect(sizeOf(hub, TOUCH).width).toBe(336);
-    }
+  it('is that of Prisme’s mixer, its name on a row of its own unless a controller drives it', () => {
+    const hub = nodeOf(buildView(flx4()), 'prisme');
+    expect(sizeOf(hub, DESKTOP)).toEqual({ width: 440, height: 2 + 44 + 2 * 8 + 3 * 46 });
+    expect(sizeOf(hub, TOUCH).width).toBe(336);
+    const alone = { ...hub, left: hub.left.filter((p) => p.flow !== 'mixer') };
+    expect(sizeOf(alone, DESKTOP).height).toBe(2 + 44 + 2 * 8 + 4 * 46);
   });
 
-  it('grows with the rows of Prisme’s outputs and the control row under them', () => {
+  it('grows with the longer of Prisme’s two columns', () => {
     const hub = nodeOf(buildView(vinyl()), 'prisme');
-    const many = { ...hub, sources: [...hub.sources, ...hub.sources, ...hub.sources] };
+    const many = { ...hub, right: [...hub.right, ...hub.right, ...hub.right] };
     expect(sizeOf(many, DESKTOP).height).toBe(2 + 44 + 2 * 8 + 9 * 46);
   });
 
-  it('is that of a card: its rows, its control rows, its foot when it is away', () => {
+  it('is that of a device: its rows, its foot when it is away', () => {
     const view = buildView(flx4());
-    // two pairs, the control head and its row
-    expect(sizeOf(nodeOf(view, 'device:DDJ-FLX4:outputs'), DESKTOP)).toEqual({
+    expect(sizeOf(nodeOf(view, 'device:DDJ-FLX4:inputs'), DESKTOP)).toEqual({
       width: 300,
-      height: 2 + 44 + 2 * 46 + 28 + 46,
+      height: 2 + 44 + 3 * 46,
     });
     const card = nodeOf(buildView(vinyl()), 'device:UMC:inputs');
     expect(sizeOf(card, DESKTOP).height).toBe(2 + 44 + 2 * 46);
@@ -50,12 +49,12 @@ describe('where a port lies', () => {
   const hub = nodeOf(view, 'prisme');
   const card = nodeOf(view, 'device:DDJ-FLX4:outputs');
 
-  it('is on the right edge for a source, below the head and the padding, a row each', () => {
+  it('is on the right edge for what leaves, below the head and the padding, a row each', () => {
     expect(portOffset(hub, 'prisme|master', DESKTOP)).toEqual({ x: 440, y: 1 + 44 + 8 + 23 });
     expect(portOffset(hub, 'prisme|headphones', DESKTOP)).toEqual({ x: 440, y: 1 + 44 + 8 + 69 });
   });
 
-  it('is on the left edge for a sink', () => {
+  it('is on the left edge for what arrives', () => {
     expect(portOffset(card, 'device:DDJ-FLX4:outputs|pair0', DESKTOP)).toEqual({ x: 0, y: 68 });
     expect(portOffset(card, 'device:DDJ-FLX4:outputs|pair1', DESKTOP)).toEqual({ x: 0, y: 114 });
   });
@@ -70,15 +69,8 @@ describe('where a port lies', () => {
     }
   });
 
-  it('is after the other rows and the control head for a control port, on its own side', () => {
-    expect(portOffset(hub, 'prisme|control', DESKTOP)).toEqual({
-      x: 440,
-      y: 53 + 2 * 46 + 28 + 23,
-    });
-    expect(portOffset(card, 'device:DDJ-FLX4:outputs|control', DESKTOP)).toEqual({
-      x: 0,
-      y: 45 + 2 * 46 + 28 + 23,
-    });
+  it('is under the decks for the mixer a controller drives', () => {
+    expect(portOffset(hub, 'prisme|mixer', DESKTOP)).toEqual({ x: 0, y: 53 + 2 * 46 + 23 });
   });
 
   it('is a row taller on a phone', () => {
@@ -112,6 +104,7 @@ describe('the places of the nodes', () => {
     const view = buildView(flx4());
     const places = placeNodes(view.nodes, window, DESKTOP);
     expect(places['prisme']).toEqual({ x: 419, y: 150 });
+    expect(places['device:DDJ-FLX4:inputs']).toEqual({ x: 40, y: 150 });
     expect(places['device:DDJ-FLX4:outputs']).toEqual({ x: 938, y: 150 });
   });
 
@@ -123,29 +116,28 @@ describe('the places of the nodes', () => {
     expect(places['device:UMC:outputs']).toEqual({ x: 938, y: 150 });
     const both = buildView({
       ...flx4(),
-      nodes: [...flx4().nodes, { ...flx4().nodes[1], id: 'second' }],
+      nodes: [...flx4().nodes, { ...flx4().nodes[2], id: 'second' }],
     });
     const stacked = placeNodes(both.nodes, { width: 1278, height: 1200 }, DESKTOP);
-    expect(stacked['second'].y).toBe(150 + 212 + 32);
+    expect(stacked['second'].y).toBe(150 + 138 + 32);
   });
 
   it('starts nearer the top as the canvas is low, never above a margin', () => {
     const view = buildView(flx4());
-    expect(placeNodes(view.nodes, { width: 1278, height: 400 }, DESKTOP)['prisme'].y).toBe(77);
+    expect(placeNodes(view.nodes, { width: 1278, height: 400 }, DESKTOP)['prisme'].y).toBe(100);
     expect(placeNodes(view.nodes, { width: 1278, height: 200 }, DESKTOP)['prisme'].y).toBe(20);
   });
 
   it('packs the nodes to the left on a phone, the three columns within its width', () => {
     const phone = { width: 904, height: 359 };
-    const places = placeNodes(buildView(flx4()).nodes, phone, TOUCH);
-    expect(places['prisme']).toEqual({ x: 14, y: 16 });
+    const { nodes } = buildView(flx4());
+    const places = placeNodes(nodes, phone, TOUCH);
+    expect(places['device:DDJ-FLX4:inputs']).toEqual({ x: 14, y: 16 });
+    expect(places['prisme']).toEqual({ x: 14 + 224 + 34, y: 16 });
     expect(places['device:DDJ-FLX4:outputs']).toEqual({ x: 904 - 14 - 224, y: 16 });
-    const { nodes } = buildView(vinyl());
-    const wide = placeNodes(nodes, phone, TOUCH);
-    expect(wide['device:UMC:inputs']).toEqual({ x: 14, y: 16 });
-    expect(wide['prisme']).toEqual({ x: 14 + 224 + 34, y: 16 });
-    expect(wide['device:UMC:outputs'].x).toBe(904 - 14 - 224);
-    expect(worldSize(nodes, wide, phone, TOUCH).width).toBe(904);
+    expect(worldSize(nodes, places, phone, TOUCH).width).toBe(904);
+    const alone = nodes.filter((n) => n.column !== 'left');
+    expect(placeNodes(alone, phone, TOUCH)['prisme']).toEqual({ x: 14, y: 16 });
   });
 
   it('keeps the columns apart on a canvas too narrow for them', () => {
@@ -175,7 +167,7 @@ describe('the places of the nodes', () => {
     const far = { ...places, prisme: { x: 1200, y: 600 } };
     expect(worldSize(view.nodes, far, window, DESKTOP)).toEqual({
       width: 1200 + 440 + 40,
-      height: 600 + 246 + 40,
+      height: 600 + 200 + 40,
     });
   });
 });

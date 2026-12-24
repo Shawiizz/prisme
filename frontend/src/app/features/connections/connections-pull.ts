@@ -26,7 +26,7 @@ export type Outcome =
   | { kind: 'cut'; cable: RigCable }
   | { kind: 'none' };
 
-/** The cables of a port, those of control aside: a control cable is Prisme's own. */
+/** The cables of a port, but what a controller drives: Prisme joins that itself. */
 function cablesOn(schematic: Schematic, port: string): SchematicCable[] {
   return schematic.cables.filter((c) => c.cable && (c.from === port || c.to === port));
 }
@@ -44,7 +44,7 @@ export function soleCable(schematic: Schematic, port: string): SchematicCable | 
 export function beginPull(schematic: Schematic, port: string): Pull | null {
   const index = portIndex(schematic);
   const grabbed = index.get(port)?.port;
-  if (!grabbed || grabbed.end.flow === 'control') return null;
+  if (!grabbed) return null;
   const lifted = grabbed.end.flow === 'sink' ? soleCable(schematic, port) : null;
   if (!lifted) {
     return grabbed.targets.length > 0
@@ -100,5 +100,5 @@ export function cableName(schematic: Schematic, cable: SchematicCable): string {
   const index = portIndex(schematic);
   const ends = [cable.from, cable.to].flatMap((id) => index.get(id) ?? []);
   const ours = ends.find(({ node }) => node.kind === 'prisme') ?? ends[0];
-  return ours ? portLabel(ours.node, ours.port) : '';
+  return ours ? portLabel(ours.port) : '';
 }

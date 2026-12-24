@@ -122,11 +122,12 @@ impl AppState {
 
     /// The name of the device whose inputs go to the decks when they are asked for.
     pub fn rig_input_device(&self) -> Option<String> {
-        self.rig().input_device(&self.rig_devices()).map(|d| d.name.clone())
+        self.rig().input_device(&self.rig_devices()).map(|d| d.title().to_owned())
     }
 
-    /// Looks at the devices again once some came or went, `arrived` if any came: while nothing
-    /// plays, the sound goes to one made for DJs just plugged in unless the DJ chose where it goes.
+    /// Looks at the devices again once some came or went, `arrived` if any came: the sound goes to
+    /// one made for DJs just plugged in unless the DJ chose where it goes, while nothing plays or
+    /// once the system took it there already.
     pub fn rig_devices_changed(&self, arrived: bool) -> DevicesChanged {
         *lock(&self.refused) = Refused::default();
         self.rig_forget_devices();
@@ -134,15 +135,17 @@ impl AppState {
         let ctx = self.rig_context();
         let before = self.rig();
         let mut rig = before.clone();
-        if arrived && !self.is_playing() {
+        if arrived && (!self.is_playing() || taken_away(&rig, &devices)) {
             rig.autowire(&devices, ctx);
         } else {
             rig.observe(&devices);
         }
         let moved_to = rig.home().filter(|home| before.home() != Some(*home));
         let moved_to = moved_to.and_then(|home| devices.iter().find(|d| d.key == *home));
-        let change =
-            DevicesChanged { wired: rig.cables != before.cables, moved_to: moved_to.map(|d| d.name.clone()) };
+        let change = DevicesChanged {
+            wired: rig.cables != before.cables,
+            moved_to: moved_to.map(|d| d.title().into()),
+        };
         self.update_preferences(|p| p.rig = rig);
         self.moved(Section::Rig);
         change
@@ -152,6 +155,13 @@ impl AppState {
     pub fn schematic(&self) -> SchematicDto {
         view::schematic(&self.rig(), &self.rig_devices(), &self.rig_plan(), self.rig_context())
     }
+}
+
+/// Whether the system took the sound of `rig` away from the computer's own card: it plays by
+/// default on one for DJs.
+fn taken_away(rig: &Rig, devices: &[Device]) -> bool {
+    let home = rig.home().and_then(|home| devices.iter().find(|d| d.key == *home));
+    home.is_some_and(|d| d.computer && d.driver(None).is_some_and(|driver| driver.output.is_some()))
 }
 
 #[cfg(test)]
@@ -179,7 +189,7 @@ mod tests {
             name: "UMC404HD".into(),
             drivers: vec![by(Backend::Asio), by(Backend::SYSTEM)],
             controller: None,
-            is_default: false,
+            computer: false,
             built_in: false,
         };
         let state = AppState::new(JsonFile::in_memory(Default::default()));

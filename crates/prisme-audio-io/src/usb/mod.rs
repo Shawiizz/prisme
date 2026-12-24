@@ -14,7 +14,7 @@ mod format;
 #[cfg(any(target_os = "linux", target_os = "android"))]
 mod usbfs;
 
-use crate::devices::{Backend, Card, DeviceInfo, DeviceKind, DeviceRef};
+use crate::devices::{Backend, Card, CardKind, DeviceInfo, DeviceKind, DeviceRef};
 use std::sync::{Mutex, OnceLock};
 
 /// A card the system opened for Prisme: its file, and its descriptors (the device's, then its
@@ -117,7 +117,7 @@ pub(crate) fn list() -> Vec<DeviceInfo> {
         for (kind, channels) in [(DeviceKind::Output, outputs), (DeviceKind::Input, inputs)] {
             list.push(DeviceInfo {
                 id: key.clone(),
-                card: Card { id: key.clone(), name: name.clone(), built_in: false },
+                card: Card { id: key.clone(), name: name.clone(), kind: CardKind::default() },
                 name: name.clone(),
                 kind,
                 backend: Backend::Usb,
@@ -125,6 +125,7 @@ pub(crate) fn list() -> Vec<DeviceInfo> {
                 sample_rate: SAMPLE_RATE,
                 buffer_range: None,
                 is_default: n == 0,
+                speakers: false,
             });
         }
     }

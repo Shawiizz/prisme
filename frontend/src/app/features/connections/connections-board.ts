@@ -19,7 +19,7 @@ import {
   sizeOf,
   worldSize,
 } from './connections-layout';
-import { NodeView, PortView, buildView } from './connections-model';
+import { NodeView, PortView, buildView, mixers } from './connections-model';
 import { Pull, beginPull, cableName, dropOutcome, soleCable, staysAt } from './connections-pull';
 
 /** What the side drawer shows the settings of. */
@@ -76,6 +76,10 @@ export class ConnectionsBoard {
   /** A change is being applied: what is pressed meanwhile is let go. */
   readonly busy = this.rig.busy;
   readonly mixing = computed(() => this.rig.schematic().mixing);
+  /** Who may mix, where the DJ has a say in it. */
+  readonly mixers = computed(() =>
+    this.rig.schematic().mayMixOutside ? mixers(this.rig.schematic()) : null,
+  );
   /** The device plugged in that the DJ is asked about. */
   readonly offer = computed(() => this.rig.schematic().offers.at(0) ?? null);
   readonly decks = computed(() => this.rig.schematic().decks);
@@ -91,9 +95,7 @@ export class ConnectionsBoard {
     () =>
       new Map(
         this.nodes().flatMap((node) =>
-          [...node.sinks, ...node.sources, ...(node.control ? [node.control] : [])].map(
-            (port) => [port.id, { node, port }] as const,
-          ),
+          [...node.left, ...node.right].map((port) => [port.id, { node, port }] as const),
         ),
       ),
   );

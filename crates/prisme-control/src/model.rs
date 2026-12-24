@@ -6,7 +6,7 @@ use crate::id::{SourceId, TargetId};
 use crate::light::{LightValue, LightValues, OFF, ON};
 use crate::mapping::{in_modes, Mapping, Modes, ProfileControl, When};
 use crate::message::Control;
-use crate::target::Target;
+use crate::target::{DeckAction, Target};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -238,6 +238,26 @@ impl Model {
         })
     }
 
+    /// The decks its controls drive, by their place (0 for deck A).
+    pub fn decks(&self) -> BTreeSet<usize> {
+        let deck = |c: &ProfileControl| match c.target.target()? {
+            Target::Deck(deck, _) => Some(*deck),
+            _ => None,
+        };
+        self.controls.iter().filter_map(deck).collect()
+    }
+
+    /// Whether it has a deck either side of its mixer, a jog wheel on each: decks A and C are on
+    /// its left, B and D on its right.
+    pub fn has_two_sides(&self) -> bool {
+        let wheel = |side: usize| {
+            self.controls.iter().any(|c| {
+                matches!(c.target.target(), Some(Target::Deck(deck, DeckAction::Jog)) if deck % 2 == side)
+            })
+        };
+        self.mixes_in_software() && wheel(0) && wheel(1)
+    }
+
     /// The mappings of this model on `device`.
     pub fn mappings<'m>(&'m self, device: &'m str) -> impl Iterator<Item = Mapping> + 'm {
         self.controls.iter().map(move |c| Mapping::new(device, c.clone()))
@@ -350,6 +370,20 @@ mod tests {
         assert!(with("mixer.crossfader").mixes_in_software());
         assert!(!with("deck1.play").mixes_in_software());
         assert!(!with("deck1.sampler.volume").mixes_in_software());
+    }
+
+    #[test]
+    fn a_model_has_two_sides_with_a_wheel_on_each_and_a_mixer_between_them() {
+        let with = |targets: &[&str]| {
+            let control = |(n, &target)| (Control::control_change(0, n as u8), target);
+            model("X", &[], &targets.iter().enumerate().map(control).collect::<Vec<_>>())
+        };
+        let four = with(&["deck1.jog", "deck2.jog", "deck3.jog", "mixer.crossfader", "library.load4"]);
+        assert!(four.has_two_sides());
+        assert_eq!(Vec::from_iter(four.decks()), [0, 1, 2], "a track loaded is none it drives");
+        assert!(!with(&["deck1.jog", "deck2.jog"]).has_two_sides(), "two players");
+        assert!(!with(&["deck1.jog", "deck1.volume"]).has_two_sides());
+        assert!(!with(&["deck1.volume", "deck2.volume"]).has_two_sides());
     }
 
     #[test]

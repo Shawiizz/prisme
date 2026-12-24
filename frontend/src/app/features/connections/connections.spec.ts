@@ -24,6 +24,8 @@ const CARD: DeviceSettings = {
     model: 'DDJ-FLX4',
     mixesInSoftware: true,
     mixesHeadphones: true,
+    sides: [],
+    open: true,
   },
   drivers: [
     { backend: 'asio', outputs: 4, inputs: 0 },
@@ -124,24 +126,32 @@ describe('Connections', () => {
   it('draws the nodes of the schematic with their ports, each told to a reader of the screen', async () => {
     await open();
     expect(texts('app-prisme-node .head b, app-connection-node .head b')).toEqual([
+      'DDJ-FLX4',
       'Prisme',
       'DDJ-FLX4',
     ]);
-    expect(texts('app-connection-node .head small')).toEqual(['Controller and sound card']);
+    expect(texts('app-connection-node .head small')).toEqual(['Controller', 'Sound card']);
+    expect(texts('app-connection-node .pt')).toEqual([
+      'Left side',
+      'Right side',
+      'Faders and knobs',
+      'Speakers',
+      'Headphones',
+    ]);
     const labels = [...element().querySelectorAll('button.port')].map((b) =>
       b.getAttribute('aria-label'),
     );
     expect(labels).toEqual([
-      'Prisme: Deck A, free',
-      'Prisme: Deck B, free',
+      'Prisme: Deck A, cabled',
+      'Prisme: Deck B, cabled',
       'Prisme: Master, cabled',
       'Prisme: Headphones, cabled',
-      'DDJ-FLX4: Outputs 1-2, cabled',
-      'DDJ-FLX4: Outputs 3-4, cabled',
+      'DDJ-FLX4: Speakers, cabled',
+      'DDJ-FLX4: Headphones, cabled',
     ]);
-    expect(element().querySelectorAll('svg.cables path.cable')).toHaveLength(3);
+    expect(element().querySelectorAll('svg.cables path.cable')).toHaveLength(5);
     expect(texts('.status')).toEqual(['Everything is cabled']);
-    expect(texts('.key')).toEqual(['Master', 'Headphones', 'Decks', 'Control']);
+    expect(texts('.key')).toEqual(['Master', 'Headphones', 'Decks']);
   });
 
   it('says what is wrong, a device that is away left as it was with a key to forget it', async () => {
@@ -191,13 +201,15 @@ describe('Connections', () => {
   it('starts the audio again once it has stopped or failed', async () => {
     await open();
     const status = TestBed.inject(EngineService).status;
-    status.set({ audioRunning: true, health: { engineFailed: true } } as EngineStatus);
+    const running = (engineFailed: boolean) =>
+      ({ audioRunning: true, health: { engineFailed }, decks: [] }) as unknown as EngineStatus;
+    status.set(running(true));
     await tick();
     expect(texts('.status')).toEqual(['audio stopped']);
     button('Start the audio again').click();
     await tick();
     expect(calls).toContainEqual(['restart_audio', {}]);
-    status.set({ audioRunning: true, health: { engineFailed: false } } as EngineStatus);
+    status.set(running(false));
     await tick();
     expect(texts('.status')).toEqual(['Everything is cabled']);
   });
@@ -216,7 +228,7 @@ describe('Connections', () => {
     expect(element().querySelector('.menu')).toBeNull();
   });
 
-  it('cuts a cable from the key in its middle, the control cable having none', async () => {
+  it('cuts a cable from the key in its middle, those of a controller having none', async () => {
     await open();
     const keys = element().querySelectorAll('svg.cables .cut');
     expect(keys).toHaveLength(2);
@@ -272,7 +284,6 @@ describe('Connections', () => {
     await press('app-prisme-node .mixer');
     expect(element().querySelector('app-connection-drawer h3')?.textContent).toContain('Mixer');
     expect(texts('app-mixer-drawer .name')).toEqual([
-      'Mixing',
       'Crossfader curve',
       'Master limiter',
       'Talkover',
@@ -302,10 +313,13 @@ describe('Connections', () => {
     expect(texts('app-device-drawer .pr-chip')).toContain('7.3 ms round trip');
   });
 
-  it('turns the mixing over to a mixer of the DJ’s, or back, from its head', async () => {
+  it('turns the mixing over to a mixer of the DJ’s, or back, where one may be plugged in', async () => {
     await open();
+    expect(texts('app-prisme-node .pr-seg button')).toEqual([]);
+    await open(vinyl());
+    expect(texts('app-prisme-node .pr-seg button')).toEqual(['Prisme', 'Hardware mixer']);
     await press('app-prisme-node .pr-seg button[aria-checked="false"]');
-    expect(calls).toContainEqual(['rig_set_mixing', { mixing: 'external' }]);
+    expect(calls).toContainEqual(['rig_set_mixing', { mixing: 'software' }]);
   });
 
   it('leaves the keys that would change something alone while a change is applied', async () => {
