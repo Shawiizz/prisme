@@ -98,14 +98,15 @@ Chaque commande pilote une des actions de Prisme : les mêmes que celles du cla
 
 Les faders et les potards des contrôleurs reprennent le réglage en douceur. Si vous avez bougé le volume à l’écran, le fader du contrôleur ne fait rien tant qu’il n’a pas atteint la valeur affichée, puis prend la main à partir de là : le son ne saute jamais. Si un fader semble mort, faites-le passer par la valeur affichée à l’écran.
 
-Beaucoup de profils donnent aux commandes une seconde fonction tant que la touche Shift du contrôleur est maintenue, et donnent aux pads plusieurs pages (hot cues, boucles, rolls, sampler…) choisies avec les touches de mode du contrôleur, comme elles y sont sérigraphiées. Les pads de l’écran gardent un mode et une page à eux : les touches de mode du contrôleur ne les changent pas, ni les leurs celles du contrôleur.
+Beaucoup de profils donnent aux commandes une seconde fonction tant que la touche Shift du contrôleur est maintenue, et donnent aux pads plusieurs pages (hot cues, boucles, rolls, sampler…) choisies avec les touches de mode du contrôleur, comme elles y sont sérigraphiées. Sur la DDJ-FLX4, les pads de l’écran changent avec les touches de mode du contrôleur ; sur les autres modèles, ils gardent un mode à eux.
 
 Quand une touche du contrôleur demande ce que Prisme vous fait confirmer (un morceau chargé sur un deck qui joue, une carte à brancher sur les decks), la même touche pressée de nouveau répond oui, comme le bouton principal de la question. Une touche visant `general.close` (sur le Behringer CMD DV-1, ERASE pressée et relâchée seule) répond non, et ferme ce qui est ouvert comme Échap au clavier. La question montre ces touches, sous leur nom quand le profil le donne : **STORE : Charger · ERASE : Annuler**.
 
 ### Jogs
 
-- Toucher le dessus d’un jog et le tourner scratche le morceau.
-- Le tourner par la tranche pousse un morceau en lecture, pour le recaler, et fait avancer dans un morceau à l’arrêt.
+- Toucher le dessus d’un jog et le tourner scratche le morceau. Relâché alors qu’il tourne vite, il continue d’entraîner le morceau jusqu’à ralentir : un spinback à la main.
+- Le tourner par la tranche pousse un morceau en lecture, pour le recaler, et fait avancer dans un morceau à l’arrêt. Trop sensible, ou pas assez : choisissez sa force dans **Réglages** › **DJ** › **Bord du jog**.
+- Il peut [déplacer un bord de la boucle](/fr/docs/decks/loops/#déplacer-un-seul-bord) (Shift et la touche IN ou OUT de la boucle sur plusieurs modèles Pioneer).
 - Certains profils parcourent le morceau au jog tant que Shift est maintenu : dix secondes de morceau par tour.
 - Un deck en [contrôle vinyle](/fr/docs/dvs/) suit son disque : son jog ne fait alors rien.
 
@@ -115,7 +116,7 @@ Un contrôleur n’attend jamais l’interface : Prisme exécute chaque command
 
 ### Voyants
 
-Les voyants montrent l’état de ce qu’ils pilotent : play allumé pendant que le deck joue, sync tant qu’il est synchronisé, une touche de boucle pendant que sa boucle tourne. En plus d’allumé et éteint, certaines touches ont leurs propres états :
+Les voyants montrent l’état de ce qu’ils pilotent : play allumé pendant que le deck joue, sync tant qu’il est verrouillé, une touche de boucle pendant que sa boucle tourne. En plus d’allumé et éteint, certaines touches ont leurs propres états :
 
 - la touche cue s’allume au point de cue et montre un autre état quand le deck est arrêté ailleurs ;
 - les pads du sampler et les touches de chargement distinguent vide, chargé et en lecture ;

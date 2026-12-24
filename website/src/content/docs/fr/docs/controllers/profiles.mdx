@@ -113,7 +113,7 @@ Une commande a un nom, à votre choix, et dit où elle est et ce qu’elle fait�
 | `hid` | objet | Un champ des rapports d’un contrôleur HID que son pilote ne nomme pas : `{ "report": 1, "byte": 13, "bit": 2 }`. Une commande apprise s’écrit ainsi. |
 | `channel` | nombre ou nom | Son canal MIDI, de 0 à 15, ou le nom d’une liste de `channels`. Omis : celui de son côté, ou 0. |
 | `label` | texte | Le nom de la commande sur le contrôleur, tel qu’il y est sérigraphié (`"STORE"`) : Prisme la nomme ainsi dans une question à laquelle sa touche répond. |
-| `do` | action ou liste | Son action, ou plusieurs pilotées ensemble (`["sync.once", "sync.off"]`). Voir [Actions](#actions). |
+| `do` | action ou liste | Son action, ou plusieurs pilotées ensemble (`["fx.mix", "fx2.mix"]`). Voir [Actions](#actions). |
 | `shift` | action ou commande | Ce qu’elle fait tant que shift est maintenu : une action, ou les champs d’une commande (`{ "do": "jog.search", "encoding": "relative" }`). |
 | `while` | objet | Ce qu’elle fait tant qu’une touche faisant `shift.<name>` est maintenue, par ce nom : `{ "grid": "grid.later" }`. |
 | `hold` | action ou objet | Une autre action pour la touche maintenue un moment : une action (500 ms), ou `{ "do": …, "ms": 275 }`. Relâchée avant, elle pilote la sienne. |
@@ -161,11 +161,11 @@ Un encodeur peut piloter une action du type *fader* : ses pas déplacent le ré
 "center": { "note": 18, "channel": 4, "do": "mixer.crossfader", "set": 0.5 },
 "kill-mid": { "note": 76, "do": "eq.mid.kill", "latch": true },
 "fx-mix": { "cc": 16, "channel": 14, "do": ["fx.mix", "fx2.mix", "fx3.mix"] },
-"sync": { "note": 88, "do": ["sync.once", "sync.off"], "hold": { "do": "sync", "ms": 275 }, "shows": "sync" },
+"sync": { "note": 88, "do": "sync", "hold": { "do": "sync.once", "ms": 450 } },
 "pad-mode": { "note": 27, "positions": { "0-42": "page.hotcue", "43-85": "page.loop", "86-127": "page.sampler" } }
 ```
 
-Dans l’ordre, sur un côté : un fader de tempo 14 bits, en haut au plus lent ; un potard de navigation qui avance de cinq morceaux par pas ; une touche de chargement qui éjecte quand on la maintient une demi-seconde ; une touche qui met le crossfader au milieu ; un kill des médiums verrouillé ; un seul potard pour le niveau des trois effets ; une touche sync qui cale une fois d’un appui et verrouille maintenue, allumée tant que c’est verrouillé ; un commutateur à trois positions qui choisit la page des pads.
+Dans l’ordre, sur un côté : un fader de tempo 14 bits, en haut au plus lent ; un potard de navigation qui avance de cinq morceaux par pas ; une touche de chargement qui éjecte quand on la maintient une demi-seconde ; une touche qui met le crossfader au milieu ; un kill des médiums verrouillé ; un seul potard pour le niveau des trois effets ; une touche sync qui verrouille d’un appui et cale une fois maintenue, allumée tant que c’est verrouillé ; un commutateur à trois positions qui choisit la page des pads.
 
 ## Actions
 

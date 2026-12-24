@@ -113,7 +113,7 @@ A control has a name, of your choosing, and gives where it is and what it does:
 | `hid` | object | A field of a HID controller's reports that its driver does not name: `{ "report": 1, "byte": 13, "bit": 2 }`. A control learnt writes so. |
 | `channel` | number or name | Its MIDI channel, 0 to 15, or the name of a list of `channels`. Left out: its side's, or 0. |
 | `label` | text | What the control is called on the controller, as printed there (`"STORE"`): Prisme names it so in a question its key answers. |
-| `do` | action or list | Its action, or several driven together (`["sync.once", "sync.off"]`). See [Actions](#actions). |
+| `do` | action or list | Its action, or several driven together (`["fx.mix", "fx2.mix"]`). See [Actions](#actions). |
 | `shift` | action or control | What it does while shift is held: an action, or a control's fields (`{ "do": "jog.search", "encoding": "relative" }`). |
 | `while` | object | What it does while a key doing `shift.<name>` is held, by that name: `{ "grid": "grid.later" }`. |
 | `hold` | action or object | Another action for the key held down a while: an action (500 ms), or `{ "do": …, "ms": 275 }`. Let go sooner, it drives its own. |
@@ -161,11 +161,11 @@ An encoder may drive an action of the kind *fader*: its steps move the setting b
 "center": { "note": 18, "channel": 4, "do": "mixer.crossfader", "set": 0.5 },
 "kill-mid": { "note": 76, "do": "eq.mid.kill", "latch": true },
 "fx-mix": { "cc": 16, "channel": 14, "do": ["fx.mix", "fx2.mix", "fx3.mix"] },
-"sync": { "note": 88, "do": ["sync.once", "sync.off"], "hold": { "do": "sync", "ms": 275 }, "shows": "sync" },
+"sync": { "note": 88, "do": "sync", "hold": { "do": "sync.once", "ms": 450 } },
 "pad-mode": { "note": 27, "positions": { "0-42": "page.hotcue", "43-85": "page.loop", "86-127": "page.sampler" } }
 ```
 
-In order, on a side: a 14-bit tempo fader at its top when slowest; a browse knob five tracks a step; a load key that ejects when held half a second; a key putting the crossfader in the middle; a mid kill latched; one knob for the level of the three effects; a sync key that matches once tapped and locks held, lit while locked; a switch of three positions choosing the pads' page.
+In order, on a side: a 14-bit tempo fader at its top when slowest; a browse knob five tracks a step; a load key that ejects when held half a second; a key putting the crossfader in the middle; a mid kill latched; one knob for the level of the three effects; a sync key that locks tapped and matches once held, lit while locked; a switch of three positions choosing the pads' page.
 
 ## Actions
 
