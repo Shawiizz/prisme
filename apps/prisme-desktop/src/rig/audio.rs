@@ -188,14 +188,14 @@ mod tests {
 
     #[test]
     fn a_device_is_opened_as_it_is_named_and_the_default_one_by_nothing() {
-        let umc = device("UMC", Backend::Wasapi, 4, 4);
+        let umc = device("UMC", Backend::SYSTEM, 4, 4);
         let mut rig = Rig::default();
         rig.autowire(std::slice::from_ref(&umc), TWO);
         let settings = settings_of(&planned(&rig, std::slice::from_ref(&umc)));
-        assert_eq!(settings.backend(), Backend::Wasapi);
+        assert_eq!(settings.backend(), Backend::SYSTEM);
         assert_eq!(ids(&settings.outputs), [Some("UMC-out")]);
         assert_eq!(ids(&settings.inputs), [Some("UMC-in")], "it comes into the decks");
-        let mut speakers = device("Speakers", Backend::Wasapi, 2, 0);
+        let mut speakers = device("Speakers", Backend::SYSTEM, 2, 0);
         speakers.drivers[0].output = None;
         let mut rig = Rig::default();
         rig.autowire(std::slice::from_ref(&speakers), TWO);
