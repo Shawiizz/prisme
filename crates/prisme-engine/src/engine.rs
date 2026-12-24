@@ -339,8 +339,10 @@ impl Engine {
             JogTouch { deck, touched, at_s } if valid(deck) && at_s.is_finite() => {
                 self.decks[deck].jog_touch(touched, at_s)
             }
-            Jog { deck, turns, at_s } if valid(deck) && turns.is_finite() && at_s.is_finite() => {
-                self.decks[deck].jog_turn(turns, at_s)
+            Jog { deck, turns, nudge, at_s }
+                if valid(deck) && turns.is_finite() && nudge >= 0.0 && at_s.is_finite() =>
+            {
+                self.decks[deck].jog_turn(turns, nudge, at_s)
             }
             Jump { deck, seconds } if valid(deck) && seconds.is_finite() => {
                 self.decks[deck].jump(seconds, self.quantize.then_some(self.quantize_step))

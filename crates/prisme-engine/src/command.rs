@@ -183,11 +183,13 @@ pub enum Command {
         touched: bool,
         at_s: f64,
     },
-    /// A controller's jog wheel turned by `turns` (positive forwards): touched it scratches,
-    /// by its edge it nudges a playing track, a stopped one moves.
+    /// A controller's jog wheel turned by `turns` (positive forwards): touched it scratches, and
+    /// goes on by itself if it was thrown; by its edge it nudges a playing track, a turn adding
+    /// `nudge` to its speed for a moment (1 = +100 %), a stopped one moves.
     Jog {
         deck: DeckId,
         turns: f64,
+        nudge: f64,
         at_s: f64,
     },
     /// The track dragged by hand to `position_s` at `at_s` on the pointer's clock (the

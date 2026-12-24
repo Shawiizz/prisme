@@ -432,7 +432,7 @@ fn a_touched_jog_carries_the_track_like_a_record() {
     rig.send(Command::JogTouch { deck: 0, touched: true, at_s: 100.0 });
     // half a turn forwards over 0.1 s, then held still
     for i in 1..=10 {
-        rig.send(Command::Jog { deck: 0, turns: 0.05, at_s: 100.0 + 0.01 * f64::from(i) });
+        rig.send(Command::Jog { deck: 0, turns: 0.05, nudge: 1.0, at_s: 100.0 + 0.01 * f64::from(i) });
         rig.run(0.01);
     }
     rig.run(0.3);
@@ -469,7 +469,12 @@ fn a_track_scratched_in_a_loop_goes_round_it() {
     let mut played = 0.0;
     for i in 0..80 {
         if i % 2 == 0 && i < 20 {
-            rig.send(Command::Jog { deck: 0, turns: 0.025, at_s: 100.0 + block_s * f64::from(i + 2) });
+            rig.send(Command::Jog {
+                deck: 0,
+                turns: 0.025,
+                nudge: 1.0,
+                at_s: 100.0 + block_s * f64::from(i + 2),
+            });
         }
         rig.run(block_s);
         played += rig.deck(0).speed * block_s;
@@ -547,6 +552,39 @@ fn the_jog_and_the_screen_hold_the_track_each_on_its_own() {
     assert!((rig.deck(0).position_s - (held + 0.5)).abs() < 0.03, "let go, it plays on");
 }
 
+/// The jog of deck A turned at `speed` turns a second for `seconds` from `from_s` on its clock, a
+/// message every 10 ms.
+fn turn_the_jog(rig: &mut Rig, speed: f64, from_s: f64, seconds: f64) {
+    for i in 1..=(seconds * 100.0).round() as usize {
+        let at_s = from_s + 0.01 * i as f64;
+        rig.send(Command::Jog { deck: 0, turns: speed / 100.0, nudge: 0.6, at_s });
+        rig.run(0.01);
+    }
+}
+
+#[test]
+fn a_jog_thrown_back_spins_the_track_back_until_it_slows_then_it_plays_on() {
+    let mut rig = Rig::new();
+    rig.send(Command::LoadTrack { deck: 0, track: silent_track(60.0) });
+    rig.send(Command::Seek { deck: 0, seconds: 30.0 });
+    rig.send(Command::SetPlaying { deck: 0, playing: true });
+    rig.run(0.2);
+    let before = rig.deck(0).position_s;
+    rig.send(Command::JogTouch { deck: 0, touched: true, at_s: 100.0 });
+    turn_the_jog(&mut rig, -3.0, 100.0, 0.1);
+    rig.send(Command::JogTouch { deck: 0, touched: false, at_s: 100.1 });
+    // a turn and a half more by itself, slowing down
+    for (n, speed) in [-3.0, -2.5, -2.0, -1.5, -1.0].into_iter().enumerate() {
+        turn_the_jog(&mut rig, speed, 100.1 + 0.15 * n as f64, 0.15);
+        assert!(rig.deck(0).speed < 0.0, "with the wheel: {:?}", rig.deck(0).speed);
+    }
+    let spun = rig.deck(0).position_s;
+    assert!((spun - (before - 1.8 * 1.8)).abs() < 0.12, "{before} -> {spun}");
+    turn_the_jog(&mut rig, -0.3, 100.85, 0.1);
+    rig.run(0.5);
+    assert!((rig.deck(0).speed - 1.0).abs() < 0.02, "it plays on: {:?}", rig.deck(0).speed);
+}
+
 #[test]
 fn the_jog_edge_nudges_a_playing_track() {
     let mut rig = Rig::new();
@@ -554,7 +592,7 @@ fn the_jog_edge_nudges_a_playing_track() {
     rig.send(Command::SetPlaying { deck: 0, playing: true });
     rig.run(0.2);
     let before = rig.deck(0).position_s;
-    rig.send(Command::Jog { deck: 0, turns: 0.2, at_s: 0.0 });
+    rig.send(Command::Jog { deck: 0, turns: 0.2, nudge: 1.0, at_s: 0.0 });
     rig.run(0.05);
     assert!(rig.deck(0).speed > 1.05, "{:?}", rig.deck(0).speed);
     rig.run(1.0);
@@ -569,7 +607,7 @@ fn the_jog_moves_a_stopped_track_and_leaves_a_record_alone() {
     let mut rig = Rig::new();
     rig.send(Command::LoadTrack { deck: 0, track: silent_track(60.0) });
     rig.send(Command::Seek { deck: 0, seconds: 10.0 });
-    rig.send(Command::Jog { deck: 0, turns: -1.0, at_s: 0.0 });
+    rig.send(Command::Jog { deck: 0, turns: -1.0, nudge: 1.0, at_s: 0.0 });
     rig.run(0.05);
     assert!((rig.deck(0).position_s - 8.2).abs() < 1e-6);
 
@@ -579,7 +617,7 @@ fn the_jog_moves_a_stopped_track_and_leaves_a_record_alone() {
     rig.run(0.5);
     let record = rig.deck(1).position_s;
     rig.send(Command::JogTouch { deck: 1, touched: true, at_s: 0.0 });
-    rig.send(Command::Jog { deck: 1, turns: 2.0, at_s: 0.01 });
+    rig.send(Command::Jog { deck: 1, turns: 2.0, nudge: 1.0, at_s: 0.01 });
     rig.run(0.5);
     assert!((rig.deck(1).position_s - (record + 0.5)).abs() < 0.05, "the record drives");
 }

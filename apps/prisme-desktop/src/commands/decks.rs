@@ -5,6 +5,7 @@ use crate::commands::audio::{plug_decks, start_audio};
 use crate::commands::{blocking, replying, Outcome};
 use crate::dto::VinylChangeDto;
 use crate::error::{AppError, AppResult};
+use crate::preferences::JogNudge;
 use crate::state::{lock, AppState};
 use prisme_actions::screen::Drive;
 use prisme_control::DeckAction;
@@ -60,8 +61,13 @@ pub fn jog(
     seconds: f64,
     at_ms: f64,
 ) -> AppResult<()> {
-    let turns = seconds / prisme_engine::JOG_TURN_S;
-    transport::send_by_hand(&state, Some(&auto_dj), deck, Command::Jog { deck, turns, at_s: at_ms / 1000.0 })
+    let turned = Command::Jog {
+        deck,
+        turns: seconds / prisme_engine::JOG_TURN_S,
+        nudge: JogNudge::Strong.per_turn(),
+        at_s: at_ms / 1000.0,
+    };
+    transport::send_by_hand(&state, Some(&auto_dj), deck, turned)
 }
 
 /// A setting of the vinyl control of `deck` changed alone (see `deck::set_vinyl`); it is put on

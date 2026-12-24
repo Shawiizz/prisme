@@ -31,7 +31,13 @@ import { megabytes, percent } from '../../shared/readout';
 import { errorText } from '../../core/errors';
 import { Dismiss, overlay } from '../../shared/overlay';
 import { WaveColoursPicker, WaveStylePicker } from './wave-look/wave-look';
-import type { DecksContent, ModelId, QuantizeStep, Theme } from '../../core/models/backend';
+import type {
+  DecksContent,
+  JogNudge,
+  ModelId,
+  QuantizeStep,
+  Theme,
+} from '../../core/models/backend';
 
 /**
  * The settings: a sidebar of pages with a search over every setting, the page or the
@@ -102,6 +108,11 @@ export class SettingsDialog implements OnInit {
     { value: 'half', label: '1/2' },
     { value: 'quarter', label: '1/4' },
     { value: 'eighth', label: '1/8' },
+  ];
+  protected readonly jogNudges: { value: JogNudge; label: () => string }[] = [
+    { value: 'soft', label: () => t('Soft') },
+    { value: 'normal', label: () => t('Normal') },
+    { value: 'strong', label: () => t('Strong') },
   ];
   protected readonly pitchRange = computed(() => this.engine.told().pitchRange);
   protected readonly pauseWhilePlaying = computed(

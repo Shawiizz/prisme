@@ -869,6 +869,7 @@ export type DjPreferences = {
    * Range of the tempo faders of the decks without one of their own (0.08 = ±8 %).
    */
   pitchRange: number;
+  jogNudge: JogNudge;
   /**
    * Every track played at the same loudness (see `LoadedTrack::level`).
    */
@@ -1172,6 +1173,11 @@ export type ImportSummary = {
   crates: number;
   missing: number;
 };
+
+/**
+ * How much the edge of a jog wheel pushes or holds back the track that plays.
+ */
+export type JogNudge = "soft" | "normal" | "strong";
 
 /**
  * A key of the keyboard (`KeyboardEvent.code`, so the layout does not matter), with the
@@ -2418,6 +2424,7 @@ export type Setting =
   | { "setting": "deckCount"; "value": DeckCount }
   | { "setting": "knobMagnet"; "value": boolean }
   | { "setting": "quantizeStep"; "value": QuantizeStep }
+  | { "setting": "jogNudge"; "value": JogNudge }
   | { "setting": "lockControls"; "value": boolean }
   | { "setting": "screenOn"; "value": boolean }
   | { "setting": "recordFormat"; "value": RecordFormat }

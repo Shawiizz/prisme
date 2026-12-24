@@ -29,10 +29,10 @@ pub(super) fn turn(doing: &Performing, deck: usize, action: DeckAction, input: I
         super::Source::Controller(moved) => moved.jog_steps_per_turn,
         super::Source::Interface { .. } => prisme_control::JOG_STEPS_PER_TURN,
     };
-    let jog_scratch = lock(&doing.state.decks)[deck].jog_scratch;
-    let Some(command) = jog(deck, action, input, doing.at_s(), steps_per_turn, jog_scratch) else {
-        return Ok(());
-    };
+    let scratches = lock(&doing.state.decks)[deck].jog_scratch;
+    let nudge = doing.state.preferences.read(|p| p.dj.jog_nudge.per_turn());
+    let wheel = Wheel { steps_per_turn, scratches, nudge };
+    let Some(command) = jog(deck, action, input, doing.at_s(), &wheel) else { return Ok(()) };
     // a hand let go of the wheel takes nothing over
     if !matches!(command, Command::JogTouch { touched: false, .. }) {
         doing.take_over(Takeover::Transport(deck));
@@ -40,26 +40,28 @@ pub(super) fn turn(doing: &Performing, deck: usize, action: DeckAction, input: I
     doing.state.send_if_running(command)
 }
 
-/// The command for a jog wheel of `deck` turned or touched by `input` at `at_s`, a turn of it
-/// sending `steps_per_turn`, its top holding the record or not (`jog_scratch`). None for a
-/// touch of a wheel that only nudges; a hand let go always is, the wheel maybe switched to
-/// nudging while it held the record.
-fn jog(
-    deck: usize,
-    action: DeckAction,
-    input: Input,
-    at_s: f64,
+/// A jog wheel, as its controller and the settings make it.
+struct Wheel {
+    /// What its controller sends as it turns once.
     steps_per_turn: f64,
-    jog_scratch: bool,
-) -> Option<Command> {
-    let turns = f64::from(input.amount()) / steps_per_turn;
+    /// Its top holds the record, or only nudges.
+    scratches: bool,
+    /// What a turn of its edge adds to the speed (see [`Command::Jog`]).
+    nudge: f64,
+}
+
+/// The command for `wheel`, of `deck`, turned or touched by `input` at `at_s`. None for a touch of
+/// a wheel that only nudges; a hand let go always is, the wheel maybe switched to nudging while it
+/// held the record.
+fn jog(deck: usize, action: DeckAction, input: Input, at_s: f64, wheel: &Wheel) -> Option<Command> {
+    let turns = f64::from(input.amount()) / wheel.steps_per_turn;
     match action {
-        DeckAction::Jog => Some(Command::Jog { deck, turns, at_s }),
+        DeckAction::Jog => Some(Command::Jog { deck, turns, nudge: wheel.nudge, at_s }),
         // however lightly: some wheels tell how hard they are touched; a wheel that only
         // nudges: its top is no hand on the record
         DeckAction::JogTouch => {
             let touched = input.amount() > 0.0;
-            (jog_scratch || !touched).then_some(Command::JogTouch { deck, touched, at_s })
+            (wheel.scratches || !touched).then_some(Command::JogTouch { deck, touched, at_s })
         }
         DeckAction::JogSearch => Some(Command::SearchBy { deck, seconds: turns * SEARCH_SECONDS_PER_TURN }),
         _ => None,
@@ -468,9 +470,9 @@ mod tests {
     use crate::actions::Source;
     use prisme_engine::Rpm;
 
-    fn turned(deck: usize, action: DeckAction, steps: f32, at_s: f64, jog_scratch: bool) -> Option<Command> {
+    fn turned(deck: usize, action: DeckAction, steps: f32, at_s: f64, scratches: bool) -> Option<Command> {
         let input = Input::of(steps, action != DeckAction::JogTouch, None);
-        jog(deck, action, input, at_s, 720.0, jog_scratch)
+        jog(deck, action, input, at_s, &Wheel { steps_per_turn: 720.0, scratches, nudge: 0.6 })
     }
 
     #[test]
@@ -495,9 +497,7 @@ mod tests {
     #[test]
     fn a_jog_turns_by_its_steps_on_its_controllers_clock() {
         let turned_back = turned(1, DeckAction::Jog, -180.0, 2.5, true);
-        assert!(
-            matches!(turned_back, Some(Command::Jog { deck: 1, turns, at_s }) if turns == -0.25 && at_s == 2.5)
-        );
+        assert!(matches!(turned_back, Some(Command::Jog { deck: 1, turns: -0.25, nudge: 0.6, at_s: 2.5 })));
         let touched = turned(0, DeckAction::JogTouch, 0.2, 3.0, true);
         assert!(matches!(touched, Some(Command::JogTouch { deck: 0, touched: true, .. })));
         let let_go = turned(0, DeckAction::JogTouch, 0.0, 3.5, true);

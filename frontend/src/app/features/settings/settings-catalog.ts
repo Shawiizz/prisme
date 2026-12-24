@@ -92,6 +92,13 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
       ),
   },
   {
+    id: 'dj.jogNudge',
+    page: 'dj',
+    label: () => t('Jog wheel edge'),
+    description: () =>
+      t('How much turning the edge of a jog wheel pushes or holds back a track that plays.'),
+  },
+  {
     id: 'dj.quantize',
     page: 'dj',
     label: () => t('Quantize'),

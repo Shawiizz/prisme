@@ -251,7 +251,9 @@ impl Deck {
                 (if turned { -speed } else { speed }, self.drive_mode() == DriveMode::Internal)
             }
         };
-        self.jog.fade(seconds);
+        if self.jog.step(seconds) {
+            self.jog_hand = None;
+        }
         self.push.step(seconds);
         let ramp = by_motor && !self.motor.is_steady();
         let moved = if ramp { speed * self.motor.factor() } else { speed };
@@ -309,18 +311,23 @@ impl Deck {
         if self.vinyl.enabled || touched == self.jog.touched() {
             return;
         }
-        let position = touched.then(|| self.playhead.position_s());
-        self.jog.touch(position);
-        Hand::put(&mut self.jog_hand, position, at_s);
+        if touched {
+            let position_s = self.jog.touch(self.playhead.position_s());
+            Hand::put(&mut self.jog_hand, Some(position_s), at_s);
+        } else if !self.jog.let_go() {
+            self.jog_hand = None;
+        }
     }
 
-    /// The jog wheel turned by `turns` (positive forwards) at `at_s`.
-    pub(crate) fn jog_turn(&mut self, turns: f64, at_s: f64) {
+    /// The jog wheel turned by `turns` (positive forwards) at `at_s`, a turn of its edge adding
+    /// `nudge` to the speed.
+    pub(crate) fn jog_turn(&mut self, turns: f64, nudge: f64, at_s: f64) {
         if self.vinyl.enabled || !self.playhead.is_loaded() {
             return;
         }
-        match self.jog.turn(turns, self.playing) {
+        match self.jog.turn(turns, nudge, at_s, self.playing) {
             Turn::Hand(position_s) => Hand::put(&mut self.jog_hand, Some(position_s), at_s),
+            Turn::LetGo => self.jog_hand = None,
             Turn::Move(seconds) => {
                 let position = (self.playhead.position_s() + seconds).clamp(0.0, self.playhead.duration_s());
                 self.playhead.seek_s(position);
@@ -345,7 +352,8 @@ impl Deck {
     /// the record played it: at its tempo and in its direction, or else stopped.
     pub(crate) fn set_vinyl_enabled(&mut self, enabled: bool) {
         // a jog held meanwhile is let go: its release would no longer reach the deck
-        self.jog_touch(false, 0.0);
+        self.jog.drop_track();
+        self.jog_hand = None;
         let let_go = self.vinyl.enabled && !enabled;
         let (rate, speed) = (self.tempo_rate(), self.sync.smoothed_speed);
         self.vinyl.enabled = enabled;

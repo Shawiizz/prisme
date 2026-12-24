@@ -103,6 +103,19 @@
                   }
                 </div>
               </app-setting-row>
+              <app-setting-row id="dj.jogNudge">
+                <div class="pr-seg pr-seg--lg" role="radiogroup" settingControl>
+                  @for (nudge of jogNudges; track nudge.value) {
+                    <button
+                      role="radio"
+                      [attr.aria-checked]="dj().jogNudge === nudge.value"
+                      (click)="set('jogNudge', nudge.value)"
+                    >
+                      {{ nudge.label() }}
+                    </button>
+                  }
+                </div>
+              </app-setting-row>
               <app-setting-row id="dj.quantize">
                 <button
                   class="pr-switch"

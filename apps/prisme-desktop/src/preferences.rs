@@ -290,6 +290,7 @@ pub struct DjPreferences {
     pub quantize_step: QuantizeStep,
     /// Range of the tempo faders of the decks without one of their own (0.08 = ±8 %).
     pub pitch_range: f64,
+    pub jog_nudge: JogNudge,
     /// Every track played at the same loudness (see `LoadedTrack::level`).
     pub auto_gain: bool,
     pub deck_count: DeckCount,
@@ -331,7 +332,28 @@ impl QuantizeStep {
     }
 }
 
-/// The words of a driver's name that say nothing of its card.
+/// How much the edge of a jog wheel pushes or holds back the track that plays.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum JogNudge {
+    Soft,
+    #[default]
+    Normal,
+    Strong,
+}
+
+impl JogNudge {
+    /// What a turn adds to the speed of the track for a moment (1 = +100 %).
+    pub fn per_turn(self) -> f64 {
+        match self {
+            Self::Soft => 0.3,
+            Self::Normal => 0.6,
+            Self::Strong => 1.0,
+        }
+    }
+}
+
 impl Preferences {
     /// Takes over what a file from an older Prisme kept elsewhere: the separation on load is
     /// settled (see [`LibraryPreferences::settle`]). `true` if something changed.
@@ -403,6 +425,7 @@ impl Default for DjPreferences {
             quantize: true,
             quantize_step: QuantizeStep::Beat,
             pitch_range: 0.08,
+            jog_nudge: JogNudge::Normal,
             auto_gain: true,
             deck_count: DeckCount::Two,
             knob_magnet: true,

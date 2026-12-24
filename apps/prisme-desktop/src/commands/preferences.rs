@@ -4,8 +4,8 @@ use crate::commands::blocking;
 use crate::dto::{PreferencesDto, TakenKeyDto, TargetDto};
 use crate::error::{AppError, AppResult};
 use crate::preferences::{
-    is_hex_colour, DeckCount, DecksContent, KeyPreference, Language, Preferences, QuantizeStep, RecordFormat,
-    Theme, VinylSync, WaveBand, WaveStyle,
+    is_hex_colour, DeckCount, DecksContent, JogNudge, KeyPreference, Language, Preferences, QuantizeStep,
+    RecordFormat, Theme, VinylSync, WaveBand, WaveStyle,
 };
 use crate::shortcuts;
 use crate::state::{lock, AppState};
@@ -32,6 +32,7 @@ pub enum Setting {
     KnobMagnet(bool),
     /// The steps a cue played with quantize on starts on.
     QuantizeStep(QuantizeStep),
+    JogNudge(JogNudge),
     LockControls(bool),
     ScreenOn(bool),
     RecordFormat(RecordFormat),
@@ -107,6 +108,7 @@ impl Setting {
                 p.dj.quantize_step = step;
                 return Ok(Then::QuantizeStep(step));
             }
+            Setting::JogNudge(nudge) => p.dj.jog_nudge = nudge,
             Setting::LockControls(on) => p.dj.lock_controls = on,
             Setting::ScreenOn(on) => p.dj.screen_on = on,
             Setting::RecordFormat(format) => p.dj.record_format = format,
