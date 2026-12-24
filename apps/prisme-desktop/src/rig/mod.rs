@@ -167,8 +167,48 @@ fn taken_away(rig: &Rig, devices: &[Device]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actions::bench::Bench;
     use prisme_rig::{DeviceKey, Driver, Handle};
     use prisme_session::JsonFile;
+
+    #[test]
+    fn a_controller_plugged_in_takes_the_sound_of_a_deck_playing_only_if_the_system_goes_there() {
+        let device = |key: &str, output: Option<&str>, outputs| Device {
+            key: DeviceKey::new(key),
+            name: key.into(),
+            drivers: vec![Driver {
+                backend: Backend::SYSTEM,
+                output: output.map(|id| Handle { id: id.into(), name: id.into() }),
+                input: None,
+                outputs,
+                inputs: 0,
+                sample_rate: 48_000,
+                buffer_range: None,
+            }],
+            controller: None,
+            computer: key == "computer",
+            built_in: key == "computer",
+        };
+        let flx4 = || Device {
+            controller: crate::controller_profiles::of("DDJ-FLX4")
+                .map(|model| Plugged::of(&model, Some("DDJ-FLX4"), true).controller),
+            ..device("ddj-flx4", Some("line"), 4)
+        };
+        let bench = Bench::new();
+        let state = &bench.state;
+        let plug = |devices| lock(&state.rig_listed).stand_in(devices);
+        plug(vec![device("computer", None, 2)]);
+        state.rig_autowire();
+        bench.load(0, 60.0, None);
+        bench.press("deck1.play", 1.0).unwrap();
+        bench.run(0.1);
+        plug(vec![device("computer", None, 2), flx4()]);
+        assert_eq!(state.rig_devices_changed(true).moved_to, None, "the computer still plays");
+        plug(vec![device("computer", Some("speakers"), 2), flx4()]);
+        let change = state.rig_devices_changed(true);
+        assert!(change.wired);
+        assert_eq!(change.moved_to.as_deref(), Some("Pioneer DDJ-FLX4"));
+    }
 
     #[test]
     fn a_card_whose_makers_driver_does_not_open_is_reached_by_the_systems_until_devices_change() {
