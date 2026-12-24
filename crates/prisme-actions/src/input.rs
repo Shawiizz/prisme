@@ -73,14 +73,16 @@ pub struct Inputs {
 
 impl Inputs {
     /// What `input` of a control of `device` gives `target`, whose setting stands at
-    /// `position` if it is a fader's (0 to 1); `None` while it gives nothing: a fader that has
-    /// not picked its setting up, steps short of a whole one, an encoder on a key.
+    /// `position` if it is a fader's (0 to 1) and is `heard` or not; `None` while it gives
+    /// nothing: a fader that has not picked its setting up, steps short of a whole one, an
+    /// encoder on a key.
     pub fn resolve(
         &mut self,
         device: &str,
         target: &Target,
         input: Input,
         position: Option<f32>,
+        heard: bool,
     ) -> Option<Given> {
         match input {
             Input::Steps { steps, step } if target.kind() != Kind::Encoder => {
@@ -92,7 +94,8 @@ impl Inputs {
             }
             Input::Value(value) => match position {
                 Some(at) => {
-                    self.memory(device, target).pickup.takes(value, at).then_some(Given::Value(value))
+                    let takes = self.memory(device, target).pickup.takes(value, at, heard);
+                    takes.then_some(Given::Value(value))
                 }
                 None => Some(Given::Value(value)),
             },
@@ -119,6 +122,11 @@ impl Inputs {
         if let (Input::Value(value), Kind::Fader) = (input, target.kind()) {
             self.memory(device, target).pickup.lose(value);
         }
+    }
+
+    /// `device` was opened: its controls may have moved meanwhile, and tell again where they stand.
+    pub fn forget(&mut self, device: &str) {
+        self.devices.remove(device);
     }
 
     /// The name of `device` is copied once, on its first move, not on each.
@@ -282,7 +290,8 @@ mod tests {
     fn a_fader_picks_its_setting_up_on_each_controller_apart() {
         let mut inputs = Inputs::default();
         let volume = target("deck1.volume");
-        let mut move_to = |device, value, at| inputs.resolve(device, &volume, Input::Value(value), Some(at));
+        let mut move_to =
+            |device, value, at| inputs.resolve(device, &volume, Input::Value(value), Some(at), true);
         assert_eq!(move_to("DDJ", 0.5, 0.5), Some(Given::Value(0.5)));
         assert_eq!(move_to("Xone", 0.1, 0.5), None, "the other controller's fader is elsewhere");
         assert_eq!(move_to("DDJ", 0.6, 0.5), Some(Given::Value(0.6)));
@@ -290,33 +299,52 @@ mod tests {
     }
 
     #[test]
+    fn a_controller_opened_again_tells_anew_where_its_faders_stand() {
+        let mut inputs = Inputs::default();
+        let trim = target("deck1.trim");
+        let stands = |inputs: &mut Inputs, value, at| {
+            inputs.resolve("DDJ", &trim, Input::Value(value), Some(at), false)
+        };
+        assert_eq!(stands(&mut inputs, 0.0, 0.5), Some(Given::Value(0.0)));
+        assert_eq!(stands(&mut inputs, 0.0, 0.5), None, "moved on the screen since");
+        inputs.forget("DDJ");
+        assert_eq!(stands(&mut inputs, 0.1, 0.5), Some(Given::Value(0.1)));
+    }
+
+    #[test]
     fn a_key_puts_a_fader_where_it_says_whatever_it_stands_at() {
         let mut inputs = Inputs::default();
         let crossfader = target("mixer.crossfader");
         assert_eq!(
-            inputs.resolve("DDJ", &crossfader, Input::Value(0.5), Some(0.0)),
+            inputs.resolve("DDJ", &crossfader, Input::Value(0.5), Some(0.0), true),
             None,
             "a fader picks up"
         );
-        assert_eq!(inputs.resolve("DDJ", &crossfader, Input::Set(0.5), Some(0.0)), Some(Given::Value(0.5)));
+        assert_eq!(
+            inputs.resolve("DDJ", &crossfader, Input::Set(0.5), Some(0.0), true),
+            Some(Given::Value(0.5))
+        );
     }
 
     #[test]
     fn a_key_and_a_fader_with_no_setting_take_their_value_as_it_comes() {
         let mut inputs = Inputs::default();
         assert_eq!(
-            inputs.resolve("DDJ", &target("deck1.play"), Input::Value(0.3), None),
+            inputs.resolve("DDJ", &target("deck1.play"), Input::Value(0.3), None, true),
             Some(Given::Value(0.3))
         );
         let crossfader = target("mixer.crossfader");
-        assert_eq!(inputs.resolve("DDJ", &crossfader, Input::Value(0.9), None), Some(Given::Value(0.9)));
+        assert_eq!(
+            inputs.resolve("DDJ", &crossfader, Input::Value(0.9), None, true),
+            Some(Given::Value(0.9))
+        );
     }
 
     #[test]
     fn an_encoder_adds_up_its_steps_below_one() {
         let mut inputs = Inputs::default();
         let browse = target("library.browse");
-        let mut turn = |steps| inputs.resolve("DDJ", &browse, Input::Steps { steps, step: None }, None);
+        let mut turn = |steps| inputs.resolve("DDJ", &browse, Input::Steps { steps, step: None }, None, true);
         assert_eq!(turn(0.4), None);
         assert_eq!(turn(0.4), None);
         assert_eq!(turn(0.4), Some(Given::Steps(1)));
@@ -328,7 +356,7 @@ mod tests {
     fn an_encoder_moves_a_fader_from_where_it_stands_and_does_nothing_to_a_key() {
         let mut inputs = Inputs::default();
         let mut turn =
-            |id, steps, step, at| inputs.resolve("DDJ", &target(id), Input::Steps { steps, step }, at);
+            |id, steps, step, at| inputs.resolve("DDJ", &target(id), Input::Steps { steps, step }, at, true);
         assert_eq!(turn("deck1.trim", 2.0, None, Some(0.5)), Some(Given::Value(0.5 + 2.0 / 64.0)));
         assert_eq!(
             turn("deck1.trim", -3.0, Some(0.25), Some(0.5)),
@@ -345,7 +373,7 @@ mod tests {
         let fader = target("deck1.eq.low");
         for &value in values {
             let at = Some(position(state));
-            if let Some(Given::Value(v)) = inputs.resolve("DDJ", &fader, Input::Value(value), at) {
+            if let Some(Given::Value(v)) = inputs.resolve("DDJ", &fader, Input::Value(value), at, true) {
                 give(state, v);
             }
         }
@@ -373,7 +401,7 @@ mod tests {
         for _ in 0..4 {
             let position = Some(memory.position(eq_knob(gain)));
             let step = Input::Steps { steps: 1.0, step: None };
-            if let Some(Given::Value(v)) = inputs.resolve("DDJ", &band, step, position) {
+            if let Some(Given::Value(v)) = inputs.resolve("DDJ", &band, step, position, true) {
                 gain = eq_gain(v);
                 memory.give(v, eq_knob(gain));
             }
@@ -407,7 +435,7 @@ mod tests {
         let mut shift = 12;
         for value in (64..=127).map(|i| i as f32 / 127.0) {
             let at = Some(faders.stepped(&key).position(shift, KEY_STEPS));
-            if let Some(Given::Value(v)) = inputs.resolve("DDJ", &key, Input::Value(value), at) {
+            if let Some(Given::Value(v)) = inputs.resolve("DDJ", &key, Input::Value(value), at, true) {
                 shift = faders.give_stepped(&key, v, KEY_STEPS);
             }
         }
@@ -418,7 +446,7 @@ mod tests {
         for _ in 0..8 {
             let at = Some(faders.stepped(&key).position(shift, KEY_STEPS));
             let step = Input::Steps { steps: 1.0, step: None };
-            if let Some(Given::Value(v)) = inputs.resolve("DDJ", &key, step, at) {
+            if let Some(Given::Value(v)) = inputs.resolve("DDJ", &key, step, at, true) {
                 shift = faders.give_stepped(&key, v, KEY_STEPS);
             }
             keys.push(shift);

@@ -291,6 +291,7 @@ impl Controllers {
     /// `device` opened on `port`, its jogs read by `jog`: it is sent what its driver sends
     /// first, its groups are in their first modes, and its lights show.
     pub(super) fn opened(&self, host: &impl Host, device: &str, port: String, jog: JogSteps, link: Link) {
+        host.actions().controller_opened(device);
         let profile = self.profile(device);
         let mut connection = Connection::new(device, port, profile.clone(), jog, link);
         connection.drive(|driver, out| driver.open(out));

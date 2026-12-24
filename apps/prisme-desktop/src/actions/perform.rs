@@ -775,6 +775,9 @@ mod faders {
     #[test]
     fn a_controllers_fader_reaches_its_setting_through_its_own_pickup() {
         let bench = Bench::new();
+        bench.load(0, 10.0, None);
+        bench.press("deck1.play", 1.0).unwrap();
+        bench.run(0.05);
         let volume = || lock(&bench.state.decks)[0].volume;
         set(&bench, "deck1.volume", 0.5);
         bench.press("deck1.volume", 0.49).unwrap();
@@ -787,6 +790,27 @@ mod faders {
         set(&bench, "deck1.volume", 0.2);
         bench.press("deck1.volume", 0.9).unwrap();
         assert_eq!(volume(), 0.2, "moved on the screen: picked up again");
+    }
+
+    #[test]
+    fn a_controllers_fader_gives_where_it_stands_unless_its_jump_would_be_heard() {
+        let bench = Bench::new();
+        let settings = || {
+            let trims = lock(&bench.state.decks).map(|d| d.strip.trim);
+            (trims[0], trims[1], *lock(&bench.state.crossfader))
+        };
+        let (_, untouched, middle) = settings();
+        bench.press("deck1.trim", 0.0).unwrap();
+        let (trim, ..) = settings();
+        assert!(trim < untouched, "at its lowest, as the knob");
+        bench.load(1, 10.0, None);
+        bench.press("deck2.play", 1.0).unwrap();
+        bench.run(0.05);
+        bench.press("deck2.trim", 0.0).unwrap();
+        bench.press("mixer.crossfader", 1.0).unwrap();
+        assert_eq!(settings(), (trim, untouched, middle), "deck B plays");
+        bench.moved("Xone", "deck1.trim", Input::Value(1.0)).unwrap();
+        assert!(settings().0 > untouched, "deck A does not");
     }
 
     #[test]

@@ -522,11 +522,17 @@ impl Actions {
         }
     }
 
+    /// The controller `device` was opened: what its faders tell first is where they stand.
+    pub fn controller_opened(&self, device: &str) {
+        lock(&self.inputs).forget(device);
+        lock(&self.memory).moves.forget(device);
+    }
+
     /// What a controller `device`'s `input` gives `target`, an action the interface performs: a
     /// key's value, an encoder's whole steps (those short of one kept for its next move); none
     /// for an encoder on a key.
     pub fn interface_value(&self, device: &str, target: &Target, input: Input) -> Option<f32> {
-        match lock(&self.inputs).resolve(device, target, input, None)? {
+        match lock(&self.inputs).resolve(device, target, input, None, false)? {
             Given::Value(value) => Some(value),
             Given::Steps(steps) => Some(steps as f32),
         }
@@ -643,17 +649,25 @@ impl Performing<'_> {
         });
     }
 
+    /// Whether the audience hears what `target` sets: a deck's own settings while it plays, the
+    /// others while any does.
+    fn is_heard(&self, target: &Target) -> bool {
+        match target.deck() {
+            Some(deck) => self.state.deck_status(deck).is_ok_and(|status| plays(&status)),
+            None => self.state.is_playing(),
+        }
+    }
+
     /// What `input` gives `target`: the interface's faders set what they show, a controller's
     /// pick their setting up first (see `Inputs`), but the tempo of decks in sync, which each of
-    /// their faders moves from where it stands; nothing while it gives nothing. Only where its
-    /// fader stands is read.
+    /// their faders moves from where it stands; nothing while it gives nothing.
     fn given(&self, target: &Target, input: Input) -> Option<Given> {
         match (&self.asked.source, input) {
             (Source::Interface { .. }, Input::Value(value)) => Some(Given::Value(value)),
             // the interface's encoders under a name no controller has
             (Source::Interface { .. }, steps) => {
                 let at = position(target, self);
-                lock(&self.actions.inputs).resolve("", target, steps, at)
+                lock(&self.actions.inputs).resolve("", target, steps, at, false)
             }
             (Source::Controller(moved), input) => {
                 let shared = shared_tempo(target, self).filter(|_| !matches!(input, Input::Set(_)));
@@ -662,7 +676,8 @@ impl Performing<'_> {
                     return Some(Given::Value(at + by));
                 }
                 let at = position(target, self);
-                lock(&self.actions.inputs).resolve(&moved.device, target, input, at)
+                let heard = at.is_some() && self.is_heard(target);
+                lock(&self.actions.inputs).resolve(&moved.device, target, input, at, heard)
             }
         }
     }

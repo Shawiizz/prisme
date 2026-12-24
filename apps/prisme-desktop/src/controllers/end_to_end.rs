@@ -177,8 +177,8 @@ fn a_midi_controller_plays_its_deck_and_lights_it_with_the_interface_asleep() {
 
     // the screen left the volume at 0.2: the fader takes it once it reaches it
     let volume = || lock(&bench.state.decks)[0].volume;
-    bench.perform("deck1.volume", Input::Value(0.2), Source::Interface { confirmed: false }).unwrap();
     jogvision.send(&[0xb0, VOLUME, 127]);
+    bench.perform("deck1.volume", Input::Value(0.2), Source::Interface { confirmed: false }).unwrap();
     jogvision.send(&[0xb0, VOLUME, 30]);
     assert_eq!(volume(), 0.2, "not picked up");
     jogvision.send(&[0xb0, VOLUME, 24]);
@@ -352,6 +352,8 @@ impl S4 {
         };
         s4.keys[0] = 1;
         s4.faders[0] = 2;
+        // the tempo fader in its middle
+        s4.faders[S4_TEMPO + 1] = 0x08;
         s4.feed(s4.keys.clone());
         s4.feed(s4.faders.clone());
         s4
@@ -424,7 +426,8 @@ const S4_SHIFT: u8 = 0x08;
 const S4_HOT_CUE_1: u8 = 0x80;
 const BROWSE_KEYS: usize = 0x0f;
 const S4_LOAD_A: u8 = 0x10;
-/// The left deck's volume fader, 12 bits.
+/// The left deck's tempo and volume faders, 12 bits.
+const S4_TEMPO: usize = 9;
 const S4_VOLUME: usize = 55;
 /// Its encoder, a nibble counting turns: under shift, the tempo a step a turn.
 const S4_ENCODER: usize = 1;
@@ -472,8 +475,8 @@ fn a_hid_controller_plays_its_deck_from_its_reader_thread_and_lights_it_in_its_r
     // the volume fader, at its bottom, far from the setting the screen gave: it takes it once it
     // crosses it
     let volume = || lock(&bench.state.decks)[0].volume;
-    bench.perform("deck1.volume", Input::Value(0.5), Source::Interface { confirmed: false }).unwrap();
     s4.fader(S4_VOLUME, 1200);
+    bench.perform("deck1.volume", Input::Value(0.5), Source::Interface { confirmed: false }).unwrap();
     s4.fader(S4_VOLUME, 1900);
     assert_eq!(volume(), 0.5, "not picked up");
     s4.fader(S4_VOLUME, 2300);
@@ -484,7 +487,7 @@ fn a_hid_controller_plays_its_deck_from_its_reader_thread_and_lights_it_in_its_r
     s4.faders[S4_ENCODER] = 0x10;
     s4.feed(s4.faders.clone());
     s4.key(KEYS, S4_SHIFT, false);
-    assert!((lock(&bench.state.decks)[0].pitch - 1.001).abs() < 1e-9);
+    assert_eq!((lock(&bench.state.decks)[0].pitch * 1e9).round(), 1.001e9);
     let mut told = told(&bench);
     told.dedup();
     assert_eq!(told, [DONE_EVENT], "the volume and the tempo moved, for the interface to show");
@@ -695,6 +698,45 @@ fn a_pad_mode_key_is_answered_so_that_the_controller_changes_its_pads() {
     flx4.send(&[FLX4_PAD_FX_1[0], FLX4_PAD_FX_1[1], 0x7f]);
     assert_eq!(flx4.shown(FLX4_PAD_FX_1), Some(0x7f));
     assert_eq!(told(&flx4.bench), ["ui-action"], "the pads on the screen change too");
+}
+
+/// Its trim, then its low half.
+const FLX4_TRIM: [u8; 2] = [0xb0, 4];
+const FLX4_TRIM_LOW: [u8; 2] = [0xb0, 36];
+
+#[test]
+fn the_settings_go_where_the_knobs_of_a_controller_plugged_in_stand() {
+    let flx4 = Midi::plugged(FLX4);
+    let bench = &flx4.bench;
+    let trim = || lock(&bench.state.decks)[0].strip.trim;
+    let stands = |at: u8| {
+        flx4.send(&[FLX4_TRIM[0], FLX4_TRIM[1], at]);
+        flx4.send(&[FLX4_TRIM_LOW[0], FLX4_TRIM_LOW[1], at]);
+    };
+    let middle = trim();
+    stands(0);
+    let lowest = trim();
+    assert!(lowest < middle);
+    assert_eq!(told(bench), Vec::<String>::new(), "no knob was turned");
+
+    // unplugged while it plays, its knob turned, plugged in again
+    bench.load(0, 60.0, None);
+    flx4.tap(FLX4_PLAY);
+    bench.run(0.1);
+    told(bench);
+    let again = || {
+        flx4.controllers.close(FLX4);
+        let jog = JogSteps::new(flx4.controllers.jog_steps_per_turn(FLX4));
+        flx4.controllers.opened(bench, FLX4, FLX4.into(), jog, Link::Sent(Vec::new()));
+    };
+    again();
+    stands(127);
+    assert_eq!(trim(), lowest, "the jump would be heard");
+    flx4.tap(FLX4_PLAY);
+    bench.run(0.5);
+    again();
+    stands(127);
+    assert!(trim() > middle);
 }
 
 #[test]

@@ -544,10 +544,11 @@ mod tests {
     #[test]
     fn a_tempo_fader_picks_the_tempo_up_before_moving_it() {
         let bench = Bench::new();
+        assert_eq!(pitch(&bench, "DDJ", 0.0), Some(0.92), "where the fader stands");
         // the screen left the tempo at +4 %: the fader at -8 % does not jump it there
         set_pitch(&bench.state, 0, 1.04).unwrap();
         bench.sent();
-        assert_eq!(pitch(&bench, "DDJ", 0.0), None);
+        assert_eq!(pitch(&bench, "DDJ", 0.1), None);
         assert_eq!(pitch(&bench, "DDJ", 0.5), None);
         let picked = pitch(&bench, "DDJ", 0.8).unwrap();
         assert!((picked - 1.048).abs() < 1e-6);
@@ -558,6 +559,9 @@ mod tests {
     #[test]
     fn two_controllers_on_one_deck_each_pick_its_tempo_up_and_the_interface_sets_it() {
         let bench = Bench::new();
+        bench.load(0, 10.0, None);
+        bench.press("deck1.play", 1.0).unwrap();
+        bench.run(0.05);
         assert!(pitch(&bench, "DDJ", 0.5).is_some());
         assert_eq!(pitch(&bench, "CDJ", 0.9), None, "its fader is elsewhere");
         assert!(pitch(&bench, "DDJ", 0.55).is_some());

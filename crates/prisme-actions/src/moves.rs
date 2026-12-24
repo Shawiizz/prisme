@@ -111,6 +111,11 @@ impl Moves {
         true
     }
 
+    /// `device` was opened: its faders tell again where they stand.
+    pub fn forget(&mut self, device: &str) {
+        self.heard.remove(device);
+    }
+
     /// Whether the fader of `device` driving `target` was heard before, now that it is.
     fn was_heard(&mut self, device: &str, target: &Target) -> bool {
         if let Some(heard) = self.heard.get_mut(device) {
