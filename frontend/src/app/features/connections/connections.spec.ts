@@ -19,7 +19,12 @@ const CARD: DeviceSettings = {
   key: 'DDJ-FLX4',
   name: 'DDJ-FLX4',
   present: true,
-  controller: { port: 'DDJ-FLX4', model: 'DDJ-FLX4', mixesInSoftware: true },
+  controller: {
+    port: 'DDJ-FLX4',
+    model: 'DDJ-FLX4',
+    mixesInSoftware: true,
+    mixesHeadphones: true,
+  },
   drivers: [
     { backend: 'asio', outputs: 4, inputs: 0 },
     { backend: 'wasapi', outputs: 4, inputs: 0 },

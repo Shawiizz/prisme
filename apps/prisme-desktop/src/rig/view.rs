@@ -534,7 +534,8 @@ mod tests {
     }
 
     fn controller(name: &str, outputs: u16) -> Device {
-        let controller = Controller { port: name.into(), model: name.into(), mixes_in_software: true };
+        let (port, model) = (name.into(), name.into());
+        let controller = Controller { port, model, mixes_in_software: true, mixes_headphones: false };
         Device { controller: Some(controller), ..card(name, outputs, 0) }
     }
 

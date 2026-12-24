@@ -299,7 +299,7 @@ export class SettingMoved {
     }
   }
 
-  private mixerSetting(of: MixerSetting): Shown {
+  private mixerSetting(of: MixerSetting): Shown | null {
     const knobs = this.mixer.knobs();
     switch (of) {
       case 'crossfader':
@@ -316,7 +316,8 @@ export class SettingMoved {
         };
       default: {
         const { group, name } = MIXER_NAMES[of];
-        return knob(null, group(), name, knobs[of], of === 'balance');
+        const state = knobs[of];
+        return state && knob(null, group(), name, state, of === 'balance');
       }
     }
   }

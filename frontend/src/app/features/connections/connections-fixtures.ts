@@ -152,7 +152,12 @@ export function withMic(found: Schematic, first: number): Schematic {
   };
 }
 
-const FLX4: RigController = { port: 'DDJ-FLX4', model: 'DDJ-FLX4', mixesInSoftware: true };
+const FLX4: RigController = {
+  port: 'DDJ-FLX4',
+  model: 'DDJ-FLX4',
+  mixesInSoftware: true,
+  mixesHeadphones: true,
+};
 const FLX4_OUT = 'device:DDJ-FLX4:outputs';
 
 /** A controller with its sound card, the master and the headphones cabled to it: all there is. */

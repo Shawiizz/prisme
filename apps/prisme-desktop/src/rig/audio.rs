@@ -119,6 +119,7 @@ impl AppState {
     /// Puts the cables of `plan` on the audio running, which opens the devices of the plan: the
     /// engine takes them as it plays.
     pub fn rewire(&self, plan: Plan) {
+        self.follow_headphones(&plan);
         let (resolved, layout) = {
             let mut session = lock(&self.session);
             let Some(session) = session.as_mut() else { return };

@@ -382,6 +382,9 @@ pub struct AppState {
     pub refused: Mutex<Refused>,
     /// The controllers plugged in, as the connections have them.
     pub rig_controllers: Mutex<Vec<crate::rig::discovery::Plugged>>,
+    /// Whether the headphones are mixed by the controller they are plugged into, as the plan last
+    /// said (see [`AppState::follow_headphones`]).
+    headphones_mixed: AtomicBool,
     /// The devices plugged in, listed (see [`AppState::rig_devices`]).
     pub rig_listed: Mutex<crate::rig::Listed>,
     /// The tracks loaded on a deck whose analysis is awaited (see [`AppState::awaits_analysis`]).
@@ -667,6 +670,7 @@ impl AppState {
             busy_output: Mutex::new(None),
             refused: Mutex::default(),
             rig_controllers: Mutex::default(),
+            headphones_mixed: AtomicBool::new(false),
             rig_listed: Mutex::default(),
             awaited_analyses: AtomicUsize::new(0),
             carried: Mutex::default(),
@@ -1039,6 +1043,33 @@ impl AppState {
         }
     }
 
+    /// Whether the controller the headphones are plugged into mixes the cue and the master in
+    /// them: Prisme sends it the cue alone.
+    pub fn headphones_mixed(&self) -> bool {
+        self.headphones_mixed.load(Ordering::Relaxed)
+    }
+
+    /// What of the master Prisme mixes in the headphones: 0 for the cued decks only, 1 for the
+    /// master only.
+    pub fn cue_mix(&self) -> f32 {
+        if self.headphones_mixed() {
+            0.0
+        } else {
+            self.preferences.read(|p| p.mixer.cue_mix)
+        }
+    }
+
+    /// Has the headphones mixed by Prisme or by their controller, as `plan` cables them.
+    pub fn follow_headphones(&self, plan: &prisme_rig::Plan) {
+        let mixed = plan.headphones_mixed();
+        if self.headphones_mixed.swap(mixed, Ordering::Relaxed) != mixed {
+            if let Err(e) = self.send_if_running(Command::SetCueMix { mix: self.cue_mix() }) {
+                warn!("the engine was not told who mixes the headphones: {e}");
+            }
+            self.moved(Section::Mixer);
+        }
+    }
+
     /// Where everything is played on the running audio.
     pub fn routing(&self) -> OutputRouting {
         lock(&self.session).as_ref().map_or_else(OutputRouting::default, |s| s.resolved.routing)
@@ -1224,7 +1255,7 @@ impl AppState {
             Command::SetQuantizeStep { beats: preferences.dj.quantize_step.beats() },
             Command::PlayOnPastEnd { enabled: preferences.dj.play_on_past_end },
             Command::SetRouting { routing: resolved.routing },
-            Command::SetCueMix { mix: preferences.mixer.cue_mix },
+            Command::SetCueMix { mix: self.cue_mix() },
             Command::SetHeadphoneGain { gain: preferences.mixer.headphone_gain },
             Command::SetSplitCue { enabled: preferences.mixer.split_cue },
             Command::SetCrossfaderCurve { curve: preferences.mixer.crossfader_curve },

@@ -1606,7 +1606,10 @@ export type MixerKnobs = {
    * The crossfader, from 0 (left) to 1, back in the middle.
    */
   crossfader: FaderState;
-  cueMix: KnobState;
+  /**
+   * None while the controller the headphones are plugged into mixes them.
+   */
+  cueMix: KnobState | null;
   headphones: KnobState;
   main: KnobState;
   balance: KnobState;
@@ -2155,6 +2158,10 @@ export type RigController = {
    * Its faders and crossfader are for the software to mix by: it has no mixer of its own.
    */
   mixesInSoftware: boolean;
+  /**
+   * It mixes the cue and the master itself in the headphones plugged into it.
+   */
+  mixesHeadphones: boolean;
 };
 
 /**

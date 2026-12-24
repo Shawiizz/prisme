@@ -64,6 +64,8 @@ pub struct Controller {
     pub model: String,
     /// Its faders and crossfader are for the software to mix by: it has no mixer of its own.
     pub mixes_in_software: bool,
+    /// It mixes the cue and the master itself in the headphones plugged into it.
+    pub mixes_headphones: bool,
 }
 
 /// A device plugged in now: a sound card, and the controller that goes with it, or a controller
@@ -176,10 +178,9 @@ pub(crate) mod testing {
 
     /// A controller and its sound card, `mixes_in_software` if it has no mixer of its own.
     pub fn controller(name: &str, outputs: u16, mixes_in_software: bool) -> Device {
-        Device {
-            controller: Some(Controller { port: name.to_owned(), model: name.to_owned(), mixes_in_software }),
-            ..card(name, outputs, 0)
-        }
+        let (port, model) = (name.to_owned(), name.to_owned());
+        let controller = Controller { port, model, mixes_in_software, mixes_headphones: false };
+        Device { controller: Some(controller), ..card(name, outputs, 0) }
     }
 }
 

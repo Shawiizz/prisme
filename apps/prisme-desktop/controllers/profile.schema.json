@@ -4342,6 +4342,10 @@
       "$ref": "#/$defs/LightValues",
       "description": "The values of its lights by state, for those that do not tell their own."
     },
+    "mixesHeadphones": {
+      "description": "Its own knob mixes the cue and the master in the headphones plugged into it.",
+      "type": "boolean"
+    },
     "name": {
       "description": "The model, as the settings show it.",
       "type": "string"

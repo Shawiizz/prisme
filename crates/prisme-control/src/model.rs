@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// The version of the profile format, raised when profiles may use what an older Prisme does
 /// not read: a profile published after it was raised is left to the Prisme that reads it.
-pub const PROFILE_FORMAT: u32 = 5;
+pub const PROFILE_FORMAT: u32 = 6;
 
 /// Steps in a turn of a jog wheel whose model does not tell. Most controllers send
 /// hundreds; the number only scales scratches and nudges.
@@ -35,6 +35,9 @@ pub struct Model {
     pub driver: Option<String>,
     /// Steps in a turn of its jog wheels, measured on the controller.
     pub jog_steps_per_turn: f64,
+    /// It mixes the cue and the master itself in the headphones plugged into it, by a knob of its
+    /// own (a DDJ-FLX4's): mixed by Prisme too, they would be twice.
+    pub mixes_headphones: bool,
     /// Where the mapping comes from, when it is not Prisme's own.
     pub credits: String,
     /// Tried on the controller itself, not only read from another program's mapping.
@@ -317,6 +320,7 @@ mod tests {
             hid: None,
             driver: None,
             jog_steps_per_turn: JOG_STEPS_PER_TURN,
+            mixes_headphones: false,
             credits: String::new(),
             verified: false,
             variant: false,

@@ -90,6 +90,8 @@ pub struct Plan {
     /// The devices to come in by.
     pub inputs: Vec<Endpoint>,
     pub wiring: Wiring,
+    /// The devices that mix the cue and the master themselves in the headphones plugged into them.
+    pub mixing: Vec<DeviceKey>,
     /// The record that drives deck A is the one Prisme plays itself.
     pub simulated: bool,
     pub problems: Vec<Problem>,
@@ -117,6 +119,17 @@ impl Plan {
     /// ports differs, which the engine takes while it runs.
     pub fn same_devices(&self, other: &Self) -> bool {
         self.outputs == other.outputs && self.inputs == other.inputs && self.simulated == other.simulated
+    }
+
+    /// Whether the headphones are mixed by what they are plugged into: it plays the cue and the
+    /// master, and mixes them itself.
+    pub fn headphones_mixed(&self) -> bool {
+        let Wiring { master, headphones, .. } = &self.wiring;
+        let mixed = |slot: &Slot| {
+            self.mixing.contains(&self.outputs[slot.endpoint].device)
+                && master.iter().any(|m| m.endpoint == slot.endpoint)
+        };
+        !headphones.is_empty() && headphones.iter().all(mixed)
     }
 
     /// The plan for an audio that plays on at most `outputs` devices and comes in by at most
@@ -341,7 +354,9 @@ impl Builder<'_> {
 
 /// The plan of `rig` on the devices plugged in.
 pub fn plan(rig: &Rig, devices: &[Device], ctx: Context) -> Plan {
-    let mut builder = Builder { rig, devices, plan: Plan { decks: ctx.decks, ..Plan::default() } };
+    let mixes = |d: &&Device| d.controller.as_ref().is_some_and(|c| c.mixes_headphones);
+    let mixing = devices.iter().filter(mixes).map(|d| d.key.clone()).collect();
+    let mut builder = Builder { rig, devices, plan: Plan { decks: ctx.decks, mixing, ..Plan::default() } };
     let mut cables: Vec<_> = rig.cables.iter().collect();
     cables.sort_by_key(|c| rank(&c.from));
     for cable in cables {
@@ -432,6 +447,28 @@ mod tests {
         let resolved = resolved(&plan);
         assert_eq!(resolved.routing, OutputRouting::default());
         assert_eq!(resolved.record, None);
+    }
+
+    #[test]
+    fn a_controller_mixes_the_headphones_plugged_into_it_if_it_plays_the_master_too() {
+        let mut flx4 = controller("DDJ-FLX4", 4, true);
+        assert!(!planned(&[flx4.clone()]).headphones_mixed(), "one that does not");
+        flx4.controller.as_mut().unwrap().mixes_headphones = true;
+        assert!(planned(&[flx4.clone()]).headphones_mixed());
+        let devices = [flx4, card("UMC404HD", 4, 4)];
+        let wired = |edit: &dyn Fn(&mut Rig)| {
+            let mut rig = Rig::default();
+            rig.autowire(&devices, TWO);
+            edit(&mut rig);
+            plan(&rig, &devices, TWO).headphones_mixed()
+        };
+        assert!(wired(&|_| {}));
+        assert!(!wired(&|rig| {
+            rig.connect(Source::Master, out("UMC404HD", 0), 2).unwrap();
+            rig.disconnect(&Source::Master, &out("DDJ-FLX4", 0));
+        }));
+        assert!(!wired(&|rig| rig.connect(Source::Headphones, out("UMC404HD", 1), 2).unwrap()));
+        assert!(!wired(&|rig| rig.disconnect(&Source::Headphones, &out("DDJ-FLX4", 1))));
     }
 
     #[test]

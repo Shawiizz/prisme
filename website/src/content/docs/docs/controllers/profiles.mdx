@@ -65,6 +65,7 @@ The data folder is described on [MIDI learn and your own profile](/docs/controll
 | `variant` | `true` or `false` | `true` for another profile of a model, for a firmware or an edition of its own on the same ports: it is never chosen by itself, the model's profile is, and the settings offer it under the controller (see [Variants](/docs/controllers/#variants)). Default `false`. |
 | `driver` | text | The family of its [driver](#drivers) (`pioneer`, `numark`, `native-instruments-hid`…), for a model that does more than notes and controllers lit by their own values. |
 | `jogSteps` | number | Steps the controller sends for a whole turn of a jog wheel, measured on it. It sets how far a scratch moves the track. Default 720; a HID driver gives its own. |
+| `mixesHeadphones` | `true` or `false` | `true` for a controller that mixes the cue and the master itself in the headphones plugged into it, by a knob of its own: Prisme sends them the cued decks alone. Default `false`. |
 | `channels` | object | The MIDI channels of the decks. See [Sides and decks](#sides-and-decks). |
 | `sides` | list | The halves of the controller. See [Sides and decks](#sides-and-decks). |
 | `deck` | object | The controls of each side, by name. See [Controls](#controls). |
@@ -329,4 +330,4 @@ PRISME_WRITE_PROFILES=1 cargo test -p prisme-desktop controller_profiles   # wri
 
 A profile changed or added then gets a later revision in the index. The same tests (`controller_profiles`) also check every shipped profile: that it reads without a problem, that every action it names exists, that only encoders drive actions of the kind *encoder*, and that its pages, meters and rings show what the app has. `cargo run -p prisme-control --example compiled -- <file>` prints what a profile is read into, to compare two versions of it.
 
-The format has a version (5 today). A profile using what an older Prisme does not read is published with the newer version, and that Prisme keeps its own copy.
+The format has a version (6 today). A profile using what an older Prisme does not read is published with the newer version, and that Prisme keeps its own copy.

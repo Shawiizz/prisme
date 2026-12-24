@@ -1,7 +1,8 @@
 //! Whether an action can do anything as its deck stands. One that cannot (a stem of a track not
 //! separated where the deck plays, the key of a deck without a track, its place in none, its
 //! tempo fader while a record gives the tempo, any action of a deck not in use, the
-//! trim, EQ, volume and crossfader of the software mixer while the decks go to an external one)
+//! trim, EQ, volume and crossfader of the software mixer while the decks go to an external one,
+//! the mix of the headphones while a controller makes it)
 //! changes nothing when its control moves, says nothing either, and its light and its ring are
 //! off until it can again, on a controller as on the screen, where its control is disabled.
 
@@ -54,13 +55,15 @@ pub fn available(seen: &impl Sees, target: &Target) -> bool {
 }
 
 /// Whether `target`, none of a deck's, can do anything: the crossfader and the unit of effects
-/// only while Prisme mixes, the unit put on a deck in use.
+/// only while Prisme mixes, the unit put on a deck in use, the mix of the headphones unless the
+/// controller they are plugged into makes it.
 fn mixer_available(seen: &impl Sees, target: &Target) -> bool {
     match target {
         Target::Unit(UnitAction::On(UnitOn::Deck(deck), _)) => {
             seen.mixer().internal && *deck < seen.decks_in_use()
         }
         Target::Unit(_) => seen.mixer().internal,
+        Target::Mixer(MixerAction::CueMix) => !seen.mixer().headphones_mixed,
         Target::Mixer(
             MixerAction::Crossfader
             | MixerAction::CrossfaderCurve

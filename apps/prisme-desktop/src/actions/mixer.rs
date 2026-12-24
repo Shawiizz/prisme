@@ -82,7 +82,8 @@ pub fn set_crossfader(state: &AppState, auto_dj: Option<&AutoDj>, position: f32)
 
 /// Headphones: 0 = cued decks only, 1 = master only.
 pub fn set_cue_mix(state: &AppState, mix: f32) -> AppResult<()> {
-    state.set_mixer(|m| m.cue_mix = mix, Command::SetCueMix { mix })
+    state.update_preferences(|p| p.mixer.cue_mix = mix);
+    state.send_if_running(Command::SetCueMix { mix: state.cue_mix() })
 }
 
 /// -1 = the master on the left only, 1 = on the right only.
@@ -187,6 +188,58 @@ pub fn send_talkover(state: &AppState) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actions::{bench::Bench, Source};
+    use prisme_actions::input::Input;
+    use prisme_rig::{DeviceKey, Driver, Endpoint, Plan, Slot, Wiring};
+
+    /// The master on outputs 1-2 of a controller and the headphones on 3-4, which it mixes itself.
+    fn mixed_by_the_controller() -> Plan {
+        let (device, slot) = (DeviceKey::new("FLX4"), |first| Slot { endpoint: 0, first });
+        let driver = Driver {
+            backend: Default::default(),
+            output: None,
+            input: None,
+            outputs: 4,
+            inputs: 0,
+            sample_rate: 48_000,
+            buffer_range: None,
+        };
+        let name = "FLX4".into();
+        Plan {
+            outputs: vec![Endpoint {
+                device: device.clone(),
+                name,
+                driver,
+                buffer_frames: None,
+                channels: 4,
+            }],
+            wiring: Wiring { master: vec![slot(0)], headphones: vec![slot(2)], ..Wiring::default() },
+            mixing: vec![device],
+            ..Plan::default()
+        }
+    }
+
+    #[test]
+    fn a_controller_that_mixes_its_headphones_is_sent_the_cue_alone() {
+        let bench = Bench::new();
+        let turn = |to| {
+            let screen = Source::Interface { confirmed: false };
+            bench.perform("mixer.cueMix", Input::Value(to), screen).unwrap();
+        };
+        let mixes = |bench: &Bench| {
+            let sent = bench.sent().into_iter();
+            sent.filter_map(|c| if let Command::SetCueMix { mix } = c { Some(mix) } else { None })
+                .collect::<Vec<_>>()
+        };
+        turn(0.5);
+        assert_eq!(mixes(&bench), [0.5]);
+        bench.state.follow_headphones(&mixed_by_the_controller());
+        assert_eq!(mixes(&bench), [0.0]);
+        turn(1.0);
+        assert_eq!(mixes(&bench), [0.0], "kept, not heard");
+        bench.state.follow_headphones(&Plan::default());
+        assert_eq!(mixes(&bench), [1.0], "the headphones plugged in elsewhere");
+    }
 
     #[test]
     fn fader_start_plays_as_the_fader_opens_and_stops_as_it_closes() {

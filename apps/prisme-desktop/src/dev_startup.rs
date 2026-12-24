@@ -74,6 +74,7 @@ pub fn fake_devices() -> Option<Vec<Device>> {
                 port: name.to_owned(),
                 model: model.to_owned(),
                 mixes_in_software,
+                mixes_headphones: true,
             }),
             is_default,
             built_in: false,

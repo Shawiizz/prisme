@@ -151,6 +151,7 @@ impl Controllers {
                         port: port.clone(),
                         model: known.model.name.clone(),
                         mixes_in_software: known.model.mixes_in_software(),
+                        mixes_headphones: known.model.mixes_headphones,
                     },
                     ports: known.model.ports.clone(),
                 })

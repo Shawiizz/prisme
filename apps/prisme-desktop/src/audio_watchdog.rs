@@ -100,7 +100,9 @@ pub fn start(app: AppHandle) {
                         last_periods = None;
                         continue;
                     }
-                    let saved = state.rig_settings();
+                    let plan = state.rig_plan();
+                    state.follow_headphones(&plan);
+                    let saved = settings_of(&plan);
                     if take_the_card_let_go(&state, id, &saved, &settings) {
                         last_periods = None;
                         continue;
@@ -413,6 +415,7 @@ mod tests {
                 port: "FLX4".into(),
                 model: "FLX4".into(),
                 mixes_in_software: true,
+                mixes_headphones: true,
             },
             ports: Vec::new(),
         };
