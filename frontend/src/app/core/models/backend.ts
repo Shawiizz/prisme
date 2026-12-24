@@ -1525,7 +1525,7 @@ export type LiveState = {
 };
 
 /**
- * An edge of a loop: where it starts, or where it ends.
+ * An end of a loop: where it starts, or where it ends.
  */
 export type LoopEdge = "in" | "out";
 
@@ -1537,6 +1537,10 @@ export type LoopStatus = {
    * Start marked by LOOP IN, waiting for LOOP OUT.
    */
   loopInS: number | null;
+  /**
+   * The edge the jog wheel of its controller moves.
+   */
+  adjusted: LoopEdge | null;
 };
 
 /**
@@ -2732,7 +2736,7 @@ export type Tempo = {
  */
 export type TempoFader = {
   /**
-   * It does not set the tempo: a record does, or the sync.
+   * It moves nothing: a record gives the tempo, or the sync one past its range.
    */
   held: boolean;
   /**
@@ -3028,6 +3032,8 @@ export type DeckActionId =
   | `fx${number}`
   | `fx${number}.amount`
   | `fx${number}.beats`
+  | `fx${number}.beats.double`
+  | `fx${number}.beats.halve`
   | `fx${number}.bitcrusher`
   | `fx${number}.echo`
   | `fx${number}.filter`
@@ -3048,6 +3054,8 @@ export type DeckActionId =
   | `fx${number}.reverb`
   | "fx.amount"
   | "fx.beats"
+  | "fx.beats.double"
+  | "fx.beats.halve"
   | "fx.bitcrusher"
   | "fx.chain"
   | "fx.chain.off"
@@ -3119,6 +3127,9 @@ export type DeckActionId =
   | "loop.double"
   | "loop.halve"
   | "loop.in"
+  | "loop.in.adjust"
+  | "loop.in.adjust.off"
+  | "loop.in.adjust.on"
   | "loop.in.goto"
   | "loop.in.move"
   | "loop.in.move.back"
@@ -3127,6 +3138,9 @@ export type DeckActionId =
   | "loop.move.back"
   | "loop.move.forward"
   | "loop.out"
+  | "loop.out.adjust"
+  | "loop.out.adjust.off"
+  | "loop.out.adjust.on"
   | "loop.out.goto"
   | "loop.out.move"
   | "loop.out.move.back"
@@ -3141,6 +3155,14 @@ export type DeckActionId =
   | "outro.end.delete"
   | "outro.start"
   | "outro.start.delete"
+  | "pads.cues"
+  | "pads.cut"
+  | "pads.fx"
+  | "pads.jump"
+  | "pads.loops"
+  | "pads.roll"
+  | "pads.sampler"
+  | "pads.slice"
   | "passthrough"
   | "passthrough.off"
   | "passthrough.on"
@@ -3300,6 +3322,8 @@ export type GlobalActionId =
   | `unit.fx${number}`
   | `unit.fx${number}.amount`
   | `unit.fx${number}.beats`
+  | `unit.fx${number}.beats.double`
+  | `unit.fx${number}.beats.halve`
   | `unit.fx${number}.bitcrusher`
   | `unit.fx${number}.echo`
   | `unit.fx${number}.filter`
@@ -3319,6 +3343,8 @@ export type GlobalActionId =
   | `unit.fx${number}.reverb`
   | "unit.fx.amount"
   | "unit.fx.beats"
+  | "unit.fx.beats.double"
+  | "unit.fx.beats.halve"
   | "unit.fx.bitcrusher"
   | "unit.fx.chain"
   | "unit.fx.chain.off"

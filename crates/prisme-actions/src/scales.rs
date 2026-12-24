@@ -136,7 +136,17 @@ pub struct Tempo {
 impl Tempo {
     /// Where the fader stands at this tempo, the middle being the track's own.
     pub fn position(self) -> f32 {
-        (0.5 + (self.ratio - 1.0) / (2.0 * self.range)).clamp(0.0, 1.0) as f32
+        self.place().clamp(0.0, 1.0)
+    }
+
+    /// Its position, past the ends of its travel for a tempo out of its range.
+    pub fn place(self) -> f32 {
+        (0.5 + (self.ratio - 1.0) / (2.0 * self.range)) as f32
+    }
+
+    /// The tempo is one its fader reaches.
+    pub fn within(self) -> bool {
+        (self.ratio - 1.0).abs() <= self.range + 1e-9
     }
 
     /// The tempo the fader gives at `position`.

@@ -141,6 +141,7 @@ fn deck_view(
         vinyl: d.vinyl_enabled,
         vinyl_mode: d.vinyl_mode,
         jog_scratch: d.jog_scratch,
+        loop_adjusted: d.loop_adjust.map(|adjust| adjust.edge),
         repeat: d.repeat,
         mute: d.mute,
         passthrough: d.passthrough,

@@ -9,7 +9,7 @@
   },
   "sides": [{"name": "left", "decks": [1]}, {"name": "right", "decks": [2]}],
   "deck": {
-    "play": {"note": 42, "do": "play", "chord": {"with": "chord-key", "do": "sync.once"}},
+    "play": {"note": 42, "do": "play", "chord": {"with": "chord-key", "do": "sync"}},
     "cue": {"note": 43, "do": "cue", "chord": {"with": "chord-key", "do": "grid.here"}, "light": {"on": 0, "paused": 0, "off": 0, "pressed": 127}},
     "jog-touch": {"note": 32, "do": "jog.touch"},
     "jog": {"cc": 54, "do": "jog", "encoding": "relativeOffset"},

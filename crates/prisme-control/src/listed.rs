@@ -96,6 +96,7 @@ fn deck_actions() -> Vec<DeckAction> {
     all.extend((0..ROLLS).map(Roll));
     all.extend((0..SLICES).map(Slice));
     all.extend((0..CUTS).map(Cut));
+    all.extend(PadMode::NAMED.iter().map(|mode| Pads(*mode)));
     all.extend([Pitch, Volume, Trim]);
     all.extend(Band::NAMED.iter().map(|band| Eq(*band)));
     all.extend(Band::NAMED.iter().map(|band| EqKill(*band)));
@@ -142,6 +143,11 @@ fn deck_actions() -> Vec<DeckAction> {
         LoopOutMoveBack,
         LoopOutMoveForward,
         LoopOutMove,
+    ]);
+    for switch in [DeckSwitch::LoopInAdjust, DeckSwitch::LoopOutAdjust] {
+        all.extend(switched(switch));
+    }
+    all.extend([
         GridHere,
         GridBar,
         GridPin,
@@ -191,6 +197,7 @@ fn fx_actions(focused: bool) -> Vec<(usize, FxAction)> {
     actions.extend([FxAction::Next, FxAction::Previous]);
     actions.extend(Effect::NAMED.iter().map(|effect| FxAction::Effect(*effect)));
     actions.extend([FxAction::Mix, FxAction::Amount, FxAction::Param2, FxAction::Beats]);
+    actions.extend([FxAction::BeatsHalve, FxAction::BeatsDouble]);
     actions.extend([FxAction::Period, FxAction::Kind]);
     actions.extend(focused.then_some(FxAction::Focus));
     actions.push(FxAction::Held);

@@ -1,12 +1,16 @@
 //! Pioneer DDJ controllers.
 
-use super::{meter_scale, Driver, Level, Out, Shown, Shows};
+use super::models::pioneer::MODELS;
+use super::{messages, meter_scale, Driver, Level, Out, Shown, Shows};
 use crate::message::Control;
 use crate::source::Measure;
 
 pub(super) fn driver(model: &str) -> Option<Box<dyn Driver>> {
     match model {
         "Pioneer DDJ-SB2" => Some(Box::new(DdjSb2)),
+        "Pioneer DDJ-FLX4" => {
+            messages::driver(MODELS, model).map(|sending| Box::new(DdjFlx4 { sending }) as Box<dyn Driver>)
+        }
         "Pioneer DDJ-FLX10" => Some(Box::new(DdjFlx10)),
         _ => None,
     }
@@ -58,6 +62,42 @@ impl Driver for DdjSb2 {
                 None => 0,
             };
             out.light(Self::meter(deck), value);
+        }
+    }
+}
+
+/// The DDJ-FLX4: it takes its pads to a mode once the key of that mode, pressed, is lit by what it
+/// is sent; the key of the mode it leaves, it puts out by itself.
+struct DdjFlx4 {
+    /// What it is sent on opening, on closing and while it is open.
+    sending: Box<dyn Driver>,
+}
+
+impl DdjFlx4 {
+    const DECKS: u8 = 2;
+    /// HOT CUE, PAD FX 1, BEAT JUMP and SAMPLER, then their second modes under shift: KEYBOARD,
+    /// PAD FX 2, BEAT LOOP and KEY SHIFT.
+    const MODES: [u8; 8] = [0x1b, 0x1e, 0x20, 0x22, 0x69, 0x6b, 0x6d, 0x6f];
+}
+
+impl Driver for DdjFlx4 {
+    fn open(&mut self, out: &mut dyn Out) {
+        self.sending.open(out);
+    }
+
+    fn close(&mut self, out: &mut dyn Out) {
+        self.sending.close(out);
+    }
+
+    fn show(&mut self, shown: &dyn Shown, out: &mut dyn Out) {
+        self.sending.show(shown, out);
+    }
+
+    fn key(&mut self, key: Control, out: &mut dyn Out) {
+        if let Control::Note(key) = key {
+            if key.channel < Self::DECKS && Self::MODES.contains(&key.number) {
+                out.send(&[0x90 | key.channel, key.number, 0x7f]);
+            }
         }
     }
 }
@@ -149,6 +189,23 @@ mod tests {
         sb2.show(&shown, &mut sent);
         let meter = |deck| Control::control_change(deck, 2);
         assert_eq!(sent.lights, [(meter(0), 117), (meter(1), 0), (meter(2), 119), (meter(3), 0)]);
+    }
+
+    #[test]
+    fn the_flx4_takes_its_pads_to_a_mode_once_its_key_is_answered() {
+        let mut flx4 = driver("Pioneer DDJ-FLX4").unwrap();
+        let mut sent = Sent::default();
+        flx4.open(&mut sent);
+        assert_eq!(sent.messages[0], [0x9f, 0x00, 0x7f], "what it is sent on opening goes too");
+        let mut answers = |channel, number| {
+            sent.messages.clear();
+            flx4.key(Control::note(channel, number), &mut sent);
+            std::mem::take(&mut sent.messages)
+        };
+        assert_eq!(answers(0, 0x1e), [[0x90, 0x1e, 0x7f]], "PAD FX 1 of deck 1");
+        assert_eq!(answers(1, 0x6d), [[0x91, 0x6d, 0x7f]], "BEAT LOOP of deck 2");
+        assert!(answers(0, 0x0b).is_empty(), "PLAY is lit by what it does");
+        assert!(answers(7, 0x20).is_empty(), "a pad is not a mode");
     }
 
     #[test]

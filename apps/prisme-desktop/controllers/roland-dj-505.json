@@ -14,7 +14,7 @@
     "play": {"note": 0, "channel": "channels2", "do": "play", "light": {"on": 127, "off": 0}},
     "cue": {"note": 1, "channel": "channels2", "do": "cue", "light": {"on": 127, "off": 0, "paused": {"blink": [127, 0], "ms": 500}}},
     "start": {"note": 5, "channel": "channels2", "do": "start", "shows": "cue", "light": {"on": 127, "off": 0, "paused": {"blink": [127, 0], "ms": 500}}},
-    "sync-once": {"note": 2, "channel": "channels2", "do": "sync.once", "hold": {"do": "sync", "ms": 275}, "shows": "sync", "light": {"on": 127, "off": 0}},
+    "sync-once": {"note": 2, "channel": "channels2", "do": "sync", "hold": {"do": "sync.once", "ms": 275}, "light": {"on": 127, "off": 0}},
     "sync": {"note": 3, "channel": "channels2", "do": "sync", "hold": {"do": "general.quantize", "ms": 275}, "light": {"on": 0, "off": 127}},
     "keylock": {"note": 13, "channel": "channels2", "do": "keylock", "light": {"on": 127, "off": 0}},
     "tempoRange": {"note": 14, "channel": "channels2", "do": "tempoRange", "shows": "keylock", "light": {"on": 127, "off": 0}},

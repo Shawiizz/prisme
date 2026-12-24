@@ -30,6 +30,15 @@ impl Pickup {
         self.previous = Some(position);
         self.given = None;
     }
+
+    /// How far the control came to be at `position`, for a setting it moves from wherever that
+    /// stands; none on its first move, its place not known before. It picks the setting up again
+    /// before it drives it by its position.
+    pub fn travelled(&mut self, position: f32) -> Option<f32> {
+        let by = self.previous.map(|previous| position - previous);
+        self.lose(position);
+        by
+    }
 }
 
 #[cfg(test)]
@@ -59,6 +68,16 @@ mod tests {
         assert!(pickup.takes(0.6, 0.5));
         // the screen moved it to 0.9 meanwhile
         assert!(!pickup.takes(0.62, 0.9));
+        assert!(pickup.takes(0.95, 0.9));
+    }
+
+    #[test]
+    fn a_control_moving_its_setting_by_as_much_as_it_moves_picks_it_up_again() {
+        let mut pickup = Pickup::default();
+        assert_eq!(pickup.travelled(0.5), None, "where it was is not known");
+        assert_eq!(pickup.travelled(0.75), Some(0.25));
+        assert_eq!(pickup.travelled(0.5), Some(-0.25));
+        assert!(!pickup.takes(0.51, 0.9));
         assert!(pickup.takes(0.95, 0.9));
     }
 

@@ -1,0 +1,50 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 18px;
+}
+
+.effect {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 16px;
+  padding: 0 6px;
+  overflow: hidden;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.beats {
+  min-width: 18px;
+  font-family: var(--pr-font-mono);
+  font-size: 10px;
+  color: var(--pr-text-2);
+}
+
+.level {
+  flex: 1;
+  min-width: 16px;
+  height: 3px;
+  background: var(--pr-raise-2);
+  i {
+    display: block;
+    height: 100%;
+    background: var(--pr-text-2);
+  }
+}
+
+.place {
+  padding: 0 3px;
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 13px;
+  color: var(--pr-on-light);
+  background: var(--pr-light);
+}

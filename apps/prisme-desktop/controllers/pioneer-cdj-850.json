@@ -17,7 +17,7 @@
     "reloop": {"note": 8, "do": "reloop"},
     "loop-halve": {"note": 12, "do": "loop.halve"},
     "loop-double": {"note": 11, "do": "loop.double"},
-    "sync-once": {"note": 10, "do": "sync.once"},
+    "sync-once": {"note": 10, "do": "sync"},
     "hotcue1": {"note": 24, "do": "hotcue1"},
     "hotcue2": {"note": 25, "do": "hotcue2"},
     "hotcue3": {"note": 26, "do": "hotcue3"},

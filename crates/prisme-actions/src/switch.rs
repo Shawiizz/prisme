@@ -2,7 +2,7 @@
 //! quantize…): which one a target turns and how, and whether it is on, read once for its key's
 //! light and for what its key turns it to.
 
-use crate::view::Sees;
+use crate::view::{LoopEdge, Sees};
 use prisme_control::{
     DeckAction, DeckSwitch, FxAction, GeneralAction, MixerAction, MixerSwitch, Target, Turn, UnitAction,
     UnitOn,
@@ -81,6 +81,9 @@ impl Switch {
                 LiveSource::Aux => mixer.aux,
             }
         };
+        let adjusts = |deck: usize, edge| {
+            sees.status(deck).looping.active && sees.deck(deck).loop_adjusted == Some(edge)
+        };
         match self {
             Switch::Deck(deck, switch) => match switch {
                 DeckSwitch::Sync => sees.status(deck).sync.locked,
@@ -94,6 +97,8 @@ impl Switch {
                 DeckSwitch::Passthrough => sees.deck(deck).passthrough,
                 DeckSwitch::Vinyl => sees.deck(deck).vinyl,
                 DeckSwitch::JogScratch => sees.deck(deck).jog_scratch,
+                DeckSwitch::LoopInAdjust => adjusts(deck, LoopEdge::In),
+                DeckSwitch::LoopOutAdjust => adjusts(deck, LoopEdge::Out),
                 DeckSwitch::FxChain => sees.deck(deck).fx.enabled,
             },
             Switch::Fx(deck, slot) => sees.deck(deck).fx.slots[slot].enabled,
@@ -139,5 +144,15 @@ mod tests {
         v.status.decks[0].sync.locked = true;
         assert_eq!(turned("deck1.sync.on", &v), Some(true), "the engine's own");
         assert_eq!(turned("deck1.play", &v), None);
+    }
+
+    #[test]
+    fn the_jog_moves_an_end_of_the_loop_only_while_it_plays() {
+        let mut v = view();
+        v.decks[0].loop_adjusted = Some(LoopEdge::Out);
+        assert_eq!(turned("deck1.loop.out.adjust", &v), Some(true), "no loop plays");
+        v.status.decks[0].looping.active = true;
+        assert_eq!(turned("deck1.loop.out.adjust", &v), Some(false));
+        assert_eq!(turned("deck1.loop.in.adjust", &v), Some(true), "the other end");
     }
 }

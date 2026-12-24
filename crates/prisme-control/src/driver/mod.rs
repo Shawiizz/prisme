@@ -51,6 +51,8 @@ pub trait Driver: Send {
     fn close(&mut self, _out: &mut dyn Out) {}
     /// What it shows at a tick of the clock.
     fn show(&mut self, _shown: &dyn Shown, _out: &mut dyn Out) {}
+    /// A key of the controller was pressed or let go.
+    fn key(&mut self, _key: Control, _out: &mut dyn Out) {}
 }
 
 /// The driver `name` for the model `model`; `None` for a driver or a model this Prisme does

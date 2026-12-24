@@ -4,9 +4,32 @@ import { ControlState } from '../../../core/models/engine';
 import { EngineService } from '../../../core/services/engine.service';
 import { LayerService } from '../../../core/services/layer.service';
 import { ConsoleMixer } from './console-mixer';
-import type { DeckSettings, EngineStatus, KnobState, StemKnob } from '../../../core/models/backend';
+import type {
+  DeckSettings,
+  EngineStatus,
+  FxUnit,
+  KnobState,
+  StemKnob,
+} from '../../../core/models/backend';
 
 const KNOB: KnobState = { at: 0.5, reads: { db: 0 }, home: 0.5 };
+
+const ECHO = {
+  kind: 'echo',
+  enabled: false,
+  mix: 0.4,
+  amount: 0.5,
+  param2: 0.5,
+  beats: 0.5,
+} as const;
+/** The mixer's effects, on `decks`. */
+const unit = (decks: FxUnit['decks'], master = false): FxUnit => ({
+  slots: [ECHO, ECHO, ECHO],
+  enabled: true,
+  master,
+  decks,
+  saved: null,
+});
 
 const STEMS: StemKnob[] = [
   { part: 'vocals', level: 1, on: true, waiting: false, ready: true },
@@ -27,7 +50,10 @@ describe('ConsoleMixer', () => {
     const engine = TestBed.inject(EngineService);
     engine.controls.set({
       routing: { internal },
-      mixer: { knobs: { crossfader: { at: 0.2, home: 0.5 }, cueMix: KNOB, headphones: KNOB } },
+      mixer: {
+        knobs: { crossfader: { at: 0.2, home: 0.5 }, cueMix: KNOB, headphones: KNOB },
+        unit: unit([false, false, false, false]),
+      },
     } as unknown as ControlState);
     engine.decks.set(
       Array.from({ length: count }, () => ({
@@ -140,6 +166,24 @@ describe('ConsoleMixer', () => {
     expect(all(fixture, '.layers button').map((tile) => tile.getAttribute('aria-pressed'))).toEqual(
       ['false', 'true'],
     );
+  });
+
+  it("shows the mixer's effects once a controller puts them on a deck, their key on them", () => {
+    const { fixture, performed } = shown(true);
+    expect(all(fixture, 'app-beat-fx')).toHaveLength(0);
+    const engine = TestBed.inject(EngineService);
+    engine.controls.update((c) => ({
+      ...c!,
+      mixer: { ...c!.mixer, unit: unit([false, true, false, false]) },
+    }));
+    fixture.detectChanges();
+    const [effects] = all(fixture, 'app-beat-fx');
+    const text = (selector: string) =>
+      Array.from(effects.querySelectorAll(selector), (shown) => shown.textContent?.trim());
+    expect([text('button'), text('.beats'), text('.place')]).toEqual([['Echo'], ['1/2'], ['B']]);
+    expect(effects.querySelector<HTMLElement>('.level i')!.style.width).toBe('40%');
+    effects.querySelector('button')!.click();
+    expect(performed).toEqual([['unit.fx.on', 1]]);
   });
 
   it('cannot show stems for a track that is not separated', () => {

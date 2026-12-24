@@ -49,7 +49,7 @@
     "deck1-eq-mid-kill": {"note": 89, "do": "deck1.eq.mid.kill"},
     "deck1-eq-high-kill": {"note": 91, "do": "deck1.eq.high.kill"},
     "deck1-reverse-held": {"note": 95, "do": "deck1.reverse.held"},
-    "deck1-sync-once": {"note": 97, "do": "deck1.sync.once"},
+    "deck1-sync": {"note": 97, "do": "deck1.sync"},
     "deck1-fx-flanger": {"note": 99, "do": "deck1.fx.flanger"},
     "deck2-loop-halve": {"note": 68},
     "mode-loop-held-5": {"note": 70, "do": ["page.held", "deck2.loop.1"], "held": true},
@@ -64,7 +64,7 @@
     "deck2-eq-mid-kill": {"note": 88, "do": "deck2.eq.mid.kill"},
     "deck2-eq-high-kill": {"note": 90, "do": "deck2.eq.high.kill"},
     "deck2-reverse-held": {"note": 94, "do": "deck2.reverse.held"},
-    "deck2-sync-once": {"note": 96, "do": "deck2.sync.once"},
+    "deck2-sync": {"note": 96, "do": "deck2.sync"},
     "deck2-fx-flanger": {"note": 98, "do": "deck2.fx.flanger"}
   },
   "pages": {

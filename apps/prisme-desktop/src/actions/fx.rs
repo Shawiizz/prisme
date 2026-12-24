@@ -35,7 +35,14 @@ fn set_slot(
     }
 }
 
+///
+/// The unit turned on while it plays nowhere goes on the master: a controller may not have told yet
+/// where its switch puts it.
 pub fn set_fx_enabled(state: &AppState, chain: Chain, slot: usize, enabled: bool) -> AppResult<()> {
+    let nowhere = lock(&state.unit).is_nowhere();
+    if enabled && chain == Chain::Unit && nowhere {
+        set_unit_on(state, UnitOn::Master, true)?;
+    }
     set_slot(state, chain, slot, |fx| fx.enabled = enabled, Command::SetFxEnabled { chain, slot, enabled })
 }
 

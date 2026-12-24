@@ -1,9 +1,10 @@
 //! The actions the interface asks for, as a controller's are: by their target, in the order
 //! the interface sent them (it sends each once the one before reached Prisme).
 
-use crate::actions::{Actions, Edge};
+use crate::actions::Actions;
 use crate::commands::{replying, Outcome};
 use crate::error::AppResult;
+use prisme_actions::view::LoopEdge;
 use prisme_library::CueSlot;
 use std::path::PathBuf;
 use tauri::ipc::Channel;
@@ -36,7 +37,7 @@ pub async fn drag_cue(app: AppHandle, deck: usize, slot: CueSlot, seconds: f64, 
 pub async fn drag_loop_edge(
     app: AppHandle,
     deck: usize,
-    edge: Edge,
+    edge: LoopEdge,
     seconds: f64,
     reply: Channel<Outcome<()>>,
 ) {

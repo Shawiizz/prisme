@@ -134,9 +134,12 @@ pub fn refuses(action: DeckAction, set: impl FnOnce() -> bool) -> bool {
             | DeckSwitch::Passthrough
             | DeckSwitch::Vinyl
             | DeckSwitch::JogScratch
+            | DeckSwitch::LoopInAdjust
+            | DeckSwitch::LoopOutAdjust
             | DeckSwitch::FxChain,
             _,
         )
+        | DeckAction::Pads(_)
         | DeckAction::VinylAbsolute
         | DeckAction::VinylRelative
         | DeckAction::VinylNext

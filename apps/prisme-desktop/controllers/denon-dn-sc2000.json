@@ -12,7 +12,7 @@
   "deck": {
     "jog": {"cc": 81, "do": "jog", "encoding": "relativeOffset", "shift": {"do": "library.preview.seek", "encoding": "relativeOffset"}},
     "jog-touch": {"note": 81, "do": "jog.touch"},
-    "sync-once": {"note": 107, "do": "sync.once"},
+    "sync-once": {"note": 107, "do": "sync"},
     "pitch": {"pitchBend": true, "do": "pitch", "invert": true},
     "bend-down": {"note": 13, "do": "bend.down"},
     "bend-up": {"note": 12, "do": "bend.up"},

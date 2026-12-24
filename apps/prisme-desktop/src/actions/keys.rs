@@ -3,8 +3,8 @@
 //! fired by the backend's clock, as a controller's key with a hold is.
 
 use crate::state::lock;
+use prisme_actions::available::available;
 use prisme_actions::hold::{interface_rule, Pressed, Release};
-use prisme_actions::screen;
 use prisme_actions::view::View;
 use prisme_control::{DeckAction, Target};
 use std::sync::Mutex;
@@ -77,18 +77,18 @@ impl Keys {
     }
 
     /// The keys whose time came at `now_s` in `view` and the action each performs: the holds of
-    /// the keys held long enough, the tempo keys stepping on, but on a deck whose tempo something
-    /// else holds (sync, a record), where they stop. Each is performed, then said `fired`.
+    /// the keys held long enough, the tempo keys stepping on, but on a deck whose tempo they do not
+    /// move (a record gives it), where they stop. Each is performed, then said `fired`.
     pub fn due(&self, now_s: f64, view: &View) -> Vec<(Target, Target)> {
         let mut held = lock(&self.0);
         held.retain(|k| match k.target {
             Target::Deck(
-                deck,
+                _,
                 DeckAction::TempoUp
                 | DeckAction::TempoDown
                 | DeckAction::TempoUpCoarse
                 | DeckAction::TempoDownCoarse,
-            ) => deck < view.decks_in_use && !screen::tempo_held(view, deck),
+            ) => available(view, &k.target),
             _ => true,
         });
         held.iter_mut()
@@ -207,7 +207,7 @@ mod tests {
         let down = target("deck1.tempo.down");
         keys.press(&down, 1.0, 0.0);
         let synced = seen(true);
-        assert!(screen::tempo_held(&synced, 0), "the fixture's deck locked by sync");
+        assert!(!available(&synced, &down), "the fixture's deck locked by sync, none leading");
         assert_eq!(fire(&keys, 0.5, &synced), []);
         assert_eq!(fire(&keys, 0.6, &view()), [], "its release never came: it does not go on later");
     }

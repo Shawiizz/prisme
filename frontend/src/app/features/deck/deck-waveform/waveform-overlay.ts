@@ -196,14 +196,17 @@ export class OverlayPainter {
   }
 
   /** A tab inside each edge of the stored loop, under the cues' flags, to take it by: over the
-   * audio and the grid, which would hide it. */
+   * audio and the grid, which would hide it. The edge a jog wheel moves is a bar all along. */
   drawLoopTabs(ctx: CanvasRenderingContext2D, loop: LoopStatus | null, view: View) {
     if (loop?.startS == null || loop.endS == null) return;
     const r = view.ratio;
     const [top, width, height] = [LOOP_TAB.top * r, LOOP_TAB.width * r, LOOP_TAB.height * r];
     ctx.fillStyle = loop.active ? this.palette.light : this.palette.text3;
-    ctx.fillRect(Math.round(xOf(loop.startS, view)), top, width, height);
-    ctx.fillRect(Math.round(xOf(loop.endS, view)) - width, top, width, height);
+    const [inAt, outAt] = [loop.startS, loop.endS].map((at) => Math.round(xOf(at, view)));
+    ctx.fillRect(inAt, top, width, height);
+    ctx.fillRect(outAt - width, top, width, height);
+    if (loop.adjusted === 'in') ctx.fillRect(inAt, 0, width, view.height);
+    if (loop.adjusted === 'out') ctx.fillRect(outAt - width, 0, width, view.height);
   }
 
   /** A line per cue in its tag colour, a saved loop's length along the top; with `flags`, a

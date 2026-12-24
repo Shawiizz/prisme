@@ -13,7 +13,7 @@
     "play": {"note": 37, "do": "play"},
     "cue-play": {"note": 35, "do": "cue.play"},
     "cue": {"note": 36, "do": "cue", "light": {"on": 127, "paused": 0, "off": 0}},
-    "sync-once": {"note": 34, "do": "sync.once"},
+    "sync-once": {"note": 34, "do": "sync"},
     "keylock": {"note": 2, "do": "keylock"},
     "tempoRange": {"note": 1, "do": "tempoRange"},
     "headphones": {"note": 48, "do": "headphones"},

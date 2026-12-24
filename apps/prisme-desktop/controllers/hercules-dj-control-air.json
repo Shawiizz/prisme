@@ -8,7 +8,7 @@
   "controls": {
     "deck1-play": {"note": 18, "do": "deck1.play"},
     "deck1-cue": {"note": 17, "do": "deck1.cue"},
-    "deck1-sync-once": {"note": 19, "do": "deck1.sync.once"},
+    "deck1-sync": {"note": 19, "do": "deck1.sync"},
     "deck1-headphones": {"note": 20, "do": "deck1.headphones"},
     "library-load1": {"note": 21, "do": "library.load1"},
     "deck1-keylock": {"note": 4, "do": "deck1.keylock"},
@@ -37,7 +37,7 @@
     "deck1-eq-low": {"cc": 57, "do": "deck1.eq.low"},
     "deck2-play": {"note": 40, "do": "deck2.play"},
     "deck2-cue": {"note": 39, "do": "deck2.cue"},
-    "deck2-sync-once": {"note": 41, "do": "deck2.sync.once"},
+    "deck2-sync": {"note": 41, "do": "deck2.sync"},
     "deck2-headphones": {"note": 42, "do": "deck2.headphones"},
     "library-load2": {"note": 43, "do": "library.load2"},
     "deck2-keylock": {"note": 26, "do": "deck2.keylock"},

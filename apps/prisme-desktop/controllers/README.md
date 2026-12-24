@@ -57,7 +57,7 @@ later revision in the index then. `cargo run -p prisme-control --example compile
     "shift": { "note": 63, "do": "shift" },
     "play": { "note": 11, "do": "play" },
     "cue-shifted": { "note": 72, "do": "start", "shows": "cue" },
-    "sync": { "note": 88, "do": ["sync.once", "sync.off"], "hold": { "do": "sync", "ms": 275 } },
+    "sync": { "note": 88, "do": "sync", "hold": { "do": "sync.once", "ms": 450 } },
     "trim": { "cc": 4, "fine": 36, "do": "trim", "shift": "fx.knob1" },
     "hotcue1": { "note": 0, "channel": "pads", "do": "hotcue1" }
   },
@@ -93,7 +93,7 @@ later revision in the index then. `cargo run -p prisme-control --example compile
 | `hid` | A field of a HID controller's reports its driver does not name (`{ "report": 1, "byte": 13, "bit": 2 }`): a control learnt. |
 | `channel` | Its MIDI channel, or a list of `channels` (on a deck); a side's or 0 when left out. |
 | `label` | What it is called on the controller, as printed there: the interface names it so. |
-| `do` | Its action, or several driven together (`["sync.once", "sync.off"]`). On a side: `play` for its deck's, `library.load{deck}` naming the deck, an action of `general`, `mixer`, `library`, `autodj`, `sampler` or `main` as it is; `shift` the side's shift (the controller's in `controls`), `shift.<name>` a key held by name (see `while`), `page.<name>` a page shown, `deck.first`, `deck.second`, `deck.next`, `deck.<n>` a side's deck chosen. |
+| `do` | Its action, or several driven together (`["fx.mix", "fx2.mix"]`). On a side: `play` for its deck's, `library.load{deck}` naming the deck, an action of `general`, `mixer`, `library`, `autodj`, `sampler` or `main` as it is; `shift` the side's shift (the controller's in `controls`), `shift.<name>` a key held by name (see `while`), `page.<name>` a page shown, `deck.first`, `deck.second`, `deck.next`, `deck.<n>` a side's deck chosen. |
 | `shift` | What it does while shift is held: an action, or a control's fields (`{ "left": …, "right": … }`). |
 | `while` | What it does while a key doing `shift.<name>` is held, by that name: `{ "grid": "grid.later" }`. |
 | `hold` | Its action held down a while: an action (500 ms), or `{ "do", "ms" }`. |
@@ -213,18 +213,18 @@ fed, zeros before.
 GPL-2.0-or-later, read by hand with its script; not yet tried on the controller. Decks 3 and
 4 answer on their own channels in four-deck mode, as the controller sends them.
 
-- Transport: shift + PLAY reverses, shift + CUE goes to the start, stopped. SYNC tapped
-  matches the other deck once (or lets a locked sync go), held a quarter of a second locks
-  it; its light shows the lock. Shift + SYNC: quantize.
+- Transport: shift + PLAY reverses, shift + CUE goes to the start, stopped. SYNC as on the
+  screen: tapped it locks to the deck that leads or lets it go, held it matches it once; its
+  light shows the lock. Shift + SYNC: quantize.
 - Each side's shift shifts its own deck's knobs only.
 - Jog wheels: VINYL chooses whether a touch scratches or only nudges; the ring under shift
   searches through the track, the platter under shift still scratches or nudges. Shift +
   VINYL: slip while held.
 - Shift + KEY LOCK: the tempo back to the track's. Shift + the headphones key: the deck
   behind's (1 and 3, 2 and 4).
-- Effects: unit 1 is deck A's chain, unit 2 deck B's. A key focuses its effect, or lets it
-  go, and lights while it is focused; held a quarter of a second, it switches the effect. The
-  knob is the three effects' levels together; under shift, the gain, high and mid knobs of a
+- Effects: unit 1 is deck A's chain, unit 2 deck B's. A key turns its effect on or off as it is
+  pressed, and lights while it is on; under shift it changes the effect, held it focuses it.
+  The knob is the three effects' levels together; under shift, the gain, high and mid knobs of a
   side are its deck's three effect knobs (an effect's amount, or the focused one's amount,
   second knob and period).
 - Browse knob: the tracks, under shift the lists; its click previews the track in the
@@ -232,13 +232,24 @@ GPL-2.0-or-later, read by hand with its script; not yet tried on the controller.
 - Pads, as the controller pages them: hot cues 1-4 and 5-8 (cue loop page), deleted under
   shift; auto loop (a loop of the deck's size, halve, double, reloop; shifted: a 4-beat roll,
   jumps back and ahead, back to the loop stopped); manual loop (in, out, reloop, halve;
-  shifted: the loop moved a beat back or ahead, double); rolls 1/16 to 8; kills and mute while
-  held; sampler (play, stop under shift, load, eject under shift).
+  shifted: the start or the end of the loop moved by the jog wheel, double); rolls 1/16 to 8;
+  kills and mute while held; sampler (play, stop under shift, load, eject under shift).
 - Auto DJ keys: skip on the left, on/off on the right. Level meters per deck, red at clip.
 
 Left out: the fader start under shift, the gradual return of the tempo, the focused effect's
 fourth and fifth parameters (low EQ and filter knobs under shift), the chain presets, the
 skin's panels, the meters twinkling under Auto DJ.
+
+## Pioneer DDJ-FLX4 and DDJ-400
+
+- Pads: the DDJ-FLX4 changes its pads only once the software sent the message of the mode key back:
+  its driver does (`DdjFlx4`, in `pioneer.rs`). Its mode keys do `pads.<mode>` too: the pads of the
+  deck on the screen follow.
+- BEAT FX is the effect unit of Prisme's mixer (`unit.*`), on the deck or the decks CH SELECT points
+  at; the pads' effects are the deck's own chain, whatever CH SELECT.
+- Shift + IN and shift + OUT: the jog wheel moves that end of the loop, IN blinking for its start,
+  until IN or OUT is pressed.
+- SYNC as on the screen: a long press comes as a key of its own too, left out.
 
 ## Native Instruments Traktor Kontrol S4 MK2
 
@@ -250,7 +261,7 @@ Williams and Fayaaz Ahmed, GPL-2.0-or-later, read by hand with its script (its g
   light dim on A or B, full on C or D; the deck letters light. The mixer's channels are decks 1
   to 4.
 - Transport: shift + PLAY the key lock, shift + CUE back to the start (stopped). SYNC tapped
-  matches once (or lets a lock go), held 300 ms locks; shift + SYNC toggles the lock.
+  locks or lets go, held 300 ms matches once.
 - Each side's shift shifts its own deck's keys; the mixer's, the browser's and the effect keys
   take either.
 - Jog wheels: 1024 steps a turn (the counter's byte), the top touched; under shift, a search.

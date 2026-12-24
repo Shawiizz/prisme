@@ -100,6 +100,18 @@ impl Inputs {
         }
     }
 
+    /// How far `input` of a control of `device` moves the fader of `target`, a share of its
+    /// travel, from wherever its setting stands: for a setting several faders move together, none
+    /// standing where the others took it. None for a position it is put at, and for the first move
+    /// of a fader.
+    pub fn travel(&mut self, device: &str, target: &Target, input: Input) -> Option<f32> {
+        match input {
+            Input::Value(value) => self.memory(device, target).pickup.travelled(value),
+            Input::Steps { steps, step } => Some(steps * step.unwrap_or(ENCODER_STEP)),
+            Input::Set(_) => None,
+        }
+    }
+
     /// `input` of a control of `device` given nothing, `target` unable to do anything: a fader
     /// moved meanwhile picks its setting up again before it drives it. An encoder's steps short
     /// of a whole one stay as they were.

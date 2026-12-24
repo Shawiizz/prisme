@@ -8,19 +8,21 @@ import { Fader } from '../../../shared/fader/fader';
 import { Knob } from '../../../shared/knob/knob';
 import { deckLetter } from '../../../shared/time';
 import { MiniMixer } from '../mini-mixer/mini-mixer';
+import { BeatFx } from './beat-fx';
 import { ConsoleChannel } from './console-channel';
 
 /**
  * The mixer between the two decks of the console, as a mixer is laid out: the channels of the
  * software mixer, their levels between them, then the crossfader with the layers to choose from
- * when there are more than one, and the headphones' mix and level. With an external mixer there
- * is nothing to play here: it tells the level sent to each deck.
+ * when there are more than one, the effects of the mixer once a controller puts them on a deck,
+ * and the headphones' mix and level. With an external mixer there is nothing to play here: it
+ * tells the level sent to each deck.
  */
 @Component({
   selector: 'app-console-mixer',
   templateUrl: './console-mixer.html',
   styleUrl: './console-mixer.scss',
-  imports: [ConsoleChannel, Fader, Knob, MiniMixer, TPipe, AssignTarget],
+  imports: [BeatFx, ConsoleChannel, Fader, Knob, MiniMixer, TPipe, AssignTarget],
 })
 export class ConsoleMixer {
   /** The two decks of the layer shown, left to right. */

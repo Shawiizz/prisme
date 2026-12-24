@@ -3,6 +3,7 @@
 //! restarts).
 
 use crate::actions::browse::Library;
+use crate::actions::LoopAdjust;
 use crate::audio_host::{layer_partner, AudioSession, Layout};
 use crate::dto::{
     AudioInfo, AudioSettings, AutoDjStatusDto, ChannelStripDto, CueDto, DeckStemsDto, FoldersStateDto,
@@ -224,6 +225,8 @@ pub struct DeckSettings {
     pub side: Option<prisme_control::Side>,
     /// A touch of its controller's jog wheel holds the record.
     pub jog_scratch: bool,
+    /// The edge of its loop its jog wheel moves, for now.
+    pub loop_adjust: Option<LoopAdjust>,
     /// At the end, the track goes on from its start.
     pub repeat: bool,
     /// Silenced in the master, after its fader.
@@ -252,6 +255,7 @@ impl From<DeckPreferences> for DeckSettings {
             passthrough: false,
             side: None,
             jog_scratch: true,
+            loop_adjust: None,
             repeat: false,
             mute: false,
         }

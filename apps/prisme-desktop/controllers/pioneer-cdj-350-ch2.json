@@ -6,7 +6,7 @@
   "controls": {
     "deck2-play": {"note": 0, "do": "deck2.play"},
     "deck2-cue": {"note": 1, "do": "deck2.cue"},
-    "deck2-sync-once": {"note": 38, "do": "deck2.sync.once"},
+    "deck2-sync": {"note": 38, "do": "deck2.sync"},
     "deck2-search-back": {"note": 3, "do": "deck2.search.back"},
     "deck2-search-forward": {"note": 2, "do": "deck2.search.forward"},
     "deck2-start-keep": {"note": 5, "do": "deck2.start.keep"},

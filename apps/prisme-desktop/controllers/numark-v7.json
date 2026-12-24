@@ -8,7 +8,7 @@
   "controls": {
     "deck1-play": {"note": 17, "do": "deck1.play", "light": {"on": [176, 9, 1], "off": [176, 9, 0]}},
     "deck1-cue": {"note": 16, "do": "deck1.cue", "light": {"on": [176, 8, 1], "paused": [176, 8, 1], "off": [176, 8, 0]}},
-    "deck1-sync-once": {"note": 15, "do": "deck1.sync.once", "light": {"pressed": [176, 7, 1], "off": [176, 7, 0]}},
+    "deck1-sync": {"note": 15, "do": "deck1.sync", "light": {"on": [176, 7, 1], "off": [176, 7, 0]}},
     "mode-cuesA-delete": {"note": 18},
     "deck1-hotcue1": {"note": 19},
     "deck1-hotcue2": {"note": 20},
@@ -40,7 +40,7 @@
     "library-load1": {"note": 12, "do": "library.load1"},
     "deck2-play": {"note": 50, "do": "deck2.play", "light": {"on": [176, 31, 1], "off": [176, 31, 0]}},
     "deck2-cue": {"note": 49, "do": "deck2.cue", "light": {"on": [176, 30, 1], "paused": [176, 30, 1], "off": [176, 30, 0]}},
-    "deck2-sync-once": {"note": 48, "do": "deck2.sync.once", "light": {"pressed": [176, 29, 1], "off": [176, 29, 0]}},
+    "deck2-sync": {"note": 48, "do": "deck2.sync", "light": {"on": [176, 29, 1], "off": [176, 29, 0]}},
     "mode-cuesB-delete": {"note": 51},
     "deck2-hotcue1": {"note": 52},
     "deck2-hotcue2": {"note": 53},

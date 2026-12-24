@@ -5,6 +5,7 @@ import { EngineService } from '../services/engine.service';
 import { LibraryService } from '../services/library.service';
 import { NavigationService } from '../services/navigation.service';
 import { ScreensService } from '../services/screens.service';
+import { DeckPadsStateService } from '../services/deck-pads-state.service';
 import { ControlService } from './control.service';
 import { OverlayService } from '../../shared/overlay';
 import type { EngineStatus } from '../models/backend';
@@ -50,6 +51,16 @@ describe('ControlService', () => {
     expect(show).not.toHaveBeenCalled();
     controls.act('general.decks', 1);
     expect(show).toHaveBeenCalledTimes(1);
+    expect(performed).toEqual([]);
+  });
+
+  it("shows a deck's pads in the mode of its controller's", () => {
+    const controls = TestBed.inject(ControlService);
+    const pads = TestBed.inject(DeckPadsStateService);
+    controls.act('deck2.pads.fx', 1);
+    controls.act('deck2.pads.fx', 0);
+    expect(pads.mode(1)).toBe('fx');
+    expect(pads.mode(0)).toBe('cues');
     expect(performed).toEqual([]);
   });
 

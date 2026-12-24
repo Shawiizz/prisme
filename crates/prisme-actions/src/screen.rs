@@ -9,7 +9,7 @@ use crate::pads::Pads;
 use crate::scales::Tempo;
 use crate::stems::part_in;
 use crate::sync::{drift_time, grid_shift_to, matching_tempo, phase, phase_offset, Beat, Phase, IN_PHASE};
-use crate::view::{plays, Sees, View};
+use crate::view::{plays, tempo_rate, Sees, View};
 use prisme_analysis::Key;
 use prisme_control::{DeckAction, StemPart, Target};
 use prisme_engine::VinylMode;
@@ -141,7 +141,7 @@ impl Drive {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TempoFader {
-    /// It does not set the tempo: a record does, or the sync.
+    /// It moves nothing: a record gives the tempo, or the sync one past its range.
     pub held: bool,
     /// The tempo it shows, as a rate: the one played while held, else its own.
     pub ratio: f64,
@@ -281,22 +281,79 @@ pub fn chosen_drive(sees: &impl Sees, deck: usize) -> Drive {
     Drive::of(settings.passthrough, settings.vinyl, settings.vinyl_mode, false)
 }
 
-/// Whether something else than its fader holds the tempo of `deck`: its record, or the sync.
-pub fn tempo_held(seen: &impl Sees, deck: usize) -> bool {
-    seen.deck(deck).vinyl || seen.status(deck).sync.locked
+/// What the tempo fader of a deck moves, and its tempo keys.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TempoMoved {
+    Own,
+    /// Locked by SYNC: the tempo of the deck that leads, which it follows, both moving together.
+    Leader {
+        deck: usize,
+        /// The rate of the deck to that of the leader: what the sync holds, whatever they are.
+        ratio: f64,
+    },
+    /// A record gives the tempo, its own or the leader's; or no deck leads.
+    Nothing,
+}
+
+pub fn tempo_moved(seen: &impl Sees, deck: usize) -> TempoMoved {
+    let status = seen.status(deck);
+    if seen.deck(deck).vinyl {
+        return TempoMoved::Nothing;
+    }
+    if !status.sync.locked {
+        return TempoMoved::Own;
+    }
+    let leads = |&d: &usize| d != deck && seen.status(d).sync.leader && !seen.deck(d).vinyl;
+    let Some(leader) = (0..seen.decks_in_use()).find(leads) else { return TempoMoved::Nothing };
+    let ratio = status.rate / seen.status(leader).rate;
+    if ratio.is_finite() && ratio > 0.0 {
+        TempoMoved::Leader { deck: leader, ratio }
+    } else {
+        TempoMoved::Nothing
+    }
+}
+
+/// The tempo the fader of `deck` stands at: its own, or the rate it plays at while something else
+/// gives it.
+pub fn tempo_shown(seen: &impl Sees, deck: usize) -> f64 {
+    let pitch = seen.deck(deck).pitch;
+    match tempo_moved(seen, deck) {
+        TempoMoved::Own => pitch,
+        // what the leader's was put at reaches the engine a moment later
+        TempoMoved::Leader { deck: leader, ratio } => seen.deck(leader).pitch * ratio,
+        TempoMoved::Nothing => tempo_rate(&seen.status(deck), pitch),
+    }
+}
+
+/// Whether the tempo of `deck` is one that decks locked by SYNC play at together: it follows the
+/// deck that leads, or they follow it. The fader of each moves it, wherever the others took it.
+pub fn shares_tempo(seen: &impl Sees, deck: usize) -> bool {
+    match tempo_moved(seen, deck) {
+        TempoMoved::Own => {
+            seen.status(deck).sync.leader
+                && (0..seen.decks_in_use()).any(|d| d != deck && seen.status(d).sync.locked)
+        }
+        TempoMoved::Leader { .. } => true,
+        TempoMoved::Nothing => false,
+    }
 }
 
 fn tempo_fader(view: &View, deck: usize) -> TempoFader {
     let status = view.deck_status(deck);
     let settings = &view.decks[deck];
-    let held = tempo_held(view, deck);
-    let ratio = if held { view.tempo_rate(deck) } else { settings.pitch };
     let range = settings.tempo_range;
+    let tempo = Tempo { ratio: tempo_shown(view, deck), range };
+    let held = match tempo_moved(view, deck) {
+        TempoMoved::Own => false,
+        // out of its travel, the first drag of it would jump
+        TempoMoved::Leader { .. } => !tempo.within(),
+        TempoMoved::Nothing => true,
+    };
     let matching = matching_tempo(&view.status, deck).filter(|_| settings.vinyl && !status.sync.locked);
     TempoFader {
         held,
-        ratio,
-        position: Tempo { ratio, range }.position(),
+        ratio: tempo.ratio,
+        position: tempo.position(),
         matching,
         matching_at: matching
             .filter(|m| (m - 1.0).abs() <= range)
@@ -392,7 +449,7 @@ mod tests {
     }
 
     #[test]
-    fn the_tempo_fader_stands_at_its_tempo_or_at_the_rate_played_while_held() {
+    fn the_tempo_fader_stands_at_its_tempo_or_at_the_rate_the_sync_gives() {
         let mut v = loaded(view(), 0, 10.0, true);
         v.decks[0].pitch = 1.04;
         v.status.decks[0].rate = 1.04;
@@ -402,9 +459,35 @@ mod tests {
         v.status.decks[0].sync.locked = true;
         v.status.decks[0].rate = 1.02;
         let locked = deck(&v, 0).tempo;
-        assert!(locked.held);
+        assert!(locked.held, "no deck leads");
         assert_eq!(locked.ratio, 1.02);
         assert_eq!(locked.matching, None, "the sync keeps it");
+    }
+
+    #[test]
+    fn the_tempo_fader_of_a_deck_locked_by_sync_moves_the_deck_that_leads() {
+        let mut v = loaded(loaded(view(), 1, 0.0, true), 0, 0.0, true);
+        assert_eq!(tempo_moved(&v, 0), TempoMoved::Own);
+        v.status.decks[0].sync.locked = true;
+        v.status.decks[0].rate = 1.05;
+        v.status.decks[1].sync.leader = true;
+        assert_eq!(tempo_moved(&v, 0), TempoMoved::Leader { deck: 1, ratio: 1.05 });
+        assert!(!deck(&v, 0).tempo.held);
+        assert_eq!(deck(&v, 0).tempo.ratio, 1.05, "where the sync put it");
+        assert_eq!(tempo_moved(&v, 1), TempoMoved::Own, "the leader's own");
+        assert!(shares_tempo(&v, 0) && shares_tempo(&v, 1));
+        v.decks[1].pitch = 0.98;
+        assert!((deck(&v, 0).tempo.ratio - 1.029).abs() < 1e-9, "moved, the engine a moment behind");
+        v.decks[1].pitch = 1.0;
+        v.status.decks[0].rate = 1.12;
+        assert!(deck(&v, 0).tempo.held, "out of its travel on the screen");
+        assert_eq!(deck(&v, 0).tempo.position, 1.0);
+        v.status.decks[0].rate = 1.05;
+        v.decks[1].vinyl = true;
+        assert_eq!(tempo_moved(&v, 0), TempoMoved::Nothing, "the leader's record gives the tempo");
+        assert!(!shares_tempo(&v, 0));
+        v.status.decks[0].sync.locked = false;
+        assert!(!shares_tempo(&v, 0) && !shares_tempo(&v, 1), "each its own");
     }
 
     #[test]

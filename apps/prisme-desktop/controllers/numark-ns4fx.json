@@ -15,7 +15,7 @@
     "slip": {"note": 4, "do": "slip", "shows": "play", "light": {"on": 127, "off": 1}},
     "start-play": {"note": 5, "do": "start.play", "shows": "cue", "light": {"on": 127, "off": 1, "paused": {"blink": [127, 1], "ms": 500}}},
     "cue": {"note": 1, "do": "cue", "light": {"on": 127, "off": 1, "paused": {"blink": [127, 1], "ms": 500}}},
-    "sync-once": {"note": 2, "do": "sync.once", "hold": {"do": "sync", "ms": 400}, "shows": "sync", "light": {"on": 127, "off": 1}},
+    "sync-once": {"note": 2, "do": "sync", "hold": {"do": "sync.once", "ms": 400}, "light": {"on": 127, "off": 1}},
     "general-quantize": {"note": 3, "do": "general.quantize", "shows": "sync", "light": {"on": 127, "off": 1}},
     "headphones": {"note": 27, "do": "headphones", "light": {"on": 127, "off": 1}},
     "jog-touch": {"note": 6, "do": "jog.touch"},

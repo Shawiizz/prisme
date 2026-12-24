@@ -52,6 +52,8 @@ pub fn sets(target: &Target) -> bool {
                         | FxAction::Param2
                         | FxAction::Period
                         | FxAction::Beats
+                        | FxAction::BeatsHalve
+                        | FxAction::BeatsDouble
                         | FxAction::Kind
                         | FxAction::Next
                         | FxAction::Previous

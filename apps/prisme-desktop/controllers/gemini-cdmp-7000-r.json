@@ -8,7 +8,7 @@
   "controls": {
     "deck2-play": {"note": 2, "do": "deck2.play"},
     "deck2-cue": {"note": 1, "do": "deck2.cue", "light": {"on": 127, "paused": 0, "off": 0, "pressed": 127}},
-    "deck2-sync-once": {"note": 13, "do": "deck2.sync.once"},
+    "deck2-sync": {"note": 13, "do": "deck2.sync"},
     "deck2-keylock": {"note": 28, "do": "deck2.keylock", "light": {"on": 0}},
     "general-quantize": {"note": 29, "do": "general.quantize", "light": {"on": 0}},
     "deck2-jog-touch": {"note": 24, "do": "deck2.jog.touch", "light": {"on": 0}},

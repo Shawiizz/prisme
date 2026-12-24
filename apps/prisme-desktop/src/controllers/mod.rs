@@ -1090,12 +1090,14 @@ mod tests {
 
     #[test]
     fn the_interface_is_told_only_the_actions_it_keeps() {
-        let listed = Target::all().iter().map(Target::to_string).collect::<Vec<_>>();
+        let mut listed = Target::all().iter().map(Target::to_string).collect::<Vec<_>>();
+        listed.retain(|id| !id.contains(".pads."));
         let measured =
             ["deck1.jump.-8", "deck2.loop.0.5", "deck3.roll.1", "deck4.key.+2", "deck1.sample3.velocity"];
         let ids = listed.iter().map(String::as_str).chain(measured);
-        let told: Vec<&str> =
-            ids.filter(|&id| matches!(Action::of(&id.into(), 1.0, false, None), Action::Ui(..))).collect();
+        let kept = |id: &str| matches!(Action::of(&id.into(), 1.0, false, None), Action::Ui(..));
+        assert!(kept("deck2.pads.fx"), "the pads the screen shows");
+        let told: Vec<&str> = ids.filter(|id| kept(id)).collect();
         assert_eq!(
             told,
             [

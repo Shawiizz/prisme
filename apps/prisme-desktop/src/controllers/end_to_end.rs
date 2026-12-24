@@ -74,9 +74,14 @@ impl Midi {
     /// The controller sends `message`, as its port gives it; once it is performed, the engine
     /// runs a moment.
     fn send(&self, message: &[u8]) {
+        self.send_at(message, 0.0);
+    }
+
+    /// The controller sends `message` at `at_s` on its clock.
+    fn send_at(&self, message: &[u8], at_s: f64) {
         let event = prisme_control::parse(message).unwrap();
         let steps = self.controllers.jog_steps_per_turn(self.port);
-        self.controllers.receive(&self.bench, self.port, steps, event, 0.0);
+        self.controllers.receive(&self.bench, self.port, steps, event, at_s);
         self.bench.actions.settle();
         self.bench.run(0.01);
     }
@@ -481,4 +486,204 @@ fn a_hid_controller_plays_its_deck_from_its_reader_thread_and_lights_it_in_its_r
     let mut told = told(&bench);
     told.dedup();
     assert_eq!(told, [DONE_EVENT], "the volume and the tempo moved, for the interface to show");
+}
+
+/// A Pioneer DDJ-SB2's port, and where its keys are: the left deck's on channel 1, the right one's
+/// on channel 2, the left pads on channel 8, the first unit of effects on channel 5.
+const SB2: &str = "DDJ-SB2";
+const SB2_SYNC: u8 = 0x58;
+const SB2_FX_1: [u8; 2] = [0x94, 71];
+const SB2_FX_1_SHIFTED: [u8; 2] = [0x94, 99];
+const SB2_LOOP_IN: [u8; 2] = [0x97, 32];
+const SB2_LOOP_OUT: [u8; 2] = [0x97, 33];
+const SB2_LOOP_OUT_SHIFTED: [u8; 2] = [0x97, 41];
+const SB2_JOG_TOUCH: [u8; 2] = [0x90, 0x36];
+/// Its jog wheel turned by its top, then by its ring, as it does let go.
+const SB2_JOG_TOP: [u8; 2] = [0xb0, 0x22];
+const SB2_JOG_RING: [u8; 2] = [0xb0, 0x21];
+const SB2_JOG_STEPS: f64 = 720.0;
+
+impl Midi {
+    /// The key `[status, note]` pressed, then let go.
+    fn tap(&self, [status, note]: [u8; 2]) {
+        self.send(&[status, note, 0x7f]);
+        self.send(&[status, note, 0]);
+    }
+
+    /// The tempo fader of the deck on `channel` brought from `from` to `to`, step by step.
+    fn tempo_fader(&self, channel: u8, from: u8, to: u8) {
+        let steps: Vec<u8> = if from < to { (from..=to).collect() } else { (to..=from).rev().collect() };
+        for value in steps {
+            self.send(&[0xb0 | channel, 0, value]);
+            self.send(&[0xb0 | channel, 32, 0]);
+        }
+        self.bench.run(0.1);
+    }
+
+    /// The wheel at `control` turned by `speed` turns a second for `seconds` from `from_s`.
+    fn wheel(&self, [status, controller]: [u8; 2], speed: f64, from_s: f64, seconds: f64) {
+        let messages = (seconds * 100.0).round() as usize;
+        let steps = (speed * SB2_JOG_STEPS / 100.0).round() as i8;
+        for n in 1..=messages {
+            let value = (64 + i16::from(steps)) as u8;
+            self.send_at(&[status, controller, value], from_s + n as f64 / 100.0);
+        }
+    }
+}
+
+/// An SB2 with a track at 128 BPM on deck A and one at 120 on deck B, both playing.
+fn mixing_sb2() -> Midi {
+    let sb2 = Midi::plugged(SB2);
+    sb2.bench.load(0, 60.0, Some(128.0));
+    sb2.bench.load(1, 60.0, Some(120.0));
+    sb2.tap([0x90, 0x0b]);
+    sb2.tap([0x91, 0x0b]);
+    sb2.bench.run(0.5);
+    sb2
+}
+
+/// The tempos the decks A and B play at, in BPM.
+fn tempos(bench: &Bench) -> [f64; 2] {
+    [bench.status(0).speed * 128.0, bench.status(1).speed * 120.0]
+}
+
+#[test]
+fn sync_pressed_locks_the_deck_and_either_tempo_fader_then_moves_both() {
+    let sb2 = mixing_sb2();
+    let bench = &sb2.bench;
+    sb2.tap([0x91, SB2_SYNC]);
+    bench.run(2.0);
+    assert_eq!(sb2.shown([0x91, SB2_SYNC]), Some(127), "lit");
+    let near = |[a, b]: [f64; 2], bpm: f64| (a - bpm).abs() < 0.3 && (b - bpm).abs() < 0.3;
+    assert!(near(tempos(bench), 128.0), "{:?}", tempos(bench));
+
+    // the leader's fader, from its middle
+    sb2.tempo_fader(0, 64, 96);
+    bench.run(1.0);
+    let led = tempos(bench);
+    assert!((led[0] / 128.0 - 1.0).abs() > 0.03, "moved: {led:?}");
+    assert!(near(led, led[0]), "{led:?}");
+
+    // the fader of the deck that follows, far from the tempo they play at: it moves both at once
+    sb2.tempo_fader(1, 40, 52);
+    bench.run(1.0);
+    let followed = tempos(bench);
+    let moved = (led[0] - followed[0]).abs();
+    assert!((moved / 120.0 - 0.16 * 12.0 / 128.0).abs() < 0.002, "{led:?} then {followed:?}");
+    assert!(near(followed, followed[0]), "{followed:?}");
+
+    // the leader's again, no more where the tempo is: from where it stands too
+    sb2.tempo_fader(0, 96, 84);
+    bench.run(1.0);
+    let back = tempos(bench);
+    assert!((back[0] - led[0]).abs() < 0.3, "{led:?} then {back:?}");
+    assert!(near(back, back[0]), "{back:?}");
+    assert!(bench.status(1).sync.locked);
+
+    sb2.tap([0x91, SB2_SYNC]);
+    assert!(!bench.status(1).sync.locked);
+    assert_eq!(sb2.shown([0x91, SB2_SYNC]), Some(0));
+}
+
+#[test]
+fn an_effect_key_turns_its_effect_on_as_it_is_pressed_and_under_shift_changes_it() {
+    let sb2 = mixing_sb2();
+    let slot = || lock(&sb2.bench.state.decks)[0].fx.slots[0];
+    let kind = slot().kind;
+    sb2.sent();
+    sb2.send(&[SB2_FX_1[0], SB2_FX_1[1], 0x7f]);
+    assert!(slot().enabled, "on the beat, not once let go");
+    assert_eq!(sb2.shown(SB2_FX_1), Some(127));
+    sb2.send(&[SB2_FX_1[0], SB2_FX_1[1], 0]);
+    sb2.tap(SB2_FX_1_SHIFTED);
+    assert_ne!(slot().kind, kind);
+    assert!(slot().enabled);
+    sb2.tap(SB2_FX_1);
+    assert!(!slot().enabled);
+}
+
+#[test]
+fn the_end_of_a_loop_moves_by_the_jog_wheel_until_it_is_confirmed() {
+    let sb2 = mixing_sb2();
+    let bench = &sb2.bench;
+    sb2.tap(SB2_LOOP_IN);
+    bench.run(2.0);
+    sb2.tap(SB2_LOOP_OUT);
+    let region = || bench.status(0).looping.region.unwrap();
+    let set = region();
+    sb2.tap(SB2_LOOP_OUT_SHIFTED);
+
+    // a quarter turn by the top: the end alone moves, a tenth of a second, the track playing on
+    sb2.send(&[SB2_JOG_TOUCH[0], SB2_JOG_TOUCH[1], 0x7f]);
+    sb2.wheel(SB2_JOG_TOP, 2.5, 0.0, 0.1);
+    assert!((region().end_s - (set.end_s + 0.1)).abs() < 1e-6, "{set:?} then {:?}", region());
+    assert_eq!(region().start_s, set.start_s);
+    assert!((bench.status(0).speed - 1.0).abs() < 0.01, "{}", bench.status(0).speed);
+    sb2.send(&[SB2_JOG_TOUCH[0], SB2_JOG_TOUCH[1], 0]);
+
+    let moved = region();
+    sb2.tap(SB2_LOOP_OUT);
+    assert_eq!(region(), moved, "confirmed, not set again where the track plays");
+    sb2.wheel(SB2_JOG_RING, 2.5, 1.0, 0.1);
+    assert_eq!(region(), moved, "the wheel is the track's again");
+}
+
+#[test]
+fn a_jog_wheel_spun_back_and_let_go_takes_the_track_with_it_until_it_slows() {
+    let sb2 = mixing_sb2();
+    let bench = &sb2.bench;
+    bench.run(20.0);
+    let before = position(bench);
+    sb2.send_at(&[SB2_JOG_TOUCH[0], SB2_JOG_TOUCH[1], 0x7f], 0.0);
+    sb2.wheel(SB2_JOG_TOP, -3.0, 0.0, 0.1);
+    sb2.send_at(&[SB2_JOG_TOUCH[0], SB2_JOG_TOUCH[1], 0], 0.105);
+    sb2.wheel(SB2_JOG_RING, -3.0, 0.105, 0.5);
+    let spun = before - position(bench);
+    let turns = 0.6 * 3.0;
+    assert!((spun - turns * prisme_engine::JOG_TURN_S).abs() < 0.2, "{spun} s back");
+    sb2.wheel(SB2_JOG_RING, -0.3, 0.605, 0.2);
+    bench.run(0.5);
+    assert!((bench.status(0).speed - 1.0).abs() < 0.02, "it plays on: {}", bench.status(0).speed);
+}
+
+/// A Pioneer DDJ-FLX4's port and keys: its left deck on channel 1, Beat FX on channels 5 and 6.
+const FLX4: &str = "DDJ-FLX4";
+const FLX4_PAD_FX_1: [u8; 2] = [0x90, 30];
+const FLX4_PAD_ECHO_B: [u8; 2] = [0x99, 16];
+const FLX4_CHANNEL_1: [u8; 2] = [0x94, 16];
+const FLX4_CHANNEL_2: [u8; 2] = [0x95, 17];
+const FLX4_BEAT_FX: [u8; 2] = [0x94, 71];
+const FLX4_BEAT_RIGHT: [u8; 2] = [0x94, 75];
+
+#[test]
+fn a_pad_mode_key_is_answered_so_that_the_controller_changes_its_pads() {
+    let flx4 = Midi::plugged(FLX4);
+    flx4.sent();
+    flx4.send(&[FLX4_PAD_FX_1[0], FLX4_PAD_FX_1[1], 0x7f]);
+    assert_eq!(flx4.shown(FLX4_PAD_FX_1), Some(0x7f));
+    assert_eq!(told(&flx4.bench), ["ui-action"], "the pads on the screen change too");
+}
+
+#[test]
+fn beat_fx_play_on_the_channel_selected_and_leave_the_pads_effects_alone() {
+    let flx4 = Midi::plugged(FLX4);
+    let state = &flx4.bench.state;
+    let select = |[status, note]: [u8; 2], on: bool| flx4.send(&[status, note, if on { 0x7f } else { 0 }]);
+    let unit = || *lock(&state.unit);
+    flx4.tap(FLX4_BEAT_FX);
+    assert!(unit().slots[0].enabled && unit().master, "the switch not moved yet: heard all the same");
+    flx4.tap(FLX4_BEAT_FX);
+    assert!(!unit().slots[0].enabled);
+    select(FLX4_CHANNEL_1, true);
+    select(FLX4_CHANNEL_2, false);
+    flx4.tap(FLX4_BEAT_FX);
+    assert!(unit().slots[0].enabled && !unit().master);
+    assert_eq!(unit().decks[..2], [true, false]);
+    let beats = unit().slots[0].beats;
+    flx4.tap(FLX4_BEAT_RIGHT);
+    assert_eq!(unit().slots[0].beats, beats * 2.0);
+
+    flx4.send(&[FLX4_PAD_ECHO_B[0], FLX4_PAD_ECHO_B[1], 0x7f]);
+    let pads = lock(&state.decks)[1].fx;
+    assert!(pads.enabled && pads.slots[0].enabled, "deck B's own, though the switch is on 1");
 }

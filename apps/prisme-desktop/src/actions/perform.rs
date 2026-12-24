@@ -2,7 +2,6 @@
 //! a fader's position, an encoder's steps.
 
 use super::cues::mark_slot;
-use super::loops::Edge;
 use super::{deck, fx, general, mixer, sampler, transport, Performing, Source};
 use crate::commands::audio::plug_decks;
 use crate::error::{AppError, AppResult};
@@ -16,10 +15,10 @@ use prisme_actions::scales::{
     balance_amount, eq_gain, eq_knob, filter_amount, headphone_gain, live_gain, live_knob, next_tempo_range,
     trim_gain, Tempo,
 };
-use prisme_actions::screen::Drive;
+use prisme_actions::screen::{tempo_moved, tempo_shown, Drive, TempoMoved};
 use prisme_actions::switch::LiveSource;
 use prisme_actions::switch::Switch;
-use prisme_actions::view::band_index;
+use prisme_actions::view::{band_index, LoopEdge};
 use prisme_control::{
     AutoDjAction, Beats, DeckAction, DeckSwitch, Effect, FxAction, GeneralAction, Kind, LibraryAction,
     MixerAction, MixerSwitch, Target, Turn, UnitAction, FX_SLOTS,
@@ -129,8 +128,8 @@ impl Performing<'_> {
             _ if steps == 0 => Ok(()),
             DeckAction::Size => deck::scale_size(state, deck, 2f64.powi(steps)),
             DeckAction::LoopMove => self.move_loop(deck, steps),
-            DeckAction::LoopInMove => self.move_loop_edge(deck, Edge::In, steps),
-            DeckAction::LoopOutMove => self.move_loop_edge(deck, Edge::Out, steps),
+            DeckAction::LoopInMove => self.move_loop_edge(deck, LoopEdge::In, steps),
+            DeckAction::LoopOutMove => self.move_loop_edge(deck, LoopEdge::Out, steps),
             // turned by `perform`
             _ => Err(AppError::NotPerformed(Target::Deck(deck, action).to_string())),
         }
@@ -223,7 +222,7 @@ impl Performing<'_> {
             DeckAction::SizeDouble => deck::scale_size(state, deck, 2.0),
             DeckAction::SyncLeader => deck::toggle_leader(state, deck),
             DeckAction::SyncOnce => deck::match_once(state, deck),
-            DeckAction::TempoReset => deck::set_pitch(state, deck, 1.0),
+            DeckAction::TempoReset => self.set_tempo(deck, 1.0),
             DeckAction::TempoUp => self.step_tempo(deck, 1, TEMPO_STEP),
             DeckAction::TempoDown => self.step_tempo(deck, -1, TEMPO_STEP),
             DeckAction::TempoUpCoarse => self.step_tempo(deck, 1, COARSE_TEMPO_STEP),
@@ -265,8 +264,8 @@ impl Performing<'_> {
         let target = Target::Deck(deck, action);
         match action {
             DeckAction::Pitch => {
-                let tempo = Tempo { ratio: lock(&state.decks)[deck].pitch, range: state.tempo_range(deck) };
-                deck::set_pitch(state, deck, tempo.at(at))
+                let tempo = Tempo { ratio: tempo_shown(self, deck), range: state.tempo_range(deck) };
+                self.set_tempo(deck, tempo.at(at))
             }
             DeckAction::Volume => mixer::set_volume(state, deck, at),
             DeckAction::Trim => mixer::set_trim(state, deck, trim_gain(at)),
@@ -319,6 +318,8 @@ impl Performing<'_> {
                     DeckSwitch::Passthrough => deck::set_passthrough(state, deck, on),
                     DeckSwitch::Vinyl => deck::set_vinyl_enabled(state, deck, on),
                     DeckSwitch::JogScratch => deck::set_jog_scratch(state, deck, on),
+                    DeckSwitch::LoopInAdjust => self.adjust_loop(deck, LoopEdge::In, on),
+                    DeckSwitch::LoopOutAdjust => self.adjust_loop(deck, LoopEdge::Out, on),
                     DeckSwitch::FxChain => fx::set_fx_chain_enabled(state, Chain::Deck(deck), on),
                 }
             }
@@ -344,13 +345,14 @@ impl Performing<'_> {
             Chain::Unit => Target::Unit(UnitAction::Fx(slot, action)),
         };
         let current = || fx::slot(state, chain, slot);
+        let scale_period = |steps: i32| {
+            let (shortest, longest) = (FX_PERIODS[0], FX_PERIODS[FX_PERIODS.len() - 1]);
+            let beats = current().beats * 2f32.powi(steps);
+            fx::set_fx_beats(state, chain, slot, beats.clamp(shortest, longest))
+        };
         match (action, given) {
             (FxAction::Held, _) => fx::set_fx_enabled(state, chain, slot, given.pressed()),
-            (FxAction::Beats, Given::Steps(steps)) if steps != 0 => {
-                let (shortest, longest) = (FX_PERIODS[0], FX_PERIODS[FX_PERIODS.len() - 1]);
-                let beats = current().beats * 2f32.powi(steps);
-                fx::set_fx_beats(state, chain, slot, beats.clamp(shortest, longest))
-            }
+            (FxAction::Beats, Given::Steps(steps)) if steps != 0 => scale_period(steps),
             (FxAction::Mix, Given::Value(at)) => fx::set_fx_mix(state, chain, slot, at),
             (FxAction::Amount, Given::Value(at)) => fx::set_fx_amount(state, chain, slot, at),
             (FxAction::Param2, Given::Value(at)) => fx::set_fx_param2(state, chain, slot, at),
@@ -380,6 +382,8 @@ impl Performing<'_> {
             ) => Ok(()),
             (FxAction::Effect(effect), _) => self.hold_fx(chain, slot, effect, given.pressed()),
             _ if !given.pressed() => Ok(()),
+            (FxAction::BeatsHalve, _) => scale_period(-1),
+            (FxAction::BeatsDouble, _) => scale_period(1),
             (FxAction::Next, _) => fx::cycle_fx(state, chain, slot, 1),
             (FxAction::Previous, _) => fx::cycle_fx(state, chain, slot, -1),
             (FxAction::Focus, _) => match chain {
@@ -421,13 +425,25 @@ impl Performing<'_> {
         if steps == 0 {
             return Ok(());
         }
-        let ratio = lock(&self.state.decks)[deck].pitch + f64::from(steps) * step;
+        let ratio = tempo_shown(self, deck) + f64::from(steps) * step;
         let mut ratio = ((ratio / TEMPO_STEP).round() * TEMPO_STEP).max(0.0);
         if matches!(self.source(), Source::Interface { .. }) {
             let range = self.state.tempo_range(deck);
             ratio = ratio.clamp(1.0 - range, 1.0 + range);
         }
-        deck::set_pitch(self.state, deck, ratio)
+        self.set_tempo(deck, ratio)
+    }
+
+    /// `deck` at the tempo `ratio` of its track: on its own, or locked by SYNC by moving the deck it
+    /// follows, both keeping together.
+    fn set_tempo(&self, deck: usize, ratio: f64) -> AppResult<()> {
+        match tempo_moved(self, deck) {
+            TempoMoved::Own => deck::set_pitch(self.state, deck, ratio),
+            TempoMoved::Leader { deck: leader, ratio: between } => {
+                deck::set_pitch(self.state, leader, ratio / between)
+            }
+            TempoMoved::Nothing => Ok(()),
+        }
     }
 
     /// The range of the tempo fader of `deck`, or of them all (`None`), `step` places on.

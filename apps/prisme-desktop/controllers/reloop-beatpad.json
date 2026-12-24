@@ -16,7 +16,7 @@
     "censor": {"note": 32, "do": "censor"},
     "cue": {"note": 94, "do": "cue", "light": {"on": 127, "paused": 127, "off": 0}},
     "keylock": {"note": 30, "do": "keylock"},
-    "sync-once": {"note": 93, "do": "sync.once", "hold": {"do": "sync", "ms": 500}, "shows": "sync"},
+    "sync-once": {"note": 93, "do": "sync", "hold": {"do": "sync.once", "ms": 500}},
     "headphones": {"note": 97, "do": "headphones"},
     "library-load1": {"note": 98, "do": "library.load{deck}", "hold": {"do": "eject", "ms": 500}},
     "bend-down": {"note": 65, "do": "bend.down"},

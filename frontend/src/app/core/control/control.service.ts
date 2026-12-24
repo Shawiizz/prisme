@@ -7,6 +7,7 @@ import { labelText } from '../i18n/i18n';
 import { OverlayService } from '../../shared/overlay';
 import { ScreensService } from '../services/screens.service';
 import { WindowService } from '../services/window.service';
+import { DeckPadsStateService, PadMode } from '../services/deck-pads-state.service';
 import { Control } from './controls';
 import { AssignService } from '../assign/assign.service';
 import type { ActionId, Target } from '../models/backend';
@@ -18,6 +19,9 @@ const pressed =
     if (value > 0) run();
   };
 
+/** The pads of a deck on the screen put in a mode, as a controller's pad mode keys do. */
+const PADS = /^deck(\d)\.pads\.(\w+)$/;
+
 /** `target` named in the UI's language: read in a `computed`, it follows the language. */
 export function named(target: Target): Control {
   const { id, kind, inUse } = target;
@@ -28,8 +32,8 @@ export function named(target: Target): Control {
  * Every action a key or a controller can do, as the backend lists them, and the one way to do it
  * (`act`): the backend performs it, whoever asks (a key, the command palette), as it does for
  * the controllers, the library's browsing included; the app does itself only what it keeps
- * (`own`): its windows, the focus of its search. A controller's control driving one of those
- * the backend tells (`ui-action`).
+ * (`own`): its windows, the focus of its search, the mode of the pads it shows. A controller's
+ * control driving one of those the backend tells (`ui-action`).
  */
 @Injectable({ providedIn: 'root' })
 export class ControlService {
@@ -39,6 +43,7 @@ export class ControlService {
   private readonly overlays = inject(OverlayService);
   private readonly window = inject(WindowService);
   private readonly screens = inject(ScreensService);
+  private readonly pads = inject(DeckPadsStateService);
   /** For the assigning mode, which asks the actions what they are: got once asked for. */
   private readonly injector = inject(Injector);
 
@@ -93,8 +98,14 @@ export class ControlService {
    * encoder's steps): the app's own here, the others the backend's (which does nothing for one
    * of a deck not in use, or a light). */
   act(id: string, value: number) {
-    const own = id in this.own ? this.own[id] : undefined;
+    const own = this.ownOf(id);
     if (own === undefined) void this.engine.perform(id as ActionId, value);
     else own(value);
+  }
+
+  private ownOf(id: string): ((value: number) => void) | undefined {
+    const pads = PADS.exec(id);
+    if (pads) return pressed(() => this.pads.choose(Number(pads[1]) - 1, pads[2] as PadMode));
+    return id in this.own ? this.own[id] : undefined;
   }
 }

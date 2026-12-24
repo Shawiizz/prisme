@@ -34,6 +34,10 @@ export class MixerService {
   /** The crossfader's sides swapped: towards the left, the decks on the right come in. */
   readonly crossfaderReverse = computed(() => this.told().crossfaderReverse);
   readonly limiter = computed(() => this.told().limiter);
+  /** The mixer's own effects, which the effect section of a controller plays. */
+  readonly unit = computed(() => this.told().unit);
+  /** They are played on something: a controller has them, the screen shows them. */
+  readonly unitPlays = computed(() => this.unit().master || this.unit().decks.some((on) => on));
   /** The microphone and the aux line: a cable comes into them (`wired`), they are on, they are
    * heard in the headphones. */
   readonly mic = computed<LiveState>(() => this.routed().mic);

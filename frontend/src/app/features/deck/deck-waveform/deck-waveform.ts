@@ -484,6 +484,7 @@ export class DeckWaveform {
       .with(loop?.loopInS)
       .with(loop?.startS)
       .with(loop?.endS)
+      .with(loop?.adjusted)
       .with(moved.cues)
       .with(zoom?.size.width)
       .with(zoom?.size.height)

@@ -41,6 +41,9 @@
         (valueChange)="mixer.setCrossfader($event)"
       />
     </div>
+    @if (mixer.unitPlays()) {
+      <app-beat-fx />
+    }
     <div class="headphones">
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <path d="M3 11V8a5 5 0 0 1 10 0v3" />

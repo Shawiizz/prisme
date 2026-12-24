@@ -15,7 +15,7 @@
     "deck2-bend-up": {"note": 13, "do": "deck2.bend.up", "light": {"on": 0}},
     "deck2-tempoRange": {"note": 12, "do": "deck2.tempoRange", "light": {"on": 0}},
     "deck2-keylock": {"note": 6, "do": "deck2.keylock"},
-    "deck2-sync-once": {"note": 18, "do": "deck2.sync.once", "light": {"on": 0}},
+    "deck2-sync": {"note": 18, "do": "deck2.sync", "light": {"on": 0}},
     "deck2-search-back": {"note": 17, "do": "deck2.search.back", "light": {"on": 0}},
     "deck2-search-forward": {"note": 35, "do": "deck2.search.forward", "light": {"on": 0}},
     "deck2-reverse-held": {"note": 4, "do": "deck2.reverse.held", "light": {"on": 127, "off": 127}},

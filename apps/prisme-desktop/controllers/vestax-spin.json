@@ -14,7 +14,7 @@
     "cue": {"note": 53, "do": "cue", "light": {"on": 0, "paused": 0, "off": 0, "pressed": 127}},
     "cue-goto": {"note": 51, "do": "cue.goto", "light": {"pressed": 127}},
     "start": {"note": 54, "do": "start"},
-    "sync-once": {"note": 70, "do": "sync.once", "light": {"pressed": 127}},
+    "sync-once": {"note": 70, "do": "sync", "light": {"on": 127, "off": 0}},
     "bend-down": {"note": 34, "do": "bend.down"},
     "bend-up": {"note": 35, "do": "bend.up"},
     "reloop": {"note": 32, "do": "reloop", "shows": "loop.any"},

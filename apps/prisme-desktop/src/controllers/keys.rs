@@ -42,6 +42,9 @@ impl Controllers {
         // a key's light may show it held, latched or at the second of its two positions, and
         // what its action did; the lights show the layer in use (a mode chosen by a switch,
         // say)
+        if event.control.is_key() {
+            self.answer(device, event.control);
+        }
         if event.control.is_key() || relayered {
             self.show_lights(host, device);
         }

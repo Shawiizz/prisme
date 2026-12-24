@@ -4,6 +4,7 @@
 use crate::available::available;
 use crate::input::KEY_STEPS;
 use crate::scales::{balance_knob, eq_knob, filter_knob, headphone_knob, live_knob, trim_knob, Tempo};
+use crate::screen::{shares_tempo, tempo_shown};
 use crate::view::{band_index, FxSlot, Sees, View};
 use prisme_control::{
     DeckAction, Effect, FxAction, Kind, Measure, MixerAction, Source, Target, UnitAction, FX_SLOTS,
@@ -68,11 +69,22 @@ pub fn output(source: &Source, view: &View) -> Option<f64> {
     })
 }
 
+/// Where `target` stands if it is the tempo fader of a deck in sync, its tempo moved by the faders
+/// of the others too: past its ends for a tempo out of its range.
+pub fn shared_tempo(target: &Target, seen: &impl Sees) -> Option<f32> {
+    let Target::Deck(deck, DeckAction::Pitch) = *target else { return None };
+    shares_tempo(seen, deck).then(|| tempo(deck, seen).place())
+}
+
+fn tempo(deck: usize, seen: &impl Sees) -> Tempo {
+    Tempo { ratio: tempo_shown(seen, deck), range: seen.deck(deck).tempo_range }
+}
+
 fn deck_position(deck: usize, action: DeckAction, seen: &impl Sees) -> Option<f32> {
     let settings = seen.deck(deck);
     let slots = &settings.fx.slots;
     Some(match action {
-        DeckAction::Pitch => Tempo { ratio: settings.pitch, range: settings.tempo_range }.position(),
+        DeckAction::Pitch => tempo(deck, seen).position(),
         DeckAction::Volume => settings.volume,
         DeckAction::Trim => trim_knob(settings.strip.trim),
         DeckAction::Eq(band) => {
@@ -300,7 +312,10 @@ mod tests {
         assert_eq!(shown("deck1.key", &v), Some(0.5));
         assert_eq!(shown("deck1.pitch", &v), Some(0.5));
         v.status.decks[0].sync.locked = true;
-        assert_eq!(shown("deck1.pitch", &v), None, "the sync holds the tempo");
+        assert_eq!(shown("deck1.pitch", &v), None, "locked, no deck left to follow");
+        v.status.decks[1].sync.leader = true;
+        v.status.decks[0].rate = 1.04;
+        assert_eq!(shown("deck1.pitch", &v), Some(0.75), "where the sync put it");
         assert_eq!(shown("deck3.volume", &v), None, "not in use");
     }
 

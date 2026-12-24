@@ -29,7 +29,7 @@ pub mod sampler;
 pub mod transport;
 mod turns;
 
-pub use loops::Edge;
+pub use loops::{end_adjust, LoopAdjust};
 mod view;
 
 use crate::audio_host::Layout;
@@ -43,7 +43,7 @@ use prisme_actions::input::{Given, Input, Inputs};
 use prisme_actions::lane::{follows, lane, performed_aside, takes_selection, Lane};
 use prisme_actions::moves::sets;
 use prisme_actions::perform::{Memory, PerformState};
-use prisme_actions::position::{fx_knob, position};
+use prisme_actions::position::{fx_knob, position, shared_tempo};
 use prisme_actions::view::{plays, View};
 use prisme_control::{DeckAction, GeneralAction, Kind, LibraryAction, Owner, SampleAction, Target, Unknown};
 use prisme_engine::EngineStatus;
@@ -644,8 +644,9 @@ impl Performing<'_> {
     }
 
     /// What `input` gives `target`: the interface's faders set what they show, a controller's
-    /// pick their setting up first (see `Inputs`); nothing while it gives nothing. Only where
-    /// its fader stands is read.
+    /// pick their setting up first (see `Inputs`), but the tempo of decks in sync, which each of
+    /// their faders moves from where it stands; nothing while it gives nothing. Only where its
+    /// fader stands is read.
     fn given(&self, target: &Target, input: Input) -> Option<Given> {
         match (&self.asked.source, input) {
             (Source::Interface { .. }, Input::Value(value)) => Some(Given::Value(value)),
@@ -655,6 +656,11 @@ impl Performing<'_> {
                 lock(&self.actions.inputs).resolve("", target, steps, at)
             }
             (Source::Controller(moved), input) => {
+                let shared = shared_tempo(target, self).filter(|_| !matches!(input, Input::Set(_)));
+                if let Some(at) = shared {
+                    let by = lock(&self.actions.inputs).travel(&moved.device, target, input)?;
+                    return Some(Given::Value(at + by));
+                }
                 let at = position(target, self);
                 lock(&self.actions.inputs).resolve(&moved.device, target, input, at)
             }

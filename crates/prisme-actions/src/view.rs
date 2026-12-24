@@ -9,6 +9,7 @@ use crate::stems::{Separation, StemMix};
 use prisme_analysis::Key;
 use prisme_control::{Band, CueMark, Effect, Side, UnitOn, FX_SLOTS, HOT_CUES, MAX_DECKS};
 use prisme_engine::{DeckStatus, EngineStatus, VinylMode};
+use serde::{Deserialize, Serialize};
 
 /// Slower than this, a deck under its record is still: a hand holding it, the record stopped.
 const MOVING_SPEED: f64 = 0.05;
@@ -85,6 +86,15 @@ pub struct View {
     pub faders: Faders,
 }
 
+/// An end of a loop: where it starts, or where it ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub enum LoopEdge {
+    In,
+    Out,
+}
+
 /// A deck's settings, and its track.
 #[derive(Debug, Clone, Copy)]
 pub struct DeckView {
@@ -101,6 +111,8 @@ pub struct DeckView {
     /// How its record drives it, when it does.
     pub vinyl_mode: VinylMode,
     pub jog_scratch: bool,
+    /// The end of its loop its jog wheel moves, while it plays one.
+    pub loop_adjusted: Option<LoopEdge>,
     pub repeat: bool,
     pub mute: bool,
     pub passthrough: bool,
@@ -293,6 +305,7 @@ pub(crate) mod fixtures {
             vinyl: false,
             vinyl_mode: VinylMode::Absolute,
             jog_scratch: true,
+            loop_adjusted: None,
             repeat: false,
             mute: false,
             passthrough: false,

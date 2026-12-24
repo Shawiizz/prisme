@@ -155,6 +155,9 @@ impl DeckAction {
                 None => Band::named(band).map(DeckAction::Eq),
             };
         }
+        if let Some(mode) = id.strip_prefix("pads.") {
+            return PadMode::named(mode).map(DeckAction::Pads);
+        }
         id.strip_prefix("crossfader.").and_then(Side::named).map(DeckAction::CrossfaderSide)
     }
 }
@@ -197,6 +200,7 @@ impl fmt::Display for DeckAction {
             DeckAction::EqKill(band) => write!(f, "eq.{}.kill", band.id()),
             DeckAction::EqKillToggle(band) => write!(f, "eq.{}.kill.toggle", band.id()),
             DeckAction::CrossfaderSide(side) => write!(f, "crossfader.{}", side.id()),
+            DeckAction::Pads(mode) => write!(f, "pads.{}", mode.id()),
             DeckAction::JumpBeats(Beats(beats)) => write!(f, "jump.{beats}"),
             DeckAction::LoopBeats(Beats(beats)) => write!(f, "loop.{beats}"),
             DeckAction::RollBeats(Beats(beats)) => write!(f, "roll.{beats}"),

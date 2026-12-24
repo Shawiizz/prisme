@@ -6,7 +6,7 @@
   "controls": {
     "deck1-play": {"do": "deck1.play"},
     "deck1-cue": {"do": "deck1.cue", "light": {"on": 0, "off": 0, "pressed": 1}},
-    "deck1-sync-once": {"do": "deck1.sync.once", "light": {"on": 0, "off": 0, "pressed": 1}},
+    "deck1-sync": {"do": "deck1.sync", "light": {"on": 1, "off": 0}},
     "deck1-key-down": {"do": "deck1.key.down"},
     "deck1-key-up": {"do": "deck1.key.up"},
     "deck1-headphones": {"do": "deck1.headphones"},
@@ -23,7 +23,7 @@
     "deck1-brake": {},
     "deck2-play": {"do": "deck2.play"},
     "deck2-cue": {"do": "deck2.cue", "light": {"on": 0, "off": 0, "pressed": 1}},
-    "deck2-sync-once": {"do": "deck2.sync.once", "light": {"on": 0, "off": 0, "pressed": 1}},
+    "deck2-sync": {"do": "deck2.sync", "light": {"on": 1, "off": 0}},
     "deck2-key-down": {"do": "deck2.key.down"},
     "deck2-key-up": {"do": "deck2.key.up"},
     "deck2-headphones": {"do": "deck2.headphones"},

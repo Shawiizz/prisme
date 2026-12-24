@@ -11,7 +11,7 @@
   "deck": {
     "cue": {"note": 1, "do": "cue"},
     "play": {"note": 2, "do": "play"},
-    "sync-once": {"note": 3, "do": "sync.once"},
+    "sync-once": {"note": 3, "do": "sync"},
     "search-back": {"note": 4, "do": "search.back"},
     "search-forward": {"note": 5, "do": "search.forward"},
     "keylock": {"note": 8, "do": "keylock"},

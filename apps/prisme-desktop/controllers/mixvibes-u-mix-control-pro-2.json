@@ -15,7 +15,7 @@
     "jog-touch": {"note": 22, "do": "jog.touch"},
     "cue": {"note": 1, "do": "cue"},
     "play": {"note": 2, "do": "play", "light": {"on": 0, "off": 0}, "shows": "beat"},
-    "sync-once": {"note": 3, "do": "sync.once", "light": {"pressed": 100, "off": 0}},
+    "sync-once": {"note": 3, "do": "sync", "light": {"on": 100, "off": 0}},
     "bend-down-small": {"note": 4, "do": "bend.down.small", "light": {"pressed": 127, "off": 0}},
     "bend-up-small": {"note": 5, "do": "bend.up.small", "light": {"pressed": 127, "off": 0}},
     "keylock": {"note": 7, "do": "keylock"},

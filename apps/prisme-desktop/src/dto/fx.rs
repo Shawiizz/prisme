@@ -104,6 +104,11 @@ impl Default for FxUnitDto {
 }
 
 impl FxUnitDto {
+    /// Neither the master nor any deck plays through it.
+    pub fn is_nowhere(&self) -> bool {
+        !self.master && !self.decks.contains(&true)
+    }
+
     /// What it is played on, as the engine takes it.
     pub fn to(&self) -> UnitTo {
         UnitTo { master: self.master, decks: self.decks }

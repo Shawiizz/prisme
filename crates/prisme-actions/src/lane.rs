@@ -52,9 +52,14 @@ pub fn lane(target: &Target) -> Lane {
 /// Whether `action` changes what a deck keeps from one track to the next.
 fn kept_by_the_deck(action: DeckAction) -> bool {
     match action {
-        DeckAction::Switch(switch, _) => {
-            !matches!(switch, DeckSwitch::Sync | DeckSwitch::Slip | DeckSwitch::Reverse)
-        }
+        DeckAction::Switch(switch, _) => !matches!(
+            switch,
+            DeckSwitch::Sync
+                | DeckSwitch::Slip
+                | DeckSwitch::Reverse
+                | DeckSwitch::LoopInAdjust
+                | DeckSwitch::LoopOutAdjust
+        ),
         DeckAction::Pitch
         | DeckAction::Tempo
         | DeckAction::TempoUp

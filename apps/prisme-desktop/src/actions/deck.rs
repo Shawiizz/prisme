@@ -29,7 +29,20 @@ pub(super) fn turn(doing: &Performing, deck: usize, action: DeckAction, input: I
         super::Source::Controller(moved) => moved.jog_steps_per_turn,
         super::Source::Interface { .. } => prisme_control::JOG_STEPS_PER_TURN,
     };
-    let scratches = lock(&doing.state.decks)[deck].jog_scratch;
+    let (scratches, adjust) = {
+        let decks = lock(&doing.state.decks);
+        (decks[deck].jog_scratch, decks[deck].loop_adjust)
+    };
+    // the wheel moves an edge of the loop: a touch holds nothing, a hand let go still does
+    if let Some(adjust) = adjust {
+        match action {
+            DeckAction::JogTouch if input.amount() > 0.0 => return Ok(()),
+            DeckAction::JogTouch => {}
+            _ => {
+                return doing.turn_loop_edge(deck, adjust, f64::from(input.amount()) / steps_per_turn);
+            }
+        }
+    }
     let nudge = doing.state.preferences.read(|p| p.dj.jog_nudge.per_turn());
     let wheel = Wheel { steps_per_turn, scratches, nudge };
     let Some(command) = jog(deck, action, input, doing.at_s(), &wheel) else { return Ok(()) };

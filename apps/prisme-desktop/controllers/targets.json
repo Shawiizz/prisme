@@ -792,6 +792,18 @@
   "kind": "encoder"
  },
  {
+  "id": "deck1.fx.beats.halve",
+  "group": "Deck A",
+  "label": "Effect 1: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.fx.beats.double",
+  "group": "Deck A",
+  "label": "Effect 1: double the period",
+  "kind": "button"
+ },
+ {
   "id": "deck1.fx.period",
   "group": "Deck A",
   "label": "Effect 1 period, along the knob",
@@ -918,6 +930,18 @@
   "kind": "encoder"
  },
  {
+  "id": "deck1.fx2.beats.halve",
+  "group": "Deck A",
+  "label": "Effect 2: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.fx2.beats.double",
+  "group": "Deck A",
+  "label": "Effect 2: double the period",
+  "kind": "button"
+ },
+ {
   "id": "deck1.fx2.period",
   "group": "Deck A",
   "label": "Effect 2 period, along the knob",
@@ -1042,6 +1066,18 @@
   "group": "Deck A",
   "label": "Effect 3 period (a step halves or doubles it)",
   "kind": "encoder"
+ },
+ {
+  "id": "deck1.fx3.beats.halve",
+  "group": "Deck A",
+  "label": "Effect 3: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.fx3.beats.double",
+  "group": "Deck A",
+  "label": "Effect 3: double the period",
+  "kind": "button"
  },
  {
   "id": "deck1.fx3.period",
@@ -1245,6 +1281,54 @@
   "id": "deck1.cut4",
   "group": "Deck A",
   "label": "Fader cut on 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.pads.cues",
+  "group": "Deck A",
+  "label": "Pads on the screen: hot cues",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.pads.loops",
+  "group": "Deck A",
+  "label": "Pads on the screen: loops",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.pads.roll",
+  "group": "Deck A",
+  "label": "Pads on the screen: rolls",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.pads.jump",
+  "group": "Deck A",
+  "label": "Pads on the screen: beat jumps",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.pads.slice",
+  "group": "Deck A",
+  "label": "Pads on the screen: slicer",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.pads.cut",
+  "group": "Deck A",
+  "label": "Pads on the screen: fader cuts",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.pads.fx",
+  "group": "Deck A",
+  "label": "Pads on the screen: effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.pads.sampler",
+  "group": "Deck A",
+  "label": "Pads on the screen: sampler",
   "kind": "button"
  },
  {
@@ -1600,6 +1684,42 @@
   "group": "Deck A",
   "label": "End of the loop moved, finely",
   "kind": "encoder"
+ },
+ {
+  "id": "deck1.loop.in.adjust",
+  "group": "Deck A",
+  "label": "Jog wheel: moves the start of the loop",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.loop.in.adjust.on",
+  "group": "Deck A",
+  "label": "Jog wheel: moves the start of the loop: on",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.loop.in.adjust.off",
+  "group": "Deck A",
+  "label": "Jog wheel: moves the start of the loop: off",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.loop.out.adjust",
+  "group": "Deck A",
+  "label": "Jog wheel: moves the end of the loop",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.loop.out.adjust.on",
+  "group": "Deck A",
+  "label": "Jog wheel: moves the end of the loop: on",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.loop.out.adjust.off",
+  "group": "Deck A",
+  "label": "Jog wheel: moves the end of the loop: off",
+  "kind": "button"
  },
  {
   "id": "deck1.grid.here",
@@ -3084,6 +3204,18 @@
   "kind": "encoder"
  },
  {
+  "id": "deck2.fx.beats.halve",
+  "group": "Deck B",
+  "label": "Effect 1: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.fx.beats.double",
+  "group": "Deck B",
+  "label": "Effect 1: double the period",
+  "kind": "button"
+ },
+ {
   "id": "deck2.fx.period",
   "group": "Deck B",
   "label": "Effect 1 period, along the knob",
@@ -3210,6 +3342,18 @@
   "kind": "encoder"
  },
  {
+  "id": "deck2.fx2.beats.halve",
+  "group": "Deck B",
+  "label": "Effect 2: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.fx2.beats.double",
+  "group": "Deck B",
+  "label": "Effect 2: double the period",
+  "kind": "button"
+ },
+ {
   "id": "deck2.fx2.period",
   "group": "Deck B",
   "label": "Effect 2 period, along the knob",
@@ -3334,6 +3478,18 @@
   "group": "Deck B",
   "label": "Effect 3 period (a step halves or doubles it)",
   "kind": "encoder"
+ },
+ {
+  "id": "deck2.fx3.beats.halve",
+  "group": "Deck B",
+  "label": "Effect 3: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.fx3.beats.double",
+  "group": "Deck B",
+  "label": "Effect 3: double the period",
+  "kind": "button"
  },
  {
   "id": "deck2.fx3.period",
@@ -3537,6 +3693,54 @@
   "id": "deck2.cut4",
   "group": "Deck B",
   "label": "Fader cut on 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.pads.cues",
+  "group": "Deck B",
+  "label": "Pads on the screen: hot cues",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.pads.loops",
+  "group": "Deck B",
+  "label": "Pads on the screen: loops",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.pads.roll",
+  "group": "Deck B",
+  "label": "Pads on the screen: rolls",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.pads.jump",
+  "group": "Deck B",
+  "label": "Pads on the screen: beat jumps",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.pads.slice",
+  "group": "Deck B",
+  "label": "Pads on the screen: slicer",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.pads.cut",
+  "group": "Deck B",
+  "label": "Pads on the screen: fader cuts",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.pads.fx",
+  "group": "Deck B",
+  "label": "Pads on the screen: effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.pads.sampler",
+  "group": "Deck B",
+  "label": "Pads on the screen: sampler",
   "kind": "button"
  },
  {
@@ -3892,6 +4096,42 @@
   "group": "Deck B",
   "label": "End of the loop moved, finely",
   "kind": "encoder"
+ },
+ {
+  "id": "deck2.loop.in.adjust",
+  "group": "Deck B",
+  "label": "Jog wheel: moves the start of the loop",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.loop.in.adjust.on",
+  "group": "Deck B",
+  "label": "Jog wheel: moves the start of the loop: on",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.loop.in.adjust.off",
+  "group": "Deck B",
+  "label": "Jog wheel: moves the start of the loop: off",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.loop.out.adjust",
+  "group": "Deck B",
+  "label": "Jog wheel: moves the end of the loop",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.loop.out.adjust.on",
+  "group": "Deck B",
+  "label": "Jog wheel: moves the end of the loop: on",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.loop.out.adjust.off",
+  "group": "Deck B",
+  "label": "Jog wheel: moves the end of the loop: off",
+  "kind": "button"
  },
  {
   "id": "deck2.grid.here",
@@ -5376,6 +5616,18 @@
   "kind": "encoder"
  },
  {
+  "id": "deck3.fx.beats.halve",
+  "group": "Deck C",
+  "label": "Effect 1: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.fx.beats.double",
+  "group": "Deck C",
+  "label": "Effect 1: double the period",
+  "kind": "button"
+ },
+ {
   "id": "deck3.fx.period",
   "group": "Deck C",
   "label": "Effect 1 period, along the knob",
@@ -5502,6 +5754,18 @@
   "kind": "encoder"
  },
  {
+  "id": "deck3.fx2.beats.halve",
+  "group": "Deck C",
+  "label": "Effect 2: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.fx2.beats.double",
+  "group": "Deck C",
+  "label": "Effect 2: double the period",
+  "kind": "button"
+ },
+ {
   "id": "deck3.fx2.period",
   "group": "Deck C",
   "label": "Effect 2 period, along the knob",
@@ -5626,6 +5890,18 @@
   "group": "Deck C",
   "label": "Effect 3 period (a step halves or doubles it)",
   "kind": "encoder"
+ },
+ {
+  "id": "deck3.fx3.beats.halve",
+  "group": "Deck C",
+  "label": "Effect 3: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.fx3.beats.double",
+  "group": "Deck C",
+  "label": "Effect 3: double the period",
+  "kind": "button"
  },
  {
   "id": "deck3.fx3.period",
@@ -5829,6 +6105,54 @@
   "id": "deck3.cut4",
   "group": "Deck C",
   "label": "Fader cut on 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.pads.cues",
+  "group": "Deck C",
+  "label": "Pads on the screen: hot cues",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.pads.loops",
+  "group": "Deck C",
+  "label": "Pads on the screen: loops",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.pads.roll",
+  "group": "Deck C",
+  "label": "Pads on the screen: rolls",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.pads.jump",
+  "group": "Deck C",
+  "label": "Pads on the screen: beat jumps",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.pads.slice",
+  "group": "Deck C",
+  "label": "Pads on the screen: slicer",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.pads.cut",
+  "group": "Deck C",
+  "label": "Pads on the screen: fader cuts",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.pads.fx",
+  "group": "Deck C",
+  "label": "Pads on the screen: effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.pads.sampler",
+  "group": "Deck C",
+  "label": "Pads on the screen: sampler",
   "kind": "button"
  },
  {
@@ -6184,6 +6508,42 @@
   "group": "Deck C",
   "label": "End of the loop moved, finely",
   "kind": "encoder"
+ },
+ {
+  "id": "deck3.loop.in.adjust",
+  "group": "Deck C",
+  "label": "Jog wheel: moves the start of the loop",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.loop.in.adjust.on",
+  "group": "Deck C",
+  "label": "Jog wheel: moves the start of the loop: on",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.loop.in.adjust.off",
+  "group": "Deck C",
+  "label": "Jog wheel: moves the start of the loop: off",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.loop.out.adjust",
+  "group": "Deck C",
+  "label": "Jog wheel: moves the end of the loop",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.loop.out.adjust.on",
+  "group": "Deck C",
+  "label": "Jog wheel: moves the end of the loop: on",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.loop.out.adjust.off",
+  "group": "Deck C",
+  "label": "Jog wheel: moves the end of the loop: off",
+  "kind": "button"
  },
  {
   "id": "deck3.grid.here",
@@ -7668,6 +8028,18 @@
   "kind": "encoder"
  },
  {
+  "id": "deck4.fx.beats.halve",
+  "group": "Deck D",
+  "label": "Effect 1: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.fx.beats.double",
+  "group": "Deck D",
+  "label": "Effect 1: double the period",
+  "kind": "button"
+ },
+ {
   "id": "deck4.fx.period",
   "group": "Deck D",
   "label": "Effect 1 period, along the knob",
@@ -7794,6 +8166,18 @@
   "kind": "encoder"
  },
  {
+  "id": "deck4.fx2.beats.halve",
+  "group": "Deck D",
+  "label": "Effect 2: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.fx2.beats.double",
+  "group": "Deck D",
+  "label": "Effect 2: double the period",
+  "kind": "button"
+ },
+ {
   "id": "deck4.fx2.period",
   "group": "Deck D",
   "label": "Effect 2 period, along the knob",
@@ -7918,6 +8302,18 @@
   "group": "Deck D",
   "label": "Effect 3 period (a step halves or doubles it)",
   "kind": "encoder"
+ },
+ {
+  "id": "deck4.fx3.beats.halve",
+  "group": "Deck D",
+  "label": "Effect 3: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.fx3.beats.double",
+  "group": "Deck D",
+  "label": "Effect 3: double the period",
+  "kind": "button"
  },
  {
   "id": "deck4.fx3.period",
@@ -8121,6 +8517,54 @@
   "id": "deck4.cut4",
   "group": "Deck D",
   "label": "Fader cut on 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.pads.cues",
+  "group": "Deck D",
+  "label": "Pads on the screen: hot cues",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.pads.loops",
+  "group": "Deck D",
+  "label": "Pads on the screen: loops",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.pads.roll",
+  "group": "Deck D",
+  "label": "Pads on the screen: rolls",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.pads.jump",
+  "group": "Deck D",
+  "label": "Pads on the screen: beat jumps",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.pads.slice",
+  "group": "Deck D",
+  "label": "Pads on the screen: slicer",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.pads.cut",
+  "group": "Deck D",
+  "label": "Pads on the screen: fader cuts",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.pads.fx",
+  "group": "Deck D",
+  "label": "Pads on the screen: effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.pads.sampler",
+  "group": "Deck D",
+  "label": "Pads on the screen: sampler",
   "kind": "button"
  },
  {
@@ -8476,6 +8920,42 @@
   "group": "Deck D",
   "label": "End of the loop moved, finely",
   "kind": "encoder"
+ },
+ {
+  "id": "deck4.loop.in.adjust",
+  "group": "Deck D",
+  "label": "Jog wheel: moves the start of the loop",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.loop.in.adjust.on",
+  "group": "Deck D",
+  "label": "Jog wheel: moves the start of the loop: on",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.loop.in.adjust.off",
+  "group": "Deck D",
+  "label": "Jog wheel: moves the start of the loop: off",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.loop.out.adjust",
+  "group": "Deck D",
+  "label": "Jog wheel: moves the end of the loop",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.loop.out.adjust.on",
+  "group": "Deck D",
+  "label": "Jog wheel: moves the end of the loop: on",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.loop.out.adjust.off",
+  "group": "Deck D",
+  "label": "Jog wheel: moves the end of the loop: off",
+  "kind": "button"
  },
  {
   "id": "deck4.grid.here",
@@ -9366,6 +9846,18 @@
   "kind": "encoder"
  },
  {
+  "id": "unit.fx.beats.halve",
+  "group": "Effect unit",
+  "label": "Effect 1: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx.beats.double",
+  "group": "Effect unit",
+  "label": "Effect 1: double the period",
+  "kind": "button"
+ },
+ {
   "id": "unit.fx.period",
   "group": "Effect unit",
   "label": "Effect 1 period, along the knob",
@@ -9486,6 +9978,18 @@
   "kind": "encoder"
  },
  {
+  "id": "unit.fx2.beats.halve",
+  "group": "Effect unit",
+  "label": "Effect 2: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx2.beats.double",
+  "group": "Effect unit",
+  "label": "Effect 2: double the period",
+  "kind": "button"
+ },
+ {
   "id": "unit.fx2.period",
   "group": "Effect unit",
   "label": "Effect 2 period, along the knob",
@@ -9604,6 +10108,18 @@
   "group": "Effect unit",
   "label": "Effect 3 period (a step halves or doubles it)",
   "kind": "encoder"
+ },
+ {
+  "id": "unit.fx3.beats.halve",
+  "group": "Effect unit",
+  "label": "Effect 3: halve the period",
+  "kind": "button"
+ },
+ {
+  "id": "unit.fx3.beats.double",
+  "group": "Effect unit",
+  "label": "Effect 3: double the period",
+  "kind": "button"
  },
  {
   "id": "unit.fx3.period",

@@ -74,8 +74,8 @@ const clock = (seconds: number) =>
  * The left of a deck's third band: a rail of keys for the mode of its pads (hot cues, loops,
  * rolls, beat jumps, the slicer, fader cuts, effects, the sampler), the list of eight pads as a
  * named line with its value each, and under it the mode's name with the page of its pads.
- * Hot cues and sounds come on two pages. The mode and the page are the screen's own: a
- * controller keeps its pad modes.
+ * Hot cues and sounds come on two pages. The mode follows the pad mode keys of a controller
+ * (`deck1.pads.fx`); the page is the screen's own.
  */
 @Component({
   selector: 'app-deck-pads',

@@ -8,7 +8,7 @@ use prisme_actions::knobs::{self, StripKnobs};
 use prisme_actions::pads::Pads;
 use prisme_actions::perform::DeckPerform;
 use prisme_actions::stems::{Separation as SeparationDto, StemMix as StemMixDto};
-use prisme_actions::view::View;
+use prisme_actions::view::{LoopEdge, View};
 use prisme_actions::{light, screen};
 use prisme_engine::VinylMode;
 use prisme_engine::{LoopStatus, Rpm, StemTracks, MAX_DECKS};
@@ -367,15 +367,18 @@ pub struct LoopDto {
     pub active: bool,
     /// Start marked by LOOP IN, waiting for LOOP OUT.
     pub loop_in_s: Option<f64>,
+    /// The edge the jog wheel of its controller moves.
+    pub adjusted: Option<LoopEdge>,
 }
 
-impl From<LoopStatus> for LoopDto {
-    fn from(l: LoopStatus) -> Self {
+impl LoopDto {
+    fn of(l: LoopStatus, adjusted: Option<LoopEdge>) -> Self {
         Self {
             start_s: l.region.map(|r| r.start_s),
             end_s: l.region.map(|r| r.end_s),
             active: l.active,
             loop_in_s: l.loop_in_s,
+            adjusted: adjusted.filter(|_| l.active),
         }
     }
 }
@@ -405,7 +408,7 @@ impl DeckStatusDto {
             can_align_grid: shown.can_align_grid,
             can_sync_key: shown.can_sync_key,
             lights: DeckLightsDto { cue: shown.cue, pads: shown.pads },
-            looping: d.looping.into(),
+            looping: LoopDto::of(d.looping, view.decks[deck].loop_adjusted),
             slip_mode: d.slip_mode,
             reverse: d.reverse,
             samples_playing: d.samples_playing,

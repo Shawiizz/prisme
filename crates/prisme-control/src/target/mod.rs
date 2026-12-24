@@ -164,6 +164,7 @@ actions! {
         Button: Sync = "sync", Slip = "slip", Reverse = "reverse", Repeat = "repeat",
             FaderStart = "faderStart", KeyLock = "keylock", Headphones = "headphones", Mute = "mute",
             Passthrough = "passthrough", Vinyl = "vinyl", JogScratch = "jog.scratch",
+            LoopInAdjust = "loop.in.adjust", LoopOutAdjust = "loop.out.adjust",
             FxChain = "fx.chain";
     }
 }
@@ -195,6 +196,14 @@ actions! {
     /// A band of a deck's EQ.
     Band {
         Button: Low = "low", Mid = "mid", High = "high";
+    }
+}
+
+actions! {
+    /// A mode of a deck's pads on the screen.
+    PadMode {
+        Button: Cues = "cues", Loops = "loops", Roll = "roll", Jump = "jump", Slice = "slice",
+            Cut = "cut", Fx = "fx", Sampler = "sampler";
     }
 }
 
@@ -286,7 +295,8 @@ impl Side {
 actions! {
     /// What a slot of a deck's effect chain does.
     FxAction {
-        Button: Next = "next", Previous = "previous", Focus = "focus", Held = "held";
+        Button: Next = "next", Previous = "previous", Focus = "focus", Held = "held",
+            BeatsHalve = "beats.halve", BeatsDouble = "beats.double";
         Fader: Mix = "mix", Amount = "amount", Param2 = "param2", Period = "period", Kind = "kind";
         Encoder: Beats = "beats";
     }
@@ -384,6 +394,8 @@ actions! {
         /// The band killed, or back.
         EqKillToggle(Band),
         CrossfaderSide(Side),
+        /// The screen shows the deck's pads in that mode.
+        Pads(PadMode),
         JumpBeats(Beats),
         LoopBeats(Beats),
         RollBeats(Beats),
@@ -512,12 +524,14 @@ impl Target {
         }
     }
 
-    /// Where it is performed: in the application's core, but the focus of the library's search
-    /// and the application's windows (opened, or the one on top closed), which the interface
-    /// keeps, and a controller's shifts and modes, which its reader keeps.
+    /// Where it is performed: in the application's core, but the focus of the library's search,
+    /// the mode of a deck's pads on the screen and the application's windows (opened, or the one
+    /// on top closed), which the interface keeps, and a controller's shifts and modes, which its
+    /// reader keeps.
     pub fn owner(&self) -> Owner {
         match self {
-            Target::Library(LibraryAction::Search | LibraryAction::Add)
+            Target::Deck(_, DeckAction::Pads(_))
+            | Target::Library(LibraryAction::Search | LibraryAction::Add)
             | Target::General(
                 GeneralAction::Help
                 | GeneralAction::Palette
@@ -707,9 +721,11 @@ mod tests {
     }
 
     #[test]
-    fn the_interface_performs_its_windows_and_the_focus_of_its_search_and_nothing_else() {
-        let ui: BTreeSet<String> =
-            Target::all().iter().filter(|t| t.owner() == Owner::Interface).map(Target::to_string).collect();
+    fn the_interface_performs_its_windows_its_pads_and_the_focus_of_its_search_and_nothing_else() {
+        let all = Target::all();
+        let ui = all.iter().filter(|t| t.owner() == Owner::Interface).map(Target::to_string);
+        let (pads, ui): (BTreeSet<String>, BTreeSet<String>) = ui.partition(|id| id.contains(".pads."));
+        assert_eq!(pads.len(), MAX_DECKS * PadMode::NAMED.len());
         let windows = [
             "library.search",
             "library.add",

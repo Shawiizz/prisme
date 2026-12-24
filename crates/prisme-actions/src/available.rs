@@ -1,11 +1,11 @@
 //! Whether an action can do anything as its deck stands. One that cannot (a stem of a track not
 //! separated where the deck plays, the key of a deck without a track, its place in none, its
-//! tempo fader while a record or the sync holds the tempo, any action of a deck not in use, the
+//! tempo fader while a record gives the tempo, any action of a deck not in use, the
 //! trim, EQ, volume and crossfader of the software mixer while the decks go to an external one)
 //! changes nothing when its control moves, says nothing either, and its light and its ring are
 //! off until it can again, on a controller as on the screen, where its control is disabled.
 
-use crate::screen::tempo_held;
+use crate::screen::{tempo_moved, TempoMoved};
 use crate::stems::{part_in, Separation};
 use crate::view::Sees;
 use prisme_control::{DeckAction, MixerAction, MixerSwitch, StemPart, Target, UnitAction, UnitOn};
@@ -23,8 +23,8 @@ enum Needs {
     Stems,
     /// `part` of the track separated where the deck plays.
     Part(StemPart),
-    /// The tempo set by the deck's fader: no record and no sync holding it.
-    OwnTempo,
+    /// A tempo its fader moves: its own, or with the deck it follows by SYNC, not a record's.
+    Tempo,
     /// The software mixer: the decks not sent to an external one.
     Mixer,
 }
@@ -48,7 +48,7 @@ pub fn available(seen: &impl Sees, target: &Target) -> bool {
             seen.track(deck).is_some_and(|t| t.separation.has(part))
                 && part_in(seen.status(deck).stems_here, part)
         }
-        Needs::OwnTempo => !tempo_held(seen, deck),
+        Needs::Tempo => tempo_moved(seen, deck) != TempoMoved::Nothing,
         Needs::Mixer => seen.mixer().internal,
     }
 }
@@ -100,7 +100,7 @@ fn needs(action: DeckAction) -> Needs {
         | DeckAction::TempoDown
         | DeckAction::TempoUpCoarse
         | DeckAction::TempoDownCoarse
-        | DeckAction::TempoReset => Needs::OwnTempo,
+        | DeckAction::TempoReset => Needs::Tempo,
         DeckAction::Volume
         | DeckAction::Trim
         | DeckAction::Eq(_)
@@ -163,6 +163,7 @@ fn needs(action: DeckAction) -> Needs {
         | DeckAction::SyncOnce
         | DeckAction::SyncLeader
         | DeckAction::Switch(..)
+        | DeckAction::Pads(_)
         | DeckAction::VinylAbsolute
         | DeckAction::VinylRelative
         | DeckAction::VinylNext
@@ -251,14 +252,16 @@ mod tests {
     }
 
     #[test]
-    fn the_tempo_fader_cannot_move_while_a_record_or_the_sync_holds_the_tempo() {
+    fn the_tempo_fader_moves_its_deck_or_the_one_it_follows_never_a_record() {
         let tempo = ["deck1.pitch", "deck1.tempo", "deck1.tempo.up", "deck1.tempo.reset"];
         let mut v = loaded(view(), 0, 10.0, true);
         assert!(tempo.iter().all(|id| can(id, &v)));
         assert!(can("deck1.pitch", &view()), "without a track too");
         v.status.decks[0].sync.locked = true;
-        assert!(tempo.iter().all(|id| !can(id, &v)), "the sync");
+        assert!(tempo.iter().all(|id| !can(id, &v)), "no deck left to follow");
         assert!(can("deck1.bend.up", &v) && can("deck1.tempoRange", &v));
+        v.status.decks[1].sync.leader = true;
+        assert!(tempo.iter().all(|id| can(id, &v)), "with the leader");
         v.status.decks[0].sync.locked = false;
         v.decks[0].vinyl = true;
         assert!(tempo.iter().all(|id| !can(id, &v)), "a record");

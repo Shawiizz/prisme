@@ -21,6 +21,13 @@ impl Controllers {
         }
     }
 
+    /// The driver of `device` answers its key `key`, pressed or let go, if it has to.
+    pub(super) fn answer(&self, device: &str, key: Control) {
+        if let Some(connection) = lock(&self.connections).iter_mut().find(|c| c.device == device) {
+            connection.drive(|driver, out| driver.key(key, out));
+        }
+    }
+
     /// Shows on `connection`'s lights what `view` shows of their actions (see [`Self::lights`]):
     /// nothing is allocated, the lights changed are sent at once.
     pub(super) fn show_on(&self, connection: &mut Connection, view: &View) {
