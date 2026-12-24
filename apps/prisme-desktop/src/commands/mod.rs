@@ -31,8 +31,8 @@ pub mod prepare;
 pub mod preview;
 pub mod quick_add;
 pub mod recording;
-#[cfg(debug_assertions)]
 pub mod rig;
+#[cfg(debug_assertions)]
 pub mod round_trip;
 pub mod sampler;
 #[cfg(desktop)]

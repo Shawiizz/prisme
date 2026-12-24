@@ -49,5 +49,9 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      # the other checks keep the development aids (`debug_assertions`) that a release leaves out
+      - name: The application as it is released
+        if: runner.os == 'Linux'
+        run: cargo check --release -p prisme-desktop
       - name: Rust tests
         run: cargo test --workspace --no-fail-fast
