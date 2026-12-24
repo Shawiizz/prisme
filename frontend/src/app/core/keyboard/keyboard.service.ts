@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { NavigationService } from '../services/navigation.service';
 import { ControlService } from '../control/control.service';
 import { PreferencesService } from '../services/preferences.service';
@@ -19,6 +19,7 @@ export class KeyboardService {
   private readonly controls = inject(ControlService);
   private readonly navigation = inject(NavigationService);
   private readonly preferences = inject(PreferencesService);
+  private readonly destroyed = inject(DestroyRef);
 
   /** The shortcuts in use. */
   readonly shortcuts = computed(() => this.preferences.shortcuts());
@@ -41,11 +42,14 @@ export class KeyboardService {
   private captured: ((key: Key | null) => void) | null = null;
 
   async start(): Promise<void> {
+    const listening = new AbortController();
+    this.destroyed.onDestroy(() => listening.abort());
+    const until = { signal: listening.signal };
     // first of all: a key waited for goes nowhere else
-    window.addEventListener('keydown', (e) => this.onCapture(e), true);
-    window.addEventListener('keydown', (e) => this.onKeyDown(e));
-    window.addEventListener('keyup', (e) => this.onKeyUp(e));
-    window.addEventListener('blur', () => this.releaseAll());
+    window.addEventListener('keydown', (e) => this.onCapture(e), { ...until, capture: true });
+    window.addEventListener('keydown', (e) => this.onKeyDown(e), until);
+    window.addEventListener('keyup', (e) => this.onKeyUp(e), until);
+    window.addEventListener('blur', () => this.releaseAll(), until);
     const api = (navigator as Navigator & KeyboardLayoutApi).keyboard;
     if (api) this.layout.set(await api.getLayoutMap());
   }

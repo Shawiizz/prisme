@@ -12,7 +12,7 @@ describe('KeyboardService', () => {
     document.body.replaceChildren();
   });
 
-  it('leaves a key pressed in a dialog to the dialog', async () => {
+  it('leaves a key pressed in a dialog to the dialog, and every key once it is gone', async () => {
     mockIPC(() => undefined);
     const load = { code: 'Enter', control: 'library.load', everywhere: false, inUse: true };
     tellPreferences({ shortcuts: [load] } as unknown as Preferences);
@@ -30,6 +30,10 @@ describe('KeyboardService', () => {
 
     enter('no');
     expect(applied).toEqual([]);
+    enter('page');
+    expect(applied).toEqual(['library.load']);
+
+    TestBed.resetTestingModule();
     enter('page');
     expect(applied).toEqual(['library.load']);
   });
