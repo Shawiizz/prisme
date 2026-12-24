@@ -606,14 +606,14 @@
       "format": 5
     },
     "pioneer-ddj-400.json": {
-      "sha256": "53d64b0c007de7783e93a7ce0bc7633a4a4aab93d5bda0ad965b1daa5649ae7d",
-      "revision": 6,
-      "format": 5
+      "sha256": "0e41483a49685eb79edd0d7233b3568f36c6409837737051bf089f672b06dfe6",
+      "revision": 7,
+      "format": 6
     },
     "pioneer-ddj-flx10.json": {
-      "sha256": "e242f5c26bebecf7299c3c1839a40fcacb823b38822bb70f4134cd9a9b52a525",
-      "revision": 3,
-      "format": 5
+      "sha256": "6389c2f9262aafa94715f3202f9f931084ffaea48125b0d03866abd87bc3fdee",
+      "revision": 4,
+      "format": 6
     },
     "pioneer-ddj-flx2.json": {
       "sha256": "8b284058221dcdaccfca723399dd1f99ef6d4730fc1a746d4e1225e821b39580",
@@ -621,29 +621,29 @@
       "format": 5
     },
     "pioneer-ddj-flx4.json": {
-      "sha256": "3c236264fa05fd7f82469417423990d6730afb07712cc5130fdf0840ad62f718",
-      "revision": 7,
-      "format": 5
+      "sha256": "94fba4fdfa0fb9d638581beb68fd8e4d48e2228e80a52cac56215c822607f067",
+      "revision": 8,
+      "format": 6
     },
     "pioneer-ddj-sb.json": {
-      "sha256": "3416d2ac65d2e099198b093c362ead659a6f5a206598328156a296c08cd9b772",
-      "revision": 5,
-      "format": 5
+      "sha256": "380ee7d8048d1609ea3f75ce40236395095ae363f6703bd3fb7bad8668083f96",
+      "revision": 6,
+      "format": 6
     },
     "pioneer-ddj-sb2.json": {
-      "sha256": "e41f81337dfee77ac490f8a5848f8530f5a81e787f0c202805df0cdaa733062d",
-      "revision": 8,
-      "format": 5
+      "sha256": "5744cf63d7c1bfae06082c5169dd6d2621ad0f8e7a9f596acabf3b3accb6e0d7",
+      "revision": 9,
+      "format": 6
     },
     "pioneer-ddj-sb3.json": {
-      "sha256": "516fe9d3a98fc16ba6eb008b574a9a148ffe1a1ad51cc59b67e7daa2731d3215",
-      "revision": 5,
-      "format": 5
+      "sha256": "38d221fa8b2f792360eb1905715cdf14c678f42ad8166521ec8ecb3bb4bde71c",
+      "revision": 6,
+      "format": 6
     },
     "pioneer-ddj-sx.json": {
-      "sha256": "86a6e8dbf016b789eb4567096124f6d7ed6b77e1282bc4b0812fa514a36427ea",
-      "revision": 5,
-      "format": 5
+      "sha256": "6f7a43c7da10b00aafc3619ed1080fa69ca82fcbb43bbc310efab88d2e3a31a2",
+      "revision": 6,
+      "format": 6
     },
     "reloop-beatmix-2-4-mk2.json": {
       "sha256": "cb72c7360200d06ca1a72fea85255e541710552fc2c85d1d0bdcfa7adb0b7caa",

@@ -29,7 +29,7 @@ pub mod sampler;
 pub mod transport;
 mod turns;
 
-pub use loops::{end_adjust, LoopAdjust};
+pub use loops::{end_idle_adjusts, LoopAdjust};
 mod view;
 
 use crate::audio_host::Layout;

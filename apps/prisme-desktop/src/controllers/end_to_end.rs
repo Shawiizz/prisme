@@ -11,6 +11,7 @@ use crate::actions::{Source, DONE_EVENT, FAILED_EVENT};
 use crate::controller_hid::{self, simulated};
 use crate::state::lock;
 use prisme_actions::input::Input;
+use prisme_actions::view::LoopEdge;
 use prisme_control::hid::{self, HidInfo};
 use prisme_control::StemPart;
 use prisme_session::JsonFile;
@@ -68,6 +69,7 @@ impl Midi {
         let bench = Arc::new(Bench::new());
         let jog = JogSteps::new(controllers.jog_steps_per_turn(port));
         controllers.opened(&bench, port, port.into(), jog, Link::Sent(Vec::new()));
+        controllers.show(&bench.state);
         Self { port, controllers, bench }
     }
 
@@ -498,8 +500,9 @@ const SB2_LOOP_IN: [u8; 2] = [0x97, 32];
 const SB2_LOOP_OUT: [u8; 2] = [0x97, 33];
 const SB2_LOOP_OUT_SHIFTED: [u8; 2] = [0x97, 41];
 const SB2_JOG_TOUCH: [u8; 2] = [0x90, 0x36];
-/// Its jog wheel turned by its top, then by its ring, as it does let go.
+/// Its jog wheel turned by its top, by its top under shift, then by its ring, as it does let go.
 const SB2_JOG_TOP: [u8; 2] = [0xb0, 0x22];
+const SB2_JOG_TOP_SHIFTED: [u8; 2] = [0xb0, 0x1f];
 const SB2_JOG_RING: [u8; 2] = [0xb0, 0x21];
 const SB2_JOG_STEPS: f64 = 720.0;
 
@@ -603,7 +606,7 @@ fn an_effect_key_turns_its_effect_on_as_it_is_pressed_and_under_shift_changes_it
 }
 
 #[test]
-fn the_end_of_a_loop_moves_by_the_jog_wheel_until_it_is_confirmed() {
+fn out_pressed_while_a_loop_plays_gives_its_end_to_the_jog_wheel_until_pressed_again() {
     let sb2 = mixing_sb2();
     let bench = &sb2.bench;
     sb2.tap(SB2_LOOP_IN);
@@ -611,7 +614,9 @@ fn the_end_of_a_loop_moves_by_the_jog_wheel_until_it_is_confirmed() {
     sb2.tap(SB2_LOOP_OUT);
     let region = || bench.status(0).looping.region.unwrap();
     let set = region();
-    sb2.tap(SB2_LOOP_OUT_SHIFTED);
+    assert_eq!(sb2.shown(SB2_LOOP_OUT), Some(127), "the loop plays");
+    sb2.tap(SB2_LOOP_OUT);
+    assert_eq!(sb2.shown(SB2_LOOP_IN), Some(0), "OUT alone lit");
 
     // a quarter turn by the top: the end alone moves, a tenth of a second, the track playing on
     sb2.send(&[SB2_JOG_TOUCH[0], SB2_JOG_TOUCH[1], 0x7f]);
@@ -626,6 +631,28 @@ fn the_end_of_a_loop_moves_by_the_jog_wheel_until_it_is_confirmed() {
     assert_eq!(region(), moved, "confirmed, not set again where the track plays");
     sb2.wheel(SB2_JOG_RING, 2.5, 1.0, 0.1);
     assert_eq!(region(), moved, "the wheel is the track's again");
+}
+
+#[test]
+fn under_shift_out_moves_the_loop_by_its_length_and_the_jog_wheel_searches() {
+    let sb2 = mixing_sb2();
+    let bench = &sb2.bench;
+    sb2.tap(SB2_LOOP_IN);
+    bench.run(2.0);
+    sb2.tap(SB2_LOOP_OUT);
+    let region = || bench.status(0).looping.region.unwrap();
+    let set = region();
+    sb2.tap(SB2_LOOP_OUT_SHIFTED);
+    assert!((region().start_s - set.end_s).abs() < 1e-6, "{set:?} then {:?}", region());
+    assert!((region().length_s() - set.length_s()).abs() < 1e-6);
+    assert!(region().contains(position(bench)), "played at once");
+
+    bench.state.send_if_running(prisme_engine::Command::ExitLoop { deck: 0 }).unwrap();
+    bench.run(0.01);
+    let before = position(bench);
+    sb2.wheel(SB2_JOG_TOP_SHIFTED, 2.5, 0.0, 0.4);
+    let gone = position(bench) - before;
+    assert!((9.0..12.0).contains(&gone), "a turn goes through ten seconds: {gone}");
 }
 
 #[test]
@@ -654,6 +681,12 @@ const FLX4_CHANNEL_1: [u8; 2] = [0x94, 16];
 const FLX4_CHANNEL_2: [u8; 2] = [0x95, 17];
 const FLX4_BEAT_FX: [u8; 2] = [0x94, 71];
 const FLX4_BEAT_RIGHT: [u8; 2] = [0x94, 75];
+const FLX4_PLAY: [u8; 2] = [0x90, 11];
+const FLX4_PLAY_B: [u8; 2] = [0x91, 11];
+const FLX4_LOOP_IN: [u8; 2] = [0x90, 16];
+const FLX4_4_BEAT_EXIT: [u8; 2] = [0x90, 77];
+/// What BEAT SYNC sends held for a second, in place of its own message.
+const FLX4_SYNC_HELD_B: [u8; 2] = [0x91, 92];
 
 #[test]
 fn a_pad_mode_key_is_answered_so_that_the_controller_changes_its_pads() {
@@ -662,6 +695,39 @@ fn a_pad_mode_key_is_answered_so_that_the_controller_changes_its_pads() {
     flx4.send(&[FLX4_PAD_FX_1[0], FLX4_PAD_FX_1[1], 0x7f]);
     assert_eq!(flx4.shown(FLX4_PAD_FX_1), Some(0x7f));
     assert_eq!(told(&flx4.bench), ["ui-action"], "the pads on the screen change too");
+}
+
+#[test]
+fn the_connections_know_what_a_controller_plugged_in_mixes_itself() {
+    let flx4 = Midi::plugged(FLX4);
+    *lock(&flx4.controllers.plugged) = vec![FLX4.to_owned()];
+    flx4.controllers.show(&flx4.bench.state);
+    let plugged = lock(&flx4.bench.state.rig_controllers).clone();
+    let [flx4] = &plugged[..] else { panic!("one controller: {plugged:?}") };
+    assert!(flx4.controller.mixes_headphones && flx4.controller.mixes_in_software);
+}
+
+#[test]
+fn a_flx4_loops_four_beats_and_leads_the_decks_as_its_keys_say() {
+    let flx4 = Midi::plugged(FLX4);
+    let bench = &flx4.bench;
+    bench.load(0, 60.0, Some(120.0));
+    bench.load(1, 60.0, Some(120.0));
+    flx4.tap(FLX4_PLAY);
+    bench.run(1.0);
+    flx4.tap(FLX4_4_BEAT_EXIT);
+    let looping = || bench.status(0).looping;
+    assert_eq!((looping().active, looping().beats), (true, Some(4.0)));
+    flx4.tap(FLX4_LOOP_IN);
+    assert_eq!(bench.view().decks[0].loop_adjusted, Some(LoopEdge::In), "its wheel moves it");
+    flx4.tap(FLX4_4_BEAT_EXIT);
+    assert!(!looping().active);
+
+    assert!(bench.status(0).sync.leader);
+    flx4.tap(FLX4_PLAY_B);
+    flx4.tap(FLX4_SYNC_HELD_B);
+    bench.run(0.1);
+    assert!(bench.status(1).sync.leader);
 }
 
 #[test]

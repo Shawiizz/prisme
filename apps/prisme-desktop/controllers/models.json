@@ -1827,7 +1827,7 @@
     "verified": false
   },
   {
-    "controls": 181,
+    "controls": 184,
     "credits": "From the Pioneer DDJ-400 mapping of Mixxx by Warker, nschloe, dj3730, jusko, tiesjan (GPL-2.0-or-later).",
     "file": "pioneer-ddj-400.json",
     "hid": false,
@@ -1855,12 +1855,12 @@
     "verified": false
   },
   {
-    "controls": 270,
+    "controls": 271,
     "credits": "From the Pioneer DDJ-FLX4 mapping of Mixxx by Robert904 (GPL-2.0-or-later).",
     "file": "pioneer-ddj-flx4.json",
     "hid": false,
     "jog": true,
-    "lights": 114,
+    "lights": 112,
     "meters": 2,
     "name": "Pioneer DDJ-FLX4",
     "rings": [],
@@ -1869,7 +1869,7 @@
     "verified": false
   },
   {
-    "controls": 930,
+    "controls": 926,
     "credits": "From the list of MIDI messages of the DDJ-FLX10 by AlphaTheta.",
     "file": "pioneer-ddj-flx10.json",
     "hid": false,
@@ -1887,7 +1887,7 @@
     "verified": false
   },
   {
-    "controls": 188,
+    "controls": 187,
     "credits": "From the Pioneer DDJ-SB mapping of Mixxx by Joan Ardiaca Jové (GPL-2.0-or-later).",
     "file": "pioneer-ddj-sb.json",
     "hid": false,
@@ -1901,12 +1901,12 @@
     "verified": false
   },
   {
-    "controls": 382,
+    "controls": 401,
     "credits": "From the Pioneer DDJ-SB2 mapping of Mixxx by Be, Michael Stahl (DG3NEC) (GPL-2.0-or-later).",
     "file": "pioneer-ddj-sb2.json",
     "hid": false,
     "jog": true,
-    "lights": 158,
+    "lights": 154,
     "meters": 4,
     "name": "Pioneer DDJ-SB2",
     "rings": [],
@@ -1915,7 +1915,7 @@
     "verified": false
   },
   {
-    "controls": 417,
+    "controls": 415,
     "credits": "From the Pioneer DDJ-SB3 mapping of Mixxx by Dancephy.com (GPL-2.0-or-later).",
     "file": "pioneer-ddj-sb3.json",
     "hid": false,

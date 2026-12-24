@@ -210,30 +210,29 @@ fed, zeros before.
 ## Pioneer DDJ-SB2
 
 `pioneer-ddj-sb2.json` comes from the Mixxx mapping by Be and Michael Stahl (DG3NEC),
-GPL-2.0-or-later, read by hand with its script; not yet tried on the controller. Decks 3 and
-4 answer on their own channels in four-deck mode, as the controller sends them.
+GPL-2.0-or-later, read by hand with its script, its keys put since as the maker's hardware diagram
+of the model for rekordbox has them; not yet tried on the controller. Decks 3 and 4 answer on their
+own channels in four-deck mode, as the controller sends them.
 
-- Transport: shift + PLAY reverses, shift + CUE goes to the start, stopped. SYNC as on the
-  screen: tapped it locks to the deck that leads or lets it go, held it matches it once; its
-  light shows the lock. Shift + SYNC: quantize.
+- Transport: shift + PLAY plays from the cue, shift + CUE goes to the start, stopped. SYNC locks to the
+  deck that leads or lets it go, shift + SYNC has the deck lead.
 - Each side's shift shifts its own deck's knobs only.
-- Jog wheels: VINYL chooses whether a touch scratches or only nudges; the ring under shift
-  searches through the track, the platter under shift still scratches or nudges. Shift +
-  VINYL: slip while held.
-- Shift + KEY LOCK: the tempo back to the track's. Shift + the headphones key: the deck
-  behind's (1 and 3, 2 and 4).
+- Jog wheels: VINYL chooses whether a touch scratches or only nudges; under shift, the platter and
+  the ring search through the track. The ring sends nothing while it turns slowly. Shift + VINYL: slip.
+- Shift + KEY LOCK: the range of the tempo fader. Shift + the headphones key: the deck behind's
+  (1 and 3, 2 and 4). HEADPHONES MIX is the controller's own.
 - Effects: unit 1 is deck A's chain, unit 2 deck B's. A key turns its effect on or off as it is
   pressed, and lights while it is on; under shift it changes the effect, held it focuses it.
-  The knob is the three effects' levels together; under shift, the gain, high and mid knobs of a
-  side are its deck's three effect knobs (an effect's amount, or the focused one's amount,
-  second knob and period).
-- Browse knob: the tracks, under shift the lists; its click previews the track in the
-  headphones (or stops the preview), shifted it opens the list pointed at.
-- Pads, as the controller pages them: hot cues 1-4 and 5-8 (cue loop page), deleted under
-  shift; auto loop (a loop of the deck's size, halve, double, reloop; shifted: a 4-beat roll,
-  jumps back and ahead, back to the loop stopped); manual loop (in, out, reloop, halve;
-  shifted: the start or the end of the loop moved by the jog wheel, double); rolls 1/16 to 8;
-  kills and mute while held; sampler (play, stop under shift, load, eject under shift).
+  The knob is the three effects' levels together, their periods under shift; under shift, the
+  gain, high and mid knobs of a side are its deck's three effect knobs (an effect's amount, or
+  the focused one's amount, second knob and period).
+- Browse knob: the tracks, under shift the lists; its click and BACK go from the lists to the
+  tracks and back.
+- Pads, as the controller pages them: hot cues 1-4 and 5-8, deleted under shift; auto loop (1, 2, 4
+  and 8 beats; shifted: 1/16, 1/8, 1/4 and 1/2); manual loop (in and out, which give their edge to the
+  jog wheel while the loop plays, exit, halve; shifted: the loop moved back or ahead by its length, its
+  start again, double); rolls 1/16 to 8; the eight effects of the third slot while held; sampler
+  (play, stop under shift, load, eject under shift).
 - Auto DJ keys: skip on the left, on/off on the right. Level meters per deck, red at clip.
 
 Left out: the fader start under shift, the gradual return of the tempo, the focused effect's
@@ -247,9 +246,11 @@ skin's panels, the meters twinkling under Auto DJ.
   deck on the screen follow.
 - BEAT FX is the effect unit of Prisme's mixer (`unit.*`), on the deck or the decks CH SELECT points
   at; the pads' effects are the deck's own chain, whatever CH SELECT.
-- Shift + IN and shift + OUT: the jog wheel moves that end of the loop, IN blinking for its start,
-  until IN or OUT is pressed.
-- SYNC as on the screen: a long press comes as a key of its own too, left out.
+- IN and OUT blink while a loop plays; pressed then, or under shift, they give their edge to the jog
+  wheel, blinking faster until pressed again. A loop of four beats is 4 BEAT/EXIT on the DDJ-FLX4, IN
+  held for a second on the DDJ-400, which sends it as a key of its own.
+- SYNC held for a second comes as a key of its own: the deck leads the others.
+- HEADPHONES MIX, HEADPHONES LEVEL and MASTER LEVEL are the controller's own.
 
 ## Native Instruments Traktor Kontrol S4 MK2
 

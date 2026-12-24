@@ -12,7 +12,7 @@ use crate::screen::{chosen_drive, drive, Drive};
 use crate::stems::part_in;
 use crate::switch::Switch;
 use crate::sync::{phase, Beat, Phase, IN_PHASE};
-use crate::view::{band_index, turns, TrackView, View};
+use crate::view::{band_index, turns, DeckView, LoopEdge, TrackView, View};
 use prisme_control::{
     AutoDjAction, Beats, DeckAction, FxAction, GeneralAction, LibraryAction, MixerAction, SampleAction,
     Target, Turn, UnitAction,
@@ -44,7 +44,8 @@ pub enum State {
     Playing,
     /// The end of a track within a few seconds.
     Soon,
-    /// A change waiting for the next bar: a stem muted or heard again.
+    /// A change under way: a stem muted or heard again at the next bar, an edge of the loop the
+    /// jog wheel moves.
     Waiting,
 }
 
@@ -164,7 +165,8 @@ fn deck_light(deck: usize, action: DeckAction, view: &View) -> Option<Light> {
         }
         DeckAction::Mark(mark) => track.is_some_and(|t| t.marks[mark.index()]),
         DeckAction::Loop | DeckAction::LoopAny => status.looping.active,
-        DeckAction::LoopIn => status.looping.loop_in_s.is_some(),
+        DeckAction::LoopIn => return Some(Light::of(edge_state(status, settings, LoopEdge::In))),
+        DeckAction::LoopOut => return Some(Light::of(edge_state(status, settings, LoopEdge::Out))),
         DeckAction::LoopSize => plays_loop(&status.looping, settings.size_beats),
         DeckAction::LoopBeats(Beats(length)) => plays_loop(&status.looping, length),
         DeckAction::ReloopStop => status.looping.region.is_some(),
@@ -211,6 +213,18 @@ fn deck_light(deck: usize, action: DeckAction, view: &View) -> Option<Light> {
         _ => return None,
     };
     Some(Light::lit(lit))
+}
+
+/// The key of an edge of the loop: on while the loop plays, waiting while the jog wheel moves that
+/// edge, off while it moves the other; IN on too once pressed, until OUT is.
+fn edge_state(status: &DeckStatus, settings: &DeckView, edge: LoopEdge) -> State {
+    let looping = &status.looping;
+    match settings.loop_adjusted.filter(|_| looping.active) {
+        Some(adjusted) if adjusted == edge => State::Waiting,
+        Some(_) => State::Off,
+        None if looping.active || (edge == LoopEdge::In && looping.loop_in_s.is_some()) => State::On,
+        None => State::Off,
+    }
 }
 
 /// A CDJ's cue: on at the cue point, paused stopped elsewhere, off `playing` or empty.
@@ -515,9 +529,22 @@ mod tests {
         assert_eq!(state("deck1.loop.8", &v), OFF);
         v.decks[0].size_beats = 8.0;
         assert_eq!(state("deck1.loop.size", &v), OFF);
-        assert_eq!(state("deck1.loop.in", &v), OFF);
+    }
+
+    #[test]
+    fn in_and_out_are_lit_while_the_loop_plays_and_tell_the_edge_the_wheel_moves() {
+        let mut v = loaded(view(), 0, 10.0, true);
+        let lit = |v: &View| [state("deck1.loop.in", v), state("deck1.loop.out", v)];
+        assert_eq!(lit(&v), [OFF, OFF]);
         v.status.decks[0].looping.loop_in_s = Some(3.0);
-        assert_eq!(state("deck1.loop.in", &v), ON);
+        assert_eq!(lit(&v), [ON, OFF], "waiting for its end");
+        v.status.decks[0].looping.loop_in_s = None;
+        v.status.decks[0].looping.active = true;
+        assert_eq!(lit(&v), [ON, ON]);
+        v.decks[0].loop_adjusted = Some(LoopEdge::Out);
+        assert_eq!(lit(&v), [OFF, Some(State::Waiting)]);
+        v.status.decks[0].looping.active = false;
+        assert_eq!(lit(&v), [OFF, OFF], "the loop left");
     }
 
     #[test]

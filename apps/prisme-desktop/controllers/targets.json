@@ -1634,13 +1634,13 @@
  {
   "id": "deck1.loop.move.back",
   "group": "Deck A",
-  "label": "Loop a beat back",
+  "label": "Loop back by its length",
   "kind": "button"
  },
  {
   "id": "deck1.loop.move.forward",
   "group": "Deck A",
-  "label": "Loop a beat forward",
+  "label": "Loop ahead by its length",
   "kind": "button"
  },
  {
@@ -4046,13 +4046,13 @@
  {
   "id": "deck2.loop.move.back",
   "group": "Deck B",
-  "label": "Loop a beat back",
+  "label": "Loop back by its length",
   "kind": "button"
  },
  {
   "id": "deck2.loop.move.forward",
   "group": "Deck B",
-  "label": "Loop a beat forward",
+  "label": "Loop ahead by its length",
   "kind": "button"
  },
  {
@@ -6458,13 +6458,13 @@
  {
   "id": "deck3.loop.move.back",
   "group": "Deck C",
-  "label": "Loop a beat back",
+  "label": "Loop back by its length",
   "kind": "button"
  },
  {
   "id": "deck3.loop.move.forward",
   "group": "Deck C",
-  "label": "Loop a beat forward",
+  "label": "Loop ahead by its length",
   "kind": "button"
  },
  {
@@ -8870,13 +8870,13 @@
  {
   "id": "deck4.loop.move.back",
   "group": "Deck D",
-  "label": "Loop a beat back",
+  "label": "Loop back by its length",
   "kind": "button"
  },
  {
   "id": "deck4.loop.move.forward",
   "group": "Deck D",
-  "label": "Loop a beat forward",
+  "label": "Loop ahead by its length",
   "kind": "button"
  },
  {

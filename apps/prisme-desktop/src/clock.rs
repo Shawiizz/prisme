@@ -7,7 +7,7 @@
 //! (`status_stream`).
 
 use crate::actions::browse::{self, Around, RowsStems};
-use crate::actions::{deck, end_adjust, Actions};
+use crate::actions::{deck, end_idle_adjusts, Actions};
 use crate::audio_host::Layout;
 use crate::auto_dj::AutoDj;
 use crate::controllers::{Controllers, Levels, METERS_EVERY};
@@ -182,11 +182,7 @@ impl Clock {
             !status.decks[..status.deck_count].iter().any(prisme_actions::view::plays),
         );
         piece("leader", || self.lead_on(&state, status));
-        piece("loop adjust", || {
-            for (deck, _) in status.decks.iter().enumerate().filter(|(_, s)| !s.looping.active) {
-                end_adjust(&state, deck);
-            }
-        });
+        piece("loop adjust", || end_idle_adjusts(&state, &status.decks, now_s));
         let due = self.metered.is_none_or(|at| at.elapsed() >= METERS_EVERY);
         let levels = (due && stream.is_some()).then(|| Levels::of(&view.status));
         if due {

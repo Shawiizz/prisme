@@ -82,11 +82,12 @@ where you let go, on the [quantize](/docs/decks/sync/#quantize) step (a beat, a 
 or an eighth) when quantize is on. The loop always keeps a 32nd of a beat at least, whatever you
 do: an edge stops short of the other one.
 
-On a controller, the jog wheel moves an edge while the loop plays: Shift and the loop's **IN** or **OUT**
-key on the DDJ-FLX4, the DDJ-400 and the DDJ-SB2 (the pads **IN** and **OUT** of its manual loop), the actions
-**Jog wheel: moves the start of the loop** and **Jog wheel: moves the end of the loop** on any other.
-It moves the edge finely, a whole turn for 0.4 seconds of track; the edge it moves is a thick bar on the waveform. Press **IN** or **OUT**, or the same
-keys again, to keep the edge there and have the jog wheel back; any other loop key does too.
+On a controller with a jog wheel, press the loop's **IN** or **OUT** key while the loop plays: the wheel then moves
+that edge, finely, a whole turn for 0.4 seconds of track, and the edge it moves is a thick bar on the waveform. Press the
+same key again to keep the edge there and have the jog wheel back; any other loop key does too, and so does leaving the
+wheel alone for ten seconds. **Jog wheel: moves the start of the loop** and **Jog wheel: moves the end of the loop** do the
+same from any key. On a controller without a jog wheel, and on the keyboard, **Loop out** pressed while the loop plays ends
+it where the track is.
 
 ## Loops with slip
 
@@ -147,7 +148,8 @@ of any number of beats directly.
 | --- | --- |
 | **Loop in**, **Loop out**, **Reloop** | Mark the start, mark the end and play, turn the stored loop back on (if the deck is past its end, it goes back to its start) |
 | **Halve the loop**, **Double the loop** | Halve or double the loop, keeping its start; works on a stored loop too |
-| **Loop a beat back**, **Loop a beat forward**, **Loop moved, a beat a step** | Move the loop by whole beats |
+| **Loop back by its length**, **Loop ahead by its length** | Move the loop by as much as it lasts, the deck along with it: a 4-beat loop plays the next 4 beats |
+| **Loop moved, a beat a step** | Moves the loop by whole beats |
 | **Start of the loop a little earlier**, **… a little later**, **Start of the loop moved, finely** | Move the start alone, a 32nd of a beat a step (10 ms on a track without a grid) |
 | **End of the loop a little earlier**, **… a little later**, **End of the loop moved, finely** | The same for the end |
 | **To the start of the loop**, **To the end of the loop** | Put the deck at either end of the stored loop |

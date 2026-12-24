@@ -767,6 +767,23 @@ mod tests {
         assert_eq!(hid_fit(&HidInfo { product_id: 0x1311, ..controls }), None);
     }
 
+    /// How many names the objects of `value` give in all.
+    fn names_in(value: &Value) -> usize {
+        match value {
+            Value::Object(object) => object.len() + object.values().map(names_in).sum::<usize>(),
+            Value::Array(list) => list.iter().map(names_in).sum(),
+            _ => 0,
+        }
+    }
+
+    #[test]
+    fn no_profile_gives_a_name_twice_of_which_only_the_last_would_be_read() {
+        for (file, text) in SHIPPED {
+            let read: Value = serde_json::from_str(text).unwrap();
+            assert_eq!(names_in(&read), text.matches("\":").count(), "{file}");
+        }
+    }
+
     #[test]
     fn each_model_is_found_by_its_own_ports() {
         for Known { model: profile, .. } in current().known.iter().filter(|k| !k.model.variant) {

@@ -142,8 +142,6 @@
     "deck2-fx-mix": {"cc": 6, "channel": 5},
     "deck2-fx-super": {"cc": 18, "channel": 5, "do": "deck2.fx.super", "fine": 50},
     "mixer-crossfader": {"cc": 31, "channel": 6, "do": "mixer.crossfader", "fine": 63},
-    "mixer-main": {"cc": 8, "channel": 6, "do": "mixer.main", "fine": 40},
-    "mixer-headphones": {"cc": 13, "channel": 6, "do": "mixer.headphones", "fine": 45},
     "mixer-cueMix": {"note": 91, "channel": 6, "do": "mixer.cueMix", "set": [0, 0.5]},
     "mixer-cueMix-2": {"note": 120, "channel": 6, "do": "mixer.cueMix", "set": [0, 0.5]},
     "library-browse": {"cc": 64, "channel": 6, "do": "library.browse", "encoding": "relative"},

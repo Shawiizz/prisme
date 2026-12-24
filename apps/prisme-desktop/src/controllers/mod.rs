@@ -798,12 +798,12 @@ mod tests {
         let c = sb2();
         c.learn("deck1.cue".into());
         c.route("DDJ-SB2", parse(&[0x90, 0x0b, 127]).unwrap(), 0.0);
-        c.forget("DDJ-SB2", "deck1.reverse");
+        c.forget("DDJ-SB2", "deck1.slip");
         let exported = c.as_profile("DDJ-SB2");
         // taken off, and learnt on another control than the model's
         let mut off = exported.off.clone();
         off.sort();
-        assert_eq!(off, ["deck1.cue", "deck1.reverse"]);
+        assert_eq!(off, ["deck1.cue", "deck1.slip"]);
         assert_eq!(exported.learnt.len(), 1);
         // of each control in each layer and modes, the action driven: the first mapped
         let driven = |mappings: Vec<Mapping>| {

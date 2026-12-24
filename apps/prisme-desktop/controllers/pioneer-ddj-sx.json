@@ -4,6 +4,7 @@
   "ports": ["DDJ-SX"],
   "credits": "From the Pioneer DDJ-SX mapping of Mixxx by Maximilian Beiersdorfer, DJMaxergy (GPL-2.0-or-later).",
   "jogSteps": 2048,
+  "mixesHeadphones": true,
   "driver": "pioneer",
   "channels": {
     "deck": [0, 1, 2, 3],
@@ -27,8 +28,8 @@
     "loop-out": {"note": 17, "do": "loop.out"},
     "loop-halve": {"note": 18, "do": "loop.halve"},
     "loop-double": {"note": 19, "do": "loop.double"},
-    "jump-1": {"note": 97, "do": "jump.-1"},
-    "jump-1-2": {"note": 98, "do": "jump.1"},
+    "loop-back": {"note": 97, "do": "loop.move.back"},
+    "loop-ahead": {"note": 98, "do": "loop.move.forward"},
     "jump-back": {"note": 36, "do": "jump.back"},
     "jump-forward": {"note": 44, "do": "jump.forward"},
     "jog": {"cc": 35},
