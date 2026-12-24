@@ -247,14 +247,15 @@ impl Deck {
 
     /// The track to `target_s` (a cue); playing on a grid with quantize on, steps of
     /// `quantize` beats, the cue starts on a step, as Serato plays it: on the next one, or at
-    /// once one just played, each press starting it again.
+    /// once one just played, each press starting it again. In hand, the track goes there at once.
     pub(crate) fn jump(&mut self, target_s: f64, quantize: Option<f64>) {
         if !self.controls_position() {
             return;
         }
         self.queued_jump = None;
         let position = self.playhead.position_s();
-        let (Some(grid), Some(step)) = (self.grid.as_ref().filter(|_| self.is_moving()), quantize) else {
+        let by_itself = self.is_moving() && self.hand.is_none() && self.jog_hand.is_none();
+        let (Some(grid), Some(step)) = (self.grid.as_ref().filter(|_| by_itself), quantize) else {
             self.playhead.seek_s(target_s);
             return;
         };

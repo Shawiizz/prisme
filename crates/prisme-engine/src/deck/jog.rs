@@ -2,8 +2,8 @@
 //! it as it turns (scratching, through [`super::hand`]); let go while it turns fast, it is
 //! thrown, and goes on carrying the track until it has slowed, as a record spun back does;
 //! turned by its edge while the track plays, it pushes or holds it back for a moment
-//! (nudging); turned while stopped, it moves the track. A record in vinyl control drives the
-//! deck: the jog does nothing then.
+//! (nudging), but for what it turns by itself once let go; turned while stopped, it moves the
+//! track. A record in vinyl control drives the deck: the jog does nothing then.
 
 /// Track time in one turn of a jog wheel: one turn of a record at 33⅓ rpm.
 pub const TURN_S: f64 = 1.8;
@@ -18,6 +18,8 @@ const SPENT: f64 = 0.6;
 const STOPPED_S: f64 = 0.08;
 /// The speed of a wheel is taken over this long at least (s): its messages come in bunches.
 const SPEED_OVER_S: f64 = 0.015;
+/// Turning slower than this (turns a second) as the hand lets go, a wheel is as good as stopped.
+const TURNING: f64 = 0.1;
 
 #[derive(Debug, Default)]
 pub(crate) struct Jog {
@@ -25,6 +27,9 @@ pub(crate) struct Jog {
     held_at_s: Option<f64>,
     /// No hand holds it: the wheel turns by itself.
     thrown: bool,
+    /// Let go as it turned, the wheel goes on by itself: the slowest it was seen to turn since
+    /// (turns a second). Its turns push nothing, until it stops or a hand turns it again.
+    coasting: Option<f64>,
     spin: Spin,
     /// Speed added by the edge, fading (0.1 = +10 %).
     pub(crate) nudge: f64,
@@ -43,17 +48,19 @@ struct Spin {
 }
 
 impl Spin {
-    fn turned(&mut self, turns: f64, at_s: f64) {
+    /// Turned by `turns` at `at_s` on the controller's clock: its speed, when it can be told anew.
+    fn turned(&mut self, turns: f64, at_s: f64) -> Option<f64> {
         self.still_s = 0.0;
         // what the first message tells was turned before it
         let Some(from_s) = self.from_s.filter(|from| *from <= at_s) else {
             *self = Self { from_s: Some(at_s), ..Self::default() };
-            return;
+            return None;
         };
         self.turns += turns;
-        if at_s - from_s >= SPEED_OVER_S {
+        (at_s - from_s >= SPEED_OVER_S).then(|| {
             *self = Self { speed: self.turns / (at_s - from_s), from_s: Some(at_s), ..Self::default() };
-        }
+            self.speed
+        })
     }
 
     fn is_still(&self) -> bool {
@@ -77,17 +84,30 @@ impl Jog {
     /// A hand on the wheel, the track at `position_s`: where the track is under it, on the way of
     /// the wheel if it was thrown.
     pub(crate) fn touch(&mut self, position_s: f64) -> f64 {
-        self.thrown = false;
+        (self.thrown, self.coasting) = (false, None);
         *self.held_at_s.get_or_insert(position_s)
     }
 
     /// The hand off the wheel: whether the wheel, thrown, still holds the track.
     pub(crate) fn let_go(&mut self) -> bool {
-        self.thrown = self.touched() && self.spin.speed.abs() >= THROWN && !self.spin.is_still();
+        let speed = if self.spin.is_still() { 0.0 } else { self.spin.speed };
+        self.thrown = self.touched() && speed.abs() >= THROWN;
+        self.coasting = (speed.abs() >= TURNING).then_some(speed);
         if !self.thrown {
             self.drop_track();
         }
         self.thrown
+    }
+
+    /// The track put at `position_s` by something else (a cue, a jump, a search): the hand on the
+    /// wheel holds it there, a wheel thrown lets go of it. Whether a hand holds it.
+    pub(crate) fn placed(&mut self, position_s: f64) -> bool {
+        if self.touched() {
+            self.held_at_s = Some(position_s);
+        } else {
+            self.drop_track();
+        }
+        self.touched()
     }
 
     /// Neither hand nor throw holds the track any more.
@@ -103,7 +123,9 @@ impl Jog {
     /// Turned by `turns` (positive forwards) at `at_s` on the controller's clock, the track playing
     /// or not; a turn by the edge adds `nudge` to its speed (1 = +100 %), and half of it at most.
     pub(crate) fn turn(&mut self, turns: f64, nudge: f64, at_s: f64, playing: bool) -> Turn {
-        self.spin.turned(turns, at_s);
+        if let Some(speed) = self.spin.turned(turns, at_s) {
+            self.coasting = self.coasting.and_then(|slowest| coasts(slowest, speed));
+        }
         if self.thrown && self.spin.speed.abs() < SPENT {
             self.drop_track();
             return Turn::LetGo;
@@ -112,7 +134,9 @@ impl Jog {
             *held += turns * TURN_S;
             Turn::Hand(*held)
         } else if playing {
-            self.nudge = (self.nudge + turns * nudge).clamp(-nudge / 2.0, nudge / 2.0);
+            if self.coasting.is_none() {
+                self.nudge = (self.nudge + turns * nudge).clamp(-nudge / 2.0, nudge / 2.0);
+            }
             Turn::Nothing
         } else {
             Turn::Move(turns * TURN_S)
@@ -127,12 +151,22 @@ impl Jog {
             self.nudge = 0.0;
         }
         self.spin.still_s += seconds;
+        if self.spin.is_still() {
+            self.coasting = None;
+        }
         let spent = self.thrown && self.spin.is_still();
         if spent {
             self.drop_track();
         }
         spent
     }
+}
+
+/// The slowest a wheel left alone has turned, `slowest` until then, now that it turns at `speed`;
+/// none if a hand turns it: left alone, it only slows down.
+fn coasts(slowest: f64, speed: f64) -> Option<f64> {
+    let alone = speed * slowest >= 0.0 && speed.abs() <= slowest.abs() * 1.5 + TURNING;
+    alone.then(|| if speed.abs() < slowest.abs() { speed } else { slowest })
 }
 
 #[cfg(test)]
@@ -181,8 +215,34 @@ mod tests {
         assert!((at(&spinning[299]) - (at(&back[99]) - 0.6 * TURN_S)).abs() < 1e-9, "with the wheel");
         let slowed = turned(&mut jog, -0.4, 0.4, 0.1, true);
         assert_eq!(slowed.iter().filter(|t| **t == Turn::LetGo).count(), 1);
-        assert_eq!(slowed[99], Turn::Nothing, "its edge nudges again");
-        assert!(jog.nudge < 0.0);
+        assert_eq!(slowed[99], Turn::Nothing);
+        assert_eq!(jog.nudge, 0.0, "nobody turns it");
+    }
+
+    #[test]
+    fn what_a_wheel_let_go_turns_by_itself_pushes_nothing_until_a_hand_turns_it() {
+        let released = |speed: f64| {
+            let mut jog = Jog::default();
+            jog.touch(10.0);
+            turned(&mut jog, speed, 0.0, 0.1, true);
+            assert!(!jog.let_go());
+            jog
+        };
+        let mut slowing = released(0.8);
+        for (n, speed) in [0.8, 0.6, 0.4, 0.2].into_iter().enumerate() {
+            turned(&mut slowing, speed, 0.1 + 0.05 * n as f64, 0.05, true);
+        }
+        assert_eq!(slowing.nudge, 0.0);
+        slowing.step(0.1);
+        turned(&mut slowing, 0.2, 0.4, 0.05, true);
+        assert!(slowing.nudge > 0.0, "it had stopped");
+
+        let mut pushed = released(0.3);
+        turned(&mut pushed, 1.0, 0.1, 0.05, true);
+        assert!(pushed.nudge > 0.0, "faster, a hand does");
+        let mut turned_back = released(0.3);
+        turned(&mut turned_back, -0.3, 0.1, 0.05, true);
+        assert!(turned_back.nudge < 0.0, "the other way too");
     }
 
     #[test]
@@ -207,6 +267,19 @@ mod tests {
         assert!(jog.touched());
         turned(&mut jog, 0.1, 0.2, 0.1, true);
         assert!(!jog.let_go(), "held still, then let go");
+    }
+
+    #[test]
+    fn a_track_put_elsewhere_stays_under_the_hand_and_leaves_a_wheel_thrown() {
+        let mut jog = Jog::default();
+        assert!(!jog.placed(50.0), "no hand");
+        jog.touch(10.0);
+        assert!(jog.placed(50.0));
+        assert!((at(&jog.turn(0.5, NUDGE, 0.0, true)) - 50.9).abs() < 1e-9);
+        turned(&mut jog, -3.0, 0.1, 0.1, true);
+        assert!(jog.let_go());
+        assert!(!jog.placed(20.0));
+        assert_eq!(jog.turn(-0.01, NUDGE, 0.3, true), Turn::Nothing, "its edge nudges the track playing");
     }
 
     #[test]

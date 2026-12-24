@@ -101,6 +101,8 @@ pub(crate) struct Deck {
     /// The track held by the jog wheel: it drives the deck while there, unless the screen does.
     jog_hand: Option<Hand>,
     jog: Jog,
+    /// Where the last block left the track (s): elsewhere at the next, it was put there.
+    left_at_s: f64,
     /// Internal play: the record's speed as a turntable's motor brings it up or down.
     motor: Motor,
     /// Gain of the track, following its motion.
@@ -146,6 +148,7 @@ impl Deck {
             hand: None,
             jog_hand: None,
             jog: Jog::default(),
+            left_at_s: 0.0,
             motor: Motor::default(),
             motion: Smoothed::new(0.0, MOTION_FADE_S, sample_rate as f32),
             level: Smoothed::new(1.0, LEVEL_GLIDE_S, sample_rate as f32),
@@ -225,6 +228,7 @@ impl Deck {
     /// Renders one block from the turntable signal `input`; `target` is given when the
     /// deck follows a leader.
     fn process(&mut self, input: &[f32], out: &mut [f32], out_rate: f64, target: Option<SyncTarget>) {
+        self.take_the_jog_along();
         // decoded even with vinyl control off, for the signal indicator
         let drive = self.vinyl.process(input);
         // a record in absolute mode decides where the track is, up to its end: no loop or repeat
@@ -287,6 +291,7 @@ impl Deck {
         self.speed = speed;
         self.leap_stems_to_their_bar(playhead_s, seconds * speed);
         self.fade_with_motion(out);
+        self.left_at_s = self.playhead.position_s();
         if let Some(by) = self.search.step(seconds) {
             self.search_by(by);
         }
@@ -305,6 +310,15 @@ impl Deck {
         Hand::put(&mut self.hand, position_s, at_s);
     }
 
+    /// A track put elsewhere since the last block (by a cue, a jump, a search) stays there under a
+    /// hand on the jog wheel, which goes on from there; a wheel thrown lets go of it.
+    fn take_the_jog_along(&mut self) {
+        let position_s = self.playhead.position_s();
+        if position_s != self.left_at_s {
+            self.jog_hand = self.jog.placed(position_s).then(Hand::new);
+        }
+    }
+
     /// The jog wheel touched (at `at_s` on the controller's clock) or let go. A record in
     /// vinyl control drives the deck: the jog does nothing then.
     pub(crate) fn jog_touch(&mut self, touched: bool, at_s: f64) {
@@ -312,6 +326,10 @@ impl Deck {
             return;
         }
         if touched {
+            // no beat comes under a hand held still: the cue waiting for one starts now
+            if let Some(cue) = self.queued_jump.take() {
+                self.playhead.seek_s(cue.target_s);
+            }
             let position_s = self.jog.touch(self.playhead.position_s());
             Hand::put(&mut self.jog_hand, Some(position_s), at_s);
         } else if !self.jog.let_go() {

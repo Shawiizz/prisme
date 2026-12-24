@@ -446,6 +446,63 @@ fn a_touched_jog_carries_the_track_like_a_record() {
     assert!((rig.deck(0).position_s - (held + 0.5)).abs() < 0.03, "let go, it plays on");
 }
 
+/// A track at 120 BPM playing from 10 s on deck A, quantize on.
+fn playing_on_a_grid() -> Rig {
+    let mut rig = Rig::new();
+    rig.send(Command::LoadTrack { deck: 0, track: silent_track(60.0) });
+    rig.send(Command::SetBeatGrid { deck: 0, grid: Some(BeatGrid::steady(120.0, 0.0, true)) });
+    rig.send(Command::SetQuantize { enabled: true });
+    rig.send(Command::Seek { deck: 0, seconds: 10.0 });
+    rig.send(Command::SetPlaying { deck: 0, playing: true });
+    rig.run(0.3);
+    rig
+}
+
+#[test]
+fn a_cue_pressed_with_a_hand_on_the_jog_starts_at_once_and_is_scratched_from_there() {
+    let mut rig = playing_on_a_grid();
+    rig.send(Command::JogTouch { deck: 0, touched: true, at_s: 100.0 });
+    rig.run(0.2);
+    rig.send(Command::Jump { deck: 0, seconds: 40.0 });
+    rig.run(0.3);
+    assert!((rig.deck(0).position_s - 40.0).abs() < 1e-6, "held there: {}", rig.deck(0).position_s);
+    turn_the_jog(&mut rig, 2.0, 100.5, 0.25);
+    rig.run(0.2);
+    assert!((rig.deck(0).position_s - 40.9).abs() < 0.05, "half a turn on: {}", rig.deck(0).position_s);
+
+    // a search moves the track held, each step from where it is
+    rig.send(Command::SearchBy { deck: 0, seconds: 5.0 });
+    rig.run(0.1);
+    rig.send(Command::SearchBy { deck: 0, seconds: 5.0 });
+    rig.run(0.1);
+    assert!((rig.deck(0).position_s - 50.9).abs() < 0.05, "{}", rig.deck(0).position_s);
+}
+
+#[test]
+fn a_cue_waiting_for_its_beat_starts_as_a_hand_takes_the_track() {
+    let mut rig = playing_on_a_grid();
+    rig.send(Command::Jump { deck: 0, seconds: 40.0 });
+    rig.run(0.02);
+    assert!(rig.deck(0).position_s < 11.0, "on the next beat");
+    rig.send(Command::JogTouch { deck: 0, touched: true, at_s: 100.0 });
+    rig.run(0.1);
+    assert!((rig.deck(0).position_s - 40.0).abs() < 1e-6, "{}", rig.deck(0).position_s);
+}
+
+#[test]
+fn a_cue_pressed_while_the_jog_thrown_still_turns_plays_from_there() {
+    let mut rig = playing_on_a_grid();
+    rig.send(Command::JogTouch { deck: 0, touched: true, at_s: 100.0 });
+    turn_the_jog(&mut rig, -3.0, 100.0, 0.1);
+    rig.send(Command::JogTouch { deck: 0, touched: false, at_s: 100.1 });
+    turn_the_jog(&mut rig, -3.0, 100.1, 0.2);
+    rig.send(Command::Jump { deck: 0, seconds: 40.0 });
+    turn_the_jog(&mut rig, -2.5, 100.3, 0.3);
+    rig.run(0.7);
+    let position = rig.deck(0).position_s;
+    assert!((position - 41.0).abs() < 0.1, "played on from the cue: {position}");
+}
+
 #[test]
 fn a_track_scratched_in_a_loop_goes_round_it() {
     let mut rig = Rig::new();
