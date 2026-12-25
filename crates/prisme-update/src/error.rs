@@ -6,7 +6,7 @@ pub enum Error {
     Manifest(#[from] serde_json::Error),
     #[error("the package is not the one the release signed")]
     Signature,
-    #[error("the package was signed for {signed}, not for {announced}")]
+    #[error("the package signed is {signed}, not one of version {announced}")]
     SignedVersion { signed: String, announced: String },
     #[error("the package holds no {0}")]
     Missing(String),

@@ -33,18 +33,18 @@ fn verify_with(bytes: &[u8], signature: &str, version: &str, key: &str) -> Resul
     let signature = Signature::decode(&text(signature)?).map_err(|_| Error::Signature)?;
     key.verify(bytes, &signature, true).map_err(|_| Error::Signature)?;
     // read only once verified: the global signature covers it
-    match signed_version(signature.trusted_comment()) {
-        Some(signed) if signed.trim_start_matches('v') != version.trim_start_matches('v') => {
-            Err(Error::SignedVersion { signed: signed.into(), announced: version.into() })
-        }
-        _ => Ok(()),
+    let signed = signed_file(signature.trusted_comment()).unwrap_or_default();
+    if signed.starts_with(&format!("Prisme-{version}-")) {
+        Ok(())
+    } else {
+        Err(Error::SignedVersion { signed: signed.into(), announced: version.into() })
     }
 }
 
-/// The `version` the signature's trusted comment carries (`timestamp:…\tfile:…\tversion:1.2.3`),
-/// if it does: older signatures carry none.
-fn signed_version(comment: &str) -> Option<&str> {
-    comment.split('\t').find_map(|pair| pair.strip_prefix("version:"))
+/// The name the package was signed under (`Prisme-1.2.3-windows-x64-update.tar.gz`), in the
+/// signature's trusted comment (`timestamp:…\tfile:…`).
+fn signed_file(comment: &str) -> Option<&str> {
+    comment.split('\t').find_map(|pair| pair.strip_prefix("file:"))
 }
 
 #[cfg(test)]
@@ -69,12 +69,15 @@ pub(crate) mod tests {
     fn a_package_passes_only_as_signed_for_its_version() {
         let (key, sign) = signer();
         let package = b"Prisme 0.7.0";
-        let signed = sign(package, "timestamp:1\tfile:Prisme.tar.gz\tversion:0.7.0");
+        let signed = sign(package, "timestamp:1\tfile:Prisme-0.7.0-windows-x64-update.tar.gz");
         assert!(verify_with(package, &signed, "0.7.0", &key).is_ok());
         assert!(matches!(verify_with(b"Prisme 0.7.1", &signed, "0.7.0", &key), Err(Error::Signature)));
-        assert!(matches!(verify_with(package, &signed, "0.8.0", &key), Err(Error::SignedVersion { .. })));
-        let unversioned = sign(package, "timestamp:1\tfile:Prisme.tar.gz");
-        assert!(verify_with(package, &unversioned, "0.7.0", &key).is_ok());
+        for announced in ["0.8.0", "0.7"] {
+            let refused = verify_with(package, &signed, announced, &key);
+            assert!(matches!(refused, Err(Error::SignedVersion { .. })), "{announced}");
+        }
+        let unnamed = sign(package, "timestamp:1");
+        assert!(matches!(verify_with(package, &unnamed, "0.7.0", &key), Err(Error::SignedVersion { .. })));
         let (other_key, _) = signer();
         assert!(matches!(verify_with(package, &signed, "0.7.0", &other_key), Err(Error::Signature)));
         assert!(matches!(verify_with(package, "not base64", "0.7.0", &key), Err(Error::Signature)));
