@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-import { Steps, Aside } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 
 Loops, rolls and beat jumps are counted in beats, on the track's beat grid: a track without a grid
 has no beat loops, rolls or jumps (check it in [Analysis](/docs/library/analysis/)). They live on the
@@ -108,10 +108,9 @@ is on or not. In the **ROLL** mode:
 With quantize on, the roll starts on the grid, as a beat loop does. Short rolls (1/16 to 1/4) make stutters and
 build-ups; longer ones repeat a phrase.
 
-<Aside type="caution">
-Hold one roll pad at a time: a second pad pressed during a roll is ignored, and letting go of any
-roll pad ends the roll.
-</Aside>
+Press a shorter roll while you hold one, and the loop takes its length from where it started: from 1/2 to 1/4 to
+1/8, the build-up of many a drop. Let go of it and the one before comes back; let go of the last one and the track
+plays on.
 
 ## Beat jumps
 

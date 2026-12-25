@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-import { Steps, Aside } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 
 Les boucles, les rolls et les sauts de temps se comptent en temps, sur la grille rythmique du
 morceau : un morceau sans grille n’a ni boucles automatiques, ni rolls, ni sauts (vérifiez-la dans
@@ -113,10 +113,9 @@ toujours ainsi, que **SLIP** soit activé ou non. Dans le mode **ROLL** :
 Avec le quantize activé, le roll démarre sur la grille, comme une boucle automatique. Les rolls
 courts (1/16 à 1/4) font des stutters et des montées ; les plus longs répètent une phrase.
 
-<Aside type="caution">
-Maintenez un seul pad de roll à la fois : un second pad pressé pendant un roll est ignoré, et
-relâcher n’importe quel pad de roll met fin au roll.
-</Aside>
+Appuyez sur un roll plus court en en tenant un, et la boucle prend sa longueur, depuis là où elle a commencé : de
+1/2 à 1/4 puis 1/8, la montée de bien des drops. Relâchez-le et le précédent revient ; relâchez le dernier et le
+morceau reprend.
 
 ## Sauts de temps
 
