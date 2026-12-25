@@ -152,6 +152,26 @@ fn a_loop_roll_lands_where_the_track_would_have_been() {
 }
 
 #[test]
+fn a_roll_playing_takes_another_length_from_its_start() {
+    let mut rig = playing_deck(10.0);
+    rig.send(Command::LoopRoll { deck: 0, beats: Some(1.0) });
+    rig.run(0.4);
+    let start_s = rig.deck(0).looping.region.unwrap().start_s;
+    for (beats, length_s) in [(0.25, 0.125), (0.5, 0.25)] {
+        rig.send(Command::LoopRoll { deck: 0, beats: Some(beats) });
+        rig.run(0.3);
+        let deck = rig.deck(0);
+        let region = deck.looping.region.unwrap();
+        assert_close(region.start_s, start_s, 1e-9);
+        assert_close(region.length_s(), length_s, 1e-9);
+        assert!(region.contains(deck.position_s), "{deck:?}");
+    }
+    rig.send(Command::LoopRoll { deck: 0, beats: None });
+    rig.run(0.01);
+    assert_close(rig.deck(0).position_s, 11.02, 0.02);
+}
+
+#[test]
 fn a_roll_in_a_loop_lets_go_back_round_that_loop() {
     let outer = LoopRegion { start_s: 10.0, end_s: 14.0 };
     for slip in [false, true] {

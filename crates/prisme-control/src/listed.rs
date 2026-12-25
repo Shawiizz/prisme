@@ -1,5 +1,6 @@
 //! The actions Prisme lists, in the order the interface shows them.
 
+use crate::pad_fx::PAD_EFFECTS;
 use crate::schema::ListedTarget;
 use crate::target::*;
 
@@ -96,6 +97,7 @@ fn deck_actions() -> Vec<DeckAction> {
     all.extend((0..ROLLS).map(Roll));
     all.extend((0..SLICES).map(Slice));
     all.extend((0..CUTS).map(Cut));
+    all.extend((0..PAD_EFFECTS).map(PadFx));
     all.extend(PadMode::NAMED.iter().map(|mode| Pads(*mode)));
     all.extend([Pitch, Volume, Trim]);
     all.extend(Band::NAMED.iter().map(|band| Eq(*band)));

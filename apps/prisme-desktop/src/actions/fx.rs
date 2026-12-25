@@ -1,6 +1,6 @@
 //! The chains of beat effects, a deck's and the unit's of the software mixer: each slot's
 //! effect and settings, the chain on or off; a deck's on the part of its track chosen, the slot
-//! its three knobs are focused on and the one the screen shows; what the unit is played on.
+//! its three knobs are focused on; what the unit is played on.
 
 use super::Performing;
 use crate::dto::{FxChainName, FxDto, SavedFxChain, SeparationDto};
@@ -254,7 +254,7 @@ impl Performing<'_> {
     pub(super) fn focus_fx(&self, deck: usize, slot: usize) -> AppResult<()> {
         let deck = &mut self.perform_state().decks[deck];
         deck.fx_focus = if deck.fx_focus == Some(slot) { None } else { Some(slot) };
-        deck.fx_shown = deck.fx_focus.unwrap_or(deck.fx_shown);
+        deck.fx_last = deck.fx_focus.unwrap_or(deck.fx_last);
         Ok(())
     }
 
@@ -263,19 +263,11 @@ impl Performing<'_> {
         fx_knob(knob, self.perform_state().decks[deck].fx_focus)
     }
 
-    /// The slot of the chain of `deck` the screen shows on the next part of its track.
+    /// The slot of the chain of `deck` focused last on the next part of its track.
     pub(super) fn next_fx_part(&self, deck: usize) -> AppResult<()> {
-        let slot = self.perform_state().decks[deck].fx_shown;
+        let slot = self.perform_state().decks[deck].fx_last;
         next_fx_part(self.state, deck, slot)
     }
-}
-
-/// The slot of the chain of `deck` the screen's knobs act on.
-pub fn show_fx_slot(state: &AppState, deck: usize, slot: usize) -> AppResult<()> {
-    AppState::deck_exists(deck)?;
-    check_fx_slot(slot)?;
-    lock(&state.perform).decks[deck].fx_shown = slot;
-    Ok(())
 }
 
 /// Whether a chain has the slot `slot` (from 0).
@@ -293,24 +285,12 @@ mod tests {
     use crate::actions::Source;
     use crate::state::lock;
     use prisme_actions::input::Input;
+    use prisme_actions::light::{light, State};
     use prisme_control::Effect;
 
     fn press(bench: &Bench, id: &str) {
         bench.press(id, 1.0).unwrap();
         bench.press(id, 0.0).unwrap();
-    }
-
-    #[test]
-    fn the_screen_shows_the_slot_chosen_there_or_focused_last() {
-        let bench = Bench::new();
-        let shown = || lock(&bench.state.perform).decks[1].fx_shown;
-        super::show_fx_slot(&bench.state, 1, 2).unwrap();
-        assert_eq!(shown(), 2);
-        press(&bench, "deck2.fx2.focus");
-        assert_eq!(shown(), 1);
-        press(&bench, "deck2.fx2.focus");
-        assert_eq!(shown(), 1, "the focus let go keeps the slot shown");
-        assert!(super::show_fx_slot(&bench.state, 1, 9).is_err());
     }
 
     fn set(bench: &Bench, id: &str, value: f32) {
@@ -391,12 +371,15 @@ mod tests {
         let bench = Bench::new();
         let slot = || lock(&bench.state.decks)[0].fx.slots[0];
         let playing = || (slot().kind, slot().enabled);
-        let lit = || prisme_actions::pads::Pads::of(&bench.view(), 0).fx.lit;
-        assert_eq!(lit(), 0);
+        let lit = |id: &str| {
+            let light = light(&id.parse().unwrap(), &bench.view());
+            light.is_some_and(|light| light.state != State::Off)
+        };
+        assert!(!lit("deck1.fx.reverb"));
         hold(&bench, "deck1.fx.echo", true);
         hold(&bench, "deck1.fx.reverb", true);
         assert_eq!(playing(), (Effect::Reverb, true));
-        assert_eq!(lit(), 1 << Effect::Reverb.index(), "lit while held");
+        assert!(lit("deck1.fx.reverb") && !lit("deck1.fx.echo"), "lit while it plays");
         hold(&bench, "deck1.fx.echo", false);
         assert_eq!(playing(), (Effect::Reverb, true), "another still held");
         hold(&bench, "deck1.fx.gate", true);
@@ -404,7 +387,7 @@ mod tests {
         assert_eq!(playing(), (Effect::Reverb, true), "back to the one held before");
         hold(&bench, "deck1.fx.reverb", false);
         assert_eq!(playing(), (Effect::Reverb, false));
-        assert_eq!(lit(), 0);
+        assert!(!lit("deck1.fx.reverb"));
         hold(&bench, "deck1.fx2.echo", true);
         assert!(lock(&bench.state.decks)[0].fx.slots[1].enabled, "each slot has its own");
         assert!(!slot().enabled);
@@ -499,7 +482,7 @@ mod tests {
     }
 
     #[test]
-    fn the_slot_shown_goes_from_part_to_part_of_the_track_as_it_is_separated() {
+    fn the_slot_focused_last_goes_from_part_to_part_of_the_track_as_it_is_separated() {
         use prisme_control::StemPart::{Instrumental, Vocals};
         use prisme_engine::{Command, FX_SLOTS};
         let bench = Bench::new();
@@ -511,11 +494,12 @@ mod tests {
             Some(std::sync::Arc::new(prisme_media::TrackAudio::from_interleaved(48_000, vec![0.0; 2])));
         press(&bench, "deck1.fx.part");
         assert_eq!(parts(&bench), [Some(Vocals), None, None]);
-        super::show_fx_slot(&bench.state, 0, 2).unwrap();
+        press(&bench, "deck1.fx3.focus");
+        press(&bench, "deck1.fx3.focus");
         bench.sent();
         press(&bench, "deck1.fx.part");
         press(&bench, "deck1.fx.part");
-        assert_eq!(parts(&bench), [Some(Vocals), None, Some(Instrumental)], "each slot on its own part");
+        assert_eq!(parts(&bench), [Some(Vocals), None, Some(Instrumental)], "let go of, still the last");
         let sent = bench.sent();
         assert!(matches!(sent.last(), Some(Command::SetFxParts { deck: 0, slot: 2, .. })), "to the engine");
         press(&bench, "deck1.fx.part");

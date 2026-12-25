@@ -2,6 +2,7 @@
 //! `mixer.crossfader`, `mode.pads.roll`.
 
 use super::*;
+use crate::pad_fx::PAD_EFFECTS;
 
 /// The amount a measured action's id ends with (`-8`, `0.5`, `+2`): a number as
 /// `[+-]?\d+(\.\d+)?`.
@@ -127,6 +128,9 @@ impl DeckAction {
         if let Some(slot) = alone("cut", CUTS) {
             return Some(DeckAction::Cut(slot));
         }
+        if let Some(pad) = alone("padfx", PAD_EFFECTS) {
+            return Some(DeckAction::PadFx(pad));
+        }
         if let Some(knob) = alone("fx.knob", FX_KNOBS) {
             return Some(DeckAction::FxKnob(knob));
         }
@@ -192,6 +196,7 @@ impl fmt::Display for DeckAction {
             DeckAction::Roll(n) => write!(f, "roll{}", slot(n)),
             DeckAction::Slice(n) => write!(f, "slice{}", slot(n)),
             DeckAction::Cut(n) => write!(f, "cut{}", slot(n)),
+            DeckAction::PadFx(n) => write!(f, "padfx{}", slot(n)),
             DeckAction::Fx(n, action) => write_fx(f, *n, *action),
             DeckAction::FxKnob(n) => write!(f, "fx.knob{}", slot(n)),
             DeckAction::Stem(part) => f.write_str(part.id()),

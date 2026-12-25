@@ -5,12 +5,12 @@
 
 use crate::light::{light, State};
 use crate::view::View;
-use prisme_control::{Beats, DeckAction, Effect, FxAction, Target, CUTS, FX_SLOTS, SLICES};
+use prisme_control::{Beats, DeckAction, Target, CUTS, PAD_EFFECTS, SLICES};
 pub use prisme_control::{CUT_BEATS, ROLL_BEATS};
 use prisme_engine::LoopStatus;
 use serde::Serialize;
 
-/// The pads of a page of the screen.
+/// The pads the screen shows at once.
 pub const PADS: usize = 8;
 /// The loops of the screen's LOOP pads, in beats.
 pub const LOOP_BEATS: [f64; PADS] = [0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0];
@@ -36,7 +36,6 @@ pub enum Page {
     Jump,
     Slice,
     Cut,
-    /// The effects, on the slot of the chain the screen acts on.
     Fx,
 }
 
@@ -51,35 +50,35 @@ impl Page {
             Page::Jump => JUMP_BEATS.len(),
             Page::Slice => SLICES,
             Page::Cut => CUTS,
-            Page::Fx => Effect::NAMED.len(),
+            Page::Fx => PAD_EFFECTS,
         }
     }
 
-    /// The action of its pad `pad`, the effects' on the slot `fx_shown`; none past its last.
-    pub fn action(self, pad: usize, fx_shown: usize) -> Option<DeckAction> {
+    /// The action of its pad `pad`; none past its last.
+    pub fn action(self, pad: usize) -> Option<DeckAction> {
         (pad < self.pads()).then(|| match self {
             Page::Loops => DeckAction::LoopBeats(Beats(LOOP_BEATS[pad])),
             Page::Roll => DeckAction::Roll(pad),
             Page::Jump => DeckAction::JumpBeats(Beats(JUMP_BEATS[pad])),
             Page::Slice => DeckAction::Slice(pad),
             Page::Cut => DeckAction::Cut(pad),
-            Page::Fx => DeckAction::Fx(fx_shown, FxAction::Effect(Effect::NAMED[pad])),
+            Page::Fx => DeckAction::PadFx(pad),
         })
     }
 
-    /// The action of each of its pads, the effects' on the slot `fx_shown`.
-    pub fn actions(self, fx_shown: usize) -> Vec<DeckAction> {
-        (0..self.pads()).filter_map(|pad| self.action(pad, fx_shown)).collect()
+    /// The action of each of its pads.
+    pub fn actions(self) -> Vec<DeckAction> {
+        (0..self.pads()).filter_map(|pad| self.action(pad)).collect()
     }
 }
 
 /// What the pads of a mode show, a bit per pad: lit by their action's light, and marked (a
-/// loop or a jump of the deck's size, an effect sounding in another slot of the chain).
+/// loop or a jump of the deck's size).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PageLights {
-    pub lit: u8,
-    pub marked: u8,
+    pub lit: u32,
+    pub marked: u32,
 }
 
 /// What the pads of each mode of a deck show.
@@ -110,25 +109,17 @@ impl Pads {
 }
 
 fn page_lights(view: &View, deck: usize, page: Page) -> PageLights {
-    let settings = &view.decks[deck];
-    let fx_shown = view.perform.decks[deck].fx_shown;
+    let size_beats = view.decks[deck].size_beats;
     let bits = |pad: &dyn Fn(usize, DeckAction) -> bool| {
-        let actions = (0..page.pads()).filter_map(|i| page.action(i, fx_shown));
-        actions.enumerate().fold(0, |bits, (i, action)| bits | u8::from(pad(i, action)) << i)
-    };
-    let sounds = |slot: usize, effect: Effect| {
-        let fx = &settings.fx.slots[slot];
-        fx.enabled && fx.effect == effect
+        let actions = (0..page.pads()).filter_map(|i| page.action(i));
+        actions.enumerate().fold(0, |bits, (i, action)| bits | u32::from(pad(i, action)) << i)
     };
     let lit =
         bits(&|_, action| light(&Target::Deck(deck, action), view).is_some_and(|l| l.state != State::Off));
     let marked = match page {
-        Page::Loops => bits(&|i, _| LOOP_BEATS[i] == settings.size_beats),
-        Page::Jump => bits(&|i, _| JUMP_BEATS[i].abs() == settings.size_beats),
-        Page::Fx => {
-            bits(&|i, _| (0..FX_SLOTS).any(|slot| slot != fx_shown && sounds(slot, Effect::NAMED[i])))
-        }
-        Page::Roll | Page::Slice | Page::Cut => 0,
+        Page::Loops => bits(&|i, _| LOOP_BEATS[i] == size_beats),
+        Page::Jump => bits(&|i, _| JUMP_BEATS[i].abs() == size_beats),
+        Page::Roll | Page::Slice | Page::Cut | Page::Fx => 0,
     };
     PageLights { lit, marked }
 }
@@ -148,10 +139,9 @@ mod tests {
     #[test]
     fn each_pad_of_a_page_has_its_action_and_none_past_the_last() {
         for page in Page::ALL {
-            assert_eq!(page.actions(1).len(), page.pads(), "{page:?}");
-            assert_eq!(page.action(page.pads(), 1), None, "{page:?}");
+            assert_eq!(page.actions().len(), page.pads(), "{page:?}");
+            assert_eq!(page.action(page.pads()), None, "{page:?}");
         }
-        assert_eq!(Page::Fx.action(0, 2), Some(DeckAction::Fx(2, FxAction::Effect(Effect::NAMED[0]))));
         assert_eq!(Page::Cut.pads(), CUTS);
     }
 
@@ -185,6 +175,7 @@ mod tests {
         v.status.decks[0].looping = LoopStatus { beats: Some(2.0), active: true, ..LoopStatus::default() };
         v.decks[0].size_beats = 4.0;
         v.perform.decks[0].roll = Some(0.25);
+        v.status.decks[0].pad_fx = 1 << 31 | 1 << 4;
         v.perform.decks[0].cut = Some(1);
         v.perform.decks[0].slicer = Some(4.0);
         let pads = Pads::of(&v, 0);
@@ -193,20 +184,10 @@ mod tests {
         assert_eq!(pads.roll.lit, 1 << 2);
         assert_eq!(pads.cut.lit, 1 << 1);
         assert_eq!(pads.slice.lit, 1 << 2, "120 BPM: the third half second from 4 s");
+        assert_eq!(pads.fx.lit, 1 << 31 | 1 << 4 | 1 << 18, "those held, and the slip loop of 1/4");
         let other = Pads::of(&v, 1);
         let lit =
             [other.loops, other.roll, other.jump, other.slice, other.cut, other.fx].map(|page| page.lit);
         assert_eq!(lit, [0; 6], "no track, nothing played");
-    }
-
-    #[test]
-    fn the_effect_pads_light_the_slot_shown_and_mark_those_sounding_elsewhere() {
-        let mut v = view();
-        v.perform.decks[0].fx_shown = 1;
-        v.decks[0].fx.slots[0].enabled = true;
-        v.decks[0].fx.slots[0].effect = Effect::Reverb;
-        v.decks[0].fx.slots[1].enabled = true;
-        v.decks[0].fx.slots[1].effect = Effect::Echo;
-        assert_eq!(Pads::of(&v, 0).fx, PageLights { lit: 1, marked: 1 << 2 });
     }
 }

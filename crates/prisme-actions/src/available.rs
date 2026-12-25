@@ -148,6 +148,7 @@ fn needs(action: DeckAction) -> Needs {
         | DeckAction::RollBeats(_)
         | DeckAction::Slice(_)
         | DeckAction::Cut(_)
+        | DeckAction::PadFx(_)
         | DeckAction::JumpBack
         | DeckAction::JumpForward
         | DeckAction::JumpBeats(_)

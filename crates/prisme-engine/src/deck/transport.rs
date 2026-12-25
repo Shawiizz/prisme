@@ -144,13 +144,20 @@ impl Deck {
         self.activate_loop(true);
     }
 
-    /// `Some(beats)`: loops while held, the track carrying on underneath; `None`: release,
-    /// back where the track would be, in the loop it played if it did.
+    /// `Some(beats)`: loops while held, the track carrying on underneath, or gives the roll
+    /// playing that length from its start; `None`: release, back where the track would be, in the
+    /// loop it played if it did.
     pub(crate) fn loop_roll(&mut self, beats: Option<f64>, quantize: bool) {
         match beats {
             Some(beats) if !self.transport.rolling => {
                 self.start_roll();
                 self.beat_loop(beats, quantize);
+            }
+            Some(beats) => {
+                if let (Some(grid), Some(region)) = (&self.grid, self.transport.loop_region) {
+                    let resized = LoopRegion::of_beats(grid, region.start_s, beats, false);
+                    self.set_loop(Some(resized), true);
+                }
             }
             None if self.transport.rolling => {
                 self.transport.rolling = false;

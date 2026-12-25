@@ -4,7 +4,7 @@
 mod common;
 
 use common::{constant_track, Rig};
-use prisme_engine::{Command, InputChannels, LiveSource, OutputRouting, Pairs};
+use prisme_engine::{Command, InputChannels, LiveSource, OutputRouting, PadEffect, PadKind, Pairs};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
@@ -76,6 +76,13 @@ fn the_live_mixer_allocates_nothing_on_the_audio_thread() {
     rig.send(Command::SetPassthrough { deck: 1, enabled: false });
     rig.send(Command::SetLiveOn { source: LiveSource::Mic, on: false });
     rig.run(0.5);
+    for kind in PadKind::ALL {
+        let effect = Some(PadEffect { kind, beats: 0.25, level: 0.5, value: 0.5 });
+        rig.send(Command::SetPadFx { deck: 0, pad: 0, effect });
+        rig.run(0.3);
+        rig.send(Command::SetPadFx { deck: 0, pad: 0, effect: None });
+    }
+    rig.run(0.1);
     ARMED.store(false, Ordering::SeqCst);
     assert_eq!(ALLOCATIONS.load(Ordering::SeqCst), 0);
     assert!(rig.output_frame().iter().any(|s| s.abs() > 0.05), "it played");

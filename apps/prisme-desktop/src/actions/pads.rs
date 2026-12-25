@@ -1,10 +1,13 @@
-//! A deck's performance pads held: a roll, a slice of its slicer, a fader cut; of the slices or
-//! the cuts held, the last pressed plays, and the one before once it is let go.
+//! A deck's performance pads held: a roll, a slice of its slicer, a fader cut, an effect; of the
+//! rolls, the slices or the cuts held, the last pressed plays, and the one before once it is let
+//! go.
 
 use super::{transport, Performing};
 use crate::error::AppResult;
 use crate::state::AppState;
+use prisme_actions::engine_pad_effect;
 use prisme_actions::pads::{slice_at, CUT_BEATS};
+use prisme_control::{Beats, PAD_FX};
 use prisme_engine::{BeatGrid, Command, LoopRegion};
 
 /// Where the track on `deck` is (under a loop or a roll, where it would be), its grid, and how
@@ -30,12 +33,31 @@ impl Place {
 }
 
 impl Performing<'_> {
-    /// A roll of `beats` while `held`; let go, the track plays on where it would be.
-    pub(super) fn roll(&self, deck: usize, beats: f64, held: bool) -> AppResult<()> {
-        let beats = held.then_some(beats);
-        let sent = transport::send(self.state, deck, Command::LoopRoll { deck, beats });
-        self.perform_state().decks[deck].roll = beats.filter(|_| sent.is_ok());
+    /// A roll of `beats` while `held`; the last let go, the track plays on where it would be.
+    pub(super) fn roll(&self, deck: usize, beats: Beats, held: bool) -> AppResult<()> {
+        let press = |held| self.perform_state().decks[deck].rolls.press(beats, held);
+        let (before, now) = press(held);
+        if before == now {
+            return Ok(());
+        }
+        let command = Command::LoopRoll { deck, beats: now.map(|Beats(beats)| beats) };
+        let sent = transport::send(self.state, deck, command);
+        if sent.is_err() {
+            press(false);
+        }
         sent
+    }
+
+    /// The effect of pad `pad` played on the deck while `held`.
+    pub(super) fn pad_fx(&self, deck: usize, pad: usize, held: bool) -> AppResult<()> {
+        let effect = PAD_FX[pad];
+        match (engine_pad_effect(effect), effect.beats) {
+            (None, Some(beats)) => self.roll(deck, Beats(beats), held),
+            (effect, _) => {
+                let effect = effect.filter(|_| held);
+                transport::send(self.state, deck, Command::SetPadFx { deck, pad, effect })
+            }
+        }
     }
 
     /// Slice `slice` of the slicer played round and round while `held`, the track going on
@@ -80,7 +102,8 @@ impl Performing<'_> {
 mod tests {
     use crate::actions::bench::Bench;
     use crate::state::lock;
-    use prisme_engine::{Command, LoopRegion};
+    use prisme_control::Beats;
+    use prisme_engine::{Command, LoopRegion, PadEffect, PadKind};
 
     fn hold(bench: &Bench, id: &str, held: bool) {
         bench.press(id, if held { 1.0 } else { 0.0 }).unwrap();
@@ -89,13 +112,14 @@ mod tests {
     #[test]
     fn a_roll_plays_while_held_named_by_its_place_or_its_length() {
         let bench = Bench::new();
+        let roll = |deck: usize| lock(&bench.state.perform).decks[deck].rolls.acting();
         hold(&bench, "deck1.roll4", true);
-        assert_eq!(lock(&bench.state.perform).decks[0].roll, Some(0.5));
+        assert_eq!(roll(0), Some(Beats(0.5)));
         hold(&bench, "deck1.roll4", false);
         hold(&bench, "deck2.roll.2", true);
-        assert_eq!(lock(&bench.state.perform).decks[1].roll, Some(2.0));
+        assert_eq!(roll(1), Some(Beats(2.0)));
         hold(&bench, "deck2.roll.2", false);
-        assert_eq!(lock(&bench.state.perform).decks[1].roll, None);
+        assert_eq!(roll(1), None);
         assert!(matches!(
             bench.sent()[..],
             [
@@ -104,6 +128,39 @@ mod tests {
                 Command::LoopRoll { deck: 1, beats: Some(2.0) },
                 Command::LoopRoll { deck: 1, beats: None },
             ]
+        ));
+    }
+
+    #[test]
+    fn two_rolls_held_the_last_plays_and_letting_it_go_plays_the_first() {
+        let bench = Bench::new();
+        hold(&bench, "deck1.roll.0.5", true);
+        hold(&bench, "deck1.padfx17", true);
+        hold(&bench, "deck1.padfx17", false);
+        hold(&bench, "deck1.roll.0.5", false);
+        let rolls: Vec<Option<f64>> = bench
+            .sent()
+            .into_iter()
+            .filter_map(|c| match c {
+                Command::LoopRoll { deck: 0, beats } => Some(beats),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(rolls, [Some(0.5), Some(0.0625), Some(0.5), None]);
+    }
+
+    #[test]
+    fn a_pad_of_effects_plays_its_own_while_held() {
+        let bench = Bench::new();
+        hold(&bench, "deck2.padfx8", true);
+        hold(&bench, "deck2.padfx8", false);
+        let echo = PadEffect { kind: PadKind::EchoOut, beats: 0.5, level: 1.0, value: 0.0 };
+        assert!(matches!(
+            bench.sent()[..],
+            [
+                Command::SetPadFx { deck: 1, pad: 7, effect: Some(effect) },
+                Command::SetPadFx { deck: 1, pad: 7, effect: None },
+            ] if effect == echo
         ));
     }
 

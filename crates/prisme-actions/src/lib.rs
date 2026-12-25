@@ -25,8 +25,8 @@ pub mod sync;
 pub mod tap;
 pub mod view;
 
-use prisme_control::{Band, Effect, Side};
-use prisme_engine::EffectKind;
+use prisme_control::{Band, Effect, PadFx, PadFxKind, Side};
+use prisme_engine::{EffectKind, PadEffect, PadKind};
 use switch::LiveSource;
 
 /// The engine's band of `band`.
@@ -67,6 +67,30 @@ pub fn engine_effect(effect: Effect) -> EffectKind {
         Effect::Gate => EffectKind::Gate,
         Effect::Bitcrusher => EffectKind::Bitcrusher,
     }
+}
+
+/// The engine's effect that plays `effect`: none for a slip loop, which is the deck's own roll.
+pub fn engine_pad_effect(effect: PadFx) -> Option<PadEffect> {
+    let kind = match effect.kind {
+        PadFxKind::SlipLoop => return None,
+        PadFxKind::Roll => PadKind::Roll,
+        PadFxKind::ReverseRoll => PadKind::ReverseRoll,
+        PadFxKind::Trans => PadKind::Trans,
+        PadFxKind::Crush => PadKind::Crush,
+        PadFxKind::Sweep => PadKind::Sweep,
+        PadFxKind::Filter => PadKind::Filter,
+        PadFxKind::Flanger => PadKind::Flanger,
+        PadFxKind::DubEcho => PadKind::DubEcho,
+        PadFxKind::MultiTap => PadKind::MultiTap,
+        PadFxKind::Echo => PadKind::Echo,
+        PadFxKind::Space => PadKind::Space,
+        PadFxKind::Reverb => PadKind::Reverb,
+        PadFxKind::Brake => PadKind::Brake,
+        PadFxKind::Backspin => PadKind::Backspin,
+        PadFxKind::EchoOut => PadKind::EchoOut,
+    };
+    let beats = effect.beats.unwrap_or(1.0) as f32;
+    Some(PadEffect { kind, beats, level: effect.level, value: effect.value })
 }
 
 #[cfg(test)]

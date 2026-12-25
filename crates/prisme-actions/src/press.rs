@@ -1,15 +1,21 @@
-//! A row of keys of which one acts at a time (the slices of a slicer, the fader cuts): of
-//! those held, the last pressed.
+//! A row of keys of which one acts at a time (the slices of a slicer, the rolls, the fader
+//! cuts): of those held, the last pressed.
 
 /// The keys of a row held, the last pressed last.
-#[derive(Debug, Clone, Default)]
-pub struct Held {
-    keys: Vec<usize>,
+#[derive(Debug, Clone)]
+pub struct Held<K = usize> {
+    keys: Vec<K>,
 }
 
-impl Held {
+impl<K> Default for Held<K> {
+    fn default() -> Self {
+        Self { keys: Vec::new() }
+    }
+}
+
+impl<K: Copy + PartialEq> Held<K> {
     /// `key` pressed (`held`), or let go: the key that acted before, and the one that acts now.
-    pub fn press(&mut self, key: usize, held: bool) -> (Option<usize>, Option<usize>) {
+    pub fn press(&mut self, key: K, held: bool) -> (Option<K>, Option<K>) {
         let before = self.acting();
         self.keys.retain(|&k| k != key);
         if held {
@@ -19,7 +25,7 @@ impl Held {
     }
 
     /// The key acting, if one is held.
-    pub fn acting(&self) -> Option<usize> {
+    pub fn acting(&self) -> Option<K> {
         self.keys.last().copied()
     }
 }

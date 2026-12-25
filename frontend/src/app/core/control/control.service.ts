@@ -105,7 +105,8 @@ export class ControlService {
 
   private ownOf(id: string): ((value: number) => void) | undefined {
     const pads = PADS.exec(id);
-    if (pads) return pressed(() => this.pads.choose(Number(pads[1]) - 1, pads[2] as PadMode));
+    if (pads)
+      return pressed(() => this.pads.choose(Number(pads[1]) - 1, pads[2] as PadMode | 'fx2'));
     return id in this.own ? this.own[id] : undefined;
   }
 }

@@ -8,7 +8,7 @@ use crate::svf::{Coefficients, Svf};
 use std::f32::consts::{PI, TAU};
 
 /// The oscillator's cycle, in effect periods (a period of one beat sweeps over 4 beats).
-const CYCLE_PERIODS: f32 = 4.0;
+pub(crate) const CYCLE_PERIODS: f32 = 4.0;
 
 /// Slow oscillator, 0..1.
 #[derive(Default)]
@@ -52,7 +52,7 @@ impl Flanger {
             let feedback = knobs.amount * FLANGER_FEEDBACK;
             let sweep = self.lfo.tick(p) * 2.0 * knobs.param2;
             let ms = FLANGER_DELAY_MS.0 + (FLANGER_DELAY_MS.1 - FLANGER_DELAY_MS.0) * sweep;
-            let delayed = self.buffer.read(ms / 1_000.0 * p.sample_rate);
+            let delayed = self.buffer.read(f64::from(ms / 1_000.0 * p.sample_rate));
             self.buffer.push([frame[0] + self.last[0] * feedback, frame[1] + self.last[1] * feedback]);
             self.last = delayed;
             frame[0] = (frame[0] + delayed[0]) * 0.5;

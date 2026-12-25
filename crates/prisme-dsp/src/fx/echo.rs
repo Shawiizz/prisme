@@ -39,7 +39,7 @@ impl Echo {
             let feedback = knobs.amount * MAX_FEEDBACK;
             let pass = tape_pass(knobs.param2);
             // read before writing: the newest frame in the buffer is already one frame old
-            let delayed = self.buffer.read(self.delay.tick() - 1.0);
+            let delayed = self.buffer.read(f64::from(self.delay.tick() - 1.0));
             for (tone, d) in self.tone.iter_mut().zip(delayed) {
                 *tone += (d - *tone) * pass;
             }
@@ -77,7 +77,7 @@ impl PingPong {
             let feedback = knobs.amount * MAX_FEEDBACK;
             let pass = tape_pass(knobs.param2);
             // read before writing: the newest frame in the buffer is already one frame old
-            let delayed = self.buffer.read(self.delay.tick() - 1.0);
+            let delayed = self.buffer.read(f64::from(self.delay.tick() - 1.0));
             for (tone, d) in self.tone.iter_mut().zip(delayed) {
                 *tone += (d - *tone) * pass;
             }

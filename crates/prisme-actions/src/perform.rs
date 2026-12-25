@@ -10,7 +10,7 @@ use crate::moves::Moves;
 use crate::press::Held;
 use crate::record::Refusals;
 use crate::tap::TapTempo;
-use prisme_control::{FX_SLOTS, MAX_DECKS};
+use prisme_control::{Beats, FX_SLOTS, MAX_DECKS};
 use prisme_engine::EngineStatus;
 
 /// How long a light shows a level past full scale after it.
@@ -60,13 +60,11 @@ pub struct DeckPerform {
     /// Where the bar its slices divide starts (s).
     pub slicer: Option<f64>,
     pub cuts: Held,
-    /// The roll playing, in beats.
-    pub roll: Option<f64>,
+    pub rolls: Held<Beats>,
     /// The slot of its effect chain the effect knobs turn.
     pub fx_focus: Option<usize>,
-    /// The slot of its effect chain the screen's pads and knobs act on: the one focused last, else
-    /// chosen there.
-    pub fx_shown: usize,
+    /// The slot focused last, the first until one is.
+    pub fx_last: usize,
 }
 
 /// What the actions keep between presses for themselves, which the interface is not sent: the
@@ -155,8 +153,6 @@ pub struct DeckPerformView {
     pub cut: Option<usize>,
     /// The slot of its effect chain the effect knobs turn.
     pub fx_focus: Option<usize>,
-    /// The slot of its effect chain the screen's pads and knobs act on.
-    pub fx_shown: usize,
 }
 
 impl PerformState {
@@ -166,11 +162,10 @@ impl PerformState {
             let deck = &self.decks[d];
             DeckPerformView {
                 clipping: clipping.decks[d],
-                roll: deck.roll,
+                roll: deck.rolls.acting().map(|Beats(beats)| beats),
                 slicer: deck.slicer,
                 cut: deck.cuts.acting(),
                 fx_focus: deck.fx_focus,
-                fx_shown: deck.fx_shown,
             }
         });
         PerformView { decks, view: self.view, main_clipping: clipping.main }
@@ -197,11 +192,11 @@ mod tests {
     }
 
     #[test]
-    fn the_cut_playing_is_the_last_pressed_of_those_held() {
+    fn the_cut_and_the_roll_playing_are_the_last_pressed_of_those_held() {
         let mut state = PerformState::default();
         state.decks[1].cuts.press(1, true);
         state.decks[1].cuts.press(3, true);
-        state.decks[0].roll = Some(0.5);
+        state.decks[0].rolls.press(Beats(0.5), true);
         let view = state.view(Clipping::default());
         assert_eq!((view.decks[1].cut, view.decks[0].cut, view.decks[0].roll), (Some(3), None, Some(0.5)));
     }

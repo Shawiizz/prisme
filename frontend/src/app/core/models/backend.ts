@@ -613,17 +613,13 @@ export type DeckMark = { deck: number; playing: boolean };
 export type DeckMode = "int" | "relative" | "absolute" | "thru";
 
 /**
- * Which slots of a deck's effect chain its pads and knobs act on.
+ * Which slot of a deck's effect chain its knobs act on.
  */
 export type DeckPerform = {
   /**
    * The slot of its effect chain the effect knobs turn.
    */
   fxFocus: number | null;
-  /**
-   * The slot of its effect chain the screen's pads and knobs act on.
-   */
-  fxShown: number;
 };
 
 export type DeckSettings = {
@@ -1786,14 +1782,14 @@ export type PadName = {
    */
   action: string;
   /**
-   * What it shows: its beats, or its number.
+   * What it is called, as short as on a controller.
+   */
+  name: string;
+  /**
+   * Its beats, or its number.
    */
   caption: string;
   label: Label;
-  /**
-   * The effect an effects' pad turns on, on the slot shown.
-   */
-  effect: EffectKind | null;
 };
 
 /**
@@ -1820,7 +1816,7 @@ export type PadsLights = {
 
 /**
  * What the pads of a mode show, a bit per pad: lit by their action's light, and marked (a
- * loop or a jump of the deck's size, an effect sounding in another slot of the chain).
+ * loop or a jump of the deck's size).
  */
 export type PageLights = { lit: number; marked: number };
 
@@ -3122,9 +3118,11 @@ export type DeckActionId =
   | "outro.end.delete"
   | "outro.start"
   | "outro.start.delete"
+  | `padfx${number}`
   | "pads.cues"
   | "pads.cut"
   | "pads.fx"
+  | `pads.fx${number}`
   | "pads.jump"
   | "pads.loops"
   | "pads.roll"

@@ -13,6 +13,7 @@ mod delay;
 mod echo;
 mod gate;
 mod modulation;
+mod pads;
 mod reverb;
 
 use crate::smooth::Smoothed;
@@ -20,6 +21,8 @@ use echo::{Echo, PingPong};
 use gate::{Bitcrusher, Gate};
 use modulation::{AutoFilter, Flanger, Phaser};
 use reverb::Reverb;
+
+pub use pads::{PadEffect, PadKind, PadRack};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum EffectKind {

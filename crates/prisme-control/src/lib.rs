@@ -16,6 +16,7 @@ mod listed;
 mod mapping;
 mod message;
 mod model;
+mod pad_fx;
 mod pickup;
 mod profile;
 mod reader;
@@ -38,6 +39,7 @@ pub use model::{
     meter_scale, Meter, MeterLed, MeterOn, ModeGroup, Model, Output, ProfileLight, JOG_STEPS_PER_TURN,
     PROFILE_FORMAT,
 };
+pub use pad_fx::{PadFx, PadFxKind, PAD_EFFECTS, PAD_FX};
 pub use pickup::Pickup;
 pub use profile::{
     Actions, Channel, ChordKey, Entry, Key, Later, Numbers, Profile, Side as ProfileSide, DOUBLE_MS, HOLD_MS,

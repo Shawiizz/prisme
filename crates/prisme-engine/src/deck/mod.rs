@@ -29,7 +29,7 @@ use hand::{Hand, Step};
 pub use jog::TURN_S as JOG_TURN_S;
 use jog::{Jog, Turn};
 use motor::Motor;
-use prisme_dsp::{Beat, FxChain, Smoothed};
+use prisme_dsp::{Beat, FxChain, PadRack, Smoothed};
 use prisme_timecode::TimecodeDecoder;
 use search::Search;
 use transport::Transport;
@@ -88,6 +88,8 @@ pub(crate) struct Deck {
     pub(crate) key_lock_enabled: bool,
     key_lock: KeyLock,
     pub(crate) fx: FxChain,
+    /// The effects its pads hold.
+    pub(crate) pad_fx: PadRack,
     /// The parts of the track each effect is on, and room for each group of them.
     fx_parts: FxParts,
     apart: Vec<f32>,
@@ -138,6 +140,7 @@ impl Deck {
             key_lock_enabled: false,
             key_lock: KeyLock::new(sample_rate, max_block_frames),
             fx: FxChain::new(sample_rate as f32, max_block_frames),
+            pad_fx: PadRack::new(sample_rate as f32, max_block_frames),
             fx_parts: FxParts::default(),
             apart: vec![0.0; max_block_frames * 2 * APART_GROUPS],
             sampler: Sampler::new(),
@@ -485,10 +488,11 @@ impl Deck {
         }
     }
 
-    /// The effects on the whole deck, after its channel strip.
+    /// The effects on the whole deck, after its channel strip: its chain's, then its pads'.
     pub(crate) fn fx_on_deck(&mut self, out: &mut [f32], beat: Beat) {
         let parts = &self.fx_parts;
         self.fx.process_slots(out, beat, |slot| parts.on_deck(slot));
+        self.pad_fx.process(out, beat);
     }
 
     /// Transposes the track; this goes through the key lock's stretcher, on or off.
@@ -768,6 +772,7 @@ impl Deck {
             },
             peak: self.peak,
             samples_playing: self.sampler.playing(),
+            pad_fx: self.pad_fx.held().fold(0, |held, pad| held | 1u32.checked_shl(pad as u32).unwrap_or(0)),
             cue: self.cue,
             slip_mode: self.transport.slip_mode,
             reverse: self.transport.reversed,

@@ -286,7 +286,7 @@ describe('EngineService', () => {
     };
     const level = { level: 1, on: true };
     const stemMix = { vocals: level, drums: level, bass: level, other: level };
-    const pads = { fxFocus: null, fxShown: 0 };
+    const pads = { fxFocus: null };
 
     const settings = [1, 1, 1, 1].map((pitch) => ({ pitch }) as DeckSettings);
 
@@ -345,7 +345,7 @@ describe('EngineService', () => {
     it('keeps the sections the backend did not send again', () => {
       engine['applyControls'](controls({}));
       const { tracks, preview } = engine.controls()!;
-      const perform: ControlState['perform'] = [pads, pads, pads, { fxFocus: 2, fxShown: 2 }];
+      const perform: ControlState['perform'] = [pads, pads, pads, { fxFocus: 2 }];
       engine['applyControls']({ perform });
       expect(engine.controls()!.perform).toBe(perform);
       expect(engine.controls()!.tracks).toBe(tracks);

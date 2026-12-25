@@ -1284,6 +1284,198 @@
   "kind": "button"
  },
  {
+  "id": "deck1.padfx1",
+  "group": "Deck A",
+  "label": "Pad effect 1: roll 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx2",
+  "group": "Deck A",
+  "label": "Pad effect 2: sweep while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx3",
+  "group": "Deck A",
+  "label": "Pad effect 3: flanger 16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx4",
+  "group": "Deck A",
+  "label": "Pad effect 4: vinyl brake 3/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx5",
+  "group": "Deck A",
+  "label": "Pad effect 5: echo 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx6",
+  "group": "Deck A",
+  "label": "Pad effect 6: echo 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx7",
+  "group": "Deck A",
+  "label": "Pad effect 7: reverb while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx8",
+  "group": "Deck A",
+  "label": "Pad effect 8: echo out 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx9",
+  "group": "Deck A",
+  "label": "Pad effect 9: trans 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx10",
+  "group": "Deck A",
+  "label": "Pad effect 10: crush while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx11",
+  "group": "Deck A",
+  "label": "Pad effect 11: filter 4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx12",
+  "group": "Deck A",
+  "label": "Pad effect 12: backspin 4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx13",
+  "group": "Deck A",
+  "label": "Pad effect 13: multi-tap delay 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx14",
+  "group": "Deck A",
+  "label": "Pad effect 14: dub echo while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx15",
+  "group": "Deck A",
+  "label": "Pad effect 15: space while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx16",
+  "group": "Deck A",
+  "label": "Pad effect 16: echo out 1 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx17",
+  "group": "Deck A",
+  "label": "Pad effect 17: slip loop 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx18",
+  "group": "Deck A",
+  "label": "Pad effect 18: slip loop 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx19",
+  "group": "Deck A",
+  "label": "Pad effect 19: slip loop 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx20",
+  "group": "Deck A",
+  "label": "Pad effect 20: slip loop 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx21",
+  "group": "Deck A",
+  "label": "Pad effect 21: reverse roll 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx22",
+  "group": "Deck A",
+  "label": "Pad effect 22: reverse roll 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx23",
+  "group": "Deck A",
+  "label": "Pad effect 23: reverse roll 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx24",
+  "group": "Deck A",
+  "label": "Pad effect 24: reverse roll 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx25",
+  "group": "Deck A",
+  "label": "Pad effect 25: trans 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx26",
+  "group": "Deck A",
+  "label": "Pad effect 26: trans 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx27",
+  "group": "Deck A",
+  "label": "Pad effect 27: trans 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx28",
+  "group": "Deck A",
+  "label": "Pad effect 28: trans 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx29",
+  "group": "Deck A",
+  "label": "Pad effect 29: multi-tap delay 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx30",
+  "group": "Deck A",
+  "label": "Pad effect 30: multi-tap delay 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx31",
+  "group": "Deck A",
+  "label": "Pad effect 31: multi-tap delay 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.padfx32",
+  "group": "Deck A",
+  "label": "Pad effect 32: multi-tap delay 1/2 while held",
+  "kind": "button"
+ },
+ {
   "id": "deck1.pads.cues",
   "group": "Deck A",
   "label": "Pads on the screen: hot cues",
@@ -1323,6 +1515,12 @@
   "id": "deck1.pads.fx",
   "group": "Deck A",
   "label": "Pads on the screen: effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck1.pads.fx2",
+  "group": "Deck A",
+  "label": "Pads on the screen: effects, second bank",
   "kind": "button"
  },
  {
@@ -3696,6 +3894,198 @@
   "kind": "button"
  },
  {
+  "id": "deck2.padfx1",
+  "group": "Deck B",
+  "label": "Pad effect 1: roll 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx2",
+  "group": "Deck B",
+  "label": "Pad effect 2: sweep while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx3",
+  "group": "Deck B",
+  "label": "Pad effect 3: flanger 16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx4",
+  "group": "Deck B",
+  "label": "Pad effect 4: vinyl brake 3/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx5",
+  "group": "Deck B",
+  "label": "Pad effect 5: echo 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx6",
+  "group": "Deck B",
+  "label": "Pad effect 6: echo 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx7",
+  "group": "Deck B",
+  "label": "Pad effect 7: reverb while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx8",
+  "group": "Deck B",
+  "label": "Pad effect 8: echo out 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx9",
+  "group": "Deck B",
+  "label": "Pad effect 9: trans 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx10",
+  "group": "Deck B",
+  "label": "Pad effect 10: crush while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx11",
+  "group": "Deck B",
+  "label": "Pad effect 11: filter 4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx12",
+  "group": "Deck B",
+  "label": "Pad effect 12: backspin 4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx13",
+  "group": "Deck B",
+  "label": "Pad effect 13: multi-tap delay 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx14",
+  "group": "Deck B",
+  "label": "Pad effect 14: dub echo while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx15",
+  "group": "Deck B",
+  "label": "Pad effect 15: space while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx16",
+  "group": "Deck B",
+  "label": "Pad effect 16: echo out 1 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx17",
+  "group": "Deck B",
+  "label": "Pad effect 17: slip loop 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx18",
+  "group": "Deck B",
+  "label": "Pad effect 18: slip loop 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx19",
+  "group": "Deck B",
+  "label": "Pad effect 19: slip loop 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx20",
+  "group": "Deck B",
+  "label": "Pad effect 20: slip loop 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx21",
+  "group": "Deck B",
+  "label": "Pad effect 21: reverse roll 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx22",
+  "group": "Deck B",
+  "label": "Pad effect 22: reverse roll 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx23",
+  "group": "Deck B",
+  "label": "Pad effect 23: reverse roll 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx24",
+  "group": "Deck B",
+  "label": "Pad effect 24: reverse roll 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx25",
+  "group": "Deck B",
+  "label": "Pad effect 25: trans 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx26",
+  "group": "Deck B",
+  "label": "Pad effect 26: trans 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx27",
+  "group": "Deck B",
+  "label": "Pad effect 27: trans 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx28",
+  "group": "Deck B",
+  "label": "Pad effect 28: trans 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx29",
+  "group": "Deck B",
+  "label": "Pad effect 29: multi-tap delay 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx30",
+  "group": "Deck B",
+  "label": "Pad effect 30: multi-tap delay 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx31",
+  "group": "Deck B",
+  "label": "Pad effect 31: multi-tap delay 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.padfx32",
+  "group": "Deck B",
+  "label": "Pad effect 32: multi-tap delay 1/2 while held",
+  "kind": "button"
+ },
+ {
   "id": "deck2.pads.cues",
   "group": "Deck B",
   "label": "Pads on the screen: hot cues",
@@ -3735,6 +4125,12 @@
   "id": "deck2.pads.fx",
   "group": "Deck B",
   "label": "Pads on the screen: effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck2.pads.fx2",
+  "group": "Deck B",
+  "label": "Pads on the screen: effects, second bank",
   "kind": "button"
  },
  {
@@ -6108,6 +6504,198 @@
   "kind": "button"
  },
  {
+  "id": "deck3.padfx1",
+  "group": "Deck C",
+  "label": "Pad effect 1: roll 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx2",
+  "group": "Deck C",
+  "label": "Pad effect 2: sweep while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx3",
+  "group": "Deck C",
+  "label": "Pad effect 3: flanger 16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx4",
+  "group": "Deck C",
+  "label": "Pad effect 4: vinyl brake 3/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx5",
+  "group": "Deck C",
+  "label": "Pad effect 5: echo 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx6",
+  "group": "Deck C",
+  "label": "Pad effect 6: echo 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx7",
+  "group": "Deck C",
+  "label": "Pad effect 7: reverb while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx8",
+  "group": "Deck C",
+  "label": "Pad effect 8: echo out 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx9",
+  "group": "Deck C",
+  "label": "Pad effect 9: trans 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx10",
+  "group": "Deck C",
+  "label": "Pad effect 10: crush while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx11",
+  "group": "Deck C",
+  "label": "Pad effect 11: filter 4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx12",
+  "group": "Deck C",
+  "label": "Pad effect 12: backspin 4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx13",
+  "group": "Deck C",
+  "label": "Pad effect 13: multi-tap delay 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx14",
+  "group": "Deck C",
+  "label": "Pad effect 14: dub echo while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx15",
+  "group": "Deck C",
+  "label": "Pad effect 15: space while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx16",
+  "group": "Deck C",
+  "label": "Pad effect 16: echo out 1 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx17",
+  "group": "Deck C",
+  "label": "Pad effect 17: slip loop 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx18",
+  "group": "Deck C",
+  "label": "Pad effect 18: slip loop 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx19",
+  "group": "Deck C",
+  "label": "Pad effect 19: slip loop 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx20",
+  "group": "Deck C",
+  "label": "Pad effect 20: slip loop 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx21",
+  "group": "Deck C",
+  "label": "Pad effect 21: reverse roll 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx22",
+  "group": "Deck C",
+  "label": "Pad effect 22: reverse roll 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx23",
+  "group": "Deck C",
+  "label": "Pad effect 23: reverse roll 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx24",
+  "group": "Deck C",
+  "label": "Pad effect 24: reverse roll 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx25",
+  "group": "Deck C",
+  "label": "Pad effect 25: trans 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx26",
+  "group": "Deck C",
+  "label": "Pad effect 26: trans 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx27",
+  "group": "Deck C",
+  "label": "Pad effect 27: trans 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx28",
+  "group": "Deck C",
+  "label": "Pad effect 28: trans 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx29",
+  "group": "Deck C",
+  "label": "Pad effect 29: multi-tap delay 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx30",
+  "group": "Deck C",
+  "label": "Pad effect 30: multi-tap delay 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx31",
+  "group": "Deck C",
+  "label": "Pad effect 31: multi-tap delay 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.padfx32",
+  "group": "Deck C",
+  "label": "Pad effect 32: multi-tap delay 1/2 while held",
+  "kind": "button"
+ },
+ {
   "id": "deck3.pads.cues",
   "group": "Deck C",
   "label": "Pads on the screen: hot cues",
@@ -6147,6 +6735,12 @@
   "id": "deck3.pads.fx",
   "group": "Deck C",
   "label": "Pads on the screen: effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck3.pads.fx2",
+  "group": "Deck C",
+  "label": "Pads on the screen: effects, second bank",
   "kind": "button"
  },
  {
@@ -8520,6 +9114,198 @@
   "kind": "button"
  },
  {
+  "id": "deck4.padfx1",
+  "group": "Deck D",
+  "label": "Pad effect 1: roll 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx2",
+  "group": "Deck D",
+  "label": "Pad effect 2: sweep while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx3",
+  "group": "Deck D",
+  "label": "Pad effect 3: flanger 16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx4",
+  "group": "Deck D",
+  "label": "Pad effect 4: vinyl brake 3/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx5",
+  "group": "Deck D",
+  "label": "Pad effect 5: echo 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx6",
+  "group": "Deck D",
+  "label": "Pad effect 6: echo 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx7",
+  "group": "Deck D",
+  "label": "Pad effect 7: reverb while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx8",
+  "group": "Deck D",
+  "label": "Pad effect 8: echo out 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx9",
+  "group": "Deck D",
+  "label": "Pad effect 9: trans 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx10",
+  "group": "Deck D",
+  "label": "Pad effect 10: crush while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx11",
+  "group": "Deck D",
+  "label": "Pad effect 11: filter 4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx12",
+  "group": "Deck D",
+  "label": "Pad effect 12: backspin 4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx13",
+  "group": "Deck D",
+  "label": "Pad effect 13: multi-tap delay 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx14",
+  "group": "Deck D",
+  "label": "Pad effect 14: dub echo while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx15",
+  "group": "Deck D",
+  "label": "Pad effect 15: space while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx16",
+  "group": "Deck D",
+  "label": "Pad effect 16: echo out 1 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx17",
+  "group": "Deck D",
+  "label": "Pad effect 17: slip loop 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx18",
+  "group": "Deck D",
+  "label": "Pad effect 18: slip loop 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx19",
+  "group": "Deck D",
+  "label": "Pad effect 19: slip loop 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx20",
+  "group": "Deck D",
+  "label": "Pad effect 20: slip loop 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx21",
+  "group": "Deck D",
+  "label": "Pad effect 21: reverse roll 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx22",
+  "group": "Deck D",
+  "label": "Pad effect 22: reverse roll 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx23",
+  "group": "Deck D",
+  "label": "Pad effect 23: reverse roll 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx24",
+  "group": "Deck D",
+  "label": "Pad effect 24: reverse roll 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx25",
+  "group": "Deck D",
+  "label": "Pad effect 25: trans 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx26",
+  "group": "Deck D",
+  "label": "Pad effect 26: trans 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx27",
+  "group": "Deck D",
+  "label": "Pad effect 27: trans 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx28",
+  "group": "Deck D",
+  "label": "Pad effect 28: trans 1/2 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx29",
+  "group": "Deck D",
+  "label": "Pad effect 29: multi-tap delay 1/16 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx30",
+  "group": "Deck D",
+  "label": "Pad effect 30: multi-tap delay 1/8 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx31",
+  "group": "Deck D",
+  "label": "Pad effect 31: multi-tap delay 1/4 while held",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.padfx32",
+  "group": "Deck D",
+  "label": "Pad effect 32: multi-tap delay 1/2 while held",
+  "kind": "button"
+ },
+ {
   "id": "deck4.pads.cues",
   "group": "Deck D",
   "label": "Pads on the screen: hot cues",
@@ -8559,6 +9345,12 @@
   "id": "deck4.pads.fx",
   "group": "Deck D",
   "label": "Pads on the screen: effects",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.pads.fx2",
+  "group": "Deck D",
+  "label": "Pads on the screen: effects, second bank",
   "kind": "button"
  },
  {

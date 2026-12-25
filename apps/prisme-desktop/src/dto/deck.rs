@@ -433,19 +433,17 @@ impl DeckStatusDto {
     }
 }
 
-/// Which slots of a deck's effect chain its pads and knobs act on.
+/// Which slot of a deck's effect chain its knobs act on.
 #[derive(Debug, Clone, Copy, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "DeckPerform"))]
 pub struct DeckPadsDto {
     /// The slot of its effect chain the effect knobs turn.
     pub fx_focus: Option<usize>,
-    /// The slot of its effect chain the screen's pads and knobs act on.
-    pub fx_shown: usize,
 }
 
 impl From<&DeckPerform> for DeckPadsDto {
     fn from(deck: &DeckPerform) -> Self {
-        Self { fx_focus: deck.fx_focus, fx_shown: deck.fx_shown }
+        Self { fx_focus: deck.fx_focus }
     }
 }

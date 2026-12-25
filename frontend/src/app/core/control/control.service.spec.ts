@@ -59,7 +59,9 @@ describe('ControlService', () => {
     const pads = TestBed.inject(DeckPadsStateService);
     controls.act('deck2.pads.fx', 1);
     controls.act('deck2.pads.fx', 0);
-    expect(pads.mode(1)).toBe('fx');
+    expect([pads.mode(1), pads.page(1)]).toEqual(['fx', 0]);
+    controls.act('deck2.pads.fx2', 1);
+    expect([pads.mode(1), pads.page(1)]).toEqual(['fx', 2]);
     expect(pads.mode(0)).toBe('cues');
     expect(performed).toEqual([]);
   });

@@ -5,7 +5,7 @@ use crate::live::{InputChannels, LiveSource};
 use crate::looping::LoopRegion;
 use crate::mixer::{CrossfaderCurve, OutputRouting};
 use crate::stems::{Parts, StemMix, StemTracks};
-use prisme_dsp::{Band, EffectKind};
+use prisme_dsp::{Band, EffectKind, PadEffect};
 use prisme_media::TrackAudio;
 use prisme_timecode::TimecodeDecoder;
 use serde::{Deserialize, Serialize};
@@ -451,6 +451,13 @@ pub enum Command {
         deck: DeckId,
         slot: usize,
         parts: Parts,
+    },
+    /// The effect of a pad played on the whole deck, after its chain, until the pad is let go
+    /// (`None`).
+    SetPadFx {
+        deck: DeckId,
+        pad: usize,
+        effect: Option<PadEffect>,
     },
     /// Puts a sound in a sampler slot of the deck (`None` empties it).
     SetSample {

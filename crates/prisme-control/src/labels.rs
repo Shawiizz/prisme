@@ -2,6 +2,7 @@
 
 use crate::label::Label;
 use crate::listed::{CUT_BEATS, ROLL_BEATS};
+use crate::pad_fx::PAD_FX;
 use crate::target::*;
 
 impl Target {
@@ -43,14 +44,15 @@ fn deck_letter(deck: usize) -> String {
     char::from(b'A' + deck as u8).to_string()
 }
 
-/// So many beats as a DJ writes them: 0.25 as "1/4", 2 as "2", -0.5 as "-1/2".
+/// So many beats as a DJ writes them: 0.25 as "1/4", 0.75 as "3/4", 2 as "2", -0.5 as "-1/2".
 pub fn beats_text(beats: f64) -> String {
     let sign = if beats < 0.0 { "-" } else { "" };
     let size = beats.abs();
-    if size >= 1.0 {
-        format!("{sign}{size}")
-    } else {
-        format!("{sign}1/{}", (1.0 / size).round())
+    let over = |parts: f64| (size * parts).round();
+    let fits = |parts: &f64| (over(*parts) / parts / size - 1.0).abs() < 1e-3;
+    match (2..=64).map(f64::from).find(fits).filter(|_| size < 1.0) {
+        Some(parts) => format!("{sign}{}/{parts}", over(parts)),
+        None => format!("{sign}{size}"),
     }
 }
 
@@ -192,6 +194,9 @@ fn deck_label(action: DeckAction) -> Label {
         Cut(n) => {
             return Label::new("Fader cut on {beats} while held").with("beats", beats_text(CUT_BEATS[n]))
         }
+        PadFx(n) => {
+            return numbered("Pad effect {n}: {effect} while held", n).with("effect", PAD_FX[n].label())
+        }
         Fx(slot, action) => return fx_label(slot, action),
         JumpBeats(Beats(n)) => return Label::new("Jump {n} beats").with("n", beats_text(n)),
         LoopBeats(Beats(n)) => return Label::new("Loop {n} beats").with("n", beats_text(n)),
@@ -244,6 +249,7 @@ fn deck_label(action: DeckAction) -> Label {
             PadMode::Slice => "Pads on the screen: slicer",
             PadMode::Cut => "Pads on the screen: fader cuts",
             PadMode::Fx => "Pads on the screen: effects",
+            PadMode::Fx2 => "Pads on the screen: effects, second bank",
             PadMode::Sampler => "Pads on the screen: sampler",
         },
         Play => "Play / pause",

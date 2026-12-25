@@ -462,6 +462,10 @@ impl Engine {
             }
             SetUnitTo { to } => self.mixer.set_unit_to(to),
             SetFxParts { deck, slot, parts } if valid(deck) => self.decks[deck].set_fx_parts(slot, parts),
+            SetPadFx { deck, pad, effect } if valid(deck) => match effect {
+                Some(effect) => self.decks[deck].pad_fx.press(pad, effect),
+                None => self.decks[deck].pad_fx.release(pad),
+            },
             SetCrossfaderCurve { curve } => self.mixer.curve = curve,
             SetCrossfaderReverse { enabled } => self.mixer.crossfader_reverse = enabled,
             SetLimiter { enabled } => self.mixer.set_limiter(enabled),

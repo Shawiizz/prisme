@@ -203,7 +203,7 @@ actions! {
     /// A mode of a deck's pads on the screen.
     PadMode {
         Button: Cues = "cues", Loops = "loops", Roll = "roll", Jump = "jump", Slice = "slice",
-            Cut = "cut", Fx = "fx", Sampler = "sampler";
+            Cut = "cut", Fx = "fx", Fx2 = "fx2", Sampler = "sampler";
     }
 }
 
@@ -385,6 +385,8 @@ actions! {
         Roll(usize),
         Slice(usize),
         Cut(usize),
+        /// The effect of its place among those of the pads.
+        PadFx(usize),
         Fx(usize, FxAction),
         FxKnob(usize),
         Stem(StemPart),
@@ -650,6 +652,8 @@ mod tests {
             "deck1.hotcue01",
             "deck1.roll9",
             "deck1.cut5",
+            "deck1.padfx0",
+            "deck1.padfx33",
             "deck1.fx1",
             "deck1.fx4.mix",
             "deck1.fx.chain.mix",

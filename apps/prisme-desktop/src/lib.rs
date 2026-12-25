@@ -479,7 +479,6 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::mixer::set_limiter,
         #[cfg(mobile)]
         commands::new_version::check_update,
-        commands::fx_chains::show_fx_slot,
         commands::pads::pad_pages,
         commands::perform::let_go_key,
         commands::perform::perform_action,

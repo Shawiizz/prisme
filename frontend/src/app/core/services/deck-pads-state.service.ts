@@ -10,6 +10,8 @@ interface Shown {
 }
 
 const FIRST: Shown = { mode: 'cues', page: 0 };
+/** Where the effects of a controller's PAD FX 2 key start, after the two pages of PAD FX 1. */
+const SECOND_BANK = 2;
 
 /** The mode and the page of each deck's pads on the screen, kept while the screen is away. */
 @Injectable({ providedIn: 'root' })
@@ -24,9 +26,9 @@ export class DeckPadsStateService {
     return this.of(deck).page;
   }
 
-  /** The pads of `deck` in `mode`, on their first page. */
-  choose(deck: number, mode: PadMode) {
-    this.set(deck, { mode, page: 0 });
+  /** The pads of `deck` in `mode`, on their first page; `fx2` for the second bank of effects. */
+  choose(deck: number, mode: PadMode | 'fx2') {
+    this.set(deck, mode === 'fx2' ? { mode: 'fx', page: SECOND_BANK } : { mode, page: 0 });
   }
 
   turn(deck: number, page: number) {

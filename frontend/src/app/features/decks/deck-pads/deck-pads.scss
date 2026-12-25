@@ -62,6 +62,10 @@ button:focus-visible {
 }
 
 // the pads: a named line with its value, dashed while empty, filled with the light while on
+.pads,
+.bar {
+  container-type: inline-size;
+}
 .pads {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -168,6 +172,31 @@ button:focus-visible {
     &.is-on {
       background: var(--pr-light);
       color: var(--pr-on-light);
+    }
+  }
+}
+
+// a small window: the value under the name of an effect, and the pages without their word
+@container (max-width: 250px) {
+  :host([data-mode='fx']) .pad {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    row-gap: 3px;
+    small {
+      grid-column: 2;
+      &:empty {
+        display: none;
+      }
+    }
+  }
+  .pages {
+    gap: 4px;
+    span {
+      display: none;
+    }
+    button {
+      width: 22px;
     }
   }
 }

@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { EngineService } from './engine.service';
 import { PadKeysService } from './pad-keys.service';
-import type { ControlState } from '../models/engine';
 import type { Cue, PadPageNames, TrackInfo } from '../models/backend';
 
 describe('PadKeysService', () => {
@@ -46,17 +45,6 @@ describe('PadKeysService', () => {
     keys.pad(1, 'roll.1', true);
     keys.pad(1, 'roll.1', false);
     expect(calls).toEqual(['1 roll.1 true', '1 roll.1 false']);
-  });
-
-  it('puts an effect in the slot the pads act on while held, the first as `fx`, the next as `fx2`', () => {
-    const { engine, calls, keys } = setUp();
-    expect(keys.shownSlot(0)).toBe(0);
-    engine.controls.set({ perform: [{ fxShown: 0 }, { fxShown: 2 }] } as unknown as ControlState);
-    expect([keys.shownSlot(0), keys.shownSlot(1)]).toEqual([0, 2]);
-    keys.pressEffect(0, 0, 'echo', true);
-    keys.pressEffect(1, 2, 'pingPong', true);
-    keys.pressEffect(1, 2, 'pingPong', false);
-    expect(calls).toEqual(['deck1.fx.echo 1', 'deck2.fx3.pingPong 1', 'deck2.fx3.pingPong 0']);
   });
 
   it('plays, ejects and takes off the sound of a sampler slot', () => {

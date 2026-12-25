@@ -69,6 +69,8 @@ pub struct DeckStatus {
     pub peak: f32,
     /// Sampler slots playing (bit per slot).
     pub samples_playing: u16,
+    /// Pads whose effect is held (bit per pad).
+    pub pad_fx: u32,
     /// Internal mixer: heard in the headphones.
     pub cue: bool,
     pub slip_mode: bool,
@@ -98,6 +100,7 @@ impl Default for DeckStatus {
             looping: LoopStatus::default(),
             peak: 0.0,
             samples_playing: 0,
+            pad_fx: 0,
             cue: false,
             slip_mode: false,
             reverse: false,

@@ -1,15 +1,13 @@
 import { booleanAttribute, Component, computed, DestroyRef, inject, input } from '@angular/core';
 import { PADS } from '../../../core/models/engine';
-import { EFFECT_NAMES } from '../../../core/effects';
 import { Text, labelText, t } from '../../../core/i18n/i18n';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { DeckPadsStateService, PadMode } from '../../../core/services/deck-pads-state.service';
 import { EngineService } from '../../../core/services/engine.service';
 import { PadKeysService } from '../../../core/services/pad-keys.service';
 import { AssignTarget, deckAction } from '../../../shared/assign/assign';
-import { formatBeats } from '../../../shared/beats';
 import { hexColor } from '../../../shared/track-colors';
-import type { EffectKind, PadPage, PageLights } from '../../../core/models/backend';
+import type { PadPage, PageLights } from '../../../core/models/backend';
 
 /** A row of the list: what a pad is, what it holds, and whether it is on. */
 interface PadRow {
@@ -20,7 +18,7 @@ interface PadRow {
   /** Something is on it: an empty pad (no cue, no sound) is dashed. */
   set: boolean;
   lit: boolean;
-  /** A loop or a jump of the deck's size, an effect sounding in another slot. */
+  /** A loop or a jump of the deck's size. */
   marked: boolean;
   title: string;
   /** The action it performs, for the assigning mode. */
@@ -38,27 +36,6 @@ const MODES: readonly { id: PadMode; key: string; name: Text }[] = [
   { id: 'sampler', key: 'SMPL', name: () => t('Sampler') },
 ];
 
-/** What the pads of a mode are called, before their value. */
-const WORDS: Partial<Record<PadMode, string>> = {
-  loops: 'LOOP',
-  roll: 'ROLL',
-  jump: 'JUMP',
-  slice: 'SLICE',
-  cut: 'CUT',
-};
-
-/** An effect's name on a pad. */
-const EFFECT_PADS: Record<EffectKind, string> = {
-  echo: 'ECHO',
-  pingPong: 'PING',
-  reverb: 'VERB',
-  flanger: 'FLANGE',
-  phaser: 'PHASE',
-  filter: 'FILTER',
-  gate: 'GATE',
-  bitcrusher: 'CRUSH',
-};
-
 /** Hot cues and sounds come on two pages. */
 const PAGED_PADS = PADS * 2;
 const NO_LIGHTS: PageLights = { lit: 0, marked: 0 };
@@ -74,7 +51,8 @@ const clock = (seconds: number) =>
  * The left of a deck's third band: a rail of keys for the mode of its pads (hot cues, loops,
  * rolls, beat jumps, the slicer, fader cuts, effects, the sampler), the list of eight pads as a
  * named line with its value each, and under it the mode's name with the page of its pads.
- * Hot cues and sounds come on two pages. The mode follows the pad mode keys of a controller
+ * Hot cues and sounds come on two pages, effects on four: a controller's PAD FX 1, the same under
+ * its shift, PAD FX 2 and the same. The mode follows the pad mode keys of a controller
  * (`deck1.pads.fx`); the page is the screen's own.
  */
 @Component({
@@ -211,13 +189,6 @@ export class DeckPads {
         else if (shift) this.keys.clearSample(deck, pad);
         else this.keys.triggerSample(deck, pad);
         return null;
-      case 'fx': {
-        const effect = this.named()[pad]?.effect;
-        if (!effect) return null;
-        const slot = this.keys.shownSlot(deck);
-        this.keys.pressEffect(deck, slot, effect, true);
-        return () => this.keys.pressEffect(deck, slot, effect, false);
-      }
       default: {
         const action = this.named()[pad]?.action;
         if (action === undefined) return null;
@@ -228,36 +199,19 @@ export class DeckPads {
   }
 
   private actionPads(): PadRow[] {
-    const mode = this.mode();
     const { lit, marked } = this.lights();
     // the size marked means nothing over pads that cannot be pressed
     const marks = this.enabled() ? marked : 0;
-    return this.named().map((pad, i) => {
-      const row = { color: null, set: true, lit: bit(lit, i), marked: bit(marks, i) };
-      return pad.effect
-        ? { ...row, ...this.effectPad(pad.effect), assign: this.effectAction(pad.effect) }
-        : {
-            ...row,
-            name: WORDS[mode] ?? '',
-            value: pad.caption,
-            title: labelText(pad.label),
-            assign: deckAction(this.deck(), pad.action),
-          };
-    });
-  }
-
-  private effectPad(effect: EffectKind): Pick<PadRow, 'name' | 'value' | 'title'> {
-    const slot = this.engine.decks()[this.deck()]?.fx.slots[this.keys.shownSlot(this.deck())];
-    return {
-      name: EFFECT_PADS[effect],
-      value: slot?.kind === effect ? formatBeats(slot.beats) : '',
-      title: EFFECT_NAMES[effect](),
-    };
-  }
-
-  private effectAction(effect: EffectKind): string {
-    const slot = this.keys.shownSlot(this.deck());
-    return deckAction(this.deck(), `${slot === 0 ? 'fx' : `fx${slot + 1}`}.${effect}`);
+    return this.named().map((pad, i) => ({
+      name: pad.name,
+      value: pad.caption,
+      color: null,
+      set: true,
+      lit: bit(lit, i),
+      marked: bit(marks, i),
+      title: labelText(pad.label),
+      assign: deckAction(this.deck(), pad.action),
+    }));
   }
 
   private cuePad(slot: number): PadRow {

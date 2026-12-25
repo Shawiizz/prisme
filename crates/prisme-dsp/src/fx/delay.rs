@@ -29,11 +29,11 @@ impl DelayBuffer {
     }
 
     /// The frame pushed ``delay`` frames before the last one, between frames linearly.
-    pub fn read(&self, delay: f32) -> [f32; 2] {
+    pub fn read(&self, delay: f64) -> [f32; 2] {
         let len = self.frames.len();
-        let delay = delay.clamp(0.0, (len - 2) as f32);
+        let delay = delay.clamp(0.0, (len - 2) as f64);
         let whole = delay as usize;
-        let frac = delay - whole as f32;
+        let frac = (delay - whole as f64) as f32;
         let at = |d: usize| {
             if d < self.filled {
                 self.frames[(self.next + 2 * len - 1 - d) % len]

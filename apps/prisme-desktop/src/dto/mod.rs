@@ -110,9 +110,9 @@ mod tests {
     fn a_change_moves_the_revision_of_its_section_alone() {
         let state = AppState::new(prisme_session::JsonFile::in_memory(Default::default()));
         let before = state.revision();
-        let _ = lock(&state.perform).decks[0].fx_shown;
+        let _ = lock(&state.perform).decks[0].fx_last;
         assert_eq!(state.moved_since(before), [], "read only");
-        lock(&state.perform).decks[0].fx_shown = 1;
+        lock(&state.perform).decks[0].fx_last = 1;
         let moved = state.moved_since(before);
         assert_eq!(moved, [Section::Perform]);
         let controls = serde_json::to_value(ControlStateDto::of(&state, &view_of(&state), moved)).unwrap();

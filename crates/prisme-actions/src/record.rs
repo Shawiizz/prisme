@@ -3,7 +3,7 @@
 //! told once for the messages of a gesture, and its key stays dark; the rest (the mixer, the
 //! effects, the stems, a hot cue marked where the record is) goes on as on any deck.
 
-use prisme_control::{DeckAction, DeckSwitch, MAX_DECKS};
+use prisme_control::{DeckAction, DeckSwitch, PadFxKind, MAX_DECKS, PAD_FX};
 
 /// How long after a refusal of a deck the next is not told (s), if none came between: a fader
 /// moved, a wheel turned or a key held sends its refused messages over and over.
@@ -63,6 +63,7 @@ pub fn refuses(action: DeckAction, set: impl FnOnce() -> bool) -> bool {
         // the record gives the tempo, and the place the beats are at
         | DeckAction::SyncOnce
         | DeckAction::Switch(DeckSwitch::Sync | DeckSwitch::Slip | DeckSwitch::Reverse, _) => true,
+        DeckAction::PadFx(pad) => PAD_FX[pad].kind == PadFxKind::SlipLoop,
         // a jog wheel moves nothing under a record, in either mode
         DeckAction::Jog
         | DeckAction::JogTouch
@@ -217,6 +218,7 @@ mod tests {
             ],
             ["deck1.reverse.held", "deck1.slip.held", "deck1.brake", "deck1.spinback", "deck1.sync.once"],
             ["deck1.sync", "deck1.sync.on", "deck1.slip.off", "deck1.reverse", "deck1.hotcue1"],
+            ["deck1.padfx17", "deck1.padfx18", "deck1.padfx19", "deck1.padfx20", "deck1.roll1"],
         ];
         for id in families.iter().flatten() {
             assert!(refused(id), "{id}");
@@ -237,6 +239,8 @@ mod tests {
             "deck1.filter",
             "deck1.trim",
             "deck1.fx2.echo",
+            "deck1.padfx1",
+            "deck1.padfx21",
             "deck1.fx",
             "deck1.fx.super",
             "deck1.vocals",

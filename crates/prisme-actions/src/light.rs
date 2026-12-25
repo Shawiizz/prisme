@@ -14,8 +14,8 @@ use crate::switch::Switch;
 use crate::sync::{phase, Beat, Phase, IN_PHASE};
 use crate::view::{band_index, turns, DeckView, LoopEdge, TrackView, View};
 use prisme_control::{
-    AutoDjAction, Beats, DeckAction, FxAction, GeneralAction, LibraryAction, MixerAction, SampleAction,
-    Target, Turn, UnitAction,
+    AutoDjAction, Beats, DeckAction, FxAction, GeneralAction, LibraryAction, MixerAction, PadFx, PadFxKind,
+    SampleAction, Target, Turn, UnitAction, PAD_FX,
 };
 use prisme_engine::DeckStatus;
 use serde::Serialize;
@@ -194,6 +194,10 @@ fn deck_light(deck: usize, action: DeckAction, view: &View) -> Option<Light> {
         DeckAction::RollBeats(Beats(beats)) => perform.roll == Some(beats),
         DeckAction::Slice(slice) => slice_playing(status, track, perform.slicer) == Some(slice),
         DeckAction::Cut(cut) => perform.cut == Some(cut),
+        DeckAction::PadFx(pad) => match PAD_FX[pad] {
+            PadFx { kind: PadFxKind::SlipLoop, beats, .. } => perform.roll == beats,
+            _ => status.pad_fx & 1 << pad != 0,
+        },
         DeckAction::EqKill(band) | DeckAction::EqKillToggle(band) => settings.strip.kills[band_index(band)],
         DeckAction::FilterToggle => settings.strip.filter != 0.0,
         DeckAction::HeadphonesSolo => (0..view.decks_in_use).all(|d| view.decks[d].cue == (d == deck)),

@@ -1,35 +1,34 @@
 import { TestBed } from '@angular/core/testing';
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { EngineService } from '../../../core/services/engine.service';
+import { DeckPadsStateService } from '../../../core/services/deck-pads-state.service';
 import { PadKeysService } from '../../../core/services/pad-keys.service';
 import { DeckPads } from './deck-pads';
 import type {
   Cue,
   DeckSettings,
   EngineStatus,
-  FxSettings,
   PadName,
   PadPage,
   PageLights,
   TrackInfo,
 } from '../../../core/models/backend';
-import type { ControlState } from '../../../core/models/engine';
 
 describe('DeckPads', () => {
   let calls: string[];
 
-  const pad = (action: string, caption: string, effect?: PadName['effect']): PadName => ({
+  const pad = (action: string, name: string, caption: string): PadName => ({
     action,
+    name,
     caption,
     label: { key: action },
-    effect: effect ?? null,
   });
   const pages: { page: PadPage; pads: PadName[] }[] = [
-    { page: 'loops', pads: [pad('loop.0.25', '1/4'), pad('loop.0.5', '1/2')] },
-    { page: 'roll', pads: [pad('roll1', '1/16'), pad('roll2', '1/8')] },
+    { page: 'loops', pads: [pad('loop.0.25', 'LOOP', '1/4'), pad('loop.0.5', 'LOOP', '1/2')] },
+    { page: 'roll', pads: [pad('roll1', 'ROLL', '1/16'), pad('roll2', 'ROLL', '1/8')] },
     {
       page: 'fx',
-      pads: [pad('fx.echo', '', 'echo'), pad('fx.reverb', '', 'reverb')],
+      pads: Array.from({ length: 32 }, (_, n) => pad(`padfx${n + 1}`, `FX ${n + 1}`, '1/2')),
     },
   ];
   const cue = (hot: number, positionS: number, color = 0xff5442): Cue => ({
@@ -54,9 +53,6 @@ describe('DeckPads', () => {
     vi.spyOn(keys, 'deleteHotCue').mockImplementation(
       async (d, slot) => calls.push(`delete ${d} ${slot}`) > 0,
     );
-    vi.spyOn(keys, 'pressEffect').mockImplementation(
-      async (d, slot, effect, held) => calls.push(`${effect} ${d} ${slot} ${held}`) > 0,
-    );
     vi.spyOn(keys, 'chooseSample').mockImplementation(async (d, slot) => {
       calls.push(`choose ${d} ${slot}`);
     });
@@ -70,26 +66,14 @@ describe('DeckPads', () => {
       async (d, slot) => calls.push(`take off ${d} ${slot}`) > 0,
     );
     const engine = TestBed.inject(EngineService);
-    const slot: FxSettings = {
-      kind: 'echo',
-      enabled: false,
-      mix: 0.5,
-      amount: 0.5,
-      param2: 0.5,
-      beats: 0.5,
-    };
     engine.decks.set(
       [0, 1].map(
         () =>
           ({
-            fx: { slots: [slot, slot, slot], enabled: true, parts: [null, null, null] },
             samples: [null, 'kick.wav'],
           }) as unknown as DeckSettings,
       ),
     );
-    engine.controls.set({
-      perform: [{ fxShown: 1 }, { fxShown: 0 }],
-    } as unknown as ControlState);
     engine.tracks.set([
       { cues: [cue(0, 18), cue(2, 90.4, 0x3fd3b5)] } as TrackInfo,
       { cues: [] } as unknown as TrackInfo,
@@ -102,7 +86,13 @@ describe('DeckPads', () => {
     vi.restoreAllMocks();
   });
 
-  function status(deck: { canMove?: boolean; samplesPlaying?: number; pads?: PageLights }) {
+  function status(deck: {
+    canMove?: boolean;
+    samplesPlaying?: number;
+    pads?: PageLights;
+    fx?: PageLights;
+  }) {
+    const none = { lit: 0, marked: 0 };
     TestBed.inject(EngineService).status.set({
       decks: [0, 1].map(() => ({
         loaded: true,
@@ -110,7 +100,7 @@ describe('DeckPads', () => {
         samplesPlaying: deck.samplesPlaying ?? 0,
         lights: {
           cue: 'off',
-          pads: { loops: deck.pads ?? { lit: 0, marked: 0 }, roll: { lit: 0, marked: 0 } },
+          pads: { loops: deck.pads ?? none, roll: none, fx: deck.fx ?? none },
         },
       })),
     } as unknown as EngineStatus);
@@ -255,17 +245,29 @@ describe('DeckPads', () => {
     expect(disabled()).toBe(false);
   });
 
-  it('plays the effect of a pad in the slot the pads act on while it is held, and shows its period', async () => {
-    const { rows, mode, text, pointer } = await pads(0);
+  it('plays the effect of a pad while it is held, on four pages', async () => {
+    const { fixture, element, rows, mode, text, pointer } = await pads(0);
     mode('FX');
-    expect(rows().map(text)).toEqual([
-      ['ECHO', '1/2'],
-      ['VERB', ''],
+    expect(text(rows()[1])).toEqual(['FX 2', '1/2']);
+    const pages = [...element.querySelectorAll<HTMLButtonElement>('.pages button')];
+    expect(pages).toHaveLength(4);
+    pages[3].click();
+    status({ fx: { lit: 2 ** 31, marked: 0 } });
+    fixture.detectChanges();
+    expect(rows().map((r) => r.classList.contains('is-lit'))).toEqual([
+      ...Array(7).fill(false),
+      true,
     ]);
-    pointer('pointerdown', rows()[1]);
-    expect(calls).toEqual(['reverb 0 1 true']);
-    pointer('pointerup', rows()[1]);
-    expect(calls).toEqual(['reverb 0 1 true', 'reverb 0 1 false']);
+    pointer('pointerdown', rows()[7]);
+    pointer('pointerup', rows()[7]);
+    expect(calls).toEqual(['padfx32 0 true', 'padfx32 0 false']);
+  });
+
+  it('shows the second bank of effects when a controller asks for it', async () => {
+    const { fixture, rows, text } = await pads(0);
+    TestBed.inject(DeckPadsStateService).choose(0, 'fx2');
+    fixture.detectChanges();
+    expect(text(rows()[0])).toEqual(['FX 17', '1/2']);
   });
 
   it('plays a sound, chooses one for an empty slot, and clears or takes one off', async () => {
@@ -299,7 +301,7 @@ describe('DeckPads', () => {
     mode('ROLL');
     expect(assigned()).toEqual(['deck1.roll1', 'deck1.roll2']);
     mode('FX');
-    expect(assigned()).toEqual(['deck1.fx2.echo', 'deck1.fx2.reverb']);
+    expect(assigned()[1]).toBe('deck1.padfx2');
     mode('SMPL');
     expect(assigned()[3]).toBe('deck1.sample4');
   });
