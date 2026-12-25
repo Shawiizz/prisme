@@ -92,6 +92,20 @@ describe('Phone', () => {
     expect(element().querySelector('button.menu')).not.toBeNull();
   });
 
+  it('stays on the decks and asks for the connections while no output is cabled', () => {
+    const engine = TestBed.inject(EngineService);
+    expect(element().querySelector('.is-asking')).toBeNull();
+    engine.status.set({ audioRunning: true, decks: [] } as unknown as EngineStatus);
+    fixture.detectChanges();
+    expect(navigation.connections()).toBe(false);
+    touch('.strip .is-asking');
+    expect(navigation.connections()).toBe(true);
+    const heard = schematic([], [], { heard: true });
+    engine.controls.update((told) => ({ ...told!, rig: heard }));
+    fixture.detectChanges();
+    expect(element().querySelector('.is-asking')).toBeNull();
+  });
+
   it('raises the list when the knob goes through the tracks, and lets it go once it rests', () => {
     done('deck1.play');
     done('mixer.crossfader');

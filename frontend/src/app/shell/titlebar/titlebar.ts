@@ -38,6 +38,11 @@ export class Titlebar {
   private readonly rig = inject(RigService);
   /** How the wiring stands. */
   protected readonly wiring = computed(() => statusOf(this.rig.schematic()));
+  /** Nothing Prisme plays goes to an output: the key to the connections asks for them, but on
+   * their page. */
+  protected readonly silent = computed(
+    () => !this.rig.schematic().heard && !this.navigation.connections(),
+  );
   protected readonly updates = inject(UpdateService);
   protected readonly percent = percent;
   protected readonly navigation = inject(NavigationService);

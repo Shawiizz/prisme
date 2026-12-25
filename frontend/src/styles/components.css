@@ -317,6 +317,26 @@
   color: var(--pr-alert);
 }
 
+/* a chip asking to be pressed: it fills, then not, as a key's light blinks */
+.pr-chip.is-asking {
+  animation: pr-ask 1.4s steps(1) infinite;
+}
+.pr-chip.is-asking .pr-sig {
+  animation: pr-ask-mark 1.4s steps(1) infinite;
+}
+@keyframes pr-ask {
+  50% {
+    color: var(--pr-on-light);
+    background-color: var(--pr-warn);
+    border-color: var(--pr-warn);
+  }
+}
+@keyframes pr-ask-mark {
+  50% {
+    border-color: var(--pr-on-light);
+  }
+}
+
 /* the deck letter */
 .pr-tile {
   display: grid;
@@ -795,6 +815,15 @@
 @media (prefers-reduced-motion: reduce) {
   .pr-readout--alert .pr-readout__value,
   .pr-row.is-pointed {
+    animation: none;
+  }
+  .pr-chip.is-asking {
+    color: var(--pr-on-light);
+    background-color: var(--pr-warn);
+    animation: none;
+  }
+  .pr-chip.is-asking .pr-sig {
+    border-color: var(--pr-on-light);
     animation: none;
   }
   .pr-switch > span {

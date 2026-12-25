@@ -37,7 +37,11 @@
               <span class="pr-chip__text">{{ '{device} busy' | t: { device: busy } }}</span>
             </span>
           } @else if (!wiring().ok) {
-            <span class="pr-chip pr-chip--warn device" [title]="wiring().text">
+            <span
+              class="pr-chip pr-chip--warn device"
+              [class.is-asking]="silent()"
+              [title]="wiring().text"
+            >
               <span class="pr-sig pr-sig--weak"></span>
               <span class="pr-chip__text">{{ wiring().text }}</span>
             </span>

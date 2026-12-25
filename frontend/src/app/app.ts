@@ -135,7 +135,6 @@ export class App implements OnInit {
       void dismissSplash();
     }
     if (DECKS_WINDOW) return;
-    if (this.engine.controls()?.rig.heard === false) this.navigation.openConnections();
     // a computer's backend looks by itself
     if (PHONE) void this.updates.look();
     else {

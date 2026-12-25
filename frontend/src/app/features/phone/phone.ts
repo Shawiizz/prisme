@@ -7,6 +7,7 @@ import { LayerService } from '../../core/services/layer.service';
 import { LibraryService } from '../../core/services/library.service';
 import { LibrarySight, NavigationService } from '../../core/services/navigation.service';
 import { RecordingService } from '../../core/services/recording.service';
+import { RigService } from '../../core/services/rig.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
@@ -53,6 +54,7 @@ export class Phone {
   protected readonly recording = inject(RecordingService);
   protected readonly layer = inject(LayerService);
   private readonly settings = inject(SettingsService);
+  private readonly rig = inject(RigService);
   private readonly browse = inject(PhoneBrowse);
 
   /** The menu is open. */
@@ -76,6 +78,10 @@ export class Phone {
   /** The sound card the audience should hear is away, or does not open: its name, '' where it has
    * none. */
   protected readonly missing = computed(() => this.settings.info()?.missing ?? null);
+  /** The audio runs and nothing Prisme plays goes to an output. */
+  protected readonly silent = computed(
+    () => this.engine.audioRunning() && !this.asked() && !this.rig.schematic().heard,
+  );
   /** The USB card the DJ is asked to let Prisme open, or refused it, in words. */
   protected readonly asked = this.settings.asked;
   /** The layers of decks to choose from, with four decks: `A B`, `C D`. */

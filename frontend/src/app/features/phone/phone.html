@@ -1,5 +1,13 @@
 <header class="strip">
-  @if (audio(); as audio) {
+  @if (silent()) {
+    <button
+      class="pr-chip pr-chip--warn is-asking pr-reach wire"
+      (click)="navigation.openConnections()"
+    >
+      <span class="pr-sig pr-sig--weak"></span>
+      <span class="pr-chip__text">{{ 'No output is cabled' | t }}</span>
+    </button>
+  } @else if (audio(); as audio) {
     @if (asked(); as asked) {
       <span class="pr-sig pr-sig--weak"></span>
       <span class="audio missing">{{ asked }} · {{ audio }}</span>
