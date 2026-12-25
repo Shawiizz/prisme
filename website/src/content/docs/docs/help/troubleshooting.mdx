@@ -29,7 +29,6 @@ In the title bar, a chip with a green dot, **Connections**, says the audio runs 
 | **The inputs of … do not open** | The card plays, and nothing comes in by it. Another program holds its inputs, or Windows or macOS does not let Prisme use the microphone, which any input is to them. |
 | **… is used by another program** | Another program holds a controller you cabled. Close it: Prisme takes the controller at once. |
 | **… is turned off** | You turned off a controller that has cables. Turn it on in **Settings** > **Controllers**. |
-| **… is muted in Windows** | Windows keeps silent an output that Prisme plays on. |
 | **… busy** | Another application holds a sound card you cabled: nothing is heard on it until it lets go. |
 | **library not saved** | The library could not be opened: cues, corrections and crates changed now are lost at exit. |
 
@@ -43,7 +42,7 @@ dropout is a period the computer did not finish in time.
   period; if it comes close to the length of a period, the period is too short for this computer.
 - **Use the fastest driver.** On Windows, ASIO usually holds a shorter period than WASAPI;
   without an ASIO driver, WASAPI exclusive.
-  On Linux, JACK (PipeWire included) rather than ALSA through the sound server.
+  On Linux, JACK (PipeWire included) rather than the sound server.
 - **Leave the processor to the sound.** Keep **Pause the analysis of the library while a
   deck plays** on (**Settings**, **Library**). Separating stems on the processor alone, with
   no graphics chip to do it, takes a lot of it: separate before the set rather than during

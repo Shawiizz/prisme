@@ -29,7 +29,6 @@ Dans la barre de titre, une pastille avec un point vert, **Branchements**, dit q
 | **Les entrées de … ne s’ouvrent pas** | La carte joue, mais rien n’y entre. Un autre logiciel tient ses entrées, ou Windows ou macOS refuse le micro à Prisme : pour eux, toute entrée est un micro. |
 | **… est utilisé par un autre logiciel** | Un autre logiciel tient un contrôleur que vous avez relié. Fermez-le : Prisme prend le contrôleur aussitôt. |
 | **… est désactivé** | Vous avez désactivé un contrôleur qui a des fils. Réactivez-le dans **Réglages** > **Contrôleurs**. |
-| **… : son coupé dans Windows** | Windows rend muette une sortie sur laquelle Prisme joue. |
 | **… occupé** | Une autre application tient une carte son que vous avez reliée : rien ne s’y entend tant qu’elle ne la lâche pas. |
 | **bibliothèque non enregistrée** | La bibliothèque n’a pas pu être ouverte : les cues, corrections et crates modifiés maintenant seront perdus en quittant. |
 
@@ -43,8 +42,8 @@ grimpe. Chaque décrochage est une période que l’ordinateur n’a pas termin�
   affiche la période la plus lente ; si celle-ci approche la durée d’une période, la période est
   trop courte pour cet ordinateur.
 - **Prenez le pilote le plus rapide.** Sur Windows, ASIO tient en général une période plus
-  courte que WASAPI ; sans pilote ASIO, WASAPI exclusif. Sur Linux, JACK (PipeWire compris) plutôt qu’ALSA à travers le serveur de
-  son.
+  courte que WASAPI ; sans pilote ASIO, WASAPI exclusif. Sur Linux, JACK (PipeWire compris)
+  plutôt que le serveur de son.
 - **Laissez le processeur au son.** Gardez **Mettre l’analyse de la bibliothèque en pause
   quand un deck joue** activé (**Réglages**, **Bibliothèque**). Séparer des stems sur le
   processeur seul, sans puce graphique pour le faire, en prend beaucoup : séparez avant le

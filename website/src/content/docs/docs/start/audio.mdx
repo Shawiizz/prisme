@@ -15,14 +15,14 @@ Open it with the chip in the title bar (a green dot and **Connections** when all
 
 ![The Connections screen with a DDJ-FLX4 cabled: its left side to deck A, its right side to deck B, its faders and knobs to Mixing, Prisme's Master to its speakers and its Headphones to its headphones](../../../../assets/screens/docs/connections-controller.png)
 
-Every device there is shows, with its name and its channels: your controllers, the sound cards plugged in, and **Computer**.
+Every device there is shows, with its name and its channels: your controllers, the sound cards plugged in, and **Computer**. It is the same on every system: Prisme shows what the system announces, and cables nothing.
 
 - **On the left, what comes in.** A controller has its **Left side**, its **Right side** (with **Deck 1** to **Deck 4** in small when it has four decks), its **Faders and knobs** (the crossfader, the browser, the effects, all that belongs to no deck) and its **Microphone**. A controller with a mixer of its own has **Other keys** instead of **Faders and knobs**. A card has its inputs, two by two (**Inputs 1-2**).
 - **In the middle, Prisme.** It takes **Deck A**, **Deck B**…, **Mixing**, **Microphone**, **Aux line** and **Recording** on its left. It plays, on its right, **Deck A alone** (the deck before the mixer, for a channel of a hardware mixer), **Master**, **Headphones** and **Booth**.
 - **On the right, what you hear on.** A controller has **Speakers** and **Headphones**, the numbers of its outputs in small. A card has its outputs, two by two (**Outputs 1-2**).
 - **Computer** is one card on each side, its inputs on the left and its outputs on the right. It lists everything the computer itself plays on or listens to, the virtual devices of programs (VB-Cable, VoiceMeeter…) included, each with the card or program it belongs to in small. On a phone, it is **This device**.
+- A controller of a model Prisme does not know shows too, as **Controller to set up**, then with the number of its **Keys learnt**. It has nothing to cable: the keys you [teach it](/docs/controllers/learn/) drive what you chose for them.
 - A device that is unplugged keeps its cables: its card is drawn dashed, its cables red, with a **Forget** key.
-- **Muted in Windows**, under the name of a card or of an output of the computer, means that Windows keeps it silent, whatever Prisme plays there: turn its sound back up with the speaker in the taskbar.
 
 At the top: **Decks** takes you back, then how things stand (**Ready**, or the first thing wrong, as in [the title bar](#the-title-bar)) and **Add**. **Tidy up** shows once you have moved a card, and **Start the audio again** when no audio runs. At the bottom: the colours of the cables and how the audio runs (driver, length of a period, dropouts).
 
@@ -91,11 +91,12 @@ Press the head of a card. For what the computer has, press its name.
 
 | Setting | What it does |
 | --- | --- |
-| **Driver** | **Auto** (its maker's ASIO driver for a card made for DJs, else the system's own), or one of the drivers that reach this card. See the table below. |
+| **Driver** | One of the drivers that reach this card, the system's own at first. See the table below. |
 | **Responsiveness** | **Auto**, **Fast**, **Balanced** or **Stable**: the period asked of the driver, its length shown beside it. |
 | **Sample rate** | The rate the card runs at. |
 | **Latency** | Measures the round trip through the card. See [Measure the latency](#measure-the-latency). |
 | **Profile** | For a controller, the model Prisme knows it as. |
+| **Keys** | For a controller, **Set up** opens the **Controllers** settings, to change what its keys do. |
 
 A setting with nothing to choose on a card is not shown.
 
@@ -103,24 +104,25 @@ A setting with nothing to choose on a card is not shown.
 
 | Driver | System | What it is |
 | --- | --- | --- |
-| **WASAPI** | Windows | Windows' shared audio. Works with every device and lets other apps play at the same time, with more latency. What **Auto** takes on Windows for a card without a driver of its maker's. |
+| **WASAPI** | Windows | Windows' shared audio. Works with every device and lets other apps play at the same time, with more latency. |
 | **WASAPI exclusive** | Windows | Windows' audio with the sound card held by Prisme alone: a few milliseconds of latency, and no sound from the other apps on that card while Prisme plays. |
-| **ASIO** | Windows | The sound card's own low-latency driver, installed with the card's software. One driver carries both the outputs and the inputs. What **Auto** takes for a card made for DJs (four outputs or more), once it is installed. |
+| **ASIO** | Windows | The sound card's own low-latency driver, installed with the card's software. One driver carries both the outputs and the inputs. |
 | **Core Audio** | macOS | The audio of macOS, low latency as it is. |
-| **ALSA** | Linux | The sound card itself, or the sound server through its `default` device. What **Auto** takes on Linux. |
+| **ALSA** | Linux | A sound card plugged in, reached by itself, with all its channels. |
+| **PulseAudio** | Linux | The sound server, PulseAudio or PipeWire in its place, for the rest: what is built into the computer, Bluetooth, the virtual devices of programs. Shared with the other apps. |
 | **JACK** | Linux | The JACK server, or PipeWire in its place: low latency, and shared with other audio apps. |
 | **AAudio** | Android | Android's audio: the phone itself, or the sound card plugged into it. |
 | **USB** | Android | A USB sound card driven by Prisme itself, with all its channels, where Android's audio reaches only some of them. |
 
 ### Windows: WASAPI or ASIO
 
-With a DJ interface, install the ASIO driver its maker provides, if there is one: the latency is lower, and the inputs come through the same driver. Prisme takes it by itself. If it does not open, because another application holds it, the card plays through WASAPI until it is plugged in again. For a card with two outputs, choose **ASIO** under **Driver**.
+With a DJ interface, install the ASIO driver its maker provides, if there is one: the latency is lower, and the inputs come through the same driver. Then choose **ASIO** under **Driver**, in the settings of the card. If it does not open, another application holds it: close it, or go back to **WASAPI**.
 
 Without an ASIO driver, **WASAPI exclusive** comes close: Prisme holds the card for itself, with the shortest period the card takes, often 3 ms. The other apps (a browser, a call) have no sound on that card meanwhile. If Windows refuses, allow it in the card's properties: in the **Sound** control panel, the card's **Properties**, **Advanced** tab, **Allow applications to take exclusive control of this device**.
 
-### Linux: ALSA and JACK
+### Linux: ALSA, PulseAudio and JACK
 
-**ALSA** works on every system. Choose **JACK** for the lowest latency, with a JACK server running or with PipeWire and its JACK support (`pipewire-jack` on most distributions).
+Without a sound server, all goes through **ALSA**. For the lowest latency, press **Add** > **Other driver…** and choose **JACK**, with a JACK server running or with PipeWire and its JACK support (`pipewire-jack` on most distributions).
 
 ### Android: AAudio and USB
 
@@ -163,7 +165,7 @@ The sound can play on your controller's card while the decks take their inputs f
 
 The first card leads; the others follow its clock through a small buffer, which adds 10 to 35 ms to them, according to their drivers. Keep what must be immediate (the records you scratch, the main sound and the headphones) on the same card when you can. Cards set to different sample rates play together: the first keeps its own, and Prisme converts for the others.
 
-- Windows loads one ASIO driver at a time. With **Auto**, a second card takes WASAPI.
+- Windows loads one ASIO driver at a time: leave the other cards on **WASAPI**.
 - **WASAPI exclusive**, and **USB** on Android, only run alone.
 
 A card that cannot run beside the others is said not to be used, at the top of **Connections**.
@@ -182,7 +184,6 @@ The chip in the title bar tells how the sound is doing. Press it to open **Conne
 | **… is used by another program** | Another program holds a controller you cabled. Close it: Prisme takes the controller at once. |
 | **… is turned off** | You turned off a controller that has cables. Turn it on in **Settings** > **Controllers**. |
 | **… has fewer channels than its cables ask** | A cable goes to a channel the card does not have. |
-| **… is muted in Windows** | Windows keeps silent an output that Prisme plays on. |
 | **… busy** | Another application, an audio mixer such as VoiceMeeter, holds the card: nothing is heard on it until it lets go. |
 | A question | Prisme needs your leave to use a USB sound card (Android). |
 | **audio device lost, reconnecting…** | The device went away. Prisme starts the audio again as soon as it can. |

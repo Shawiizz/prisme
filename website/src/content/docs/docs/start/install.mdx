@@ -41,7 +41,7 @@ The window needs at least 1280 × 640 pixels: a 1080p laptop screen at 150 % sca
 
 </Steps>
 
-For the lowest latency, install the ASIO driver of your DJ interface or controller from its maker's website: Prisme then plays through it by itself. See [WASAPI or ASIO](/docs/start/audio/#windows-wasapi-or-asio).
+For the lowest latency, install the ASIO driver of your DJ interface or controller from its maker's website, then choose **ASIO** in the settings of the card, on the **Connections** screen. See [WASAPI or ASIO](/docs/start/audio/#windows-wasapi-or-asio).
 
 </TabItem>
 <TabItem label="macOS">
@@ -82,7 +82,7 @@ Two packages are offered:
   ./Prisme-*-linux-x64.AppImage
   ```
 
-Prisme plays through **ALSA**, which works everywhere, or through **JACK** for the lowest latency. On a system with PipeWire, JACK applications go through PipeWire when its JACK support is installed (the `pipewire-jack` package on most distributions). You choose between them with the card's **Driver**, in **Connections**: see [Sound card and latency](/docs/start/audio/#linux-alsa-and-jack).
+Prisme reaches a sound card plugged in through **ALSA** and the rest through the sound server (PipeWire or PulseAudio), or all of it through **JACK** for the lowest latency. On a system with PipeWire, JACK applications go through PipeWire when its JACK support is installed (the `pipewire-jack` package on most distributions). JACK is under **Add** > **Other driver…**, in **Connections**: see [Sound card and latency](/docs/start/audio/#linux-alsa-pulseaudio-and-jack).
 
 </TabItem>
 <TabItem label="Android">
