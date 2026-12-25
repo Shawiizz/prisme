@@ -1,8 +1,8 @@
 <header>
   <h3>
     {{ titles().title }}
-    @if (titles().subtitle; as subtitle) {
-      <small>{{ subtitle }}</small>
+    @if (titles().note; as note) {
+      <small>{{ note }}</small>
     }
   </h3>
   <button
@@ -27,9 +27,6 @@
   }
 </div>
 <footer>
-  @if (away()) {
-    <button type="button" class="pr-btn" (click)="forget()">{{ 'Forget' | t }}</button>
-  }
   <button type="button" class="pr-btn pr-btn--light done" (click)="board.close()">
     {{ 'Done' | t }}
   </button>

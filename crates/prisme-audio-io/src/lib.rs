@@ -21,11 +21,13 @@ mod usb;
 mod wasapi_exclusive;
 #[cfg(windows)]
 mod windows_cards;
+#[cfg(windows)]
+mod windows_volume;
 
 pub use bridge::LinkStats;
 pub use devices::{
-    asio_drivers, base_device_name, default_output, is_available, list_devices, plain_device_name,
-    system_devices, Backend, Card, CardKind, DeviceInfo, DeviceKind, DeviceRef, Present,
+    asio_drivers, base_device_name, default_output, is_available, is_silenced, list_devices,
+    plain_device_name, system_devices, Backend, Card, CardKind, DeviceInfo, DeviceKind, DeviceRef, Present,
 };
 pub use multi::{
     can_open_together, check_settings, start_multi, Endpoint, Link, MultiFormat, MultiSettings, RunningMulti,

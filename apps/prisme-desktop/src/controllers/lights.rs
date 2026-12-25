@@ -100,7 +100,7 @@ impl Controllers {
     #[cfg(test)]
     pub(super) fn lights_of(&self, device: &str, view: &View) -> Vec<(Control, LightValue)> {
         let mut lights = Vec::new();
-        let profile = self.profile(device);
+        let profile = self.wired(device, &self.wires_of(device));
         let mut room = ShownRoom::default();
         self.lights(device, profile.as_deref(), view, &mut room, |control, shade| {
             lights.push((control, shade.value()));

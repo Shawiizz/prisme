@@ -12,11 +12,13 @@ use crate::controller_profiles;
 use crate::dev_startup;
 use crate::dto::OpenedDto;
 use crate::error::{AppError, AppResult};
+use crate::rig::discovery::controller_keys;
 use crate::state::{lock, AppState};
 use midir::{Ignore, MidiInput};
 use prisme_actions::input::Input;
 use prisme_control::hid::{self};
-use prisme_control::{Control, DeckAction, Event, Model, ShownRoom, Target, OFF};
+use prisme_control::{Control, DeckAction, Event, Model, ShownRoom, Target, Wires, OFF};
+use prisme_rig::{Access, DeviceKey};
 use std::sync::mpsc::{self};
 use std::sync::Arc;
 use std::time::Instant;
@@ -40,6 +42,7 @@ impl Controllers {
     /// unless the DJ turned them off.
     fn open_at_start(&self, app: &AppHandle) {
         let plugged = Self::plugged();
+        lock(&self.plugged).clone_from(&plugged);
         for device in in_order(&self.setup.read(ControllerSetup::in_use), &plugged) {
             if let Err(e) = self.open(app, &device) {
                 warn!("controller {device} not opened: {e}");
@@ -50,7 +53,7 @@ impl Controllers {
                 self.take_up(app, port);
             }
         }
-        *lock(&self.plugged) = plugged;
+        self.layer();
         self.show(&app.state::<AppState>());
     }
 
@@ -83,6 +86,10 @@ impl Controllers {
                 let midi = looking.as_ref().map(input_ports).unwrap_or_default();
                 let plugged = with_hid(midi, &hid_plugged());
                 let controllers = app.state::<Controllers>();
+                let changed = std::mem::replace(&mut *lock(&controllers.plugged), plugged.clone()) != plugged;
+                if changed {
+                    controllers.layer();
+                }
                 let unplugged: Vec<String> = controllers
                     .take_connections(|c| !plugged.contains(&c.port))
                     .into_iter()
@@ -121,7 +128,6 @@ impl Controllers {
                         controllers.plug_in(&app, port);
                     }
                 }
-                *lock(&controllers.plugged) = plugged.clone();
                 controllers.show(&app.state::<AppState>());
                 seen = Some(plugged);
             }
@@ -178,6 +184,17 @@ impl Controllers {
         }
     }
 
+    /// Puts the controller its cables name `key` in use, if it is there and is not: the DJ cables one
+    /// that was turned off.
+    pub fn take_up_cabled(&self, app: &AppHandle, key: &DeviceKey) {
+        let ports = lock(&self.plugged).clone();
+        let Some(at) = controller_keys(&ports).iter().position(|k| k == key) else { return };
+        if !matches!(self.access(&ports[at]), Access::Open | Access::Held) {
+            self.take_up(app, &ports[at]);
+        }
+        self.show(&app.state::<AppState>());
+    }
+
     /// The models of the controllers in use, plugged in, that another program holds: Prisme
     /// takes each as soon as it lets go.
     pub fn waiting(&self) -> Vec<String> {
@@ -212,22 +229,13 @@ impl Controllers {
             at.map(|at| connections.remove(at))
         };
         let Some(mut connection) = connection else { return };
-        let profile = connection.profile.clone();
-        let mappings = lock(&self.mappings);
-        let hid = profile.as_ref().and_then(|p| p.hid.as_ref());
-        for mapping in mappings.of(device) {
-            if let Some(light) = light_of(hid, mapping.control) {
+        let hid = connection.profile.as_ref().and_then(|p| p.hid.clone());
+        for mapping in lock(&self.mappings).of(device) {
+            if let Some(light) = light_of(hid.as_ref(), mapping.control) {
                 connection.light(light, Shade::Given(&mapping.light.value(OFF)));
             }
         }
-        if let Some(profile) = profile {
-            for extra in &profile.lights {
-                connection.light(extra.control, Shade::Given(&extra.values.value(OFF)));
-            }
-            for meter in &profile.meters {
-                meter.show(0.0, false, |control, value| connection.light(control, Shade::Given(value)));
-            }
-        }
+        connection.go_dark();
         connection.drive(|driver, out| driver.close(out));
     }
 
@@ -241,6 +249,21 @@ impl Controllers {
     }
 
     pub(super) fn open(&self, app: &AppHandle, device: &str) -> AppResult<()> {
+        let opened = self.try_open(app, device);
+        self.note_held(device, &opened);
+        opened
+    }
+
+    /// Notes whether another program holds `device`, as its opening went.
+    pub(super) fn note_held(&self, device: &str, opened: &AppResult<()>) {
+        match opened {
+            Ok(()) => lock(&self.held).remove(device),
+            Err(AppError::ControllerUnplugged { .. }) => false,
+            Err(_) => lock(&self.held).insert(device.to_owned()),
+        };
+    }
+
+    fn try_open(&self, app: &AppHandle, device: &str) -> AppResult<()> {
         if lock(&self.connections).iter().any(|c| c.device == device) {
             return Ok(());
         }
@@ -299,8 +322,9 @@ impl Controllers {
     /// first, its groups are in their first modes, and its lights show.
     pub(super) fn opened(&self, host: &impl Host, device: &str, port: String, jog: JogSteps, link: Link) {
         host.actions().controller_opened(device);
-        let profile = self.profile(device);
-        let mut connection = Connection::new(device, port, profile.clone(), jog, link);
+        let wires = self.wires_of(device);
+        let profile = self.wired(device, &wires);
+        let mut connection = Connection::new(device, port, profile.clone(), wires, jog, link);
         connection.drive(|driver, out| driver.open(out));
         lock(&self.reader).set_modes(device, profile.map(|p| p.first_modes()).unwrap_or_default());
         lock(&self.connections).push(connection);
@@ -397,6 +421,7 @@ impl Connection {
         device: &str,
         port: String,
         profile: Option<Arc<Model>>,
+        wires: Wires,
         jog_steps: JogSteps,
         link: Link,
     ) -> Self {
@@ -405,6 +430,7 @@ impl Connection {
             port,
             driver: driven::driver_of(profile.as_deref()),
             profile,
+            wires,
             jog_steps,
             link,
             lit: Lit::default(),
@@ -418,6 +444,23 @@ impl Connection {
     pub(super) fn light(&mut self, control: Control, shade: Shade) {
         if let Some(lighting) = self.lit.light(control, shade) {
             self.link.apply(lighting);
+        }
+    }
+
+    /// Its lights off, those of its keys and those its profile gives beside them, and its meters at
+    /// silence.
+    pub(super) fn go_dark(&mut self) {
+        let Some(profile) = self.profile.clone() else { return };
+        for control in &profile.controls {
+            if let Some(light) = light_of(profile.hid.as_ref(), control.control) {
+                self.light(light, Shade::Given(&control.light.value(OFF)));
+            }
+        }
+        for extra in &profile.lights {
+            self.light(extra.control, Shade::Given(&extra.values.value(OFF)));
+        }
+        for meter in &profile.meters {
+            meter.show(0.0, false, |control, value| self.light(control, Shade::Given(value)));
         }
     }
 

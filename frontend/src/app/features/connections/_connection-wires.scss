@@ -1,10 +1,10 @@
-// the colour of a cable by what it carries: its dots, its line, its key in the legend take it
+// the colour of a cable by what it carries: its dots, its line and its key in the legend take it
 $wires: (
   master: var(--pr-light),
   headphones: var(--pr-cue),
-  booth: var(--pr-text-2),
+  booth: var(--pr-tag-orange),
   deck: var(--pr-ok),
-  live: var(--pr-text-2),
-  record: var(--pr-text-2),
-  control: var(--pr-text-2),
+  live: var(--pr-tag-blue),
+  record: var(--pr-tag-pink),
+  control: var(--pr-tag-violet),
 );

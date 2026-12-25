@@ -22,7 +22,7 @@ pub enum MixMode {
 }
 
 /// How many output pairs a signal is played on at once.
-pub const FANOUT: usize = 4;
+pub const FANOUT: usize = 8;
 
 /// The first output channel of each stereo pair a signal is played on, at most [`FANOUT`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -784,7 +784,7 @@ mod tests {
     #[test]
     fn pairs_keep_each_pair_once_and_the_first_few() {
         assert_eq!(Pairs::of([2, 2, 4]).iter().collect::<Vec<_>>(), [2, 4]);
-        assert_eq!(Pairs::of([0, 2, 4, 6, 8]).iter().count(), FANOUT);
+        assert_eq!(Pairs::of((0..=FANOUT).map(|n| 2 * n)).iter().count(), FANOUT);
         assert!(Pairs::NONE.is_empty() && Pairs::of([]).is_empty());
         assert!(Pairs::of([usize::MAX, 70_000]).is_empty(), "channels out of any device's reach");
         let pairs = Pairs::of([2, 6]);

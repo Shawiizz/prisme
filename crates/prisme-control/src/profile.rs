@@ -53,9 +53,6 @@ pub struct Profile {
     /// Steps in a turn of its jog wheels.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub jog_steps: Option<f64>,
-    /// Its own knob mixes the cue and the master in the headphones plugged into it.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub mixes_headphones: bool,
     /// The MIDI channel of each deck, from deck 1 (`"deck"`: the deck's controls'), and others
     /// a deck's controls name (`"pads": [7, 9]`). Without `"deck"`, each side has a channel and
     /// changes decks by a key.
@@ -548,7 +545,6 @@ impl Profile {
                 .jog_steps
                 .or(hardware.and_then(|h| h.jog_steps))
                 .unwrap_or(JOG_STEPS_PER_TURN),
-            mixes_headphones: self.mixes_headphones,
             credits: self.credits.clone(),
             verified: self.verified,
             variant: self.variant,

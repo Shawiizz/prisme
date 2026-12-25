@@ -1,0 +1,92 @@
+:host {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: block;
+  box-sizing: border-box;
+  background: var(--pr-base);
+  border-radius: var(--pr-radius);
+  // drawn over the edge, so that the rows are where the cables look for them
+  box-shadow: 0 0 0 1px var(--pr-line-2);
+}
+:host(.is-moving) {
+  z-index: 3;
+  box-shadow: 0 0 0 1px var(--pr-text-3);
+}
+:host(.is-ghost) {
+  background: none;
+  box-shadow: none;
+  outline: 1px dashed var(--pr-line-2);
+  .titles b {
+    color: var(--pr-text-3);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--pr-space-3);
+  height: var(--patch-head);
+  padding: 0 var(--pr-space-2) 0 var(--pr-space-3);
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--pr-line);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  > app-connection-icon {
+    color: var(--pr-text-2);
+  }
+  button {
+    --icon: 16px;
+    color: var(--pr-text-3);
+    &:hover {
+      color: var(--pr-text);
+    }
+  }
+}
+:host(.is-moving) .head {
+  cursor: grabbing;
+}
+.titles {
+  flex: 1;
+  min-width: 0;
+  b,
+  small {
+    display: block;
+    overflow: hidden;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  b {
+    font-size: var(--pr-size);
+    font-weight: 600;
+  }
+}
+small {
+  font-size: 11px;
+  color: var(--pr-text-3);
+  &.is-wrong {
+    color: var(--pr-warn);
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--pr-space-2);
+  height: var(--patch-row);
+  app-connection-meter {
+    flex: none;
+    width: 72px;
+    height: 5px;
+  }
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  height: var(--patch-foot);
+  padding: 0 var(--pr-space-3);
+}

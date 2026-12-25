@@ -1,0 +1,137 @@
+@use './connection-wires' as w;
+
+:host {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--pr-space-2);
+  height: 100%;
+  padding: 0 var(--pr-space-4);
+  box-sizing: border-box;
+  transition: opacity var(--pr-fast);
+}
+:host(.is-source) {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+@each $kind, $colour in w.$wires {
+  :host(.kind-#{$kind}) {
+    --wire: #{$colour};
+  }
+}
+
+.name {
+  min-width: 0;
+  color: var(--pr-text-2);
+  font-size: var(--pr-size);
+  line-height: 1.2;
+  > * {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  button {
+    height: auto;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    &:hover {
+      color: var(--pr-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  small {
+    font-size: 11px;
+    color: var(--pr-text-3);
+    &.is-wrong {
+      color: var(--pr-warn);
+    }
+  }
+}
+:host(.is-source) .name button {
+  margin-left: auto;
+}
+:host(.is-linked) .name {
+  color: var(--pr-text);
+}
+
+// the dot lies on the edge of the card, in a key as wide as a finger can be asked to be
+.dot {
+  position: absolute;
+  top: 50%;
+  width: var(--patch-port);
+  height: var(--patch-port);
+  margin-top: calc(var(--patch-port) / -2);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: crosshair;
+  touch-action: none;
+  i {
+    width: 11px;
+    height: 11px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: var(--pr-void);
+    border: 2px solid var(--pr-text-3);
+    transition:
+      transform var(--pr-fast),
+      border-color var(--pr-fast),
+      background var(--pr-fast);
+  }
+  &:hover i {
+    border-color: var(--pr-light);
+    transform: scale(1.25);
+  }
+  &:focus-visible {
+    outline: none;
+    i {
+      outline: 2px solid var(--pr-light);
+      outline-offset: 3px;
+    }
+  }
+}
+:host(.is-sink) .dot {
+  left: calc(var(--patch-port) / -2);
+}
+:host(.is-source) .dot {
+  right: calc(var(--patch-port) / -2);
+}
+:host(.is-linked) .dot i,
+:host(.is-anchor) .dot i {
+  background: var(--wire, var(--pr-light));
+  border-color: var(--wire, var(--pr-light));
+}
+:host(.is-broken) .dot i {
+  background: var(--pr-alert);
+  border-color: var(--pr-alert);
+}
+
+// a cable is in hand: what it can go to comes forward
+:host(.is-out) {
+  opacity: 0.35;
+}
+:host(.is-target) .dot i {
+  border-color: var(--pr-light);
+  transform: scale(1.35);
+}
+:host(.is-over) {
+  .dot i {
+    background: var(--pr-light);
+    transform: scale(1.8);
+  }
+  .name {
+    color: var(--pr-text);
+  }
+}

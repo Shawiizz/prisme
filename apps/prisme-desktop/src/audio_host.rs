@@ -217,7 +217,7 @@ pub fn start(
             (Ok(running), Some((controller, config, resolved))) => {
                 let main = running.outputs[0].clone();
                 let mut opened = wired.outputs.iter();
-                let planned = opened.find(|e| e.driver.output.as_ref().is_some_and(|o| o.id == main.id));
+                let planned = opened.find(|e| e.handle.as_ref().is_some_and(|h| h.id == main.id));
                 let info = AudioInfo {
                     backend,
                     device: planned.map_or_else(|| plain_device_name(&main.name), |e| e.name.clone()),

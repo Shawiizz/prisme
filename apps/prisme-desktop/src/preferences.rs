@@ -13,6 +13,7 @@ use std::path::Path;
 #[serde(default, rename_all = "camelCase")]
 pub struct Preferences {
     /// How the sound, the turntables and the controllers are wired.
+    #[serde(rename = "wiring")]
     pub rig: prisme_rig::Rig,
     #[serde(deserialize_with = "decks_of")]
     pub decks: [DeckPreferences; MAX_DECKS],
@@ -830,7 +831,7 @@ mod tests {
         p.library.folders = vec!["E:/".into(), "D:/Sets".into()];
         p.library.folders_seeded = true;
         p.library.last_folder = Some("C:/Music/House".into());
-        p.rig.show(prisme_rig::Shown::Booth);
+        p.rig.simulated = true;
         p.auto_dj = AutoDjPreferences { fade_beats: 32, fade_s: 15.0 };
         p.mixer.split_cue = true;
         p.mixer.crossfader_reverse = true;

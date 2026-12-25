@@ -18,46 +18,39 @@ import { RigService } from '../../core/services/rig.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { Dismiss, overlay } from '../../shared/overlay';
 import { ConnectionDrawer } from './connection-drawer';
-import { ConnectionIcon, IconName } from './connection-icon';
-import { ConnectionNode } from './connection-node';
-import { ConnectionsBoard } from './connections-board';
-import { AddEntry, Status } from './connections-model';
-import { PrismeNode } from './prisme-node';
-import type { CableKind, DriverDevice, SchematicItem } from '../../core/models/backend';
-
-const ITEM_ICONS: Record<SchematicItem, IconName> = {
-  headphones: 'headphones',
-  booth: 'booth',
-  mic: 'mic',
-  aux: 'line',
-  record: 'rec',
-  simulated: 'record',
-};
+import { ConnectionIcon } from './connection-icon';
+import { PatchBoard } from './patch-board';
+import { PatchNode } from './patch-node';
+import type { Status } from './patch';
+import type { CableKind, DriverDevice } from '../../core/models/backend';
 
 /** The cables told apart by their colour. */
 const LEGEND: { kind: CableKind; label: () => string }[] = [
+  { kind: 'deck', label: () => t('Decks') },
+  { kind: 'control', label: () => t('Mixing') },
   { kind: 'master', label: () => t('Master') },
   { kind: 'headphones', label: () => t('Headphones') },
-  { kind: 'deck', label: () => t('Decks') },
+  { kind: 'booth', label: () => t('Booth') },
+  { kind: 'live', label: () => t('Microphone, aux') },
+  { kind: 'record', label: () => t('Recording') },
 ];
 
 /** The systems with drivers that reach sound cards on their own: ASIO, JACK. */
 const OTHER_DRIVERS = !PHONE && !/Mac/.test(navigator.platform);
 
 /**
- * The connections: where the sound goes from the turntables and the decks to the speakers and the
- * headphones, as cables between nodes, which the DJ changes by pulling a cable from one port to
- * another. Over the whole window; the settings of what is pressed come in a drawer.
+ * The connections: every device there is, and Prisme between what comes in and what plays; the DJ
+ * joins them as they want. Over the whole window; the settings of what is pressed come in a drawer.
  */
 @Component({
   selector: 'app-connections',
-  imports: [ConnectionDrawer, ConnectionIcon, ConnectionNode, Dismiss, PrismeNode, TPipe],
-  providers: [ConnectionsBoard],
+  imports: [ConnectionDrawer, ConnectionIcon, Dismiss, PatchNode, TPipe],
+  providers: [PatchBoard],
   templateUrl: './connections.html',
   styleUrl: './connections.scss',
   host: {
     '[class.phone]': 'PHONE',
-    '[style]': 'vars()',
+    '[style]': 'sizes',
     role: 'dialog',
     '[attr.aria-label]': 'label()',
     '[attr.aria-busy]': 'board.busy()',
@@ -66,7 +59,9 @@ const OTHER_DRIVERS = !PHONE && !/Mac/.test(navigator.platform);
 })
 export class Connections {
   protected readonly PHONE = PHONE;
-  protected readonly board = inject(ConnectionsBoard);
+  protected readonly OTHER_DRIVERS = OTHER_DRIVERS;
+  protected readonly DRIVER_NAMES = BACKEND_NAMES;
+  protected readonly board = inject(PatchBoard);
   private readonly navigation = inject(NavigationService);
   private readonly rig = inject(RigService);
   private readonly engine = inject(EngineService);
@@ -74,40 +69,23 @@ export class Connections {
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
 
   protected readonly menu = signal(false);
-  protected readonly OTHER_DRIVERS = OTHER_DRIVERS;
-  protected readonly DRIVER_NAMES = BACKEND_NAMES;
   /** The devices only their driver knows, once they are asked for. */
   protected readonly drivers = signal<'looking' | readonly DriverDevice[] | null>(null);
-  /** Nothing is heard: the audio stopped, or its engine failed. */
-  protected readonly silent = computed(() => {
+  protected readonly stopped = computed(() => {
     const status = this.engine.status();
     return !!status && (!status.audioRunning || !!status.health?.engineFailed);
   });
   protected readonly status = computed<Status>(() =>
-    this.silent() ? { ok: false, text: t('audio stopped') } : this.board.status(),
+    this.stopped() ? { ok: false, text: t('audio stopped') } : this.board.status(),
   );
   protected readonly label = computed(() => t('Connections'));
   /** The sizes the styles take from the metrics of the board. */
-  protected readonly vars = computed(() => {
-    const m = this.board.metrics;
-    const px = (n: number) => `${n}px`;
-    return {
-      '--bx-head': px(m.head),
-      '--bx-slot': px(m.slot),
-      '--bx-port': px(m.port),
-      '--bx-foot': px(m.foot),
-      '--bx-ins': px(m.ins),
-      '--bx-outs': px(m.outs),
-    };
-  });
-  /** Where an input is asked for, while no card has any: where the cards of the inputs go. */
-  protected readonly invite = computed(() => {
-    const nodes = this.board.nodes();
-    const prisme = nodes.find((n) => n.kind === 'prisme');
-    const at = prisme && this.board.places()[prisme.id];
-    const none = !PHONE && nodes.every((n) => n.column !== 'left');
-    return none && at ? { x: this.board.metrics.margin, y: at.y } : null;
-  });
+  protected readonly sizes = {
+    '--patch-head': `${this.board.metrics.head}px`,
+    '--patch-row': `${this.board.metrics.row}px`,
+    '--patch-port': `${this.board.metrics.port}px`,
+    '--patch-foot': `${this.board.metrics.foot}px`,
+  };
 
   /** The colours there are on the page. */
   protected readonly legend = computed(() => {
@@ -160,18 +138,23 @@ export class Connections {
     this.navigation.closeConnections();
   }
 
-  /** Escape lets go of a cable held from the keyboard before it leaves the screen. */
+  /** Escape lets go of a cable in hand before it leaves the screen. */
   protected escape(event: Event) {
-    if (this.board.cancel()) event.stopPropagation();
+    if (this.board.drop()) event.stopPropagation();
   }
 
-  protected iconOf(entry: AddEntry): IconName {
-    return entry.kind === 'item' ? ITEM_ICONS[entry.item] : 'card';
+  protected restart() {
+    void this.rig.restart();
   }
 
   protected closeMenu() {
     this.menu.set(false);
     this.drivers.set(null);
+  }
+
+  protected simulate() {
+    this.closeMenu();
+    void this.rig.simulate(!this.board.simulated());
   }
 
   /** Asks the drivers for the devices no sound card of the system stands for. */
@@ -184,15 +167,5 @@ export class Connections {
   protected addDriver(device: DriverDevice) {
     this.closeMenu();
     void this.rig.addDriver(device);
-  }
-
-  protected restart() {
-    void this.rig.restart();
-  }
-
-  protected add(entry: AddEntry) {
-    this.closeMenu();
-    if (entry.kind === 'device') void this.rig.add(entry.device);
-    else void (entry.added ? this.rig.hide(entry.item) : this.rig.show(entry.item));
   }
 }

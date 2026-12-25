@@ -85,8 +85,8 @@ données de la précédente.
   `<sujet>` court en minuscules (`stems-switch`, `pads-overlap`), supprimée après fusion.
 - **Commits** : `zone: ce qui change, dit simplement`, en anglais, sans signature ajoutée.
   Zones permises (une seule par commit ; deux zones = deux commits) :
-  `engine`, `audio`, `vinyl`, `sync`, `loops`, `deck`, `pads`, `waveform`, `mixer`, `fx`,
-  `stems`, `library`, `controllers`, `keyboard`, `settings`, `phone`, `android`, `ios`,
+  `engine`, `audio`, `connections`, `vinyl`, `sync`, `loops`, `deck`, `pads`, `waveform`,
+  `mixer`, `fx`, `stems`, `library`, `controllers`, `keyboard`, `settings`, `phone`, `android`, `ios`,
   `macos`, `linux`, `windows`, `updates`, `installer`, `i18n`, `docs`, `website`, `ci`,
   `release`, `tests`.
 - **Avant chaque commit** : `cargo fmt`, `cargo clippy --workspace --all-targets -D warnings`,
@@ -115,6 +115,7 @@ Un mot par chose, le même partout : interface, documentation, notes de version.
 | Repère numéroté | hot cue | hot cue | repère, cue point |
 | Point de départ du deck | cue | cue | |
 | Deck qui donne le tempo | leader | leader | maître, meneur |
+| Lien tiré entre deux points des Branchements | cable | fil, relier | câble, connexion |
 | Façon dont la platine pilote le deck | INT / REL / ABS / THRU | INT / REL / ABS / THRU | |
 | Dossier de musique ajouté | music folder | dossier | répertoire |
 | Morceau hors de ces dossiers | elsewhere | ailleurs | orphelin |

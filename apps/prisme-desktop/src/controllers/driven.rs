@@ -6,7 +6,7 @@ use prisme_actions::perform::ClipHold;
 use prisme_actions::position::output;
 use prisme_actions::view::View;
 use prisme_control::driver::{self, Driver, Level, Out, Shown};
-use prisme_control::{Control, Measure, Model, Source, MAX_DECKS};
+use prisme_control::{Control, Measure, Model, Source, Wires, MAX_DECKS};
 use std::sync::Arc;
 
 /// The levels a driver may show.
@@ -42,23 +42,35 @@ impl LevelClips {
     }
 }
 
-/// What a driver shows: `view`, and the levels last measured.
+/// What a driver shows: `view`, and the levels last measured, of what its controller is wired to.
 struct Showing<'s> {
     view: &'s View,
     levels: Option<&'s (Levels, LevelClips)>,
+    wires: Wires,
+}
+
+impl Showing<'_> {
+    /// The level the controller's own `level` is.
+    fn wired(&self, level: Level) -> Option<Level> {
+        match level {
+            Level::Deck(own) => self.wires.deck(own).map(Level::Deck),
+            main => self.wires.mixer.then_some(main),
+        }
+    }
 }
 
 impl Shown for Showing<'_> {
     fn measure(&self, deck: usize, measure: Measure) -> Option<f64> {
-        output(&Source::Measured(deck, measure), self.view)
+        output(&Source::Measured(self.wires.deck(deck)?, measure), self.view)
     }
 
     fn level(&self, level: Level) -> Option<f32> {
-        self.levels.and_then(|(levels, _)| levels.level(level))
+        self.levels.and_then(|(levels, _)| levels.level(self.wired(level)?))
     }
 
     fn clipping(&self, level: Level) -> bool {
-        self.levels.is_some_and(|(_, clips)| clips.clipping[place(level)])
+        let level = self.wired(level);
+        level.zip(self.levels).is_some_and(|(level, (_, clips))| clips.clipping[place(level)])
     }
 }
 
@@ -87,14 +99,14 @@ pub(super) fn driver_of(profile: Option<&Model>) -> Option<Box<dyn Driver>> {
 }
 
 impl Connection {
-    /// Driven by `profile` from now on, and by its driver: a driver of another model starts
-    /// anew.
-    pub(super) fn set_profile(&mut self, profile: Option<Arc<Model>>) {
+    /// Driven by `profile` from now on, wired as `wires` say, and by its driver: a driver of another
+    /// model starts anew.
+    pub(super) fn set_profile(&mut self, profile: Option<Arc<Model>>, wires: Wires) {
         let model = |p: &Option<Arc<Model>>| p.as_ref().map(|p| (p.driver.clone(), p.name.clone()));
         if model(&self.profile) != model(&profile) {
             self.driver = driver_of(profile.as_deref());
         }
-        self.profile = profile;
+        (self.profile, self.wires) = (profile, wires);
     }
 
     /// Its driver, if it has one, given its lights and its messages.
@@ -117,9 +129,9 @@ impl Connection {
 
     /// What its driver shows of `view` and of the levels last heard.
     pub(super) fn show_driven(&mut self, view: &View) {
-        let Connection { driver, lit, link, levels, .. } = self;
+        let Connection { driver, lit, link, levels, wires, .. } = self;
         if let Some(driver) = driver {
-            let shown = Showing { view, levels: levels.as_ref() };
+            let shown = Showing { view, levels: levels.as_ref(), wires: *wires };
             driver.show(&shown, &mut Sending { lit, link });
         }
     }

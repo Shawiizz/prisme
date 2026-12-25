@@ -12,7 +12,7 @@ import { RigService } from '../../core/services/rig.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { UpdateService } from '../../core/services/update.service';
 import { SETTINGS, SETTINGS_PAGES, matches, normalize } from '../settings/settings-catalog';
-import { statusOf } from '../connections/connections-model';
+import { statusOf } from '../connections/patch';
 import { SettingsDialog } from '../settings/settings-dialog';
 import { SettingsIcon } from '../settings/settings-icon';
 import type { QuantizeStep } from '../../core/models/backend';

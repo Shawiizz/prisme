@@ -106,22 +106,6 @@ describe('ConsoleMixer', () => {
     expect(all(fixture, 'app-mini-mixer')).toHaveLength(1);
   });
 
-  it('leaves the mix of the headphones to the controller that makes it', () => {
-    const { fixture } = shown(true);
-    const names = () =>
-      all(fixture, '.headphones app-knob .label .face:first-child').map((l) =>
-        l.textContent?.trim(),
-      );
-    expect(names()).toEqual(['MIX', 'LEVEL']);
-    const engine = TestBed.inject(EngineService);
-    engine.controls.update((controls) => {
-      const mixer = controls!.mixer;
-      return { ...controls!, mixer: { ...mixer, knobs: { ...mixer.knobs, cueMix: null } } };
-    });
-    fixture.detectChanges();
-    expect(names()).toEqual(['LEVEL']);
-  });
-
   it('has the backend kill a band by its name, and send a deck to the headphones', () => {
     const { fixture, performed } = shown(true);
     const channel = all(fixture, 'app-console-channel')[1];

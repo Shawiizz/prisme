@@ -79,7 +79,7 @@ impl Opened {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AudioSettings {
     /// The devices to play on, the first being the one that calls the engine; none: what the
-    /// system plays on by default.
+    /// system plays on by default calls it.
     pub outputs: Vec<Opened>,
     pub inputs: Vec<Opened>,
     /// Deck A is fed by a simulated turntable instead of the inputs.
@@ -87,8 +87,8 @@ pub struct AudioSettings {
 }
 
 impl AudioSettings {
-    /// These settings on the computer's default devices: what plays while the chosen ones are
-    /// missing (an interface unplugged).
+    /// These settings on the computer's default device, which keeps the time of the decks while the
+    /// chosen ones are missing (an interface unplugged).
     pub fn on_default_devices(&self) -> Self {
         Self { simulate: self.simulate, ..Self::default() }
     }
@@ -99,19 +99,6 @@ impl AudioSettings {
             opened.iter().map(Opened::id).collect()
         }
         ids(&self.outputs) == ids(&other.outputs) && ids(&self.inputs) == ids(&other.inputs)
-    }
-
-    /// Whether `other` opens the same while the system plays on `default`, which an output none
-    /// is chosen for is.
-    pub fn same_on(&self, other: &Self, default: Option<&DeviceRef>) -> bool {
-        let named = |settings: &Self| {
-            let mut settings = settings.clone();
-            for output in settings.outputs.iter_mut().filter(|o| o.device.is_none()) {
-                output.device = default.map(|d| DeviceChoice { id: d.id.clone(), name: d.name.clone() });
-            }
-            settings
-        };
-        named(self) == named(other)
     }
 
     /// The device that calls the engine, if one is chosen.
@@ -149,8 +136,7 @@ pub struct AudioInfo {
     /// Decks of the engine.
     pub decks: usize,
     pub simulated: bool,
-    /// The sound card chosen in the settings while it is missing and the audio plays on the
-    /// default devices meanwhile (empty: the first one a driver finds).
+    /// The device the audience should hear, while it is away or does not open.
     pub missing: Option<String>,
 }
 

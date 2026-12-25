@@ -4,21 +4,8 @@
 
 use super::BufferSizeDto;
 use prisme_audio_io::Backend;
-use prisme_rig::{Cable, Controller, DeviceKey, Known, Part, Position, Problem, Shown, Sink, Source};
+use prisme_rig::{Cable, Controller, DeviceKey, Position, Problem, Side, Sink, Source};
 use serde::{Deserialize, Serialize};
-
-/// How the decks are heard.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "Mixing"))]
-pub enum MixingDto {
-    /// Every deck through Prisme's mixer.
-    Software,
-    /// Every deck on outputs of its own, to an external mixer.
-    External,
-    /// Some of each.
-    Both,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,8 +13,10 @@ pub enum MixingDto {
 pub enum NodeKindDto {
     /// Prisme itself: its decks, its mixer, what it plays and takes.
     Prisme,
-    /// A device of the system: a sound card, a controller, both.
+    /// A device plugged in: a sound card, a controller, both.
     Device,
+    /// What the computer, or the phone, plays on and listens to, its programs' included.
+    Computer,
     /// The turntable Prisme plays itself.
     Simulated,
 }
@@ -53,75 +42,42 @@ pub enum IconDto {
     Controller,
     /// A sound card.
     Card,
-    /// The computer's or the phone's own sound.
     Computer,
     Record,
 }
 
-/// The side of a device a node shows: what comes from it into Prisme on the left, its inputs and
-/// what it drives as a controller, its outputs on the right.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "DeviceSide"))]
-pub enum SideDto {
-    Inputs,
-    Outputs,
-}
-
-/// The device a node is a side of.
+/// The device a node is a side of: what comes from it into Prisme, its inputs and what it drives as
+/// a controller, or its outputs.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "NodeDevice"))]
 pub struct NodeDeviceDto {
     pub key: DeviceKey,
-    pub side: SideDto,
+    pub side: Side,
     /// The controller that comes with it, if one does.
     pub controller: Option<Controller>,
-    /// The computer's own sound: its node has a name only where that is not of its own card.
-    pub computer: bool,
 }
 
-/// A part of a controller: a side of its mixer, the mixer itself, or all of it where it is one
-/// block.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "ControllerPart"))]
-pub enum ControllerPartDto {
-    Left,
-    Centre,
-    Right,
-    Whole,
-}
-
-/// What is plugged into outputs that have no numbers.
+/// What is plugged into channels known by it more than by their numbers: a controller's, a phone's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "Jack"))]
 pub enum JackDto {
     Speakers,
     Headphones,
-    /// The computer's speakers, or the headphones plugged into it.
-    Computer,
+    Microphone,
+    /// The speaker of a phone, or the headphones plugged into it.
+    Phone,
 }
 
-/// The end a port is, and which side of its node it is on: the cables of a source, or of a part
-/// of a controller, leave on the right; those of a sink, or of the mixer, arrive on the left.
-/// What a controller drives is joined by Prisme itself.
+/// The end a port is, and which side of its node it is on: the cables of a source leave on the
+/// right, those of a sink arrive on the left.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "flow", rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "PortEnd"))]
 pub enum EndDto {
-    Source {
-        source: Source,
-    },
-    Sink {
-        sink: Sink,
-    },
-    Control {
-        part: ControllerPartDto,
-    },
-    /// The mixer, driven by the faders and the knobs of controllers.
-    Mixer,
+    Source { source: Source },
+    Sink { sink: Sink },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -131,7 +87,7 @@ pub enum PortStateDto {
     /// No cable.
     Free,
     Linked,
-    /// A cable that goes nowhere: its other end is away.
+    /// A cable that goes nowhere: its device is away, or is not opened.
     Broken,
 }
 
@@ -151,11 +107,18 @@ pub struct PortDto {
     /// By which the cables name it.
     pub id: String,
     pub end: EndDto,
-    /// What is plugged there, for outputs that have no numbers.
     pub jack: Option<JackDto>,
+    /// What the system calls it, where that tells more than the numbers of its channels.
+    pub name: Option<String>,
+    /// The card, or the program, it is of, among those of the computer.
+    pub card: Option<String>,
+    /// The device it is of, where its node is of several: its settings are its own.
+    pub device: Option<DeviceKey>,
+    /// It is played on, and the system keeps it silent: muted, or its volume at zero.
+    pub silenced: bool,
     pub state: PortStateDto,
     pub meter: Option<MeterDto>,
-    /// The ports a cable from this one can go to: none for what Prisme joins itself.
+    /// The ports a cable from this one can go to.
     pub targets: Vec<String>,
 }
 
@@ -202,20 +165,10 @@ pub struct CableDto {
     pub from: String,
     pub to: String,
     pub kind: CableKindDto,
-    /// Its device is away.
+    /// Its device is away, or is not opened.
     pub broken: bool,
-    /// What is sent back to cut it; none for what a controller drives.
-    pub cable: Option<Cable>,
-}
-
-/// One of what "Add" offers.
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SchematicAdd"))]
-pub struct AddDto {
-    pub item: Shown,
-    /// It is on the schematic already.
-    pub added: bool,
+    /// What is sent back to cut it.
+    pub cable: Cable,
 }
 
 /// The schematic of the connections.
@@ -225,17 +178,13 @@ pub struct AddDto {
 pub struct SchematicDto {
     pub nodes: Vec<NodeDto>,
     pub cables: Vec<CableDto>,
-    pub add: Vec<AddDto>,
-    /// Devices plugged in that the schematic does not show: nothing is cabled to them.
-    pub others: Vec<Known>,
     /// What is wrong with the cables: empty when all is well.
     pub problems: Vec<Problem>,
-    pub mixing: MixingDto,
-    /// An external mixer may be plugged into the device the sound goes to: the DJ says who mixes.
-    pub may_mix_outside: bool,
+    /// Something Prisme plays goes to an output.
+    pub heard: bool,
+    /// The DJ's own mixer mixes the decks.
+    pub mixed_outside: bool,
     pub decks: usize,
-    /// Devices plugged in that would do better than what is there: the DJ is asked about them.
-    pub offers: Vec<OfferDto>,
 }
 
 /// A device only its driver knows.
@@ -247,23 +196,14 @@ pub struct DriverDevice {
     pub backend: Backend,
 }
 
-/// A device plugged in that the DJ is asked about, and what it would do.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-#[cfg_attr(test, derive(ts_rs::TS), ts(rename = "DeviceOffer"))]
-pub struct OfferDto {
-    pub key: DeviceKey,
-    pub name: String,
-    pub part: Part,
-}
-
 /// A driver a device can be reached by.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "DriverChoice"))]
 pub struct DriverChoiceDto {
     pub backend: Backend,
-    pub outputs: u16,
-    pub inputs: u16,
+    pub outputs: usize,
+    pub inputs: usize,
 }
 
 /// What the settings of one device offer.

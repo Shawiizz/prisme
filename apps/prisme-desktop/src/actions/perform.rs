@@ -3,7 +3,6 @@
 
 use super::cues::mark_slot;
 use super::{deck, fx, general, mixer, sampler, transport, Performing, Source};
-use crate::commands::audio::plug_decks;
 use crate::error::{AppError, AppResult};
 use crate::state::{lock, Section};
 use prisme_actions::available::available;
@@ -21,7 +20,7 @@ use prisme_actions::switch::Switch;
 use prisme_actions::view::{band_index, LoopEdge};
 use prisme_control::{
     AutoDjAction, Beats, DeckAction, DeckSwitch, Effect, FxAction, GeneralAction, Kind, LibraryAction,
-    MixerAction, MixerSwitch, Target, Turn, UnitAction, FX_SLOTS,
+    MixerAction, MixerSwitch, Target, UnitAction, FX_SLOTS,
 };
 use prisme_engine::CrossfaderCurve;
 use prisme_engine::{Chain, Command};
@@ -227,14 +226,14 @@ impl Performing<'_> {
             DeckAction::TempoDown => self.step_tempo(deck, -1, TEMPO_STEP),
             DeckAction::TempoUpCoarse => self.step_tempo(deck, 1, COARSE_TEMPO_STEP),
             DeckAction::TempoDownCoarse => self.step_tempo(deck, -1, COARSE_TEMPO_STEP),
-            DeckAction::VinylAbsolute => self.drive(deck, action, Drive::Absolute),
-            DeckAction::VinylRelative => self.drive(deck, action, Drive::Relative),
+            DeckAction::VinylAbsolute => deck::set_mode(state, deck, Drive::Absolute),
+            DeckAction::VinylRelative => deck::set_mode(state, deck, Drive::Relative),
             DeckAction::VinylNext => {
                 let chosen = {
                     let d = &lock(&state.decks)[deck];
                     Drive::of(d.passthrough, d.vinyl_enabled, d.vinyl_mode, false)
                 };
-                self.drive(deck, action, chosen.next())
+                deck::set_mode(state, deck, chosen.next())
             }
             DeckAction::TempoRange => self.next_tempo_range(Some(deck), 1),
             DeckAction::TempoRangePrevious => self.next_tempo_range(Some(deck), -1),
@@ -303,7 +302,7 @@ impl Performing<'_> {
         match switch {
             Switch::Deck(deck, switch) => {
                 if on && matches!(switch, DeckSwitch::Passthrough | DeckSwitch::Vinyl) {
-                    self.need_input(deck, DeckAction::Switch(switch, Turn::On))?;
+                    deck::need_input(self.state, deck)?;
                 }
                 let send = |command| transport::send(state, deck, command);
                 match switch {
@@ -393,23 +392,6 @@ impl Performing<'_> {
             // switched by `perform`
             (FxAction::Enabled(_), _) => Err(AppError::NotPerformed(target.to_string())),
         }
-    }
-
-    /// Before `deck` is put on its record or its input by `action`: it must have one, a sound card
-    /// plugged in if the DJ said yes, else the DJ asked (see `deck::need_input`).
-    fn need_input(&self, deck: usize, action: DeckAction) -> AppResult<()> {
-        let plug_in = || plug_decks(self.state);
-        let yes = matches!(self.source(), Source::Interface { confirmed: true });
-        let target = Target::Deck(deck, action);
-        deck::need_input(self.state, deck, Some(&target), yes.then_some(&plug_in as deck::PlugIn))
-    }
-
-    /// `deck` driven by `mode`, chosen by `action`.
-    fn drive(&self, deck: usize, action: DeckAction, mode: Drive) -> AppResult<()> {
-        if mode != Drive::Internal {
-            self.need_input(deck, action)?;
-        }
-        deck::set_mode(self.state, deck, mode, None)
     }
 
     /// So many beats ahead, or back below zero.
@@ -1341,7 +1323,7 @@ mod under_a_record {
         track.put_cue(Cue::point(CueSlot::Hot(0), 30.0));
         track.put_cue(Cue::point(CueSlot::Main, 20.0));
         drop(tracks);
-        set_mode(&bench.state, 0, drive, None).unwrap();
+        set_mode(&bench.state, 0, drive).unwrap();
         bench.run(0.01);
         bench.sent();
         bench

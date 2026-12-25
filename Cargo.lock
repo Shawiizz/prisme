@@ -4778,6 +4778,7 @@ name = "prisme-rig"
 version = "0.15.0"
 dependencies = [
  "prisme-audio-io",
+ "prisme-control",
  "prisme-engine",
  "serde",
  "ts-rs",

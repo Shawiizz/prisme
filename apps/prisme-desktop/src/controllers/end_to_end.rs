@@ -14,6 +14,7 @@ use prisme_actions::input::Input;
 use prisme_actions::view::LoopEdge;
 use prisme_control::hid::{self, HidInfo};
 use prisme_control::StemPart;
+use prisme_rig::{Access, ControlPart, DeviceKey, Sink, Source as From};
 use prisme_session::JsonFile;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -21,9 +22,14 @@ use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// Controllers with `device` in use, as Prisme keeps them.
+/// Controllers with `device` in use, as Prisme keeps them, each of its decks on the one of the same
+/// place.
 fn controllers(device: &str) -> Arc<Controllers> {
-    let controllers = Controllers::new(JsonFile::in_memory(ControllerSetup::default()));
+    using(Controllers::wired_straight, device)
+}
+
+fn using(new: impl Fn(JsonFile<ControllerSetup>) -> Controllers, device: &str) -> Arc<Controllers> {
+    let controllers = new(JsonFile::in_memory(ControllerSetup::default()));
     controllers.save(|s| s.device(device).used = Use::Always);
     Arc::new(controllers)
 }
@@ -65,7 +71,15 @@ const DV1: &str = "CMD DV-1";
 
 impl Midi {
     fn plugged(port: &'static str) -> Self {
-        let controllers = controllers(port);
+        Self::plugged_into(controllers(port), port)
+    }
+
+    /// A controller plugged in with no cable.
+    fn unwired(port: &'static str) -> Self {
+        Self::plugged_into(using(Controllers::new, port), port)
+    }
+
+    fn plugged_into(controllers: Arc<Controllers>, port: &'static str) -> Self {
         let bench = Arc::new(Bench::new());
         let jog = JogSteps::new(controllers.jog_steps_per_turn(port));
         controllers.opened(&bench, port, port.into(), jog, Link::Sent(Vec::new()));
@@ -740,13 +754,83 @@ fn the_settings_go_where_the_knobs_of_a_controller_plugged_in_stand() {
 }
 
 #[test]
-fn the_connections_know_what_a_controller_plugged_in_mixes_itself() {
+fn the_connections_know_what_there_is_to_wire_of_a_controller_plugged_in() {
     let flx4 = Midi::plugged(FLX4);
     *lock(&flx4.controllers.plugged) = vec![FLX4.to_owned()];
     flx4.controllers.show(&flx4.bench.state);
     let plugged = lock(&flx4.bench.state.rig_controllers).clone();
     let [flx4] = &plugged[..] else { panic!("one controller: {plugged:?}") };
-    assert!(flx4.controller.mixes_headphones && flx4.controller.mixes_in_software);
+    assert_eq!((flx4.controller.key.as_str(), &flx4.controller.decks[..]), ("ddj-flx4", &[0, 1][..]));
+    assert!(flx4.controller.two_sides && flx4.controller.mixer);
+    assert_eq!(flx4.controller.access, Access::Open);
+}
+
+#[test]
+fn a_controller_drives_the_decks_its_cables_go_to_and_nothing_without_them() {
+    let flx4 = Midi::unwired(FLX4);
+    let bench = &flx4.bench;
+    bench.load(0, 60.0, None);
+    bench.load(1, 60.0, None);
+    let plays = || [0, 1].map(|deck| bench.status(deck).playing);
+    let wire = |edit: &dyn Fn(&mut prisme_rig::Rig)| {
+        bench.state.edit_rig(edit);
+        flx4.controllers.follow_cables(bench, &bench.state);
+    };
+    let own =
+        |deck| From::Control { controller: DeviceKey::new("ddj-flx4"), part: ControlPart::Deck { deck } };
+    let crossfader = || *lock(&bench.state.crossfader);
+    // its two halves
+    let slide = |at| [31, 63].map(|half| flx4.send(&[0xb6, half, at]));
+    flx4.tap(FLX4_PLAY);
+    slide(127);
+    assert_eq!((plays(), crossfader()), ([false, false], 0.0), "no cable");
+
+    wire(&|rig| rig.connect(own(0), Sink::Deck { deck: 1 }, 2).unwrap());
+    flx4.sent();
+    flx4.tap(FLX4_PLAY);
+    assert_eq!(plays(), [false, true], "its left side on deck B");
+    assert_eq!(flx4.shown(FLX4_PLAY), Some(127), "and lit by it");
+    flx4.tap(FLX4_PLAY_B);
+    slide(0);
+    assert_eq!((plays(), crossfader()), ([false, true], 0.0), "the rest has no cable");
+
+    wire(&|rig| {
+        rig.connect(own(0), Sink::Deck { deck: 0 }, 2).unwrap();
+        let mixer = From::Control { controller: DeviceKey::new("ddj-flx4"), part: ControlPart::Mixer };
+        rig.connect(mixer, Sink::Mixer, 2).unwrap();
+    });
+    assert_eq!(flx4.shown(FLX4_PLAY), Some(0), "deck A is stopped");
+    flx4.tap(FLX4_PLAY);
+    // from where it is heard, in the middle
+    slide(64);
+    slide(127);
+    assert_eq!(plays(), [true, true]);
+    assert!(crossfader() > 0.9);
+
+    wire(&|rig| rig.cables.clear());
+    flx4.tap(FLX4_PLAY);
+    assert_eq!(plays(), [true, true], "cut");
+}
+
+#[test]
+fn a_cable_laid_or_cut_leaves_the_other_controllers_as_they_are() {
+    let flx4 = Midi::unwired(FLX4);
+    let bench = &flx4.bench;
+    let own = |controller, deck| From::Control {
+        controller: DeviceKey::new(controller),
+        part: ControlPart::Deck { deck },
+    };
+    let wire = |edit: &dyn Fn(&mut prisme_rig::Rig)| {
+        bench.state.edit_rig(edit);
+        flx4.controllers.follow_cables(bench, &bench.state);
+    };
+    wire(&|rig| rig.connect(own("ddj-flx4", 0), Sink::Deck { deck: 0 }, 2).unwrap());
+    flx4.sent();
+    flx4.send(&[FLX4_PLAY[0], FLX4_PLAY[1], 0x7f]);
+    wire(&|rig| rig.connect(own("ddj-sb2", 0), Sink::Deck { deck: 1 }, 2).unwrap());
+    assert_eq!(flx4.sent(), Vec::<Vec<u8>>::new(), "it goes on as it was");
+    wire(&|rig| rig.cables.clear());
+    assert!(!flx4.sent().is_empty(), "its own is cut");
 }
 
 #[test]

@@ -1,0 +1,40 @@
+@let n = node();
+<header class="head" [attr.data-head]="n.id">
+  <app-connection-icon [name]="n.icon" />
+  <div class="titles">
+    <b>{{ n.title }}</b>
+    @if (n.note) {
+      <small [class.is-wrong]="n.wrong">{{ n.note }}</small>
+    }
+  </div>
+  @if (n.opens; as opens) {
+    <button
+      type="button"
+      class="pr-btn pr-btn--ghost pr-btn--icon pr-reach"
+      [attr.aria-label]="'Settings of {name}' | t: { name: n.title }"
+      (click)="board.open(opens)"
+    >
+      <app-connection-icon name="tune" />
+    </button>
+  }
+</header>
+@for (row of rows(); track $index) {
+  <div class="row">
+    @if (row.sink; as port) {
+      <app-patch-port [port]="port" />
+    }
+    @if (row.sink?.meter ?? row.source?.meter; as meter) {
+      <app-connection-meter [meter]="meter" [count]="10" />
+    }
+    @if (row.source; as port) {
+      <app-patch-port [port]="port" />
+    }
+  </div>
+}
+@if (n.ghost) {
+  <div class="foot">
+    <button type="button" class="pr-btn pr-btn--sm pr-reach" (click)="forget()">
+      {{ 'Forget' | t }}
+    </button>
+  </div>
+}

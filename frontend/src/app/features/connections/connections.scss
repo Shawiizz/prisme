@@ -2,19 +2,19 @@
 
 // over the window under the title bar; on a phone, over all of it
 :host {
-  --bx-bar: 60px;
-  --bx-legend: 40px;
+  --patch-bar: 60px;
+  --patch-legend: 40px;
   --bx-drawer: 340px;
   position: fixed;
   z-index: 10;
   inset: var(--pr-titlebar) 0 0;
   display: grid;
-  grid-template-rows: var(--bx-bar) minmax(0, 1fr) var(--bx-legend);
+  grid-template-rows: var(--patch-bar) minmax(0, 1fr) var(--patch-legend);
   background: var(--pr-void);
 }
 :host(.phone) {
-  --bx-bar: 48px;
-  --bx-legend: 0px;
+  --patch-bar: 48px;
+  --patch-legend: 0px;
   --bx-drawer: 320px;
   z-index: calc(var(--pr-z-sheet) + 1);
   inset: 0;
@@ -33,7 +33,7 @@
 }
 .bar {
   border-bottom: 1px solid var(--pr-line);
-  .pr-btn app-connection-icon {
+  app-connection-icon {
     --icon: 14px;
   }
 }
@@ -50,6 +50,9 @@ h2 {
   h2 {
     margin: 0;
     font-size: 18px;
+  }
+  .foot {
+    display: none;
   }
 }
 .status {
@@ -71,24 +74,18 @@ h2 {
     }
   }
 }
-.health {
-  font-size: var(--pr-size-small);
-  color: var(--pr-text-3);
-  white-space: nowrap;
-  &.is-broken {
-    color: var(--pr-warn);
-  }
-}
 
-// the legend: what each colour of cable carries
+// what each colour of cable carries, and how the audio runs
 .foot {
+  gap: var(--pr-space-4);
   border-top: 1px solid var(--pr-line);
   font-size: var(--pr-size-small);
   color: var(--pr-text-3);
-  gap: var(--pr-space-4);
 }
-:host(.phone) .foot {
-  display: none;
+@each $kind, $colour in w.$wires {
+  .kind-#{$kind} {
+    --wire: #{$colour};
+  }
 }
 .key {
   display: inline-flex;
@@ -96,8 +93,13 @@ h2 {
   gap: var(--pr-space-2);
   i {
     width: 18px;
-    height: 0;
     border-top: 2px solid var(--wire);
+  }
+}
+.health {
+  white-space: nowrap;
+  &.is-broken {
+    color: var(--pr-warn);
   }
 }
 
@@ -109,15 +111,12 @@ h2 {
   position: absolute;
   inset: 0;
   overflow: auto;
-  background-color: var(--pr-void);
-  background-image: radial-gradient(circle, var(--pr-line) 1px, transparent 1.4px);
-  background-size: 22px 22px;
 }
 .world {
   position: relative;
-  background-image: inherit;
-  background-size: inherit;
-  &.is-pulling {
+  background-image: radial-gradient(circle, var(--pr-line) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  &.is-holding {
     cursor: crosshair;
   }
 }
@@ -129,37 +128,43 @@ h2 {
   height: 100%;
   overflow: visible;
   pointer-events: none;
-  &.held {
+  &.in-hand {
     z-index: 5;
+  }
+  g {
+    transition: opacity var(--pr-fast);
   }
 }
 .cable {
   fill: none;
-  stroke: var(--wire, var(--pr-text-2));
+  stroke: var(--wire, var(--pr-light));
   stroke-width: 2;
   stroke-linecap: round;
-  &.is-broken {
-    stroke: var(--pr-alert);
-    stroke-dasharray: 7 6;
-  }
-  &.is-held {
-    stroke-dasharray: 2 6;
-  }
 }
-@each $kind, $colour in w.$wires {
-  .kind-#{$kind} {
-    --wire: #{$colour};
-  }
+.is-broken .cable {
+  stroke: var(--pr-alert);
+  stroke-dasharray: 7 6;
 }
-// pointed at, a cable shows what cuts it
+.is-lit .cable {
+  stroke-width: 3;
+}
+.is-dim {
+  opacity: 0.25;
+}
+.in-hand .cable {
+  stroke-width: 3;
+}
+// what the pointer has to be on to be on a cable
 .reach {
   fill: none;
   stroke: transparent;
   stroke-width: 18;
   pointer-events: stroke;
 }
+.is-holding .reach {
+  pointer-events: none;
+}
 .cut {
-  opacity: 0;
   pointer-events: all;
   cursor: pointer;
   circle {
@@ -178,49 +183,11 @@ h2 {
     stroke: var(--pr-alert);
   }
 }
-g:hover > .cut {
-  opacity: 1;
-}
 
-// where an input is asked for while Prisme has none
-.invite {
-  position: absolute;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  column-gap: var(--pr-space-3);
-  width: 300px;
-  height: 84px;
-  padding: 0 var(--pr-space-4);
-  color: var(--pr-text-3);
-  text-align: left;
-  background: none;
-  border: 1px dashed var(--pr-line-2);
-  app-connection-icon {
-    grid-row: span 2;
-    --icon: 22px;
-  }
-  b {
-    align-self: end;
-    font-weight: 600;
-    color: var(--pr-text-2);
-  }
-  small {
-    align-self: start;
-    font-size: var(--pr-size-small);
-  }
-  &:hover {
-    color: var(--pr-text);
-    background: none;
-    border-color: var(--pr-text-3);
-  }
-}
-
-// what is added to the schematic
+// what else can be put on the page
 .menu {
   position: absolute;
-  top: var(--bx-bar);
+  top: var(--patch-bar);
   right: var(--pr-space-4);
   width: 260px;
   padding: var(--pr-space-1) 0;

@@ -73,8 +73,8 @@ export class Phone {
     const period = this.settings.period();
     return [BACKEND_NAMES[info.backend], info.device, ...(period ? [period] : [])].join(' · ');
   });
-  /** The sound card chosen is missing, the default device playing meanwhile: its name, '' for
-   * the first one its driver finds. */
+  /** The sound card the audience should hear is away, or does not open: its name, '' where it has
+   * none. */
   protected readonly missing = computed(() => this.settings.info()?.missing ?? null);
   /** The USB card the DJ is asked to let Prisme open, or refused it, in words. */
   protected readonly asked = this.settings.asked;

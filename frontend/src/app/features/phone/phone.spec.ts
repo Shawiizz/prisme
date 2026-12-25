@@ -7,7 +7,7 @@ import { LibraryService } from '../../core/services/library.service';
 import { NavigationService } from '../../core/services/navigation.service';
 import { IDLE_MS, PhoneBrowse } from './phone-browse';
 import { LayerService } from '../../core/services/layer.service';
-import { schematic } from '../connections/connections-fixtures';
+import { schematic } from '../connections/patch-fixtures';
 import type { EngineStatus, LibraryView } from '../../core/models/backend';
 
 @Component({ selector: 'app-phone-decks', template: '' })
@@ -58,7 +58,7 @@ describe('Phone', () => {
     });
     const told = {
       audio: { info: null },
-      rig: schematic({}),
+      rig: schematic(),
       routing: { recordOptions: [] },
       controllers: { canLearn: false, controllers: [] },
       preferences: { ui: {}, dj: { pitchRange: 0.08, quantize: false } },

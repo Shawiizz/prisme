@@ -12,7 +12,7 @@ use prisme_actions::input::Input;
 use prisme_actions::screen::Drive;
 use prisme_actions::sync::{kept_tempo, matching_tempo};
 use prisme_actions::view::{mixed_with, tempo_rate};
-use prisme_control::{DeckAction, StemPart, Target};
+use prisme_control::{DeckAction, StemPart};
 use prisme_engine::{Command, EngineStatus};
 use prisme_engine::{Rpm, VinylMode};
 use tracing::warn;
@@ -224,33 +224,15 @@ fn send_deck(state: &AppState, deck: usize, settings: &DeckSettings) -> AppResul
     deck_commands(deck, settings).into_iter().try_for_each(|c| state.send_if_running(c))
 }
 
-/// Plugs the inputs of a sound card into the decks: the audio restarts if it must.
-pub type PlugIn<'a> = &'a dyn Fn() -> AppResult<()>;
-
 /// Whether the audio runs with nothing that comes into `deck`.
 fn takes_nothing_in(state: &AppState, deck: usize) -> bool {
     lock(&state.session).as_ref().is_some_and(|s| s.resolved.deck_inputs[deck].is_none())
 }
 
-/// Before `deck` is put on its record or its input (by `target`, if an action asks): if nothing
-/// comes into it, a sound card is plugged into the decks once the DJ said yes (`yes`), else the DJ
-/// is asked. Nothing to do if the audio does not run.
-pub fn need_input(
-    state: &AppState,
-    deck: usize,
-    target: Option<&Target>,
-    yes: Option<PlugIn>,
-) -> AppResult<()> {
-    if !takes_nothing_in(state, deck) {
-        return Ok(());
-    }
-    let device = state.rig_input_device().ok_or(AppError::NoDeckInput)?;
-    let Some(plug_in) = yes else {
-        return Err(AppError::ConfirmInput { deck, device, target: target.map(Target::to_string) });
-    };
-    plug_in()?;
+/// Before `deck` is put on its record or its input: something must come into it, if the audio runs.
+pub fn need_input(state: &AppState, deck: usize) -> AppResult<()> {
     if takes_nothing_in(state, deck) {
-        return Err(AppError::NoDeckInput);
+        return Err(AppError::NoDeckInput { deck });
     }
     Ok(())
 }
@@ -258,10 +240,10 @@ pub fn need_input(
 /// Who drives `deck`: itself, its record (relative or absolute) or its input as it comes, which
 /// it must have (see [`need_input`]). Its input leaves the record's settings as they were, for
 /// when the deck plays its track again.
-pub fn set_mode(state: &AppState, deck: usize, mode: Drive, yes: Option<PlugIn>) -> AppResult<()> {
+pub fn set_mode(state: &AppState, deck: usize, mode: Drive) -> AppResult<()> {
     AppState::deck_exists(deck)?;
     if mode != Drive::Internal {
-        need_input(state, deck, None, yes)?;
+        need_input(state, deck)?;
     }
     let thru = mode == Drive::Thru;
     if lock(&state.decks)[deck].passthrough != thru {
@@ -596,13 +578,13 @@ mod tests {
             let d = lock(&bench.state.decks)[1];
             (d.passthrough, d.vinyl_enabled, d.vinyl_mode)
         };
-        set_mode(&bench.state, 1, Drive::Relative, None).unwrap();
+        set_mode(&bench.state, 1, Drive::Relative).unwrap();
         assert_eq!(mode(&bench), (false, true, VinylMode::Relative));
-        set_mode(&bench.state, 1, Drive::Thru, None).unwrap();
+        set_mode(&bench.state, 1, Drive::Thru).unwrap();
         assert_eq!(mode(&bench), (true, true, VinylMode::Relative));
-        set_mode(&bench.state, 1, Drive::Absolute, None).unwrap();
+        set_mode(&bench.state, 1, Drive::Absolute).unwrap();
         assert_eq!(mode(&bench), (false, true, VinylMode::Absolute));
-        set_mode(&bench.state, 1, Drive::Internal, None).unwrap();
+        set_mode(&bench.state, 1, Drive::Internal).unwrap();
         assert_eq!(mode(&bench), (false, false, VinylMode::Absolute));
     }
 
@@ -806,10 +788,8 @@ mod tests {
         assert_eq!(lock(&bench.state.decks).map(|d| d.cue)[..2], [false, true]);
     }
 
-    /// Nothing comes into any deck; the card named, if one, has inputs that could.
-    fn unplug_decks(bench: &Bench, card: Option<&str>) {
+    fn unplug_decks(bench: &Bench) {
         lock(&bench.state.session).as_mut().unwrap().resolved.deck_inputs = [None; prisme_engine::MAX_DECKS];
-        bench.plug_in(card);
     }
 
     fn driving(bench: &Bench, deck: usize) -> (bool, bool, VinylMode) {
@@ -817,75 +797,32 @@ mod tests {
         (d.vinyl_enabled, d.passthrough, d.vinyl_mode)
     }
 
-    fn asked(outcome: AppResult<()>, target: Option<&str>) -> bool {
-        matches!(
-            outcome,
-            Err(AppError::ConfirmInput { deck: 0, device, target: asked })
-                if device == "UMC404HD" && asked.as_deref() == target
-        )
-    }
-
     #[test]
-    fn a_deck_put_on_its_record_or_its_input_with_nothing_plugged_in_asks_first() {
+    fn a_deck_nothing_comes_into_is_not_put_on_its_record_nor_on_its_input() {
         let bench = Bench::new();
-        unplug_decks(&bench, Some("UMC404HD"));
+        unplug_decks(&bench);
         let before = driving(&bench, 0);
-        assert!(asked(bench.press("deck1.vinyl.on", 1.0), Some("deck1.vinyl.on")));
-        assert!(asked(bench.press("deck1.vinyl", 1.0), Some("deck1.vinyl.on")), "turned over to on");
-        assert!(asked(bench.press("deck1.passthrough", 1.0), Some("deck1.passthrough.on")));
-        assert!(asked(bench.press("deck1.vinyl.absolute", 1.0), Some("deck1.vinyl.absolute")));
-        assert!(asked(bench.press("deck1.vinyl.next", 1.0), Some("deck1.vinyl.next")));
-        for mode in [Drive::Relative, Drive::Absolute, Drive::Thru] {
-            assert!(asked(set_mode(&bench.state, 0, mode, None), None), "{mode:?}");
+        let refused = |outcome| matches!(outcome, Err(AppError::NoDeckInput { deck: 0 }));
+        for key in ["vinyl.on", "vinyl", "passthrough", "vinyl.absolute", "vinyl.next"] {
+            assert!(refused(bench.press(&format!("deck1.{key}"), 1.0)), "{key}");
         }
-        assert_eq!(driving(&bench, 0), before, "nothing changed until the DJ says yes");
+        for mode in [Drive::Relative, Drive::Absolute, Drive::Thru] {
+            assert!(refused(set_mode(&bench.state, 0, mode)), "{mode:?}");
+        }
+        assert_eq!(driving(&bench, 0), before);
         bench.press("deck1.vinyl.off", 1.0).unwrap();
-        set_mode(&bench.state, 0, Drive::Internal, None).unwrap();
+        set_mode(&bench.state, 0, Drive::Internal).unwrap();
     }
 
     #[test]
     fn a_deck_with_an_input_or_without_audio_is_put_on_its_record_at_once() {
         let bench = Bench::new();
-        unplug_decks(&bench, Some("UMC404HD"));
+        unplug_decks(&bench);
         lock(&bench.state.session).as_mut().unwrap().resolved.deck_inputs[1] = Some(2);
-        set_mode(&bench.state, 1, Drive::Relative, None).unwrap();
+        set_mode(&bench.state, 1, Drive::Relative).unwrap();
         *lock(&bench.state.session) = None;
-        set_mode(&bench.state, 0, Drive::Thru, None).unwrap();
+        set_mode(&bench.state, 0, Drive::Thru).unwrap();
         assert!(driving(&bench, 0).1);
         assert_eq!(driving(&bench, 1), (true, false, VinylMode::Relative));
-    }
-
-    #[test]
-    fn the_dj_saying_yes_plugs_the_card_in_then_puts_the_deck_on_its_record() {
-        let bench = Bench::new();
-        unplug_decks(&bench, Some("UMC404HD"));
-        let plugged = std::cell::Cell::new(0);
-        let plug_in = || {
-            plugged.set(plugged.get() + 1);
-            lock(&bench.state.session).as_mut().unwrap().resolved.deck_inputs =
-                [Some(0), Some(2), None, None];
-            Ok(())
-        };
-        set_mode(&bench.state, 0, Drive::Absolute, Some(&plug_in)).unwrap();
-        assert_eq!(driving(&bench, 0), (true, false, VinylMode::Absolute));
-        set_mode(&bench.state, 0, Drive::Thru, Some(&plug_in)).unwrap();
-        assert_eq!(plugged.get(), 1, "plugged in already");
-        assert!(driving(&bench, 0).1);
-    }
-
-    #[test]
-    fn a_yes_that_brings_nothing_in_leaves_the_deck_as_it_was() {
-        let bench = Bench::new();
-        let before = driving(&bench, 0);
-        let refused = |plug_in: PlugIn| {
-            let outcome = set_mode(&bench.state, 0, Drive::Relative, Some(plug_in));
-            assert!(matches!(outcome, Err(AppError::NoDeckInput)));
-            assert_eq!(driving(&bench, 0), before);
-        };
-        unplug_decks(&bench, Some("UMC404HD"));
-        refused(&|| Err(AppError::NoDeckInput));
-        refused(&|| Ok(()));
-        unplug_decks(&bench, None);
-        refused(&|| unreachable!("there is no card to plug in"));
     }
 }

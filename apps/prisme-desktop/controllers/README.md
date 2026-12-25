@@ -22,8 +22,8 @@ Three layers, each replacing the one before it for the same file name
    `controller-updates`. `index.json` lists them: of each file, the digest of its text, its
    revision (raised at each change) and the version of the format it was written in. A
    Prisme takes a published profile only if it is a later revision than the one it ships, in
-   a format it reads (`PROFILE_FORMAT` in `crates/prisme-control`; 6 since a profile tells of a
-   controller that mixes its headphones, `mixesHeadphones`).
+   a format it reads (`PROFILE_FORMAT` in `crates/prisme-control`, raised when profiles may use
+   what an older Prisme does not read).
 3. The DJ's own, in the data folder's `controllers` (Settings → Controllers → Open the
    folder): a file of the same name as a shipped one replaces it, another adds a model.
    **Export as a profile**, beside a controller in use, writes there what it drives now: its

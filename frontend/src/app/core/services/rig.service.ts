@@ -8,31 +8,16 @@ import type {
   CableSink,
   CableSource,
   DeviceKey,
-  DeviceOffer,
   DeviceSettings,
   DriverDevice,
   NodePosition,
   RigCable,
   Schematic,
-  SchematicItem,
 } from '../models/backend';
 
-/** How the decks are heard, as the DJ chooses it: `Mixing` also says "some of each". */
-export type MixingChoice = 'software' | 'external';
-
-/** What the DJ is asked about a device plugged in: whether it does what it is good for. */
-export function offerText({ name, part }: DeviceOffer): string {
-  return part === 'inputs'
-    ? t('Plug {name} into the decks?', { name })
-    : t('Play on {name}?', { name });
-}
-
 /** Whether the headphones play on a card that is there and that the audio opens. */
-export function headphonesHeard({ cables, problems }: Schematic): boolean {
-  return cables.some(({ cable, broken }) => {
-    const to = cable?.from.kind === 'headphones' ? cable.to : null;
-    return !broken && to?.kind === 'output' && !problems.some((p) => p.device === to.device);
-  });
+export function headphonesHeard({ cables }: Schematic): boolean {
+  return cables.some(({ cable, broken }) => cable.from.kind === 'headphones' && !broken);
 }
 
 /**
@@ -73,33 +58,9 @@ export class RigService {
     });
   }
 
-  show(item: SchematicItem): Promise<boolean> {
-    return this.edit(() => this.send('rig_show', { item }));
-  }
-
-  /** `item` taken off, its cables cut. */
-  hide(item: SchematicItem): Promise<boolean> {
-    return this.edit(() => this.send('rig_hide', { item }));
-  }
-
-  /** A device plugged in that nothing is cabled to, put on the schematic: cabled if it is made
-   * for DJs. */
-  add(device: DeviceKey): Promise<boolean> {
-    return this.edit(() => this.send('rig_add', { device }));
-  }
-
-  setMixing(mixing: MixingChoice): Promise<boolean> {
-    return this.edit(() => this.send('rig_set_mixing', { mixing }));
-  }
-
-  /** `device` brought in for what the DJ was asked about: the sound, or the inputs of the decks. */
-  adopt(device: DeviceKey): Promise<boolean> {
-    return this.edit(() => this.send('rig_adopt', { device }));
-  }
-
-  /** `device` left out of the wiring that is laid by itself. */
-  decline(device: DeviceKey): Promise<boolean> {
-    return this.edit(() => this.send('rig_decline', { device }));
+  /** The simulated record put on the schematic, or taken off with its cable. */
+  simulate(shown: boolean): Promise<boolean> {
+    return this.edit(() => this.send('rig_simulate', { shown }));
   }
 
   /** `device` forgotten: its cables, its choices and its name. */
@@ -128,9 +89,9 @@ export class RigService {
     return this.edit(() => this.send('restart_audio', {}));
   }
 
-  /** Every cable cut and laid again by itself, the cards back in their places. */
-  reset(): Promise<boolean> {
-    return this.edit(() => this.send('rig_reset', {}));
+  /** Every node back in its place. */
+  tidy(): Promise<boolean> {
+    return this.send('rig_tidy', {});
   }
 
   /** Where the DJ put a node, in px of the canvas. */

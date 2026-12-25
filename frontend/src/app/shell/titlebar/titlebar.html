@@ -25,31 +25,21 @@
               <span class="pr-sig pr-sig--weak"></span>
               <span class="pr-chip__text">{{ asked }}</span>
             </span>
-          } @else if (info.missing !== null) {
-            <span
-              class="pr-chip pr-chip--warn device"
-              [title]="
-                'The sound card chosen is missing: the sound plays on {device} until it is back'
-                  | t: { device: info.device }
-              "
-            >
-              <span class="pr-sig pr-sig--weak"></span>
-              <span class="pr-chip__text">{{
-                info.missing
-                  ? ('{device} not found' | t: { device: info.missing })
-                  : ('Sound card not found' | t)
-              }}</span>
-            </span>
           } @else if (engine.told().audio.busy; as busy) {
             <span
               class="pr-chip pr-chip--warn device"
               [title]="
-                '{busy} is held by another application (an audio mixer such as VoiceMeeter): the sound plays on {device}'
-                  | t: { busy: busy, device: info.device }
+                '{busy} is held by another application (an audio mixer such as VoiceMeeter)'
+                  | t: { busy: busy }
               "
             >
               <span class="pr-sig pr-sig--weak"></span>
               <span class="pr-chip__text">{{ '{device} busy' | t: { device: busy } }}</span>
+            </span>
+          } @else if (!wiring().ok) {
+            <span class="pr-chip pr-chip--warn device" [title]="wiring().text">
+              <span class="pr-sig pr-sig--weak"></span>
+              <span class="pr-chip__text">{{ wiring().text }}</span>
             </span>
           } @else {
             <span

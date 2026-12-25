@@ -3,7 +3,6 @@
   "name": "Pioneer DDJ-400",
   "ports": ["DDJ-400"],
   "credits": "From the Pioneer DDJ-400 mapping of Mixxx by Warker, nschloe, dj3730, jusko, tiesjan (GPL-2.0-or-later).",
-  "mixesHeadphones": true,
   "driver": "pioneer",
   "channels": {
     "deck": [0, 1],

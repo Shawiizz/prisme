@@ -191,8 +191,6 @@ pub struct MixerView {
     /// -1 full left, 1 full right.
     pub crossfader: f32,
     pub cue_mix: f32,
-    /// The controller the headphones are plugged into mixes the cue and the master in them.
-    pub headphones_mixed: bool,
     pub split_cue: bool,
     pub headphone_gain: f32,
     /// The curve that cuts only at the ends (else the smooth one).
@@ -346,7 +344,6 @@ pub(crate) mod fixtures {
                 internal: true,
                 crossfader: 0.0,
                 cue_mix: 0.0,
-                headphones_mixed: false,
                 split_cue: false,
                 headphone_gain: 1.0,
                 sharp_curve: false,

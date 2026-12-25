@@ -44,8 +44,7 @@ pub struct Fader {
 pub struct MixerKnobs {
     /// The crossfader, from 0 (left) to 1, back in the middle.
     pub crossfader: Fader,
-    /// None while the controller the headphones are plugged into mixes them.
-    pub cue_mix: Option<Knob>,
+    pub cue_mix: Knob,
     pub headphones: Knob,
     pub main: Knob,
     pub balance: Knob,
@@ -78,8 +77,7 @@ pub fn mixer(view: &View) -> MixerKnobs {
     let knob = |action, reads, home| Knob { at: at(Target::Mixer(action), view), reads, home };
     MixerKnobs {
         crossfader: Fader { at: at(Target::Mixer(MixerAction::Crossfader), view), home: CENTRE },
-        cue_mix: (!mixer.headphones_mixed)
-            .then(|| knob(MixerAction::CueMix, Readout::percent(mixer.cue_mix), 0.0)),
+        cue_mix: knob(MixerAction::CueMix, Readout::percent(mixer.cue_mix), 0.0),
         headphones: knob(MixerAction::Headphones, Readout::db(mixer.headphone_gain), headphone_knob(1.0)),
         main: knob(MixerAction::Main, Readout::db(mixer.main_gain), 1.0),
         balance: knob(MixerAction::Balance, Readout::balance(mixer.balance), CENTRE),
@@ -130,9 +128,6 @@ mod tests {
         assert_eq!(knobs.headphones.reads, Readout::Db(Some(0.0)));
         assert_eq!((knobs.mic.at, knobs.mic.reads), (1.0, Readout::Db(Some(12.0))));
         assert_eq!(knobs.mic.home, 0.75);
-        let home = |knob: Option<Knob>| knob.map(|k| k.home);
-        assert_eq!((knobs.main.home, home(knobs.cue_mix), knobs.balance.home), (1.0, Some(0.0), 0.5));
-        view.mixer.headphones_mixed = true;
-        assert_eq!(mixer(&view).cue_mix, None, "the controller's own knob");
+        assert_eq!((knobs.main.home, knobs.cue_mix.home, knobs.balance.home), (1.0, 0.0, 0.5));
     }
 }

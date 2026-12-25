@@ -1,15 +1,12 @@
 //! Keeps the audio going, with the decks where they were: restarts it when its device
 //! comes back after a loss, when the engine failed, or when the driver stopped calling it,
-//! moves it to the saved devices once they appear (the audio started on the default ones
-//! because the interface was off) and to a device made for DJs plugged in while nothing plays or
-//! that Windows moved the sound to, follows Windows' default output when it plays on it, starts
-//! it when devices appear if there was none, and on the saved devices once the DJ lets Prisme
-//! listen to their inputs or open their USB card.
+//! moves it to the devices of the rig once they are there (the audio started without them because
+//! the interface was off), starts it when devices appear if there was none, and once the DJ lets
+//! Prisme listen to their inputs or open their USB card. Where the time is kept by what the system
+//! plays on by default, it follows it.
 
 use crate::audio_host::{devices_available, main_stream};
-use crate::commands::audio::{
-    apply_rig, restart_planned_audio, start_audio_instead_of, start_audio_unless_running,
-};
+use crate::commands::audio::{restart_planned_audio, start_audio_instead_of, start_audio_unless_running};
 use crate::dto::AudioSettings;
 use crate::input_access;
 use crate::rig::audio::settings_of;
@@ -21,7 +18,7 @@ use prisme_audio_io::{
 use std::collections::VecDeque;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 use tracing::{error, info, warn};
 
 const CHECK: Duration = Duration::from_millis(500);
@@ -36,8 +33,6 @@ const MAX_RESTARTS: usize = 3;
 const RESTART_WINDOW: Duration = Duration::from_secs(60);
 /// Looks for the saved devices after the system's devices changed.
 const LOOKS_AFTER_A_CHANGE: u32 = 5;
-/// The page is told the name of the device the sound moved to by itself.
-pub const SOUND_MOVED_EVENT: &str = "sound-moved";
 
 pub fn start(app: AppHandle) {
     std::thread::Builder::new()
@@ -92,22 +87,19 @@ pub fn start(app: AppHandle) {
                 silent = false;
                 if lost {
                     info!("audio device lost, waiting for it to come back");
-                    recover(&app, &state, &settings, &mut plugs);
+                    recover(&state, &settings, &mut plugs);
                     last_periods = None;
                     continue;
                 }
                 let look = answered || plugs.moving() || last_look.elapsed() >= RETRY;
                 if look {
                     last_look = Instant::now();
-                    if take_what_is_plugged(&app, &state, &mut plugs) {
-                        last_periods = None;
-                        continue;
-                    }
+                    look_at_what_is_plugged(&state, &mut plugs);
                 }
                 // a controller comes in several times, and Windows may play on it meanwhile
                 if look && !plugs.moving() {
                     let plan = state.rig_plan();
-                    state.follow_headphones(&plan);
+                    state.follow_volumes(&plan);
                     let saved = settings_of(&plan);
                     if take_the_card_let_go(&state, id, &saved, &settings) {
                         last_periods = None;
@@ -115,11 +107,6 @@ pub fn start(app: AppHandle) {
                     }
                     if saved == settings {
                         devices = None;
-                    } else if saved.same_on(&settings, prisme_audio_io::default_output().as_ref()) {
-                        // the computer's own card, whether the system plays on it by default or not
-                        if let Some(session) = lock(&state.session).as_mut().filter(|s| s.id == id) {
-                            session.settings = saved;
-                        }
                     } else if move_to_saved(&state, id, &saved, &settings, &mut devices, &mut looks_left) {
                         last_periods = None;
                         continue;
@@ -272,8 +259,7 @@ fn start_when_devices_change(state: &AppState, devices: &mut Option<Vec<Present>
         return;
     }
     *devices = Some(now);
-    state.rig_forget_devices();
-    state.rig_autowire();
+    state.rig_devices_changed();
     let saved = state.rig_settings();
     let defaults = AudioSettings { simulate: saved.simulate, ..Default::default() };
     let started =
@@ -309,42 +295,29 @@ impl Plugs {
         self.seen != self.told
     }
 
-    /// Looks at what is plugged in `now`: once it has changed and is still so, whether anything
-    /// came. The first look tells nothing.
-    fn look(&mut self, now: (Vec<Present>, Vec<Plugged>)) -> Option<bool> {
+    /// Looks at what is plugged in `now`: whether it has changed and is still so. The first look
+    /// tells nothing.
+    fn look(&mut self, now: (Vec<Present>, Vec<Plugged>)) -> bool {
         let still = self.seen.as_ref() == Some(&now);
         self.seen = Some(now);
         if self.told.is_none() {
             self.told.clone_from(&self.seen);
         }
-        let ((cards, controllers), (old_cards, old_controllers)) = (self.seen.as_ref()?, self.told.as_ref()?);
-        if !still || !self.moving() {
-            return None;
+        let changed = still && self.moving();
+        if changed {
+            self.told.clone_from(&self.seen);
         }
-        let arrived = cards.iter().any(|c| !old_cards.contains(c))
-            || controllers.iter().any(|c| !old_controllers.contains(c));
-        self.told.clone_from(&self.seen);
-        Some(arrived)
+        changed
     }
 }
 
-/// Looks at the devices plugged in: the rig follows, and the audio if its cables changed. Whether
-/// they did.
-fn take_what_is_plugged(app: &AppHandle, state: &AppState, plugs: &mut Plugs) -> bool {
+/// Looks at the devices plugged in: those that came or went are told to the page, and the cables to
+/// them are live again or wait.
+fn look_at_what_is_plugged(state: &AppState, plugs: &mut Plugs) {
     let controllers = lock(&state.rig_controllers).clone();
-    let Some(arrived) = plugs.look((system_devices(), controllers)) else { return false };
-    let change = state.rig_devices_changed(arrived);
-    if !change.wired {
-        return false;
+    if plugs.look((system_devices(), controllers)) {
+        state.rig_devices_changed();
     }
-    if let Err(e) = apply_rig(state) {
-        warn!("the audio could not follow the devices plugged in: {e}");
-    }
-    if let Some(device) = change.moved_to {
-        info!("the sound goes to {device}, just plugged in");
-        let _ = app.emit(SOUND_MOVED_EVENT, device);
-    }
-    true
 }
 
 /// Starts the audio again after a device was lost: on the devices the rig has now if the audience
@@ -352,13 +325,13 @@ fn take_what_is_plugged(app: &AppHandle, state: &AppState, plugs: &mut Plugs) ->
 /// else on `settings` until their device is back, unless other settings start the audio meanwhile
 /// (the user picked other devices): at once when the DJ answers for a USB card, which Android
 /// asks for again once plugged in again.
-fn recover(app: &AppHandle, state: &AppState, settings: &AudioSettings, plugs: &mut Plugs) {
+fn recover(state: &AppState, settings: &AudioSettings, plugs: &mut Plugs) {
     let mut waits = std::iter::repeat_n(QUICK_RETRY, QUICK_RETRIES).chain(std::iter::repeat(RETRY));
     // each reason told once: the device may stay away for hours
     let mut told = String::new();
     loop {
         let answers = usb_asks::answers();
-        take_what_is_plugged(app, state, plugs);
+        look_at_what_is_plugged(state, plugs);
         let plan = state.rig_plan();
         let wanted = if plan.missing.is_none() { settings_of(&plan) } else { settings.clone() };
         match start_audio_unless_running(state, &wanted) {
@@ -422,21 +395,20 @@ mod tests {
             card: Card { id: id.into(), name: id.into(), kind: CardKind::Plugged },
         };
         let model = crate::controller_profiles::of("DDJ-FLX4").expect("a DDJ-FLX4");
-        let controller = || Plugged::of(&model, Some("DDJ-FLX4"), true);
+        let key = || prisme_rig::DeviceKey::new("ddj-flx4");
+        let controller = || Plugged::of(&model, key(), Some("DDJ-FLX4"), prisme_rig::Access::Open);
         let mut plugs = Plugs::default();
         let alone = || (vec![card("speakers")], Vec::new());
-        assert_eq!(plugs.look(alone()), None, "as it was at the start");
-        assert_eq!(plugs.look(alone()), None);
+        assert!(!plugs.look(alone()) && !plugs.look(alone()), "as it was at the start");
         assert!(!plugs.moving());
         // the controller's card comes first, its MIDI after
-        assert_eq!(plugs.look((vec![card("speakers"), card("FLX4")], Vec::new())), None);
+        assert!(!plugs.look((vec![card("speakers"), card("FLX4")], Vec::new())));
         assert!(plugs.moving());
         let both = || (vec![card("speakers"), card("FLX4")], vec![controller()]);
-        assert_eq!(plugs.look(both()), None);
-        assert_eq!(plugs.look(both()), Some(true));
-        assert_eq!(plugs.look(both()), None, "told once");
-        assert_eq!(plugs.look(alone()), None);
-        assert_eq!(plugs.look(alone()), Some(false), "gone");
+        assert!(!plugs.look(both()));
+        assert!(plugs.look(both()));
+        assert!(!plugs.look(both()), "told once");
+        assert!(!plugs.look(alone()) && plugs.look(alone()), "gone");
     }
 
     #[test]

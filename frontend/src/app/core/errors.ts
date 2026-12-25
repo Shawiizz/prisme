@@ -37,17 +37,15 @@ const TEXTS: { [C in Code]: (e: Of<C>) => string } = {
   noPreviewOutput: () =>
     t('No headphones of their own to preview in: cable them in the connections'),
   noRecordSource: () =>
-    t(
-      'Nothing to record: in the connections, add Recording and cable the output of your mixer to it',
-    ),
+    t('Nothing to record: in the connections, cable the output of your mixer to Recording'),
   deckPlays: (e) =>
     e.eject
       ? t('Deck {deck} is playing: its track stays on it', onDeck(e.deck))
       : t('Deck {deck} is playing: nothing is loaded on it', onDeck(e.deck)),
   confirmReplace: (e) => t('Deck {deck} is playing', onDeck(e.deck)),
-  confirmInput: (e) => t('Plug {name} into the decks?', { name: e.device }),
   recordHolds: (e) => t('The record holds deck {deck} in ABS', onDeck(e.deck)),
-  noDeckInput: () => t('No sound card plugged in has inputs for the decks'),
+  noDeckInput: (e) =>
+    t('Nothing comes into deck {deck}: cable an input to it in the connections', onDeck(e.deck)),
   folderNotFound: () => t('This folder cannot be found'),
   folderAlreadyIn: (e) => t('Already among your folders, in {folder}', e),
   folderHoldsAnother: (e) => t('It holds {folder}, already one of your folders', e),

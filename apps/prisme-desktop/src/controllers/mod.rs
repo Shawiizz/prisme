@@ -35,8 +35,9 @@ use prisme_control::driver::Driver;
 use prisme_control::hid::{self, Field, Learnt};
 use prisme_control::{
     nearest, Control, Event, Hold, LightValue, Mapping, Mappings, Model, Owner, ProfileControl, Reader,
-    ShownRoom, Target, TargetId,
+    ShownRoom, Target, TargetId, Wires,
 };
+use prisme_rig::DeviceKey;
 use prisme_session::JsonFile;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -208,8 +209,10 @@ struct Connection {
     device: String,
     /// The port it was opened on: the same name, or with a number Windows added.
     port: String,
-    /// Its profile, as chosen when it opened or when the profiles were read again.
+    /// Its profile, as chosen when it opened or when the profiles were read again, wired as `wires`
+    /// say.
     profile: Option<Arc<Model>>,
+    wires: Wires,
     /// The steps of a turn of its jog wheels, as its profile says, shared with its reader.
     jog_steps: JogSteps,
     link: Link,
@@ -355,6 +358,13 @@ pub struct Controllers {
     just_learnt: Mutex<Option<(Mapping, Instant)>>,
     reader: Mutex<Reader>,
     connections: Mutex<Vec<Connection>>,
+    /// The controllers in use that did not open: another program holds them.
+    held: Mutex<BTreeSet<String>>,
+    /// What each controller is wired to, by the name its cables have for it.
+    wires: Mutex<HashMap<DeviceKey, Wires>>,
+    /// Every controller is wired straight, whatever its cables.
+    #[cfg(test)]
+    straight: bool,
     holdings: Mutex<Vec<Holding>>,
     keys: Mutex<KeyWays>,
     /// The fields of each HID controller's reports its mappings read.
@@ -561,6 +571,7 @@ mod tests {
     use prisme_actions::position::output;
     use prisme_actions::view::View;
     use prisme_control::{Encoding, FaderSet, Modes, ProfileControl, ON, SHIFT};
+    use prisme_rig::Access;
 
     #[test]
     fn a_controller_is_found_under_another_alsa_address() {
@@ -616,7 +627,7 @@ mod tests {
     const PAD: Control = Control::note(0, 36);
 
     fn controllers() -> Controllers {
-        Controllers::new(JsonFile::in_memory(ControllerSetup::default()))
+        Controllers::wired_straight(JsonFile::in_memory(ControllerSetup::default()))
     }
 
     /// `target` driven to `value`, where it is performed.
@@ -887,7 +898,8 @@ mod tests {
         let c = controllers();
         let jog = JogSteps::new(c.jog_steps_per_turn("VCI-100"));
         let link = Link::Sent(Vec::new());
-        let connection = Connection::new("VCI-100", "VCI-100".into(), None, jog.clone(), link);
+        let connection =
+            Connection::new("VCI-100", "VCI-100".into(), None, Wires::STRAIGHT, jog.clone(), link);
         lock(&c.connections).push(connection);
         c.save(|s| s.device("VCI-100").profile = Some("vestax-vci-100-hile.json".into()));
         c.profiles_changed();
@@ -907,6 +919,19 @@ mod tests {
         let c = controllers();
         assert_eq!(c.route("DDJ-SB2", parse(&[0x90, 0x0b, 127]).unwrap(), 0.0), None);
         assert!(c.mappings().all().is_empty());
+    }
+
+    #[test]
+    fn a_controller_another_program_holds_is_told_from_one_turned_off() {
+        let c = controllers();
+        assert_eq!(c.access("DDJ-SB2"), Access::Unopened);
+        c.save(|s| s.device("DDJ-SB2").used = Use::Always);
+        c.note_held("DDJ-SB2", &Err(AppError::Other("in use".into())));
+        assert_eq!(c.access("2- DDJ-SB2"), Access::Held, "on another USB port too");
+        c.note_held("DDJ-SB2", &Ok(()));
+        assert_eq!(c.access("DDJ-SB2"), Access::Unopened);
+        c.decline("DDJ-SB2");
+        assert_eq!(c.access("DDJ-SB2"), Access::Off);
     }
 
     #[test]
@@ -1325,7 +1350,8 @@ mod tests {
     fn a_connection_shows_its_lights_as_they_change_in_the_room_it_keeps() {
         let c = with_mappings([with(mapping(PAD, "deck1.play"), lit(ON, 10))]);
         let link = Link::Sent(Vec::new());
-        let mut connection = Connection::new("DDJ", "DDJ".into(), None, JogSteps::new(720.0), link);
+        let jog = JogSteps::new(720.0);
+        let mut connection = Connection::new("DDJ", "DDJ".into(), None, Wires::STRAIGHT, jog, link);
         let mut playing = view();
         c.show_on(&mut connection, &playing);
         assert_eq!(connection.lit.shown[&PAD], 0);

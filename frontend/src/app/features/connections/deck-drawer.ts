@@ -5,8 +5,8 @@ import { PreferencesService } from '../../core/services/preferences.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { deckLetter } from '../../shared/time';
 import { Choice, ConnectionChoice, ConnectionSet, ConnectionSwitch } from './connection-set';
-import { SIGNALS } from './connections-model';
 import { RecordScope } from './record-scope';
+import { SIGNALS } from './signals';
 import type { Rpm } from '../../core/models/backend';
 
 /** What comes into a deck: the signal of its record, which record it is, how fast it turns, what

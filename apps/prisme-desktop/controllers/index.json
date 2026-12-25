@@ -606,13 +606,13 @@
       "format": 5
     },
     "pioneer-ddj-400.json": {
-      "sha256": "0e41483a49685eb79edd0d7233b3568f36c6409837737051bf089f672b06dfe6",
-      "revision": 7,
+      "sha256": "444dedc81b6845e9dd8a8a5eedacb0ee023d48915180b87dd97ed773f8ce9876",
+      "revision": 8,
       "format": 6
     },
     "pioneer-ddj-flx10.json": {
-      "sha256": "6389c2f9262aafa94715f3202f9f931084ffaea48125b0d03866abd87bc3fdee",
-      "revision": 4,
+      "sha256": "c782ba9907079d78fed94798eee16ac813d91d87b434409124f8ffd331b2a21b",
+      "revision": 5,
       "format": 6
     },
     "pioneer-ddj-flx2.json": {
@@ -621,18 +621,18 @@
       "format": 5
     },
     "pioneer-ddj-flx4.json": {
-      "sha256": "94fba4fdfa0fb9d638581beb68fd8e4d48e2228e80a52cac56215c822607f067",
-      "revision": 8,
+      "sha256": "39d0c7495f9deab3d2a1ca25319eb3b2a7dcf5817bda6ce316c5f3a89931ecc7",
+      "revision": 9,
       "format": 6
     },
     "pioneer-ddj-sb.json": {
-      "sha256": "380ee7d8048d1609ea3f75ce40236395095ae363f6703bd3fb7bad8668083f96",
-      "revision": 6,
+      "sha256": "66bfca095688f098dd076c81a19c1512f5ab1297c77cd487dc3cacaea95a0a46",
+      "revision": 7,
       "format": 6
     },
     "pioneer-ddj-sb2.json": {
-      "sha256": "5744cf63d7c1bfae06082c5169dd6d2621ad0f8e7a9f596acabf3b3accb6e0d7",
-      "revision": 9,
+      "sha256": "1bbcb1f6220eeb81f53c8bf463ab350eafa1deb549e13b56a0f2d384de6bff35",
+      "revision": 10,
       "format": 6
     },
     "pioneer-ddj-sb3.json": {
@@ -641,8 +641,8 @@
       "format": 6
     },
     "pioneer-ddj-sx.json": {
-      "sha256": "6f7a43c7da10b00aafc3619ed1080fa69ca82fcbb43bbc310efab88d2e3a31a2",
-      "revision": 6,
+      "sha256": "77bc4d87aa91ee8026818e2496000a087e35e1b7775b88db59644ed88aaba435",
+      "revision": 7,
       "format": 6
     },
     "reloop-beatmix-2-4-mk2.json": {

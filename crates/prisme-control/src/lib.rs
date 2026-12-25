@@ -22,6 +22,7 @@ mod reader;
 mod schema;
 mod source;
 mod target;
+mod wires;
 
 pub use id::{Id, SourceId, TargetId};
 pub use label::{Label, Param};
@@ -49,3 +50,4 @@ pub use target::{
     LibraryAction, MixerAction, MixerSwitch, Owner, SampleAction, Side, StemPart, Target, Turn, UnitAction,
     UnitOn, Unknown, CUTS, FX_KNOBS, FX_SLOTS, HOT_CUES, MAX_DECKS, ROLLS, SAMPLE_SLOTS, SLICES,
 };
+pub use wires::Wires;

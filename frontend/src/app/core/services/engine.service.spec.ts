@@ -236,59 +236,6 @@ describe('EngineService', () => {
     });
   });
 
-  describe('a deck put on its record while nothing comes into it', () => {
-    afterEach(() => clearMocks());
-
-    const nothing = (target: string | null) => ({
-      code: 'confirmInput',
-      deck: 1,
-      device: 'UMC404HD',
-      target,
-    });
-
-    it('asks to plug a card in, the action of a controller performed again once the DJ says so', async () => {
-      const confirm = vi.spyOn(TestBed.inject(ConfirmService), 'ask');
-      confirm.mockResolvedValueOnce(false);
-      expect(await engine.failed(nothing('deck2.vinyl.on'))).toBe(false);
-      expect(calls).toEqual([]);
-      expect(engine.error()).toBeNull();
-      confirm.mockResolvedValueOnce(true);
-      expect(await engine.failed(nothing('deck2.vinyl.on'))).toBe(true);
-      expect(confirm).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          title: 'Plug UMC404HD into the decks?',
-          detail: expect.stringContaining('Nothing comes into deck B'),
-        }),
-      );
-      expect(calls).toEqual([
-        [
-          'perform_action',
-          {
-            target: 'deck2.vinyl.on',
-            value: 1,
-            confirmed: true,
-            track: null,
-          },
-        ],
-      ]);
-    });
-
-    it('chooses the mode of the deck again once the DJ says so', async () => {
-      vi.mocked(engine.call).mockRestore();
-      const asked: unknown[] = [];
-      mockIPC((command, args) => {
-        asked.push([command, args]);
-        if (!(args as { confirmed: boolean }).confirmed) throw nothing(null);
-      });
-      vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValueOnce(true);
-      expect(await engine.setDeckMode(1, 'absolute')).toBe(true);
-      expect(asked).toEqual([
-        ['set_deck_mode', { deck: 1, mode: 'absolute', confirmed: false }],
-        ['set_deck_mode', { deck: 1, mode: 'absolute', confirmed: true }],
-      ]);
-    });
-  });
-
   it('reports a state it fails to take, and listens anew, told all again', async () => {
     vi.useFakeTimers();
     const channels: Channel<StatusChanges>[] = [];

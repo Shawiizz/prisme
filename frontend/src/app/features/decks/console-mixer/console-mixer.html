@@ -50,15 +50,13 @@
         <rect x="2" y="10" width="3" height="4" rx="1" />
         <rect x="11" y="10" width="3" height="4" rx="1" />
       </svg>
-      @if (mixer.knobs().cueMix; as mix) {
-        <app-knob
-          label="MIX"
-          appAssignControl="mixer.cueMix"
-          [labelTitle]="'Headphones: cued decks or master' | t"
-          [state]="mix"
-          (valueChange)="mixer.setCueMix($event)"
-        />
-      }
+      <app-knob
+        label="MIX"
+        appAssignControl="mixer.cueMix"
+        [labelTitle]="'Headphones: cued decks or master' | t"
+        [state]="mixer.knobs().cueMix"
+        (valueChange)="mixer.setCueMix($event)"
+      />
       <app-knob
         label="LEVEL"
         appAssignControl="mixer.headphones"

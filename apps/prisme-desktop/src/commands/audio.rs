@@ -5,7 +5,7 @@ use crate::error::{AppError, AppResult};
 use crate::rig::audio::settings_of;
 use crate::state::{lock, AppState, Refused, Section};
 use prisme_audio_io::{latency, usb_asks, DeviceRef, StreamSettings};
-use prisme_rig::{DeviceKey, Handle, Plan};
+use prisme_rig::{DeviceKey, Plan, Stream};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 use tracing::{error, warn};
@@ -42,7 +42,7 @@ pub fn apply_rig(state: &AppState) -> AppResult<()> {
             Err(AppError::UsbAsked { .. }) if Instant::now() < deadline => {
                 usb_asks::wait_for_answer(answers, deadline.saturating_duration_since(Instant::now()));
             }
-            // the devices of the rig are not there to open: the defaults play meanwhile
+            // the devices of the rig are not there to open: the default one keeps the time meanwhile
             Err(AppError::DeviceNotFound { .. }) => {
                 start(state, &wanted.on_default_devices())?;
                 break;
@@ -67,18 +67,6 @@ pub async fn restart_audio(app: AppHandle) -> AppResult<()> {
         start_audio(&state, &state.rig_settings()).map(drop)
     })
     .await
-}
-
-/// Plugs the inputs of a sound card into the decks: of the one the sound plays on if it has some,
-/// else of the best there is. The audio restarts if it must.
-pub fn plug_decks(state: &AppState) -> AppResult<()> {
-    let plugged = state.edit_rig(|rig, devices, ctx| {
-        rig.input_device(devices).is_some_and(|device| rig.plug_decks(device, ctx))
-    });
-    if !plugged {
-        return Err(AppError::NoDeckInput);
-    }
-    apply_rig(state)
 }
 
 /// (Re)starts the audio and restores the decks where they were, playing if they were.
@@ -165,13 +153,14 @@ fn card_alone(state: &AppState, device: &DeviceKey) -> Option<StreamSettings> {
     let setup = state.rig().setup_of(device);
     let devices = state.rig_devices();
     let driver = devices.iter().find(|d| d.key == *device)?.driver(setup.driver)?;
-    let reached = |handle: &Option<Handle>| {
-        handle.as_ref().map(|h| DeviceRef { id: h.id.clone(), name: h.name.clone() })
+    let reached = |side: &[Stream]| {
+        let handle = side.first()?.handle.as_ref()?;
+        Some(DeviceRef { id: handle.id.clone(), name: handle.name.clone() })
     };
     Some(StreamSettings {
         backend: driver.backend,
-        output_device: reached(&driver.output),
-        input_device: reached(&driver.input),
+        output_device: reached(&driver.outputs),
+        input_device: reached(&driver.inputs),
         buffer_frames: setup.buffer_frames,
     })
 }
@@ -204,7 +193,7 @@ fn start(state: &AppState, settings: &AudioSettings) -> AppResult<AudioInfo> {
 }
 
 /// The plan the audio of `settings` plays by: the rig's if the devices are those it asks for, else
-/// the software mixer on the default devices.
+/// nothing is heard of the decks, which play on the time of the default device.
 fn plan_for(state: &AppState, settings: &AudioSettings) -> Plan {
     let plan = state.rig_plan();
     if settings.same_devices(&settings_of(&plan)) {

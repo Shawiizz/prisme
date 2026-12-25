@@ -1,11 +1,12 @@
-//! The devices there are to wire: what the system offers, and the controllers that go with them.
+//! The devices there are to wire: the sound devices the system offers, and the controllers.
 
+use crate::ports::Span;
 use prisme_audio_io::Backend;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
-/// What tells a device from another, kept from one plug to the next: its card as the system
-/// tells it apart (see `prisme_audio_io::Card`).
+/// What tells a device from another, kept from one plug to the next: its name, whatever port it is
+/// plugged into.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(transparent)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(type = "string"))]
@@ -29,94 +30,139 @@ impl fmt::Display for DeviceKey {
 
 /// A device of a driver, as its system names it: by its id it is found again, by its name too
 /// where the id changed (see `prisme_audio_io::DeviceRef`).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "DeviceHandle"))]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Handle {
     pub id: String,
     pub name: String,
 }
 
-/// One way to reach a device's sound, a driver's.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+/// A side of a device: what it plays, or what comes in by it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigDriver"))]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "DeviceSide"))]
+pub enum Side {
+    Inputs,
+    Outputs,
+}
+
+/// Channels a driver opens at once: an endpoint of the system, or a side of a card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Stream {
+    /// None for what the system plays on, or listens to, by default.
+    pub handle: Option<Handle>,
+    /// What the system calls it on its card ("OUT 1-2").
+    pub name: String,
+    pub channels: u16,
+}
+
+/// One way to reach a device's sound, a driver's.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Driver {
     pub backend: Backend,
-    /// Its outputs, if it has some.
-    pub output: Option<Handle>,
-    pub input: Option<Handle>,
-    /// How many channels each side has.
-    pub outputs: u16,
-    pub inputs: u16,
+    /// Its outputs, the channels of a stream numbered after those of the one before.
+    pub outputs: Vec<Stream>,
+    pub inputs: Vec<Stream>,
     pub sample_rate: u32,
     /// The periods the driver accepts (frames), when it says.
     pub buffer_range: Option<(u32, u32)>,
 }
 
-/// A half of a controller that has a deck either side of its mixer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ControllerHalf"))]
-pub enum Half {
-    Left,
-    Right,
+impl Driver {
+    pub fn streams(&self, side: Side) -> &[Stream] {
+        match side {
+            Side::Inputs => &self.inputs,
+            Side::Outputs => &self.outputs,
+        }
+    }
+
+    pub fn channels(&self, side: Side) -> usize {
+        self.streams(side).iter().map(|s| usize::from(s.channels)).sum()
+    }
+
+    /// The stream `span` is on, all of it, and where `span` begins there.
+    pub fn stream_at(&self, side: Side, span: Span) -> Option<(&Stream, usize)> {
+        let first = usize::from(span.first);
+        let mut offset = 0;
+        self.streams(side).iter().find_map(|stream| {
+            let from = offset;
+            offset += usize::from(stream.channels);
+            (from <= first && span.end() <= offset).then(|| (stream, first - from))
+        })
+    }
+
+    /// What can be cabled of a side, with the stream it is on: channels two by two, and the one
+    /// left alone of an input.
+    pub fn spans(&self, side: Side) -> Vec<(Span, &Stream)> {
+        let mut offset = 0;
+        let mut spans = Vec::new();
+        for stream in self.streams(side) {
+            let pairs = (0..stream.channels / 2).map(|n| Span { first: offset + 2 * n, stereo: true });
+            let alone = (stream.channels % 2 == 1 && side == Side::Inputs)
+                .then(|| Span::mono(offset + stream.channels - 1));
+            spans.extend(pairs.chain(alone).map(|span| (span, stream)));
+            offset += stream.channels;
+        }
+        spans
+    }
 }
 
-/// A part of a controller, and the decks it drives.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// Whether what a controller sends reaches Prisme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ControllerSide"))]
-pub struct ControllerSide {
-    /// None for a controller all in one block.
-    pub half: Option<Half>,
-    pub decks: Vec<u8>,
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "ControllerAccess"))]
+pub enum Access {
+    /// It is not opened yet.
+    #[default]
+    Unopened,
+    Open,
+    /// Another program holds it.
+    Held,
+    /// The DJ turned it off.
+    Off,
 }
 
-/// A controller that comes with a device: one USB cable carries its MIDI and its sound.
+/// A controller, and what of it can be wired.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigController"))]
 pub struct Controller {
+    /// How its cables name it.
+    pub key: DeviceKey,
     /// The MIDI or HID port it is opened on; none while only its card is there, which the system
     /// may show first.
     pub port: Option<String>,
     /// What Prisme knows it as.
     pub model: String,
-    /// Its faders and crossfader are for the software to mix by: it has no mixer of its own.
+    /// The decks it has, as it numbers them (0 for its first).
+    pub decks: Vec<u8>,
+    /// It has a deck either side of its mixer: its first and its third on the left.
+    pub two_sides: bool,
+    /// It has keys, or faders, of no deck.
+    pub mixer: bool,
+    /// It has no mixer of its own: its card is for its speakers and its headphones.
     pub mixes_in_software: bool,
-    /// It mixes the cue and the master itself in the headphones plugged into it.
-    pub mixes_headphones: bool,
-    pub sides: Vec<ControllerSide>,
-    /// It is open: Prisme does what it sends.
-    pub open: bool,
+    pub access: Access,
 }
 
-/// A device plugged in now: a sound card, and the controller that goes with it, or a controller
-/// alone (its `drivers` then empty).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigDevice"))]
+/// A device plugged in now: something that plays or listens, the controller that comes with it, or
+/// a controller alone (its `drivers` then empty).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Device {
     pub key: DeviceKey,
     pub name: String,
+    /// The card it is of, where its name does not say: for what is in the computer.
+    pub card: Option<String>,
+    /// It is in the computer, or in a program of it.
+    pub computer: bool,
     /// The drivers that reach it, the best first.
     pub drivers: Vec<Driver>,
     pub controller: Option<Controller>,
-    /// The computer's own sound.
-    pub computer: bool,
-    /// It is part of the computer, or of no hardware (a virtual card), where the system tells.
-    pub built_in: bool,
 }
 
 impl Device {
     /// What the DJ calls it: the controller it is, else the card.
     pub fn title(&self) -> &str {
         self.controller.as_ref().map_or(&self.name, |c| &c.model)
-    }
-
-    /// What the rig keeps of it to tell it again.
-    pub fn known(&self) -> Known {
-        Known { key: self.key.clone(), name: self.title().to_owned(), all_in_one: self.all_in_one() }
     }
 
     /// The driver `chosen` if the device has it, else the best.
@@ -129,44 +175,12 @@ impl Device {
         self.drivers.sort_by_key(|d| d.backend != Backend::SYSTEM);
     }
 
-    pub fn outputs(&self, chosen: Option<Backend>) -> usize {
-        self.driver(chosen).map_or(0, |d| usize::from(d.outputs))
-    }
-
-    pub fn inputs(&self, chosen: Option<Backend>) -> usize {
-        self.driver(chosen).map_or(0, |d| usize::from(d.inputs))
-    }
-
-    /// Its inputs a turntable can be plugged into: the only pair of a controller is its
-    /// microphone's.
-    pub fn line_inputs(&self, chosen: Option<Backend>) -> usize {
-        match self.inputs(chosen) {
-            0..=2 if self.controller.is_some() => 0,
-            inputs => inputs,
-        }
-    }
-
-    /// A controller that is open and drives `deck`.
-    pub fn drives(&self, deck: u8) -> bool {
-        let controller = self.controller.as_ref().filter(|c| c.open);
-        controller.is_some_and(|c| c.sides.iter().any(|side| side.decks.contains(&deck)))
-    }
-
-    /// A controller with no mixer of its own, whose faders are Prisme's.
-    pub fn all_in_one(&self) -> bool {
-        self.controller.as_ref().is_some_and(|c| c.mixes_in_software)
-    }
-
-    /// An interface made for DJs: four outputs, or more through a driver that shows the card's
-    /// own channels and not a computer's speakers: outputs 3-4 are the headphones' there, and
-    /// not the centre and the subwoofer of a surround. Nothing built into the computer is one, nor
-    /// whatever plays the computer's own sound.
-    pub fn dj_interface(&self, chosen: Option<Backend>) -> bool {
-        let Some(driver) = self.driver(chosen).filter(|_| !self.built_in && !self.computer) else {
-            return false;
-        };
-        let own_channels = matches!(driver.backend, Backend::Asio | Backend::Usb | Backend::WasapiExclusive);
-        driver.outputs >= 4 && (driver.outputs == 4 || own_channels)
+    /// What the rig keeps of it to show its cables while it is away.
+    pub fn known(&self) -> Known {
+        let controller =
+            self.controller.clone().map(|c| Controller { port: None, access: Access::Unopened, ..c });
+        let Device { key, name, card, computer, .. } = self.clone();
+        Known { key, name, card, computer, controller }
     }
 }
 
@@ -177,9 +191,17 @@ impl Device {
 pub struct Known {
     pub key: DeviceKey,
     pub name: String,
-    /// It is a controller Prisme mixes for (see [`Device::all_in_one`]).
-    #[serde(default)]
-    pub all_in_one: bool,
+    pub card: Option<String>,
+    pub computer: bool,
+    pub controller: Option<Controller>,
+}
+
+impl Known {
+    /// The device it was, with no driver to reach it.
+    pub fn away(&self) -> Device {
+        let Known { key, name, card, computer, controller } = self.clone();
+        Device { key, name, card, computer, drivers: Vec::new(), controller }
+    }
 }
 
 /// What the DJ chose for a device.
@@ -193,19 +215,25 @@ pub struct Setup {
     pub buffer_frames: Option<u32>,
 }
 
-#[cfg(test)]
-pub(crate) mod testing {
+#[cfg(any(test, feature = "testing"))]
+pub mod testing {
+    //! Devices for the tests.
+
     use super::*;
 
+    pub fn stream(name: &str, channels: u16) -> Stream {
+        Stream { handle: Some(Handle { id: name.into(), name: name.into() }), name: name.into(), channels }
+    }
+
+    /// A driver with a stream of `outputs` channels and one of `inputs`, those that have any.
     pub fn driver(backend: Backend, outputs: u16, inputs: u16) -> Driver {
-        let handle =
-            |kind: &str| Handle { id: format!("{backend}-{kind}"), name: format!("{backend} {kind}") };
+        let side = |kind: &str, channels: u16| {
+            (channels > 0).then(|| stream(&format!("{backend} {kind}"), channels)).into_iter().collect()
+        };
         Driver {
             backend,
-            output: (outputs > 0).then(|| handle("out")),
-            input: (inputs > 0).then(|| handle("in")),
-            outputs,
-            inputs,
+            outputs: side("out", outputs),
+            inputs: side("in", inputs),
             sample_rate: 48_000,
             buffer_range: None,
         }
@@ -213,27 +241,38 @@ pub(crate) mod testing {
 
     /// A sound card on the system's driver.
     pub fn card(name: &str, outputs: u16, inputs: u16) -> Device {
+        let own = |mut driver: Driver| {
+            for stream in driver.outputs.iter_mut().chain(&mut driver.inputs) {
+                stream.handle = Some(Handle { id: format!("{name} {}", stream.name), name: name.into() });
+            }
+            driver
+        };
         Device {
             key: DeviceKey::new(name),
             name: name.to_owned(),
-            drivers: vec![driver(Backend::Wasapi, outputs, inputs)],
-            controller: None,
+            card: None,
             computer: false,
-            built_in: false,
+            drivers: vec![own(driver(Backend::SYSTEM, outputs, inputs))],
+            controller: None,
         }
     }
 
-    /// A controller and its sound card, a microphone's pair of inputs on it, `mixes_in_software`
-    /// if it has no mixer of its own.
-    pub fn controller(name: &str, outputs: u16, mixes_in_software: bool) -> Device {
-        let side = |half, deck| ControllerSide { half: Some(half), decks: vec![deck] };
+    /// Something the computer plays on or listens to.
+    pub fn of_the_computer(name: &str, outputs: u16, inputs: u16) -> Device {
+        Device { computer: true, card: Some("Chipset".into()), ..card(name, outputs, inputs) }
+    }
+
+    /// A controller with a deck either side of its mixer, and its sound card with a microphone.
+    pub fn controller(name: &str, outputs: u16) -> Device {
         let controller = Controller {
+            key: DeviceKey::new(name),
             port: Some(name.to_owned()),
             model: name.to_owned(),
-            mixes_in_software,
-            mixes_headphones: false,
-            sides: vec![side(Half::Left, 0), side(Half::Right, 1)],
-            open: true,
+            decks: vec![0, 1],
+            two_sides: true,
+            mixer: true,
+            mixes_in_software: true,
+            access: Access::Open,
         };
         Device { controller: Some(controller), ..card(name, outputs, 2) }
     }
@@ -248,45 +287,47 @@ mod tests {
     fn the_driver_asked_for_is_used_if_the_device_has_it() {
         let mut device = card("UMC", 4, 4);
         device.drivers.push(driver(Backend::Asio, 10, 10));
-        assert_eq!(device.driver(None).unwrap().backend, Backend::Wasapi, "the best first");
-        assert_eq!(device.driver(Some(Backend::Asio)).unwrap().backend, Backend::Asio);
-        assert_eq!(device.outputs(Some(Backend::Asio)), 10);
-        assert_eq!(
-            device.driver(Some(Backend::Jack)).unwrap().backend,
-            Backend::Wasapi,
-            "not there: the best"
-        );
+        let of = |chosen| device.driver(chosen).unwrap().backend;
+        assert_eq!(of(None), Backend::SYSTEM, "the best first");
+        assert_eq!(of(Some(Backend::Asio)), Backend::Asio);
+        assert_eq!(of(Some(Backend::Jack)), Backend::SYSTEM, "not there: the best");
     }
 
     #[test]
-    fn a_dj_interface_is_not_a_computers_surround() {
-        assert!(card("DJ", 4, 4).dj_interface(None));
-        assert!(!card("Speakers", 2, 0).dj_interface(None));
-        assert!(!card("5.1", 6, 0).dj_interface(None));
-        assert!(!Device { built_in: true, ..card("Front and rear", 4, 2) }.dj_interface(None));
-        assert!(!Device { computer: true, ..card("Front and rear", 4, 0) }.dj_interface(None));
-        let mut asio = card("Big", 10, 10);
-        asio.drivers = vec![driver(Backend::Asio, 10, 10)];
-        assert!(asio.dj_interface(None));
-        asio.drivers = vec![driver(Backend::Usb, 8, 8)];
-        assert!(asio.dj_interface(None), "a card Prisme drives itself shows its own channels");
-        asio.drivers = vec![driver(Backend::Asio, 2, 2)];
-        assert!(!asio.dj_interface(None));
+    fn the_channels_of_a_card_run_on_from_one_stream_to_the_next() {
+        let mut scarlett = driver(Backend::SYSTEM, 0, 0);
+        scarlett.outputs = vec![stream("OUT 1-2", 2), stream("OUT 3-4", 2)];
+        scarlett.inputs = vec![stream("IN 1", 1), stream("IN 2-3", 2)];
+        assert_eq!((scarlett.channels(Side::Outputs), scarlett.channels(Side::Inputs)), (4, 3));
+        let spans = |side| {
+            let spans = scarlett.spans(side).into_iter();
+            spans.map(|(span, s)| (span, s.name.as_str())).collect::<Vec<_>>()
+        };
+        assert_eq!(spans(Side::Outputs), [(Span::pair(0), "OUT 1-2"), (Span::pair(1), "OUT 3-4")]);
+        let after_the_first = Span { first: 1, stereo: true };
+        assert_eq!(spans(Side::Inputs), [(Span::mono(0), "IN 1"), (after_the_first, "IN 2-3")]);
+        let at = |side, span| scarlett.stream_at(side, span).map(|(s, first)| (s.name.as_str(), first));
+        assert_eq!(at(Side::Outputs, Span::pair(1)), Some(("OUT 3-4", 0)));
+        assert_eq!(at(Side::Inputs, after_the_first), Some(("IN 2-3", 0)));
+        assert_eq!(at(Side::Inputs, Span::mono(2)), Some(("IN 2-3", 1)));
+        assert_eq!(at(Side::Inputs, Span::pair(0)), None, "across two streams");
+        assert_eq!(at(Side::Outputs, Span::pair(2)), None, "beyond the last");
     }
 
     #[test]
-    fn a_turntable_is_plugged_into_an_interface_or_a_controller_with_more_than_a_microphone() {
-        let lines = |device: Device| device.line_inputs(None);
-        assert_eq!([lines(card("SL 1", 2, 2)), lines(card("UMC", 4, 4))], [2, 4]);
-        assert_eq!(lines(controller("DDJ-FLX4", 4, true)), 0);
-        let sx = Device { drivers: vec![driver(Backend::Wasapi, 4, 4)], ..controller("DDJ-SX", 4, true) };
-        assert_eq!(lines(sx), 4);
+    fn an_output_alone_is_no_place_to_play_in_stereo() {
+        assert_eq!(driver(Backend::SYSTEM, 3, 0).spans(Side::Outputs).len(), 1);
+        assert!(driver(Backend::SYSTEM, 1, 0).spans(Side::Outputs).is_empty());
     }
 
     #[test]
-    fn a_controller_without_a_mixer_of_its_own_is_all_in_one() {
-        assert!(controller("DDJ-FLX4", 4, true).all_in_one());
-        assert!(!controller("DDJ-400", 4, false).all_in_one());
-        assert!(!card("UMC", 4, 4).all_in_one());
+    fn a_device_away_is_what_it_was_with_nothing_to_reach_it_by() {
+        let flx4 = controller("DDJ-FLX4", 4);
+        let away = flx4.known().away();
+        assert_eq!((away.key.as_str(), away.title()), ("DDJ-FLX4", "DDJ-FLX4"));
+        assert!(away.drivers.is_empty());
+        let controller = away.controller.unwrap();
+        assert_eq!((controller.port, controller.access), (None, Access::Unopened));
+        assert_eq!(controller.decks, [0, 1]);
     }
 }

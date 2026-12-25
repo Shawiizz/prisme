@@ -125,7 +125,6 @@ pub(crate) fn list() -> Vec<DeviceInfo> {
                 sample_rate: SAMPLE_RATE,
                 buffer_range: None,
                 is_default: n == 0,
-                speakers: false,
             });
         }
     }

@@ -40,9 +40,35 @@ pub fn comes_with(ports: &[String], card: &str) -> bool {
     ports.iter().map(|p| base_device_name(p)).any(|p| p.len() >= 3 && card.contains(p.as_str()))
 }
 
+/// A name as it is sorted: its numbers by their values ("OUT 3-4" before "OUT 11-12").
+pub fn natural(name: &str) -> Vec<(String, u64)> {
+    let mut parts: Vec<(String, u64)> = vec![Default::default()];
+    let mut in_a_number = false;
+    for c in name.to_lowercase().chars() {
+        let digit = c.to_digit(10);
+        if digit.is_none() && in_a_number {
+            parts.push(Default::default());
+        }
+        in_a_number = digit.is_some();
+        let (word, number) = parts.last_mut().expect("there is always one");
+        match digit {
+            Some(digit) => *number = number.saturating_mul(10).saturating_add(digit.into()),
+            None => word.push(c),
+        }
+    }
+    parts
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_are_sorted_by_their_numbers() {
+        let mut names = ["OUT 11-12", "Speakers", "out 3-4", "OUT 1-2"];
+        names.sort_by_cached_key(|name| natural(name));
+        assert_eq!(names, ["OUT 1-2", "out 3-4", "OUT 11-12", "Speakers"]);
+    }
 
     #[test]
     fn a_model_is_the_same_wherever_it_is_plugged() {

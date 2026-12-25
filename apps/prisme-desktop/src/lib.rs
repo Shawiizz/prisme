@@ -331,6 +331,7 @@ fn restore_decks(app: &tauri::App, library: &LibraryService) -> Vec<Option<Saved
 fn start_audio(app: &tauri::AppHandle, restored: &[Option<SavedDeck>]) {
     let state = app.state::<AppState>();
     app.state::<Controllers>().look(&state);
+    app.state::<Controllers>().follow_cables(app, &state);
     start_rig_audio(&state);
     CrashRecovery::seek(&state, restored);
     CrashRecovery::start(app.clone());
@@ -383,22 +384,17 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::audio::measure_latency,
         commands::audio::restart_audio,
         commands::audio::timecode_formats,
-        commands::rig::rig_add,
         commands::rig::rig_add_driver,
-        commands::rig::rig_adopt,
         commands::rig::rig_connect,
-        commands::rig::rig_decline,
         commands::rig::rig_device,
         commands::rig::rig_disconnect,
         commands::rig::rig_driver_devices,
         commands::rig::rig_forget,
-        commands::rig::rig_hide,
         commands::rig::rig_move,
-        commands::rig::rig_reset,
         commands::rig::rig_set_buffer,
         commands::rig::rig_set_driver,
-        commands::rig::rig_set_mixing,
-        commands::rig::rig_show,
+        commands::rig::rig_simulate,
+        commands::rig::rig_tidy,
         commands::auto_dj::set_auto_dj_fade,
         commands::controllers::cancel_learning,
         commands::controllers::choose_controller_profile,
@@ -591,11 +587,11 @@ fn open_json<T: Serialize + DeserializeOwned + Default + Clone + Send + 'static>
     file
 }
 
-/// The audio the rig asks for, its cables laid first where the devices there lack them; else the
-/// default devices, or another output if another application holds the default one; none if the
-/// audio runs already, the DJ having changed the rig meanwhile.
+/// The audio the rig asks for; else the default device, or another output if another application
+/// holds it, to keep the time of the decks; none if the audio runs already, the DJ having changed the
+/// rig meanwhile.
 fn start_rig_audio(state: &AppState) {
-    state.rig_autowire();
+    state.rig_devices_changed();
     let settings = state.rig_settings();
     let start = |settings: &AudioSettings| commands::audio::start_audio_unless_running(state, settings);
     let e = match start(&settings) {
@@ -633,7 +629,7 @@ fn start_rig_audio(state: &AppState) {
         };
         if start(&on_it).is_ok() {
             return warn!(
-                "the default output is held by another application, the sound plays on {}",
+                "the default output is held by another application, {} keeps the time",
                 output.name
             );
         }

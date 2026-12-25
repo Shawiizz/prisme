@@ -1,0 +1,63 @@
+import { DESKTOP, TOUCH, cablePath, dotOf, placeNodes, sizeOf, worldOf } from './patch-geometry';
+import { viewOf } from './patch';
+import { PLUGGED, schematic } from './patch-fixtures';
+
+const { nodes } = viewOf(schematic(PLUGGED));
+const [flx4, prisme, speakers, computer] = nodes;
+const m = DESKTOP;
+
+describe('the geometry of the connections', () => {
+  it('has a row for each port, those that take and those that play side by side on Prisme', () => {
+    expect(sizeOf(flx4, m)).toEqual({ width: m.card, height: m.head + 4 * m.row });
+    expect(sizeOf(prisme, m)).toEqual({ width: m.hub, height: m.head + 6 * m.row });
+    const away = { ...speakers, ghost: true };
+    expect(sizeOf(away, m).height).toBe(m.head + 2 * m.row + m.foot);
+  });
+
+  it('has the dots on the edges, in the middle of their rows', () => {
+    expect(dotOf(prisme, 'deckB', m)).toEqual({ x: 0, y: m.head + 1.5 * m.row });
+    expect(dotOf(prisme, 'aloneB', m)).toEqual({ x: m.hub, y: m.head + 1.5 * m.row });
+    expect(dotOf(prisme, 'phones', m)).toBeNull();
+  });
+
+  it('puts Prisme in the middle, and no column further than a cable reads well', () => {
+    const viewport = { width: 1920, height: 900 };
+    const places = placeNodes(nodes, viewport, m);
+    expect(places['prisme'].x + m.hub / 2).toBe(viewport.width / 2);
+    const gap = places['prisme'].x - places['flx4:inputs'].x - m.card;
+    expect(gap).toBe(m.gap[1]);
+    expect(places['flx4:outputs'].x - places['prisme'].x - m.hub).toBe(gap);
+    const below = places['flx4:outputs'].y + sizeOf(speakers, m).height + m.stack;
+    expect(places['computer:outputs']).toEqual({ x: places['flx4:outputs'].x, y: below });
+  });
+
+  it('keeps the columns apart on a window too small, which then scrolls', () => {
+    const viewport = { width: 700, height: 300 };
+    const places = placeNodes(nodes, viewport, m);
+    expect(places['flx4:inputs'].x).toBe(m.margin);
+    expect(places['prisme'].x).toBe(m.margin + m.card + m.gap[0]);
+    expect(places['prisme'].y).toBe(m.margin);
+    const world = worldOf(nodes, places, viewport, m);
+    expect(world.width).toBe(places['computer:outputs'].x + m.card + m.margin);
+    const bottom = places['computer:outputs'].y + sizeOf(computer, m).height;
+    const lowest = Math.max(bottom, places['prisme'].y + sizeOf(prisme, m).height);
+    expect(world.height).toBe(lowest + m.margin);
+  });
+
+  it('has the three columns within the width of a phone', () => {
+    const viewport = { width: 904, height: 360 };
+    const world = worldOf(nodes, placeNodes(nodes, viewport, TOUCH), viewport, TOUCH);
+    expect(world.width).toBe(viewport.width);
+  });
+
+  it('leaves a node where the DJ put it', () => {
+    const moved = nodes.map((n) => (n === speakers ? { ...n, position: { x: 5, y: 6 } } : n));
+    const places = placeNodes(moved, { width: 1440, height: 800 }, m);
+    expect(places['flx4:outputs']).toEqual({ x: 5, y: 6 });
+  });
+
+  it('draws a cable that leaves to the right and arrives from the left', () => {
+    expect(cablePath({ x: 0, y: 0 }, { x: 200, y: 50 })).toBe('M0 0 C90 0 110 50 200 50');
+    expect(cablePath({ x: 200, y: 0 }, { x: 0, y: 50 })).toBe('M200 0 C290 0 -90 50 0 50');
+  });
+});

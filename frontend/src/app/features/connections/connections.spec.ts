@@ -10,34 +10,37 @@ import type { ControlState } from '../../core/models/engine';
 import { EngineService } from '../../core/services/engine.service';
 import { NavigationService } from '../../core/services/navigation.service';
 import { RigService } from '../../core/services/rig.service';
+import { ConfirmService } from '../../shared/confirm/confirm';
+import { NoticeService } from '../../shared/notice/notice';
 import { Connections } from './connections';
-import { flx4, input, vinyl, withMic } from './connections-fixtures';
+import {
+  CABLED,
+  FLX4,
+  PLUGGED,
+  control,
+  input,
+  output,
+  schematic,
+  side,
+  sink,
+  source,
+} from './patch-fixtures';
 
 type Call = [command: string, args: Record<string, unknown>];
 
 const CARD: DeviceSettings = {
-  key: 'DDJ-FLX4',
-  name: 'DDJ-FLX4',
+  key: 'flx4',
+  name: 'Pioneer DDJ-FLX4',
   present: true,
-  controller: {
-    port: 'DDJ-FLX4',
-    model: 'DDJ-FLX4',
-    mixesInSoftware: true,
-    mixesHeadphones: true,
-    sides: [],
-    open: true,
-  },
-  drivers: [
-    { backend: 'asio', outputs: 4, inputs: 0 },
-    { backend: 'wasapi', outputs: 4, inputs: 0 },
-  ],
+  controller: FLX4,
+  drivers: [{ backend: 'wasapi', outputs: 4, inputs: 2 }],
   driver: null,
-  inUse: 'asio',
+  inUse: 'wasapi',
   bufferSizes: [128, 256, 512].map((frames) => ({ frames, ms: (frames * 1000) / 48000 })),
   bufferFrames: null,
   sampleRate: 48000,
   outputs: 4,
-  inputs: 0,
+  inputs: 2,
 };
 
 const DECKS = [0, 1].map(() => ({
@@ -53,17 +56,23 @@ const DECKS = [0, 1].map(() => ({
 describe('Connections', () => {
   let fixture: ComponentFixture<Connections>;
   let calls: Call[];
+  let under: Element | null;
+
+  beforeEach(() => {
+    under = null;
+    document.elementFromPoint = () => under;
+    HTMLElement.prototype.setPointerCapture = () => {};
+  });
   afterEach(() => {
     fixture.destroy();
     clearMocks();
     vi.unstubAllGlobals();
+    Reflect.deleteProperty(document, 'elementFromPoint');
+    Reflect.deleteProperty(HTMLElement.prototype, 'setPointerCapture');
   });
 
-  /** The screen open on `found`, in a window as large as a laptop's. */
-  async function open(
-    found: Schematic = flx4(),
-    answer: (command: string) => unknown = () => null,
-  ) {
+  /** The page open on `found`, in a window as large as a laptop's. */
+  async function open(found: Schematic, answer: (command: string) => unknown = () => null) {
     calls = [];
     // the canvas is measured as soon as it is watched, which the test runner cannot do
     vi.stubGlobal(
@@ -110,10 +119,6 @@ describe('Connections', () => {
     await new Promise((done) => setTimeout(done));
     fixture.detectChanges();
   };
-  const press = async (selector: string) => {
-    element().querySelector<HTMLElement>(selector)!.click();
-    await tick();
-  };
   const texts = (selector: string) =>
     [...element().querySelectorAll(selector)].map((e) =>
       e.textContent!.replace(/\s+/g, ' ').trim(),
@@ -122,85 +127,218 @@ describe('Connections', () => {
     [...element().querySelectorAll<HTMLButtonElement>('button')].find((b) =>
       b.textContent!.includes(name),
     )!;
+  const dot = (port: string) => element().querySelector<HTMLElement>(`[data-port="${port}"]`)!;
+  const row = (port: string) => element().querySelector<HTMLElement>(`[data-row="${port}"]`)!;
 
-  it('draws the nodes of the schematic with their ports, each told to a reader of the screen', async () => {
-    await open();
-    expect(texts('app-prisme-node .head b, app-connection-node .head b')).toEqual([
-      'DDJ-FLX4',
+  /** The pointer on `target`, `at` px from where the canvas begins. */
+  function pointer(type: string, target: Element, at: [number, number] = [0, 0]) {
+    under = target;
+    const [clientX, clientY] = at;
+    target.dispatchEvent(new MouseEvent(type, { clientX, clientY, bubbles: true, button: 0 }));
+    fixture.detectChanges();
+  }
+  const world = () => element().querySelector('.world')!;
+  async function drag(from: Element, to: Element) {
+    pointer('pointerdown', from);
+    pointer('pointermove', to, [40, 40]);
+    pointer('pointerup', to, [40, 40]);
+    await tick();
+  }
+  async function click(target: Element) {
+    pointer('pointerdown', target);
+    pointer('pointerup', target);
+    await tick();
+  }
+  const key = async (target: Element, name: string) => {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+    await tick();
+  };
+  const laid = (from: unknown, to: unknown) => ['rig_connect', { from, to }];
+  const cut = (from: unknown, to: unknown) => ['rig_disconnect', { from, to }];
+  const headphones = { kind: 'headphones' };
+
+  it('shows every device there is, with nothing cabled that the DJ did not', async () => {
+    await open(schematic(PLUGGED));
+    expect(texts('app-patch-node b')).toEqual([
+      'Pioneer DDJ-FLX4',
       'Prisme',
-      'DDJ-FLX4',
+      'Pioneer DDJ-FLX4',
+      'Computer',
     ]);
-    expect(texts('app-connection-node .head small')).toEqual(['Controller', 'Sound card']);
-    expect(texts('app-connection-node .pt')).toEqual([
-      'Left side',
-      'Right side',
-      'Faders and knobs',
-      'Speakers',
-      'Headphones',
-    ]);
-    const labels = [...element().querySelectorAll('button.port')].map((b) =>
-      b.getAttribute('aria-label'),
-    );
-    expect(labels).toEqual([
-      'Prisme: Deck A, cabled',
-      'Prisme: Deck B, cabled',
-      'Prisme: Master, cabled',
-      'Prisme: Headphones, cabled',
-      'DDJ-FLX4: Speakers, cabled',
-      'DDJ-FLX4: Headphones, cabled',
-    ]);
-    expect(element().querySelectorAll('svg.cables path.cable')).toHaveLength(5);
-    expect(texts('.status')).toEqual(['Everything is cabled']);
-    expect(texts('.key')).toEqual(['Master', 'Headphones', 'Decks']);
+    expect(element().querySelectorAll('[data-cable]')).toHaveLength(0);
+    expect(texts('.status')).toEqual(['No output is cabled']);
   });
 
-  it('says what is wrong, a device that is away left as it was with a key to forget it', async () => {
-    await open(vinyl(true));
-    expect(texts('.status')).toEqual(['UMC is unplugged']);
-    expect(element().querySelectorAll('app-connection-node.is-ghost')).toHaveLength(2);
-    expect(texts('app-connection-node .foot button')).toEqual(['Forget', 'Forget']);
-    expect(element().querySelectorAll('svg.cables path.is-broken')).toHaveLength(4);
+  it('draws a cable from the port pressed to the one it is let go on', async () => {
+    await open(schematic(PLUGGED));
+    await drag(dot('headphones'), dot('cable'));
+    expect(calls).toEqual([laid(headphones, output('cable'))]);
+    await drag(dot('deckB'), dot('left'));
+    expect(calls[1]).toEqual(laid(control({ kind: 'deck', deck: 0 }), { kind: 'deck', deck: 1 }));
   });
 
-  it('draws a deck as one line, named once, from what comes into it to where it plays', async () => {
-    await open(vinyl());
-    expect(texts('app-prisme-node .deck')).toEqual(['A Deck A', 'B Deck B']);
-    expect(texts('app-prisme-node .outs .pt')).toEqual(['Headphones']);
-    expect(element().querySelector('app-prisme-node .mixer')).toBeNull();
-    const lines = element().querySelectorAll('app-prisme-node app-connection-port.is-lane');
-    expect([...lines].map((l) => l.getAttribute('data-port'))).toEqual([
-      'prisme|input0',
-      'prisme|input1',
-      'prisme|deck0',
-      'prisme|deck1',
-    ]);
+  it('shows where the cable in hand can go, and lets it go nowhere else', async () => {
+    await open(schematic(PLUGGED));
+    pointer('pointerdown', dot('master'));
+    pointer('pointermove', dot('deckA'), [40, 40]);
+    expect(row('speakers').classList).toContain('is-target');
+    expect(row('deckA').classList).toContain('is-out');
+    expect(element().querySelector('.in-hand path')).not.toBeNull();
+    pointer('pointerup', dot('deckA'), [40, 40]);
+    await tick();
+    expect(calls).toEqual([]);
+    expect(element().querySelector('.in-hand')).toBeNull();
   });
 
-  it('opens the settings of a deck from its name', async () => {
-    await open(vinyl());
-    await press('app-prisme-node .deck');
-    expect(element().querySelector('app-connection-drawer h3')?.textContent).toContain('Deck A');
+  it('joins two ports pressed one after the other, and lets go on a press elsewhere', async () => {
+    await open(schematic(PLUGGED));
+    await click(dot('master'));
+    expect(row('master').classList).toContain('is-anchor');
+    await click(dot('speakers'));
+    expect(calls).toEqual([laid({ kind: 'master' }, output('flx4'))]);
+    await click(dot('master'));
+    await click(world());
+    await click(dot('speakers'));
+    expect(row('speakers').classList).toContain('is-anchor');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('draws another cable where one leaves, and picks up the one that arrives', async () => {
+    await open(schematic(PLUGGED, CABLED));
+    await drag(dot('headphones'), dot('realtek'));
+    expect(calls).toEqual([laid(headphones, output('realtek'))]);
+    calls = [];
+    await drag(dot('cable'), dot('realtek'));
+    expect(calls).toEqual([laid(headphones, output('realtek')), cut(headphones, output('cable'))]);
+  });
+
+  it('leaves a cable put back where it was, and cuts one let go on nothing', async () => {
+    await open(schematic(PLUGGED, CABLED));
+    await drag(dot('cable'), dot('cable'));
+    expect(calls).toEqual([]);
+    await drag(dot('cable'), world());
+    expect(calls).toEqual([cut(headphones, output('cable'))]);
+    const notice = TestBed.inject(NoticeService).shown()!;
+    expect(notice.text).toBe('Cable cut: Headphones to CABLE Input');
+    notice.actions![0].run();
+    await tick();
+    expect(calls[1]).toEqual(laid(headphones, output('cable')));
+  });
+
+  it('is as it was once the press is lost', async () => {
+    await open(schematic(PLUGGED, CABLED));
+    pointer('pointerdown', dot('cable'));
+    pointer('pointermove', world(), [40, 40]);
+    pointer('pointercancel', world());
+    await tick();
+    expect(calls).toEqual([]);
+    expect(element().querySelectorAll('[data-cable]')).toHaveLength(CABLED.length);
+  });
+
+  it('cuts the cable pointed at by the cross in its middle, the others stepping back', async () => {
+    await open(schematic(PLUGGED, CABLED));
+    expect(element().querySelector('.cut')).toBeNull();
+    const cable = element().querySelector('[data-cable="master>speakers"]')!;
+    pointer('pointermove', cable);
+    expect(element().querySelectorAll('.is-dim')).toHaveLength(CABLED.length - 1);
+    element()
+      .querySelector('.cut')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await tick();
+    expect(calls).toEqual([cut({ kind: 'master' }, output('flx4'))]);
+  });
+
+  it('is wired from the keyboard alone', async () => {
+    await open(schematic(PLUGGED, CABLED));
+    await key(dot('booth'), 'Enter');
+    await key(dot('realtek'), 'Enter');
+    expect(calls).toEqual([laid({ kind: 'booth' }, output('realtek'))]);
+    await key(dot('booth'), 'Enter');
+    await key(element(), 'Escape');
+    await key(dot('phones'), 'Delete');
+    expect(calls[1]).toEqual(cut(headphones, output('flx4', 1)));
+    await key(dot('headphones'), 'Delete');
+    expect(calls).toHaveLength(2);
+  });
+
+  it('moves a card by its head and remembers where, until it is tidied up', async () => {
+    await open(schematic(PLUGGED));
+    expect(button('Tidy up')).toBeUndefined();
+    const head = element().querySelector('[data-head="flx4:outputs"]')!;
+    await drag(head, head);
+    const [[command, moved]] = calls as [string, { node: string; x: number; y: number }][];
+    expect([command, moved.node]).toEqual(['rig_move', 'flx4:outputs']);
+    const card = element().querySelectorAll<HTMLElement>('app-patch-node')[2];
+    expect(card.style.transform).toBe(`translate(${moved.x}px, ${moved.y}px)`);
+    button('Tidy up').click();
+    await tick();
+    expect(calls[1]).toEqual(['rig_tidy', {}]);
+    expect(card.style.transform).toBe(`translate(${moved.x - 40}px, ${moved.y - 40}px)`);
+  });
+
+  it('keeps a device away with its cables, to forget once the DJ is sure', async () => {
+    const away = PLUGGED.map((n) => (n.id === 'flx4:outputs' ? { ...n, present: false } : n));
+    await open(schematic(away, CABLED));
+    expect(element().querySelectorAll('g.is-broken')).toHaveLength(2);
+    const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+    button('Forget').click();
+    await tick();
+    expect(ask).toHaveBeenCalledOnce();
+    expect(calls).toEqual([['rig_forget', { device: 'flx4' }]]);
+  });
+
+  it('opens the settings of a card, of what the computer has, of a deck, of the mixing', async () => {
+    await open(schematic(PLUGGED, CABLED));
+    const title = () => texts('app-connection-drawer h3')[0];
+    element().querySelector<HTMLElement>('.head button')!.click();
+    await tick();
+    expect(title()).toBe('Pioneer DDJ-FLX4');
+    button('CABLE Input').click();
+    await tick();
+    expect(title()).toBe('CABLE Input VB-Audio Virtual Cable');
+    expect(calls.at(-1)).toEqual(['rig_device', { device: 'cable' }]);
+    button('Deck B').click();
+    await tick();
+    expect(title()).toBe('Deck B');
+    button('Mixing').click();
+    await tick();
+    expect(texts('app-mixer-drawer .name')).toContain('Crossfader curve');
   });
 
   it('takes one input of a pair for the microphone, or both', async () => {
-    await open(withMic(vinyl(), 3));
-    button('Microphone').click();
+    await open(schematic(PLUGGED, [['flx4mic', 'mic']]));
+    row('mic').querySelector<HTMLElement>('.name button')!.click();
     await tick();
-    expect(texts('app-live-drawer .pr-seg button')).toEqual(['3', '4', '3-4']);
-    expect(texts('app-live-drawer [aria-checked="true"]')).toEqual(['4']);
-    await press('app-live-drawer .pr-seg button:last-child');
-    expect(calls).toContainEqual(['rig_connect', { from: input('UMC', 1), to: { kind: 'mic' } }]);
+    expect(texts('app-live-drawer .pr-seg button')).toEqual(['1', '2', '1-2']);
+    expect(texts('app-live-drawer [aria-checked="true"]')).toEqual(['1-2']);
+    element().querySelector<HTMLElement>('app-live-drawer .pr-seg button')!.click();
+    await tick();
+    const one = { ...input('flx4'), span: { first: 0, stereo: false } };
+    expect(calls).toContainEqual(laid(one, { kind: 'mic' }));
   });
 
-  it('opens the settings of the mixer from the head while the decks run through', async () => {
-    await open(vinyl());
-    await press('app-prisme-node .tune');
-    expect(texts('app-mixer-drawer .name')).toEqual(['Mixing', 'Recording format']);
+  it('times the round trip of a card, on the channels it has', async () => {
+    const umc = [
+      side('umc', 'inputs', [source('in', input('umc'))]),
+      side('umc', 'outputs', [sink('out', output('umc'))]),
+    ];
+    const answers: Record<string, unknown> = {
+      rig_device: { ...CARD, key: 'umc', controller: null, outputs: 2 },
+      measure_latency: { roundTripMs: 7.25, sampleRate: 48000 },
+    };
+    await open(schematic(umc), (command) => answers[command] ?? null);
+    element().querySelector<HTMLElement>('.head button')!.click();
+    await tick();
+    expect(texts('app-device-drawer option')).toEqual(['Out 1', 'Out 2', 'In 1', 'In 2']);
+    button('Measure').click();
+    await tick();
+    expect(calls).toContainEqual(['measure_latency', { device: 'umc', output: 1, input: 1 }]);
+    expect(texts('app-device-drawer .pr-chip')).toContain('7.3 ms round trip');
   });
 
   it('starts the audio again once it has stopped or failed', async () => {
-    await open();
-    const status = TestBed.inject(EngineService).status;
+    await open(schematic(PLUGGED, CABLED));
+    const { status } = TestBed.inject(EngineService);
     const running = (engineFailed: boolean) =>
       ({ audioRunning: true, health: { engineFailed }, decks: [] }) as unknown as EngineStatus;
     status.set(running(true));
@@ -211,14 +349,24 @@ describe('Connections', () => {
     expect(calls).toContainEqual(['restart_audio', {}]);
     status.set(running(false));
     await tick();
-    expect(texts('.status')).toEqual(['Everything is cabled']);
+    expect(texts('.status')).toEqual(['Ready']);
+  });
+
+  it('puts the simulated record on the page', async () => {
+    await open(schematic(PLUGGED));
+    button('Add').click();
+    await tick();
+    button('Simulated record').click();
+    await tick();
+    expect(calls).toEqual([['rig_simulate', { shown: true }]]);
   });
 
   it('asks the drivers for what no card stands for, only once told to', async () => {
     const device = { key: 'asio:big', name: 'Big ASIO', backend: 'asio' };
-    await open(flx4(), (command) => (command === 'rig_driver_devices' ? [device] : null));
-    await press('.bar button[aria-haspopup="menu"]');
-    expect(calls.map(([command]) => command)).not.toContain('rig_driver_devices');
+    await open(schematic(), (command) => (command === 'rig_driver_devices' ? [device] : null));
+    button('Add').click();
+    await tick();
+    expect(calls).toEqual([]);
     button('Other driver').click();
     await tick();
     expect(texts('.menu button')).toEqual(['Big ASIO ASIO']);
@@ -228,124 +376,31 @@ describe('Connections', () => {
     expect(element().querySelector('.menu')).toBeNull();
   });
 
-  it('cuts a cable from the key in its middle, those of a controller having none', async () => {
-    await open();
-    const keys = element().querySelectorAll('svg.cables .cut');
-    expect(keys).toHaveLength(2);
-    keys[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await tick();
-    expect(calls.map(([command]) => command)).toContain('rig_disconnect');
-  });
-
-  it('asks about a device plugged in, and brings it in once told so', async () => {
-    await open({ ...flx4(), offers: [{ key: 'umc', name: 'UMC404HD', part: 'inputs' }] });
-    expect(texts('.status')).toEqual(['Plug UMC404HD into the decks?']);
-    await press('.bar button.pr-btn--light');
-    expect(calls).toContainEqual(['rig_adopt', { device: 'umc' }]);
-  });
-
-  it('puts to the schematic what the menu offers, and takes off what is on', async () => {
-    await open();
-    await press('.bar button[aria-haspopup="menu"]');
-    expect(texts('.menu button')).toEqual([
-      'Booth output',
-      'Microphone input',
-      'Aux line input',
-      'Recording input',
-      'Simulated record to try',
-      'Other driver…',
-    ]);
-    button('Booth').click();
-    await tick();
-    expect(calls).toContainEqual(['rig_show', { item: 'booth' }]);
-    expect(element().querySelector('.menu')).toBeNull();
-
-    const added = flx4();
-    await open({ ...added, add: added.add.map((a) => ({ ...a, added: a.item === 'mic' })) });
-    await press('.bar button[aria-haspopup="menu"]');
-    const mic = element().querySelectorAll<HTMLElement>('.menu button')[1];
-    expect(mic.getAttribute('aria-checked')).toBe('true');
-    mic.click();
-    await tick();
-    expect(calls).toContainEqual(['rig_hide', { item: 'mic' }]);
-  });
-
-  it('opens the settings of a card from its head, those of the mixer from the mixer', async () => {
-    await open();
-    await press('app-connection-node .head');
-    expect(element().querySelector('app-connection-drawer h3')?.textContent).toContain('DDJ-FLX4');
-    expect(calls).toContainEqual(['rig_device', { device: 'DDJ-FLX4' }]);
-    expect(texts('app-device-drawer app-connection-choice .name')).toEqual([
-      'Driver',
-      'Responsiveness',
-    ]);
-    await press('app-connection-drawer button.done');
-    expect(element().querySelector('app-connection-drawer')).toBeNull();
-    await press('app-prisme-node .mixer');
-    expect(element().querySelector('app-connection-drawer h3')?.textContent).toContain('Mixer');
-    expect(texts('app-mixer-drawer .name')).toEqual([
-      'Crossfader curve',
-      'Master limiter',
-      'Talkover',
-      'Recording format',
-    ]);
-  });
-
-  it('times the round trip of the card whose settings are open, on the channels it has', async () => {
-    const card = { ...CARD, key: 'UMC', controller: null, inputs: 2 };
-    const answers: Record<string, unknown> = {
-      rig_device: card,
-      measure_latency: { roundTripMs: 7.25, sampleRate: 48000 },
-    };
-    await open(vinyl(), (command) => answers[command] ?? null);
-    await press('app-connection-node .head');
-    expect(texts('app-device-drawer option')).toEqual([
-      'Out 1',
-      'Out 2',
-      'Out 3',
-      'Out 4',
-      'In 1',
-      'In 2',
-    ]);
-    button('Measure').click();
-    await tick();
-    expect(calls).toContainEqual(['measure_latency', { device: 'UMC', output: 1, input: 1 }]);
-    expect(texts('app-device-drawer .pr-chip')).toContain('7.3 ms round trip');
-  });
-
-  it('turns the mixing over to a mixer of the DJ’s, or back, where one may be plugged in', async () => {
-    await open();
-    expect(texts('app-prisme-node .pr-seg button')).toEqual([]);
-    await open(vinyl());
-    expect(texts('app-prisme-node .pr-seg button')).toEqual(['Prisme', 'Hardware mixer']);
-    await press('app-prisme-node .pr-seg button[aria-checked="false"]');
-    expect(calls).toContainEqual(['rig_set_mixing', { mixing: 'software' }]);
-  });
-
-  it('leaves the keys that would change something alone while a change is applied', async () => {
+  it('takes nothing in hand while a change is applied', async () => {
     let applied!: () => void;
-    await open(flx4(), (command) =>
-      command === 'rig_reset' ? new Promise((done) => (applied = () => done(null))) : null,
+    await open(schematic(PLUGGED), (command) =>
+      command === 'rig_simulate' ? new Promise((done) => (applied = () => done(null))) : null,
     );
-    const resetting = TestBed.inject(RigService).reset();
+    const simulating = TestBed.inject(RigService).simulate(true);
     fixture.detectChanges();
     expect(button('Add').disabled).toBe(true);
-    expect(button('Tidy up').disabled).toBe(true);
     expect(element().getAttribute('aria-busy')).toBe('true');
+    await drag(dot('master'), dot('speakers'));
+    expect(calls).toHaveLength(1);
     applied();
-    await resetting;
+    await simulating;
     fixture.detectChanges();
     expect(button('Add').disabled).toBe(false);
   });
 
   it('closes with Escape, and with the key that goes back to the decks', async () => {
-    await open();
+    await open(schematic());
     const navigation = TestBed.inject(NavigationService);
     navigation.openConnections();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(navigation.connections()).toBe(false);
     navigation.openConnections();
-    await press('.bar .back');
+    button('Decks').click();
     expect(navigation.connections()).toBe(false);
   });
 });

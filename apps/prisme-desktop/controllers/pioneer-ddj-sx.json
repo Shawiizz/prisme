@@ -4,7 +4,6 @@
   "ports": ["DDJ-SX"],
   "credits": "From the Pioneer DDJ-SX mapping of Mixxx by Maximilian Beiersdorfer, DJMaxergy (GPL-2.0-or-later).",
   "jogSteps": 2048,
-  "mixesHeadphones": true,
   "driver": "pioneer",
   "channels": {
     "deck": [0, 1, 2, 3],

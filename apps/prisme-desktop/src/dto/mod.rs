@@ -66,7 +66,7 @@ mod tests {
         assert_eq!(state.moved_since(eq), [Section::Mixer]);
         state.update_preferences(|p| p.dj.quantize = true);
         assert_eq!(state.moved_since(eq), [Section::Mixer, Section::Decks], "the routing as it was");
-        state.update_preferences(|p| p.rig.show(prisme_rig::Shown::Booth));
+        state.update_preferences(|p| p.rig.simulated = true);
         assert_eq!(state.moved_since(eq), [Section::Mixer, Section::Routing, Section::Decks]);
         let controls = ControlStateDto::of(&state, &view_of(&state), Section::ALL);
         assert_eq!(controls.decks.unwrap()[1].strip.eq[0], 0.5);
@@ -175,18 +175,6 @@ mod tests {
         let again = AudioSettings { outputs: vec![on("UMC404HD"), on("FLX4")], ..chosen.clone() };
         assert!(!chosen.same_devices(&again), "another device to play on");
         assert_eq!(again.backend(), prisme_audio_io::Backend::Asio);
-    }
-
-    #[test]
-    fn an_output_none_is_chosen_for_is_what_the_system_plays_on() {
-        let on = |device: Option<&str>| AudioSettings {
-            outputs: vec![Opened { device: device.map(DeviceChoice::from), ..Default::default() }],
-            ..Default::default()
-        };
-        let default = prisme_audio_io::DeviceRef { id: "Speakers".into(), name: "Speakers".into() };
-        assert!(on(None).same_on(&on(Some("Speakers")), Some(&default)));
-        assert!(!on(None).same_on(&on(Some("DDJ-FLX4")), Some(&default)));
-        assert!(on(None).same_on(&on(None), None));
     }
 
     #[test]

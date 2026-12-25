@@ -3,25 +3,16 @@ import { t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { MixerService } from '../../core/services/mixer.service';
 import { PreferencesService } from '../../core/services/preferences.service';
-import { RigService } from '../../core/services/rig.service';
 import { Choice, ConnectionChoice, ConnectionSwitch } from './connection-set';
-import { ConnectionsBoard } from './connections-board';
-import type { CrossfaderCurve, Mixing, RecordFormat } from '../../core/models/backend';
+import { PatchBoard } from './patch-board';
+import type { CrossfaderCurve, RecordFormat } from '../../core/models/backend';
 
-/** The mixer: whose it is, and how it sounds: the crossfader's curve, the limiter, how far the
+/** How the mixer sounds: the crossfader's curve, the limiter, how far the
  * music ducks under the microphone, and what a recording is written in. */
 @Component({
   selector: 'app-mixer-drawer',
   imports: [ConnectionChoice, ConnectionSwitch, TPipe],
   template: `
-    @if (mixings(); as mixings) {
-      <app-connection-choice
-        [name]="'Mixing' | t"
-        [choices]="mixings"
-        [value]="mixing()"
-        (chosen)="mix($event)"
-      />
-    }
     @if (software()) {
       <app-connection-choice
         [name]="'Crossfader curve' | t"
@@ -53,21 +44,10 @@ import type { CrossfaderCurve, Mixing, RecordFormat } from '../../core/models/ba
 export class MixerDrawer {
   protected readonly mixer = inject(MixerService);
   protected readonly preferences = inject(PreferencesService);
-  private readonly rig = inject(RigService);
-  private readonly board = inject(ConnectionsBoard);
+  private readonly board = inject(PatchBoard);
 
-  protected readonly mixing = computed(() => this.rig.schematic().mixing);
-  /** Prisme mixes some of the decks: with a mixer of the DJ's for all, its settings do nothing. */
-  protected readonly software = computed(() => this.mixing() !== 'external');
-  protected readonly mixings = computed<Choice<Mixing>[] | null>(() => {
-    const mixers = this.board.mixers();
-    return (
-      mixers && [
-        { id: 'software', label: mixers.software },
-        { id: 'external', label: mixers.external },
-      ]
-    );
-  });
+  /** Prisme mixes: with a mixer of the DJ's, its settings do nothing. */
+  protected readonly software = computed(() => !this.board.mixedOutside());
   protected readonly curves = computed<Choice<CrossfaderCurve>[]>(() => [
     { id: 'smooth', label: t('Smooth') },
     { id: 'sharp', label: t('Sharp') },
@@ -79,8 +59,4 @@ export class MixerDrawer {
     { id: 'flac', label: 'FLAC' },
     { id: 'wav', label: 'WAV' },
   ];
-
-  protected mix(mixing: Mixing) {
-    if (mixing !== 'both') void this.rig.setMixing(mixing);
-  }
 }

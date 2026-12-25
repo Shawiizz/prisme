@@ -2,13 +2,18 @@
 //! choices of the DJ kept in `controllers.json`; what the interface is shown of them.
 
 use super::{base_port_name, in_order, port_of, ControllerSetup, Controllers, KeyWays, Models, Shown, Use};
+use crate::actions::Host;
 use crate::controller_profiles;
 use crate::dto::{ControllerDto, ControllersDto, OfferedProfileDto};
 use crate::error::{AppError, AppResult};
-use crate::rig::discovery::Plugged;
+use crate::rig::discovery::{controller_keys, Plugged};
 use crate::state::{lock, AppState, Section};
+use prisme_audio_io::base_device_name;
 use prisme_control::hid::{self, Field};
-use prisme_control::{Control, Encoding, Key, Mapping, Mappings, Model, Profile, Reader, JOG_STEPS_PER_TURN};
+use prisme_control::{
+    Control, Encoding, Key, Mapping, Mappings, Model, Profile, Reader, Wires, JOG_STEPS_PER_TURN,
+};
+use prisme_rig::{Access, DeviceKey};
 use prisme_session::JsonFile;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
@@ -26,10 +31,22 @@ impl Controllers {
             just_learnt: Mutex::new(None),
             reader: Mutex::new(Reader::default()),
             connections: Mutex::new(Vec::new()),
+            held: Mutex::default(),
+            wires: Mutex::default(),
+            #[cfg(test)]
+            straight: false,
             holdings: Mutex::new(Vec::new()),
             keys: Mutex::new(KeyWays::default()),
             hid_fields: Mutex::new(HashMap::new()),
         };
+        controllers.layer();
+        controllers
+    }
+
+    /// Controllers whose decks each drive the one of the same place, and the rest Prisme.
+    #[cfg(test)]
+    pub fn wired_straight(setup: JsonFile<ControllerSetup>) -> Self {
+        let controllers = Self { straight: true, ..Self::new(setup) };
         controllers.layer();
         controllers
     }
@@ -39,9 +56,58 @@ impl Controllers {
     pub fn profiles_changed(&self) {
         self.layer();
         for connection in lock(&self.connections).iter_mut() {
-            connection.set_profile(self.profile(&connection.device));
+            let wires = self.wires_of(&connection.device);
+            connection.set_profile(self.wired(&connection.device, &wires), wires);
             connection.jog_steps.set(self.jog_steps_per_turn(&connection.device));
         }
+    }
+
+    /// The cables changed: each controller drives and shows what it is wired to now. One whose own
+    /// changed lets go of what it held, goes dark, and starts anew: it tells where its faders stand
+    /// if it can.
+    pub fn follow_cables(&self, host: &impl Host, state: &AppState) {
+        let (rig, decks) = (state.rig(), state.decks_in_use());
+        let named = rig.cables.iter().filter_map(|c| c.controller());
+        let wires: HashMap<_, _> = named.map(|key| (key.clone(), rig.wires_of(key, decks))).collect();
+        let open: Vec<String> = lock(&self.connections).iter().map(|c| c.device.clone()).collect();
+        let before: Vec<Wires> = open.iter().map(|device| self.wires_of(device)).collect();
+        *lock(&self.wires) = wires;
+        let mut changed: HashMap<String, Wires> = HashMap::new();
+        for (device, before) in open.into_iter().zip(before) {
+            let now = self.wires_of(&device);
+            if now != before {
+                self.let_go(host, &device);
+                host.actions().controller_opened(&device);
+                changed.insert(device, now);
+            }
+        }
+        self.layer();
+        for connection in lock(&self.connections).iter_mut() {
+            let Some(wires) = changed.get(&connection.device) else { continue };
+            connection.go_dark();
+            connection.set_profile(self.wired(&connection.device, wires), *wires);
+            connection.drive(|driver, out| driver.open(out));
+        }
+        self.show(state);
+    }
+
+    /// What `device` is wired to.
+    pub(super) fn wires_of(&self, device: &str) -> Wires {
+        #[cfg(test)]
+        if self.straight {
+            return Wires::STRAIGHT;
+        }
+        let plugged = lock(&self.plugged);
+        let key = match port_of(&plugged, device, &[]) {
+            Some(at) => controller_keys(&plugged).swap_remove(at),
+            None => DeviceKey::new(base_device_name(device)),
+        };
+        lock(&self.wires).get(&key).copied().unwrap_or_default()
+    }
+
+    /// The profile of `device` as `wires` have it: what its keys drive, and what it shows.
+    pub(super) fn wired(&self, device: &str, wires: &Wires) -> Option<Arc<Model>> {
+        self.profile(device).map(|model| Arc::new(model.wired(wires)))
     }
 
     /// What `device` drives now, as a profile: its model's, the controls the DJ learnt on it
@@ -57,7 +123,7 @@ impl Controllers {
         );
         (profile.verified, profile.variant) = (false, false);
         let learnt: Vec<Mapping> = self.setup.read(|s| s.learnt().of(device).cloned().collect());
-        let layered = lock(&self.mappings);
+        let layered = self.layered(|_| Wires::STRAIGHT);
         let driven: Vec<&Mapping> = layered.of(device).collect();
         let learnt_on = |m: &Mapping| learnt.iter().any(|l| l.control == m.control && l.shift == m.shift);
         for dropped in known.iter().flat_map(|k| k.model.mappings(device)) {
@@ -142,12 +208,13 @@ impl Controllers {
     /// they are one device with it.
     fn find_plugged(&self, state: &AppState, library: &controller_profiles::Library) {
         let setup = self.setup();
-        let open = self.ports_open();
-        let plugged: Vec<Plugged> = lock(&self.plugged)
-            .iter()
-            .filter_map(|port| {
+        let ports = lock(&self.plugged).clone();
+        let plugged: Vec<Plugged> = controller_keys(&ports)
+            .into_iter()
+            .zip(&ports)
+            .filter_map(|(key, port)| {
                 let known = library.chosen(port, setup.profile(port))?;
-                Some(Plugged::of(&known.model, Some(port), open.contains(port)))
+                Some(Plugged::of(&known.model, key, Some(port), self.access(port)))
             })
             .collect();
         if *lock(&state.rig_controllers) != plugged {
@@ -155,6 +222,25 @@ impl Controllers {
             state.rig_forget_devices();
             state.moved(Section::Rig);
         }
+    }
+
+    /// Whether what the controller on `port` sends reaches Prisme.
+    pub(super) fn access(&self, port: &str) -> Access {
+        if self.ports_open().iter().any(|open| open == port) {
+            return Access::Open;
+        }
+        let (base, held) = (base_port_name(port), lock(&self.held).clone());
+        self.setup.read(|s| {
+            let saved: Vec<_> =
+                s.devices.iter().filter(|(device, _)| base_port_name(device) == base).collect();
+            if saved.iter().any(|(device, setup)| setup.used == Use::Always && held.contains(*device)) {
+                Access::Held
+            } else if saved.iter().any(|(_, setup)| setup.used == Use::Never) {
+                Access::Off
+            } else {
+                Access::Unopened
+            }
+        })
     }
 
     /// The controllers plugged in when last looked for, and those in use that are not. One in
@@ -222,6 +308,7 @@ impl Controllers {
         if enabled {
             self.open(app, device)?;
         } else {
+            lock(&self.held).remove(device);
             self.close(device);
             self.let_go(app, device);
         }
@@ -290,25 +377,25 @@ impl Controllers {
         self.layer();
     }
 
-    /// Lays what was learnt over the profiles of the controllers in use.
-    pub(super) fn layer(&self) {
+    /// What was learnt over the profiles of the controllers in use, each as `wires` have it.
+    fn layered(&self, wires: impl Fn(&str) -> Wires) -> Mappings {
         let library = controller_profiles::current();
-        let layered = self.setup.read(|s| {
-            let profiled: Vec<Mapping> = s
-                .in_use()
-                .iter()
-                .filter_map(|device| {
-                    Some(
-                        library.chosen(device, s.profile(device))?.model.mappings(device).collect::<Vec<_>>(),
-                    )
-                })
-                .flatten()
-                .collect();
+        self.setup.read(|s| {
+            let of = |device: &String| {
+                let model = library.chosen(device, s.profile(device))?.model.wired(&wires(device));
+                Some(model.mappings(device).collect::<Vec<_>>())
+            };
+            let profiled: Vec<Mapping> = s.in_use().iter().filter_map(of).flatten().collect();
             let off = |m: &Mapping| {
                 s.devices.get(&m.device).is_some_and(|d| d.off.iter().any(|t| t == m.target.as_str()))
             };
             Mappings::layered(profiled, &s.learnt(), off)
-        });
+        })
+    }
+
+    /// Lays what was learnt over the profiles of the controllers in use, as they are wired.
+    pub(super) fn layer(&self) {
+        let layered = self.layered(|device| self.wires_of(device));
         let mut fields: HashMap<String, BTreeSet<Field>> = HashMap::new();
         for m in layered.all() {
             for control in std::iter::once(m.control).chain(m.chord.as_ref().map(|c| c.with)) {

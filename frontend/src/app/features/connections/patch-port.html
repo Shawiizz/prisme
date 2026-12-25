@@ -1,0 +1,33 @@
+@let p = port();
+<button
+  type="button"
+  class="dot"
+  [attr.data-port]="p.id"
+  [attr.aria-label]="p.description"
+  [attr.aria-pressed]="anchor() ? true : null"
+  (keydown.enter)="key($event, 'press')"
+  (keydown.space)="key($event, 'press')"
+  (keydown.delete)="key($event, 'erase')"
+  (keydown.backspace)="key($event, 'erase')"
+>
+  <i></i>
+</button>
+<span class="name">
+  @if (p.opens; as opens) {
+    <button type="button" (click)="board.open(opens)">{{ p.title }}</button>
+  } @else {
+    <span>{{ p.title }}</span>
+  }
+  @if (p.note) {
+    <small [class.is-wrong]="p.silenced">{{ p.note }}</small>
+  }
+</span>
+@if (signal(); as signal) {
+  <span
+    class="pr-sig"
+    [class]="signal.mark"
+    role="img"
+    [attr.aria-label]="signal.label()"
+    [title]="signal.label()"
+  ></span>
+}

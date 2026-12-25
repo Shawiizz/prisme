@@ -122,7 +122,7 @@ mod tests {
     use crate::actions::bench::Bench;
     use prisme_audio_io::Side;
     use prisme_engine::OutputRouting;
-    use prisme_rig::{DeviceKey, Driver, Endpoint};
+    use prisme_rig::{DeviceKey, Endpoint};
 
     /// The audio of `bench` comes in by `devices`, each with its channels.
     fn comes_in_by(bench: &Bench, devices: &[(&str, usize)]) {
@@ -136,15 +136,8 @@ mod tests {
             session.plan.inputs.push(Endpoint {
                 device: DeviceKey::new(name),
                 name: name.into(),
-                driver: Driver {
-                    backend: Default::default(),
-                    output: None,
-                    input: None,
-                    outputs: 0,
-                    inputs: channels as u16,
-                    sample_rate: 48_000,
-                    buffer_range: None,
-                },
+                backend: Default::default(),
+                handle: None,
                 buffer_frames: None,
                 channels,
             });

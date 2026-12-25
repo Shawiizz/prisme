@@ -4,22 +4,20 @@ use crate::dev_startup;
 use crate::dto::{AudioSettings, DeviceChoice, Opened};
 use crate::state::{lock, AppState, Section};
 use prisme_actions::switch::LiveSource;
-use prisme_audio_io::{check_settings, DeviceRef, Endpoint, MultiSettings};
+use prisme_audio_io::{
+    check_settings, default_output, is_silenced, Backend, DeviceRef, Endpoint, MultiSettings,
+};
 use prisme_engine::{Command, MAX_DECKS};
-use prisme_rig::{plan, Context, Device, DeviceKey, Endpoint as Planned, Handle, Plan, Problem, Rig};
+use prisme_rig::{plan, Device, DeviceKey, Endpoint as Planned, Plan, Problem, Rig};
 use tracing::warn;
 
-fn choice(handle: &Handle) -> DeviceChoice {
-    DeviceChoice { id: handle.id.clone(), name: handle.name.clone() }
-}
-
-/// The device of `endpoint` as the audio opens it, for its outputs or its inputs. A device the
-/// system plays on by default has no handle: it is the default one that is opened.
-fn opened(endpoint: &Planned, output: bool) -> Opened {
-    let handle = if output { endpoint.driver.output.as_ref() } else { endpoint.driver.input.as_ref() };
+/// `endpoint` as the audio opens it. What the system plays on by default has no handle: it is the
+/// default one that is opened.
+fn opened(endpoint: &Planned) -> Opened {
+    let choice = |h: &prisme_rig::Handle| DeviceChoice { id: h.id.clone(), name: h.name.clone() };
     Opened {
-        backend: endpoint.driver.backend,
-        device: handle.map(choice),
+        backend: endpoint.backend,
+        device: endpoint.handle.as_ref().map(choice),
         buffer_frames: endpoint.buffer_frames,
     }
 }
@@ -27,8 +25,8 @@ fn opened(endpoint: &Planned, output: bool) -> Opened {
 /// What the audio opens for `plan`: the devices it plays on and comes in by.
 pub fn settings_of(plan: &Plan) -> AudioSettings {
     AudioSettings {
-        outputs: plan.outputs.iter().map(|e| opened(e, true)).collect(),
-        inputs: plan.inputs.iter().map(|e| opened(e, false)).collect(),
+        outputs: plan.outputs.iter().map(opened).collect(),
+        inputs: plan.inputs.iter().map(opened).collect(),
         simulate: plan.simulated,
     }
 }
@@ -44,8 +42,8 @@ pub fn openable(mut plan: Plan) -> Plan {
         let outputs = if kept.outputs.is_empty() { vec![Endpoint::default()] } else { kept.outputs.clone() };
         check_settings(&MultiSettings { outputs, inputs: kept.inputs.clone() }).is_ok()
     };
-    let endpoint = |e: &Planned, output: bool| {
-        let opened = opened(e, output);
+    let endpoint = |e: &Planned| {
+        let opened = opened(e);
         Endpoint {
             backend: opened.backend,
             device: opened.device.as_ref().map(DeviceRef::from),
@@ -54,7 +52,7 @@ pub fn openable(mut plan: Plan) -> Plan {
     };
     let mut outputs = Vec::new();
     for e in &plan.outputs {
-        kept.outputs.push(endpoint(e, true));
+        kept.outputs.push(endpoint(e));
         let fits = allowed(&kept);
         if !fits {
             kept.outputs.pop();
@@ -63,7 +61,7 @@ pub fn openable(mut plan: Plan) -> Plan {
     }
     let mut inputs = Vec::new();
     for e in &plan.inputs {
-        kept.inputs.push(endpoint(e, false));
+        kept.inputs.push(endpoint(e));
         let fits = !plan.simulated && allowed(&kept);
         if !fits {
             kept.inputs.pop();
@@ -73,17 +71,17 @@ pub fn openable(mut plan: Plan) -> Plan {
     plan.retaining(&outputs, &inputs)
 }
 
-/// The devices `plan` cannot open beside the others.
+/// The devices `plan` cannot open, or not both ways, beside the others.
 fn left_out(plan: &Plan) -> Vec<&DeviceKey> {
-    let unused = |p: &'_ Problem| matches!(p, Problem::Unused { .. });
-    plan.problems.iter().filter(|p| unused(p)).map(Problem::device).collect()
+    let left = |p: &'_ Problem| matches!(p, Problem::Unused { .. } | Problem::Shut { .. });
+    plan.problems.iter().filter(|p| left(p)).map(Problem::device).collect()
 }
 
 /// The plan of `rig` on `devices`, as the audio can open them together. The cards Prisme reaches by
 /// their maker's driver take the system's where more of them open so: one ASIO driver loads at a
 /// time.
-fn together(rig: &Rig, mut devices: Vec<Device>, ctx: Context) -> Plan {
-    let mut best = openable(plan(rig, &devices, ctx));
+fn together(rig: &Rig, mut devices: Vec<Device>, decks: usize) -> Plan {
+    let mut best = openable(plan(rig, &devices, decks));
     // the cards left out first, else those they are left out for
     for only_those_left in [true, false] {
         let left = left_out(&best);
@@ -92,7 +90,7 @@ fn together(rig: &Rig, mut devices: Vec<Device>, ctx: Context) -> Plan {
             rig.setup_of(&d.key).driver.is_none() && (!only_those_left || left.contains(&&d.key))
         };
         others.iter_mut().filter(gives_way).for_each(Device::prefer_the_systems);
-        let plan = openable(plan(rig, &others, ctx));
+        let plan = openable(plan(rig, &others, decks));
         if left_out(&plan).len() < left.len() {
             (devices, best) = (others, plan);
         }
@@ -104,7 +102,7 @@ impl AppState {
     /// The plan of the rig on the devices plugged in, as the audio opens it: without the devices
     /// that refused to open beside the others.
     pub fn rig_plan(&self) -> Plan {
-        let plan = together(&self.rig(), self.rig_devices(), self.rig_context());
+        let plan = together(&self.rig(), self.rig_devices(), self.decks_in_use());
         match &lock(&self.refused).together {
             Some((asked, opened)) if *asked == settings_of(&plan) => plan.on_the_devices_of(opened),
             _ => plan,
@@ -116,10 +114,21 @@ impl AppState {
         settings_of(&self.rig_plan())
     }
 
+    /// Has the page show which of the devices `plan` plays on the system keeps silent.
+    pub fn follow_volumes(&self, plan: &Plan) {
+        let silenced = |e: &&Planned| {
+            let output = match &e.handle {
+                Some(handle) => Some(handle.id.clone()),
+                None => default_output().map(|d| d.id),
+            };
+            e.backend == Backend::SYSTEM && output.is_some_and(|id| is_silenced(&id))
+        };
+        self.silenced.set(plan.outputs.iter().filter(silenced).map(|e| e.device.clone()).collect());
+    }
+
     /// Puts the cables of `plan` on the audio running, which opens the devices of the plan: the
     /// engine takes them as it plays.
     pub fn rewire(&self, plan: Plan) {
-        self.follow_headphones(&plan);
         let (resolved, layout) = {
             let mut session = lock(&self.session);
             let Some(session) = session.as_mut() else { return };
@@ -154,71 +163,61 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use prisme_audio_io::Backend;
-    use prisme_rig::{Controller, Driver, Setup, Sink, Source, Span};
+    use prisme_rig::testing::{card, driver, stream};
+    use prisme_rig::{Sink, Source, Span};
 
-    const TWO: Context = Context { decks: 2, mobile: false };
+    /// A card reached by `backend` alone.
+    fn by(backend: Backend, name: &str, outputs: u16, inputs: u16) -> Device {
+        let mut device = card(name, outputs, inputs);
+        device.drivers[0].backend = backend;
+        device
+    }
 
-    fn device(name: &str, backend: Backend, outputs: u16, inputs: u16) -> Device {
-        let handle = |side: &str| Handle { id: format!("{name}-{side}"), name: name.into() };
-        Device {
-            key: DeviceKey::new(name),
-            name: name.into(),
-            drivers: vec![Driver {
-                backend,
-                output: (outputs > 0).then(|| handle("out")),
-                input: (inputs > 0).then(|| handle("in")),
-                outputs,
-                inputs,
-                sample_rate: 48_000,
-                buffer_range: None,
-            }],
-            controller: None::<Controller>,
-            computer: false,
-            built_in: false,
+    fn rig(cables: impl IntoIterator<Item = (Source, Sink)>) -> Rig {
+        let mut rig = Rig::default();
+        for (from, to) in cables {
+            rig.connect(from, to, 2).unwrap();
         }
+        rig
+    }
+
+    fn out(device: &str) -> Sink {
+        Sink::Output { device: DeviceKey::new(device), span: Span::pair(0) }
+    }
+
+    fn input(device: &str) -> Source {
+        Source::Input { device: DeviceKey::new(device), span: Span::pair(0) }
     }
 
     fn planned(rig: &Rig, devices: &[Device]) -> Plan {
-        openable(plan(rig, devices, TWO))
+        openable(plan(rig, devices, 2))
     }
 
-    fn ids(opened: &[Opened]) -> Vec<Option<&str>> {
-        opened.iter().map(|o| o.device.as_ref().map(|d| d.id.as_str())).collect()
+    fn names(opened: &[Opened]) -> Vec<Option<&str>> {
+        opened.iter().map(|o| o.device.as_ref().map(|d| d.name.as_str())).collect()
     }
 
     #[test]
     fn a_device_is_opened_as_it_is_named_and_the_default_one_by_nothing() {
-        let umc = device("UMC", Backend::SYSTEM, 4, 4);
-        let mut rig = Rig::default();
-        rig.autowire(std::slice::from_ref(&umc), TWO);
-        let settings = settings_of(&planned(&rig, std::slice::from_ref(&umc)));
-        assert_eq!(settings.backend(), Backend::SYSTEM);
-        assert_eq!(ids(&settings.outputs), [Some("UMC-out")]);
-        assert_eq!(ids(&settings.inputs), [Some("UMC-in")], "it comes into the decks");
-        let mut speakers = device("Speakers", Backend::SYSTEM, 2, 0);
-        speakers.drivers[0].output = None;
-        let mut rig = Rig::default();
-        rig.autowire(std::slice::from_ref(&speakers), TWO);
-        let settings = settings_of(&planned(&rig, std::slice::from_ref(&speakers)));
-        assert_eq!(ids(&settings.outputs), [None]);
+        let umc = [card("UMC", 4, 4)];
+        let both = rig([(Source::Master, out("UMC")), (input("UMC"), Sink::Deck { deck: 0 })]);
+        let settings = settings_of(&planned(&both, &umc));
+        assert_eq!(
+            (names(&settings.outputs), names(&settings.inputs)),
+            (vec![Some("UMC")], vec![Some("UMC")])
+        );
+        let mut phone = card("Phone", 2, 0);
+        phone.drivers[0].outputs[0].handle = None;
+        let settings = settings_of(&planned(&rig([(Source::Master, out("Phone"))]), &[phone]));
+        assert_eq!(names(&settings.outputs), [None]);
         assert!(settings.plays_on_the_default() && settings.inputs.is_empty());
+        assert!(settings_of(&planned(&Rig::default(), &umc)).outputs.is_empty(), "nothing asks for it");
     }
 
     #[test]
-    fn a_controller_for_the_sound_and_an_interface_for_the_decks_inputs_open_together() {
-        let flx4 = device("FLX4", Backend::Wasapi, 4, 0);
-        let umc = device("UMC", Backend::Asio, 4, 4);
-        let devices = [flx4, umc];
-        let mut rig = Rig::default();
-        rig.connect(Source::Master, Sink::Output { device: DeviceKey::new("FLX4"), span: Span::pair(0) }, 2)
-            .unwrap();
-        rig.connect(
-            Source::Input { device: DeviceKey::new("UMC"), span: Span::pair(0) },
-            Sink::Deck { deck: 0 },
-            2,
-        )
-        .unwrap();
+    fn a_controller_for_the_sound_and_an_interface_for_the_records_open_together() {
+        let devices = [by(Backend::Wasapi, "FLX4", 4, 0), by(Backend::Asio, "UMC", 4, 4)];
+        let rig = rig([(Source::Master, out("FLX4")), (input("UMC"), Sink::Deck { deck: 0 })]);
         let plan = planned(&rig, &devices);
         assert_eq!((plan.outputs.len(), plan.inputs.len()), (1, 1), "an ASIO input with a WASAPI output");
         assert!(plan.problems.is_empty());
@@ -228,71 +227,54 @@ mod tests {
     }
 
     #[test]
-    fn two_interfaces_play_together_unless_their_driver_holds_one_alone() {
-        let mut rig = Rig::default();
-        let out =
-            |device: &str, pair| Sink::Output { device: DeviceKey::new(device), span: Span::pair(pair) };
-        rig.connect(Source::Master, out("A", 0), 2).unwrap();
-        rig.connect(Source::Deck { deck: 1 }, out("B", 0), 2).unwrap();
-        let wasapi = [device("A", Backend::Wasapi, 2, 0), device("B", Backend::Wasapi, 2, 0)];
-        let plan = planned(&rig, &wasapi);
-        assert_eq!(plan.outputs.len(), 2);
-        assert!(plan.problems.is_empty());
-        let asio = [device("A", Backend::Asio, 2, 0), device("B", Backend::Asio, 2, 0)];
-        let plan = planned(&rig, &asio);
-        assert_eq!(plan.outputs.len(), 1, "one ASIO driver at a time");
-        assert_eq!(plan.problems, [Problem::Unused { device: DeviceKey::new("B"), name: "B".into() }]);
-        let usb = [device("A", Backend::Usb, 2, 0), device("B", Backend::Wasapi, 2, 0)];
-        assert_eq!(planned(&rig, &usb).outputs.len(), 1, "a USB card is opened alone");
+    fn two_cards_play_together_unless_their_driver_holds_one_alone() {
+        let rig = rig([(Source::Master, out("A")), (Source::Headphones, out("B"))]);
+        let on = |a: Backend, b: Backend| planned(&rig, &[by(a, "A", 2, 0), by(b, "B", 2, 0)]);
+        let both = on(Backend::Wasapi, Backend::Wasapi);
+        assert_eq!((both.outputs.len(), both.problems.len()), (2, 0));
+        let one = on(Backend::Asio, Backend::Asio);
+        assert_eq!(one.outputs.len(), 1, "one ASIO driver at a time");
+        assert_eq!(one.problems, [Problem::Unused { device: DeviceKey::new("B"), name: "B".into() }]);
+        assert_eq!(on(Backend::Usb, Backend::Wasapi).outputs.len(), 1, "a USB card is opened alone");
     }
 
     #[test]
     fn one_card_takes_its_makers_driver_where_two_cannot_both() {
-        let card = |name: &str| {
-            let mut card = device(name, Backend::Asio, 4, 0);
-            card.drivers.extend(device(name, Backend::SYSTEM, 4, 0).drivers);
-            card
+        let cards = || {
+            ["A", "B"].map(|name| {
+                let mut card = card(name, 4, 0);
+                let mut makers = driver(Backend::Asio, 4, 0);
+                makers.outputs = vec![stream(&format!("{name} ASIO"), 4)];
+                card.drivers.insert(0, makers);
+                card
+            })
         };
-        let out = |device: &str| Sink::Output { device: DeviceKey::new(device), span: Span::pair(0) };
-        let mut rig = Rig::default();
-        rig.connect(Source::Master, out("A"), 2).unwrap();
-        let drivers = |rig: &Rig| {
-            let plan = together(rig, vec![card("A"), card("B")], TWO);
+        let backends = |rig: &Rig| {
+            let plan = together(rig, cards().into(), 2);
             assert!(plan.problems.is_empty());
-            plan.outputs.iter().map(|e| e.driver.backend).collect::<Vec<_>>()
+            plan.outputs.iter().map(|e| e.backend).collect::<Vec<_>>()
         };
-        assert_eq!(drivers(&rig), [Backend::Asio]);
+        let mut rig = rig([(Source::Master, out("A"))]);
+        assert_eq!(backends(&rig), [Backend::Asio]);
         rig.connect(Source::Booth, out("B"), 2).unwrap();
-        assert_eq!(drivers(&rig), [Backend::Asio, Backend::SYSTEM]);
-        rig.setups.insert(DeviceKey::new("B"), Setup { driver: Some(Backend::Asio), buffer_frames: None });
-        assert_eq!(drivers(&rig), [Backend::SYSTEM, Backend::Asio], "the DJ chose it for the second");
-        rig.setups.insert(DeviceKey::new("A"), Setup { driver: Some(Backend::Asio), buffer_frames: None });
-        let plan = together(&rig, vec![card("A"), card("B")], TWO);
+        assert_eq!(backends(&rig), [Backend::Asio, Backend::SYSTEM]);
+        rig.set_driver(&DeviceKey::new("B"), Some(Backend::Asio));
+        assert_eq!(backends(&rig), [Backend::SYSTEM, Backend::Asio], "the DJ chose it for the second");
+        rig.set_driver(&DeviceKey::new("A"), Some(Backend::Asio));
+        let plan = together(&rig, cards().into(), 2);
         assert_eq!(plan.outputs.len(), 1, "and for both: one is left out");
-        assert_eq!(plan.outputs[0].driver.backend, Backend::Asio);
+        assert_eq!(plan.outputs[0].backend, Backend::Asio);
     }
 
     #[test]
     fn the_simulated_record_leaves_no_input_to_open() {
-        let umc = device("UMC", Backend::Wasapi, 4, 4);
-        let mut rig = Rig::default();
-        rig.autowire(std::slice::from_ref(&umc), TWO);
-        rig.connect(Source::Simulated, Sink::Deck { deck: 0 }, 2).unwrap();
-        let plan = planned(&rig, std::slice::from_ref(&umc));
-        assert!(plan.inputs.is_empty() && plan.simulated);
-        assert!(settings_of(&plan).simulate);
-        assert!(plan.problems.is_empty(), "the card still plays");
-    }
-
-    #[test]
-    fn an_asio_interface_is_one_device_for_both_directions() {
-        let mut umc = device("UMC", Backend::Asio, 4, 4);
-        umc.drivers[0].input = umc.drivers[0].output.clone();
-        let mut rig = Rig::default();
-        rig.autowire(std::slice::from_ref(&umc), TWO);
-        let plan = planned(&rig, std::slice::from_ref(&umc));
-        assert_eq!((plan.outputs.len(), plan.inputs.len()), (1, 1));
-        let settings = settings_of(&plan);
-        assert_eq!(settings.outputs[0].device, settings.inputs[0].device);
+        let rig = rig([
+            (Source::Master, out("UMC")),
+            (input("UMC"), Sink::Mic),
+            (Source::Simulated, Sink::Deck { deck: 0 }),
+        ]);
+        let plan = planned(&rig, &[card("UMC", 4, 4)]);
+        assert!(plan.inputs.is_empty() && plan.simulated && settings_of(&plan).simulate);
+        assert_eq!(plan.outputs.len(), 1, "the card still plays");
     }
 }

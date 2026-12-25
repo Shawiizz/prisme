@@ -3,7 +3,6 @@
   "name": "Pioneer DDJ-SB",
   "ports": ["DDJ-SB"],
   "credits": "From the Pioneer DDJ-SB mapping of Mixxx by Joan Ardiaca Jové (GPL-2.0-or-later).",
-  "mixesHeadphones": true,
   "driver": "pioneer",
   "channels": {
     "deck": [7, 8],

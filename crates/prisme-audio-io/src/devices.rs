@@ -2,7 +2,7 @@
 
 use crate::AudioError;
 use cpal::traits::{DeviceTrait, HostTrait};
-use cpal::DeviceType;
+use cpal::InterfaceType;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::sync::{Mutex, MutexGuard};
@@ -180,9 +180,6 @@ pub struct DeviceInfo {
     /// Periods the driver accepts (frames), when it says.
     pub buffer_range: Option<(u32, u32)>,
     pub is_default: bool,
-    /// It is speakers or headphones, where the system tells: neither a screen's sound nor a
-    /// digital output.
-    pub speakers: bool,
 }
 
 /// Input and output devices of `backend` (an ASIO driver appears once in each list).
@@ -210,7 +207,6 @@ pub fn list_devices(backend: Backend) -> Result<Vec<DeviceInfo>, AudioError> {
             };
             list.push(DeviceInfo {
                 is_default: Some(&id) == default.as_ref(),
-                speakers: speakers(&device),
                 card: card_of(backend, &device, &id, &name),
                 id,
                 name,
@@ -257,7 +253,6 @@ fn unread_drivers(listed: &[DeviceInfo], installed: Vec<String>) -> Vec<DeviceIn
                 sample_rate: 0,
                 buffer_range: None,
                 is_default: false,
-                speakers: false,
             })
         })
         .collect()
@@ -286,6 +281,15 @@ pub fn default_output() -> Option<DeviceRef> {
     let _drivers = drivers();
     let host = Backend::SYSTEM.host().ok()?;
     device_ref(&host.default_output_device()?)
+}
+
+/// Whether the system keeps silent what is played on its output `id`: it is muted or at zero, or
+/// this application is on it. Only Windows tells.
+pub fn is_silenced(#[cfg_attr(not(windows), allow(unused_variables))] id: &str) -> bool {
+    #[cfg(windows)]
+    return crate::windows_volume::is_silenced(id).unwrap_or(false);
+    #[cfg(not(windows))]
+    false
 }
 
 /// The devices the system offers now, read without loading any driver: they change when an
@@ -334,7 +338,7 @@ pub(crate) fn card_id(backend: Backend, id: &str) -> String {
 /// The card `device` of `backend` is a side of, its id `id` and its name `name`.
 fn card_of(backend: Backend, device: &cpal::Device, id: &str, name: &str) -> Card {
     let Some(card) = system_card(backend, id) else {
-        return Card { id: id.to_owned(), name: name.to_owned(), kind: CardKind::default() };
+        return Card { id: id.to_owned(), name: name.to_owned(), kind: kind_of(backend, device, id) };
     };
     // Windows names a card by its interface ("PIONEER DDJ-SB2"), the endpoint by what it is
     // ("Speakers (…)")
@@ -344,15 +348,39 @@ fn card_of(backend: Backend, device: &cpal::Device, id: &str, name: &str) -> Car
         let kind = crate::windows_cards::kind_of(&card);
         return Card { id: card, name: interface.unwrap_or_else(|| name.to_owned()), kind };
     }
-    let _ = device;
-    Card { id: card, name: name.to_owned(), kind: CardKind::default() }
+    Card { id: card, name: name.to_owned(), kind: kind_of(backend, device, id) }
 }
 
-/// Whether the system tells that `device` is speakers or headphones.
-fn speakers(device: &cpal::Device) -> bool {
-    device.description().is_ok_and(|d| {
-        matches!(d.device_type(), DeviceType::Speaker | DeviceType::Headphones | DeviceType::Headset)
-    })
+/// Where the card of `device` is, as its driver tells it: Core Audio by the id of what is built in,
+/// ALSA by the USB ids of a card and by the names of what is no card (`default`), Android by how the
+/// device is reached.
+fn kind_of(backend: Backend, device: &cpal::Device, id: &str) -> CardKind {
+    let id = id.split_once(':').map_or(id, |(_, id)| id);
+    match backend {
+        Backend::CoreAudio if ["BuiltIn", "AppleHDA"].iter().any(|own| id.starts_with(own)) => {
+            CardKind::BuiltIn
+        }
+        Backend::Alsa => match id.split_once("CARD=") {
+            None => CardKind::Virtual,
+            Some((_, card)) => {
+                let card = card.split(',').next().unwrap_or(card);
+                let usb = std::path::Path::new("/proc/asound").join(card).join("usbid").exists();
+                if usb {
+                    CardKind::Plugged
+                } else {
+                    CardKind::BuiltIn
+                }
+            }
+        },
+        Backend::AAudio => {
+            let reached = device.description().map(|d| d.interface_type());
+            match reached {
+                Ok(InterfaceType::Usb | InterfaceType::Bluetooth) => CardKind::Plugged,
+                _ => CardKind::BuiltIn,
+            }
+        }
+        _ => CardKind::default(),
+    }
 }
 
 /// Whether an output and an input of `backend` are sides of one card, as their ids and names tell:
@@ -702,7 +730,6 @@ mod unread_drivers_tests {
             sample_rate: 44_100,
             buffer_range: None,
             is_default: false,
-            speakers: false,
         };
         let installed = vec!["ASIO4ALL v2".to_owned(), "UMC ASIO Driver".to_owned()];
         let unread = unread_drivers(&[playing], installed);

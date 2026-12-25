@@ -3,15 +3,16 @@ import { t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { deckLetter } from '../../shared/time';
 import { ConnectionIcon } from './connection-icon';
-import { ConnectionsBoard, Drawer } from './connections-board';
+import { PatchBoard } from './patch-board';
 import { DeckDrawer } from './deck-drawer';
 import { DeviceDrawer } from './device-drawer';
 import { LiveDrawer } from './live-drawer';
 import { MixerDrawer } from './mixer-drawer';
+import type { Drawer } from './patch';
 
 /**
  * The settings of what was pressed, in a drawer at the right of the schematic: a card, the
- * mixer, a deck, the microphone or the aux line. A card that is away can be forgotten from it.
+ * mixer, a deck, the microphone or the aux line.
  */
 @Component({
   selector: 'app-connection-drawer',
@@ -23,45 +24,23 @@ import { MixerDrawer } from './mixer-drawer';
 export class ConnectionDrawer {
   readonly drawer = input.required<Drawer>();
 
-  protected readonly board = inject(ConnectionsBoard);
+  protected readonly board = inject(PatchBoard);
 
-  /** The node of the card the drawer is of. */
-  private readonly node = computed(() => {
-    const drawer = this.drawer();
-    return drawer.kind === 'device'
-      ? (this.board.nodes().find((n) => n.device === drawer.device) ?? null)
-      : null;
-  });
   protected readonly titles = computed(() => {
     const drawer = this.drawer();
     switch (drawer.kind) {
       case 'device':
-        return { title: this.node()?.title ?? '', subtitle: this.node()?.about ?? null };
+        return this.board.titleOf(drawer.device) ?? { title: '', note: null };
       case 'mixer':
-        return {
-          title: t('Mixer'),
-          subtitle:
-            this.board.mixing() === 'external' ? t('Hardware mixer') : t('Mixing by Prisme'),
-        };
+        return { title: t('Mixing'), note: null };
       case 'deck':
-        return { title: t('Deck {deck}', { deck: deckLetter(drawer.deck) }), subtitle: null };
+        return { title: t('Deck {deck}', { deck: deckLetter(drawer.deck) }), note: null };
       case 'live':
-        return {
-          title: drawer.source === 'mic' ? t('Microphone') : t('Aux line'),
-          subtitle: null,
-        };
+        return { title: drawer.source === 'mic' ? t('Microphone') : t('Aux line'), note: null };
     }
   });
-  /** A card that is away can only be forgotten. */
-  protected readonly away = computed(() => this.node()?.ghost ?? false);
-
   constructor() {
     const host: HTMLElement = inject(ElementRef).nativeElement;
     afterNextRender(() => host.querySelector<HTMLElement>('.done')?.focus({ preventScroll: true }));
-  }
-
-  protected forget() {
-    const node = this.node();
-    if (node?.device) void this.board.forget(node.device, node.title);
   }
 }

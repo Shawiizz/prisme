@@ -65,17 +65,13 @@ pub enum AppError {
     /// then, taking `track` of the library if it took one.
     #[error("deck {} plays: its track leaves it once the DJ says so", .deck + 1)]
     ConfirmReplace { target: String, deck: usize, eject: bool, track: Option<String> },
-    /// A deck put on its record or its input while nothing comes into it: the inputs of `device`
-    /// are plugged into the decks once the DJ says so, `target` performed again then (if an action
-    /// asked).
-    #[error("nothing comes into deck {}: {device} could", .deck + 1)]
-    ConfirmInput { deck: usize, device: String, target: Option<String> },
     /// An action of a deck its record holds in place (ABS): it would move the track, or start
     /// or stop it.
     #[error("the record holds deck {} in ABS", .deck + 1)]
     RecordHolds { deck: usize },
-    #[error("no sound card has inputs for the decks")]
-    NoDeckInput,
+    /// A deck put on its record or its input while no cable goes into it.
+    #[error("nothing comes into deck {}", .deck + 1)]
+    NoDeckInput { deck: usize },
     #[error("{folder} is not a folder")]
     FolderNotFound { folder: String },
     /// The music folder it is, or is in.

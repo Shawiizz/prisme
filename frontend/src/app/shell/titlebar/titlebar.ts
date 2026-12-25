@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RecordOption, RecordingService } from '../../core/services/recording.service';
+import { RigService } from '../../core/services/rig.service';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LibraryService } from '../../core/services/library.service';
 import { SettingsService } from '../../core/services/settings.service';
@@ -19,6 +20,7 @@ import { KeyboardService } from '../../core/keyboard/keyboard.service';
 import { Dismiss, overlay } from '../../shared/overlay';
 import { WindowService } from '../../core/services/window.service';
 import { ActionId } from '../../core/models/backend';
+import { statusOf } from '../../features/connections/patch';
 
 /** Custom title bar: drag area, audio state, recording, update, dialogs and window buttons. */
 @Component({
@@ -33,6 +35,9 @@ export class Titlebar {
   protected readonly settings = inject(SettingsService);
   protected readonly engine = inject(EngineService);
   protected readonly recording = inject(RecordingService);
+  private readonly rig = inject(RigService);
+  /** How the wiring stands. */
+  protected readonly wiring = computed(() => statusOf(this.rig.schematic()));
   protected readonly updates = inject(UpdateService);
   protected readonly percent = percent;
   protected readonly navigation = inject(NavigationService);

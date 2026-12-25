@@ -55,15 +55,13 @@ pub fn available(seen: &impl Sees, target: &Target) -> bool {
 }
 
 /// Whether `target`, none of a deck's, can do anything: the crossfader and the unit of effects
-/// only while Prisme mixes, the unit put on a deck in use, the mix of the headphones unless the
-/// controller they are plugged into makes it.
+/// only while Prisme mixes, the unit put on a deck in use.
 fn mixer_available(seen: &impl Sees, target: &Target) -> bool {
     match target {
         Target::Unit(UnitAction::On(UnitOn::Deck(deck), _)) => {
             seen.mixer().internal && *deck < seen.decks_in_use()
         }
         Target::Unit(_) => seen.mixer().internal,
-        Target::Mixer(MixerAction::CueMix) => !seen.mixer().headphones_mixed,
         Target::Mixer(
             MixerAction::Crossfader
             | MixerAction::CrossfaderCurve

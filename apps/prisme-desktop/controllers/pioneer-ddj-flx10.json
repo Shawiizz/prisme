@@ -3,7 +3,6 @@
   "name": "Pioneer DDJ-FLX10",
   "ports": ["DDJ-FLX10"],
   "credits": "From the list of MIDI messages of the DDJ-FLX10 by AlphaTheta.",
-  "mixesHeadphones": true,
   "driver": "pioneer",
   "channels": {"deck": [0, 1, 2, 3], "pads": [7, 9, 11, 13], "padsShift": [8, 10, 12, 14]},
   "sides": [{"name": "left", "decks": [1, 3]}, {"name": "right", "decks": [2, 4]}],

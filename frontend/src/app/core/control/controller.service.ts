@@ -9,10 +9,29 @@ import { attempt } from '../errors';
 import { t } from '../i18n/i18n';
 import { Notice, NoticeService } from '../../shared/notice/notice';
 import { NavigationService } from '../services/navigation.service';
-import type { Controller, ControllerMapping, Opened, PluggedIn, UiAction } from '../models/backend';
+import type {
+  Controller,
+  ControllerMapping,
+  Opened,
+  PluggedIn,
+  Schematic,
+  UiAction,
+} from '../models/backend';
 
 /** The action closing what is open, a question answered no. */
 const CLOSE = 'general.close';
+
+/** Whether a cable goes from the controller `model` to anything. */
+function isCabled({ nodes }: Schematic, model: string): boolean {
+  return nodes.some(
+    ({ device, ports }) =>
+      device?.controller?.model === model &&
+      ports.some(
+        ({ end, state }) =>
+          end.flow === 'source' && end.source.kind === 'control' && state !== 'free',
+      ),
+  );
+}
 
 /**
  * Controllers, MIDI and HID, as the backend shows them (`controls.controllers`): it performs
@@ -106,12 +125,14 @@ export class ControllerService {
     });
   }
 
-  /** `model` plays, opened; a new one may be let go at once (`actions`). */
-  private showConnected(model: string, actions?: Notice['actions']) {
+  /** `model` opened, ready if it is cabled to something, else to be cabled; a new one may be let
+   * go at once (`actions`). */
+  private showConnected(model: string, actions: Notice['actions'] = []) {
+    const cabled = isCabled(this.engine.told().rig, model);
+    const connect = { label: t('Connections'), run: () => this.navigation.openConnections() };
     this.notices.show({
       text: t('{model} connected', { model }),
-      detail: t('Ready to play'),
-      actions,
+      ...(cabled ? { detail: t('Ready to play'), actions } : { actions: [connect, ...actions] }),
     });
   }
 

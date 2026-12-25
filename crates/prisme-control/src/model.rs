@@ -35,9 +35,6 @@ pub struct Model {
     pub driver: Option<String>,
     /// Steps in a turn of its jog wheels, measured on the controller.
     pub jog_steps_per_turn: f64,
-    /// It mixes the cue and the master itself in the headphones plugged into it, by a knob of its
-    /// own (a DDJ-FLX4's): mixed by Prisme too, they would be twice.
-    pub mixes_headphones: bool,
     /// Where the mapping comes from, when it is not Prisme's own.
     pub credits: String,
     /// Tried on the controller itself, not only read from another program's mapping.
@@ -247,6 +244,14 @@ impl Model {
         self.controls.iter().filter_map(deck).collect()
     }
 
+    /// Whether some of its controls are of no deck: a crossfader, a browser, but not a shift or a
+    /// mode alone, which are for its other controls.
+    pub fn has_more_than_decks(&self) -> bool {
+        self.controls.iter().filter_map(|c| c.target.target()).any(|target| {
+            target.deck().is_none() && !matches!(target, Target::Shift(_) | Target::Mode { .. })
+        })
+    }
+
     /// Whether it has a deck either side of its mixer, a jog wheel on each: decks A and C are on
     /// its left, B and D on its right.
     pub fn has_two_sides(&self) -> bool {
@@ -329,18 +334,16 @@ impl Model {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod testing {
     use super::*;
-    use crate::hid::{Led, OutputReport};
 
-    fn model(name: &str, ports: &[&str], controls: &[(Control, &str)]) -> Model {
+    pub fn model(name: &str, ports: &[&str], controls: &[(Control, &str)]) -> Model {
         Model {
             name: name.into(),
             ports: ports.iter().map(|&p| p.into()).collect(),
             hid: None,
             driver: None,
             jog_steps_per_turn: JOG_STEPS_PER_TURN,
-            mixes_headphones: false,
             credits: String::new(),
             verified: false,
             variant: false,
@@ -358,6 +361,13 @@ mod tests {
             outputs: Vec::new(),
         }
     }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::testing::model;
+    use super::*;
+    use crate::hid::{Led, OutputReport};
 
     fn sb2() -> Model {
         model("Pioneer DDJ-SB2", &["DDJ-SB2"], &[(Control::note(0, 11), "deck1.play")])
@@ -370,6 +380,16 @@ mod tests {
         assert!(with("mixer.crossfader").mixes_in_software());
         assert!(!with("deck1.play").mixes_in_software());
         assert!(!with("deck1.sampler.volume").mixes_in_software());
+    }
+
+    #[test]
+    fn a_shift_or_a_mode_is_of_the_decks_it_serves() {
+        let with = |targets: &[&str]| {
+            let keys: Vec<_> = (0..).zip(targets).map(|(n, target)| (Control::note(0, n), *target)).collect();
+            model("X", &[], &keys)
+        };
+        assert!(!with(&["deck1.play", "shift", "mode.pads.roll", "library.load2"]).has_more_than_decks());
+        assert!(with(&["deck1.play", "mixer.crossfader"]).has_more_than_decks());
     }
 
     #[test]

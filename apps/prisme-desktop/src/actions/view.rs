@@ -52,7 +52,6 @@ pub fn view_with(
     let mixer = mixer_view(
         &mixer,
         state.software_mixer(),
-        state.headphones_mixed(),
         *lock(&state.live),
         *lock(&state.crossfader),
         &lock(&state.unit),
@@ -100,7 +99,6 @@ impl Sees for Performing<'_> {
         mixer_view(
             &mixer,
             self.state.software_mixer(),
-            self.state.headphones_mixed(),
             *lock(&self.state.live),
             *lock(&self.state.crossfader),
             &lock(&self.state.unit),
@@ -160,7 +158,6 @@ fn deck_view(
 fn mixer_view(
     mixer: &MixerPreferences,
     internal: bool,
-    headphones_mixed: bool,
     switches: [LiveSwitches; 2],
     crossfader: f32,
     unit: &FxUnitDto,
@@ -173,7 +170,6 @@ fn mixer_view(
         internal,
         crossfader,
         cue_mix: mixer.cue_mix,
-        headphones_mixed,
         split_cue: mixer.split_cue,
         headphone_gain: mixer.headphone_gain,
         sharp_curve: mixer.crossfader_curve == CrossfaderCurve::Sharp,
