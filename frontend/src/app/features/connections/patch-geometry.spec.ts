@@ -12,6 +12,8 @@ describe('the geometry of the connections', () => {
     expect(sizeOf(prisme, m)).toEqual({ width: m.hub, height: m.head + 6 * m.row });
     const away = { ...speakers, ghost: true };
     expect(sizeOf(away, m).height).toBe(m.head + 2 * m.row + m.foot);
+    const toCable = { ...flx4, cables: true };
+    expect(sizeOf(toCable, m).height).toBe(m.head + 4 * m.row + m.foot);
   });
 
   it('has the dots on the edges, in the middle of their rows', () => {

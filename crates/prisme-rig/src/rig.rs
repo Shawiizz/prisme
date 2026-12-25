@@ -2,6 +2,7 @@
 
 use crate::device::{Device, DeviceKey, Known, Setup};
 use crate::ports::{Cable, ControlPart, Refusal, Sink, Source};
+use crate::usual::Met;
 use prisme_audio_io::Backend;
 use prisme_control::Wires;
 use serde::de::IgnoredAny;
@@ -31,6 +32,8 @@ pub struct Rig {
     /// The devices met, the last first.
     #[serde(deserialize_with = "those_read")]
     pub known: Vec<Known>,
+    /// The controllers met, whose usual cables are not laid by themselves again.
+    pub met: Met,
     /// The simulated record is on the schematic, cabled or not.
     pub simulated: bool,
     /// Where the nodes of the schematic are, by name.
@@ -81,18 +84,23 @@ impl Rig {
         self.cables.retain(|c| c.from != *from || c.to != *to);
     }
 
+    /// Cuts `cables`, those there are.
+    pub fn cut(&mut self, cables: &[Cable]) {
+        self.cables.retain(|c| !cables.contains(c));
+    }
+
     /// Whether a cable goes to `device` or comes from it, or from the controller that comes with it.
     pub fn uses(&self, device: &Known) -> bool {
         self.sounds(&device.key) || device.controller.as_ref().is_some_and(|c| self.drives(&c.key))
     }
 
     /// Whether a cable goes to the sound of `device` or comes from it.
-    fn sounds(&self, device: &DeviceKey) -> bool {
+    pub(crate) fn sounds(&self, device: &DeviceKey) -> bool {
         self.cables.iter().any(|c| c.device() == Some(device))
     }
 
     /// Whether a cable comes from `controller`.
-    fn drives(&self, controller: &DeviceKey) -> bool {
+    pub(crate) fn drives(&self, controller: &DeviceKey) -> bool {
         self.cables.iter().any(|c| c.controller() == Some(controller))
     }
 
@@ -153,6 +161,10 @@ impl Rig {
         self.cables.retain(|c| {
             c.device() != Some(device) && (controller.is_none() || c.controller() != controller.as_ref())
         });
+        self.met.forget(device);
+        if let Some(controller) = &controller {
+            self.met.forget(controller);
+        }
         self.setups.remove(device);
         self.known.retain(|k| k.key != *device);
     }

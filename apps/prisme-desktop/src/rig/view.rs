@@ -211,12 +211,16 @@ impl Drawing<'_> {
     fn device(&self, device: &Device, side: Side, ports: Vec<PortDto>) -> NodeDto {
         let icon = if device.controller.is_some() { IconDto::Controller } else { IconDto::Card };
         let column = if side == Side::Inputs { ColumnDto::Left } else { ColumnDto::Right };
+        let there = device.controller.as_ref().is_some_and(|c| c.port.is_some());
+        let usual = || self.rig.usual_cables(device, self.decks);
+        let cables = there && side == Side::Inputs && usual().iter().any(|c| c.is_valid(self.decks));
         NodeDto {
             name: device.title().into(),
             device: Some(NodeDeviceDto {
                 key: device.key.clone(),
                 side,
                 controller: device.controller.clone(),
+                cables,
             }),
             ports,
             ..self.node(node_of(&device.key, side), NodeKindDto::Device, icon, column)
@@ -480,6 +484,23 @@ mod tests {
         let names: Vec<_> = computer.iter().map(|p| (p.name.as_deref(), p.card.as_deref())).collect();
         assert_eq!(names, [(Some("Speakers"), Some("Chipset")), (Some("CABLE Input"), Some("Chipset"))]);
         assert_eq!(computer[1].device, Some(DeviceKey::new("CABLE Input")), "each has its settings");
+    }
+
+    #[test]
+    fn a_controller_offers_its_usual_cables_while_it_lacks_one() {
+        let devices = [controller("DDJ-FLX4", 4), card("UMC", 4, 4)];
+        let offered = |rig: &Rig, devices: &[Device]| -> Vec<String> {
+            let offers = |n: &&NodeDto| n.device.as_ref().is_some_and(|d| d.cables);
+            drawn(rig, devices).nodes.iter().filter(offers).map(|n| n.id.clone()).collect()
+        };
+        let mut rig = Rig::default();
+        assert_eq!(offered(&rig, &devices), ["device:DDJ-FLX4:inputs"]);
+        rig.cable_those_met(&devices, 2);
+        assert!(offered(&rig, &devices).is_empty());
+        rig.disconnect(&Source::Headphones, &out("DDJ-FLX4", 1));
+        assert_eq!(offered(&rig, &devices), ["device:DDJ-FLX4:inputs"]);
+        rig.observe(&devices);
+        assert!(offered(&rig, &devices[1..]).is_empty(), "away, it can be given none");
     }
 
     #[test]

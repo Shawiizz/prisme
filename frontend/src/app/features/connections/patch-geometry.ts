@@ -20,7 +20,7 @@ export interface Metrics {
   row: number;
   /** The key of a port, centred on its dot. */
   port: number;
-  /** The foot of a card unplugged. */
+  /** The foot of a node with a key of its own: to forget it, or to cable it. */
   foot: number;
   card: number;
   hub: number;
@@ -60,7 +60,7 @@ export function sizeOf(node: NodeView, m: Metrics): Size {
   const rows = Math.max(node.sinks.length, node.sources.length) * m.row;
   return {
     width: node.kind === 'prisme' ? m.hub : m.card,
-    height: m.head + rows + (node.ghost ? m.foot : 0),
+    height: m.head + rows + (node.ghost || node.cables ? m.foot : 0),
   };
 }
 

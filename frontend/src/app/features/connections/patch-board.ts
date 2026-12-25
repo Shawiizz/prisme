@@ -372,6 +372,11 @@ export class PatchBoard {
     if (await this.rig.tidy()) this.put.set({});
   }
 
+  /** The usual cables of the controller `device` laid, those it has not yet. */
+  cable(device: DeviceKey): Promise<boolean> {
+    return this.rig.cable(device);
+  }
+
   /** `device` forgotten once the DJ is sure: its cables and its settings go with it. */
   async forget(device: DeviceKey, name: string) {
     const sure = await this.confirm.ask({

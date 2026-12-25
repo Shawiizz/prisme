@@ -397,6 +397,11 @@ export type Controller = {
 export type ControllerAccess = "unopened" | "open" | "held" | "off";
 
 /**
+ * The cables a controller was given.
+ */
+export type ControllerCabled = { model: string; cables: Array<RigCable> };
+
+/**
  * A control of a controller driving one of the application's actions.
  */
 export type ControllerMapping = {
@@ -530,6 +535,15 @@ export type ControllerProfiles = {
    * The folder of the DJ's own profiles, if Prisme has a data folder.
    */
   folder: string | null;
+};
+
+/**
+ * What was met of the controllers, whose usual cables are not laid by themselves again: their
+ * controls and their cards, either of which the system may show a while after the other.
+ */
+export type ControllersMet = {
+  controls: Array<DeviceKey>;
+  cards: Array<DeviceKey>;
 };
 
 /**
@@ -1746,6 +1760,10 @@ export type NodeDevice = {
    * The controller that comes with it, if one does.
    */
   controller: RigController | null;
+  /**
+   * That controller has not all its usual cables, which can be laid.
+   */
+  cables: boolean;
 };
 
 /**
@@ -2192,6 +2210,10 @@ export type RigState = {
    * The devices met, the last first.
    */
   known: Array<KnownDevice>;
+  /**
+   * The controllers met, whose usual cables are not laid by themselves again.
+   */
+  met: ControllersMet;
   /**
    * The simulated record is on the schematic, cabled or not.
    */

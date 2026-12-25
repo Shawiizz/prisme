@@ -1159,5 +1159,7 @@
   "space": "space",
   "sweep": "sweep",
   "trans {beats}": "trans {beats}",
-  "vinyl brake {beats}": "frein vinyle {beats}"
+  "vinyl brake {beats}": "frein vinyle {beats}",
+  "{model} cabled": "{model} relié",
+  "Recommended cables": "Branchement recommandé"
 }

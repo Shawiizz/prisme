@@ -49,6 +49,16 @@ export class RigService {
     return this.edit(() => this.send('rig_disconnect', { from, to }));
   }
 
+  /** The usual cables of the controller `device` laid, those it has not yet. */
+  cable(device: DeviceKey): Promise<boolean> {
+    return this.edit(() => this.send('rig_cable', { device }));
+  }
+
+  /** `cables` cut together. */
+  cut(cables: readonly RigCable[]): Promise<boolean> {
+    return this.edit(() => this.send('rig_cut', { cables }));
+  }
+
   /** `cable` laid first, then `replaced` cut, so that the sound never stops on the way: a cable
    * that cannot be laid leaves the one it was to replace where it is. */
   rewire(cable: RigCable, replaced: RigCable): Promise<boolean> {

@@ -56,6 +56,8 @@ pub struct NodeDeviceDto {
     pub side: Side,
     /// The controller that comes with it, if one does.
     pub controller: Option<Controller>,
+    /// That controller has not all its usual cables, which can be laid.
+    pub cables: bool,
 }
 
 /// What is plugged into channels known by it more than by their numbers: a controller's, a phone's.

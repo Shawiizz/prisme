@@ -100,7 +100,7 @@ export function side(
   return node(`${key}:${of}`, ports, {
     name: controller?.model ?? key,
     icon: controller ? 'controller' : 'card',
-    device: { key, side: of, controller },
+    device: { key, side: of, controller, cables: false },
     column: of === 'inputs' ? 'left' : 'right',
     ...more,
   });

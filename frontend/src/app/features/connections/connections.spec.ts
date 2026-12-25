@@ -286,6 +286,18 @@ describe('Connections', () => {
     expect(calls).toEqual([['rig_forget', { device: 'flx4' }]]);
   });
 
+  it('lays the usual cables of a controller that has not all of them', async () => {
+    await open(schematic(PLUGGED));
+    expect(button('Recommended cables')).toBeUndefined();
+    const lacking = PLUGGED.map((n) =>
+      n.id === 'flx4:inputs' ? { ...n, device: { ...n.device!, cables: true } } : n,
+    );
+    await open(schematic(lacking));
+    button('Recommended cables').click();
+    await tick();
+    expect(calls).toEqual([['rig_cable', { device: 'flx4' }]]);
+  });
+
   it('opens the settings of a card, of what the computer has, of a deck, of the mixing', async () => {
     await open(schematic(PLUGGED, CABLED));
     const title = () => texts('app-connection-drawer h3')[0];

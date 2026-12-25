@@ -1,12 +1,15 @@
 //! Keeps the audio going, with the decks where they were: restarts it when its device
 //! comes back after a loss, when the engine failed, or when the driver stopped calling it,
 //! moves it to the devices of the rig once they are there (the audio started without them because
-//! the interface was off), starts it when devices appear if there was none, and once the DJ lets
-//! Prisme listen to their inputs or open their USB card. Where the time is kept by what the system
-//! plays on by default, it follows it.
+//! the interface was off, or a controller met for the first time was just given its cables),
+//! starts it when devices appear if there was none, and once the DJ lets Prisme listen to their
+//! inputs or open their USB card. Where the time is kept by what the system plays on by default, it
+//! follows it.
 
+use crate::actions::Host;
 use crate::audio_host::{devices_available, main_stream};
 use crate::commands::audio::{restart_planned_audio, start_audio_instead_of, start_audio_unless_running};
+use crate::controllers::Controllers;
 use crate::dto::AudioSettings;
 use crate::input_access;
 use crate::rig::audio::settings_of;
@@ -97,6 +100,9 @@ pub fn start(app: AppHandle) {
                 }
                 // a controller comes in several times, and Windows may play on it meanwhile
                 if look && !plugs.moving() {
+                    if cable_those_met(&app, &state) {
+                        devices = None;
+                    }
                     let plan = state.rig_plan();
                     let saved = settings_of(&plan);
                     if take_the_card_let_go(&state, id, &saved, &settings) {
@@ -313,6 +319,18 @@ fn look_at_what_is_plugged(state: &AppState, plugs: &mut Plugs) {
     if plugs.look((system_devices(), controllers)) {
         state.rig_devices_changed();
     }
+}
+
+/// Gives the controllers met for the first time their usual cables: true if any was given some, the
+/// audio then to move to their cards. Not while a deck plays, which that would stop a moment.
+fn cable_those_met(app: &AppHandle, state: &AppState) -> bool {
+    if state.is_playing() || !state.cable_those_met() {
+        return false;
+    }
+    info!("a controller met for the first time was given its usual cables");
+    app.state::<Controllers>().follow_cables(app, state);
+    app.tell("controllers-cabled", ());
+    true
 }
 
 /// Starts the audio again after a device was lost: on the devices the rig has now if the audience

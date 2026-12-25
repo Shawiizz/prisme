@@ -1,4 +1,4 @@
-//! The connections: the cables the DJ lays, the devices they set up.
+//! The connections: the cables laid and cut, the devices they set up.
 
 use crate::commands::audio::apply_rig;
 use crate::commands::blocking;
@@ -7,9 +7,9 @@ use crate::dto::{BufferSizeDto, DeviceSettingsDto, DriverChoiceDto, DriverDevice
 use crate::error::{AppError, AppResult};
 use crate::rig::discovery::{driver_devices, drivers_of};
 use crate::rig::view;
-use crate::state::AppState;
+use crate::state::{lock, AppState};
 use prisme_audio_io::Backend;
-use prisme_rig::{DeviceKey, Known, Position, Refusal, Side, Sink, Source};
+use prisme_rig::{Cable, Cabled, DeviceKey, Known, Position, Refusal, Side, Sink, Source};
 use tauri::{AppHandle, Manager, State};
 
 fn refused(refusal: Refusal) -> AppError {
@@ -50,6 +50,11 @@ pub async fn rig_connect(app: AppHandle, from: Source, to: Sink) -> AppResult<()
         state.edit_rig(|rig| rig.connect(from, to, decks))
     });
     laid.await?.map_err(refused)?;
+    take_up(app, controller).await
+}
+
+/// Puts the controller just cabled in use, if the DJ had turned it off.
+async fn take_up(app: AppHandle, controller: Option<DeviceKey>) -> AppResult<()> {
     let Some(controller) = controller else { return Ok(()) };
     blocking(move || {
         app.state::<Controllers>().take_up_cabled(&app, &controller);
@@ -58,9 +63,36 @@ pub async fn rig_connect(app: AppHandle, from: Source, to: Sink) -> AppResult<()
     .await
 }
 
+/// Lays the usual cables the controller of `device` has not yet.
+#[tauri::command]
+pub async fn rig_cable(app: AppHandle, device: DeviceKey) -> AppResult<()> {
+    let controller = edited(app.clone(), move |state| {
+        let (devices, decks) = (state.rig_devices(), state.decks_in_use());
+        let device = devices.iter().find(|d| d.key == device)?;
+        state.edit_rig(|rig| {
+            let cables = rig.usual_cables(device, decks);
+            rig.cables.extend(cables);
+        });
+        device.controller.as_ref().map(|c| c.key.clone())
+    });
+    let controller = controller.await?;
+    take_up(app, controller).await
+}
+
 #[tauri::command]
 pub async fn rig_disconnect(app: AppHandle, from: Source, to: Sink) -> AppResult<()> {
     edited(app, move |state| state.edit_rig(|rig| rig.disconnect(&from, &to))).await
+}
+
+#[tauri::command]
+pub async fn rig_cut(app: AppHandle, cables: Vec<Cable>) -> AppResult<()> {
+    edited(app, move |state| state.edit_rig(|rig| rig.cut(&cables))).await
+}
+
+/// The controllers given their usual cables since the DJ was last told.
+#[tauri::command]
+pub fn controllers_cabled(state: State<'_, AppState>) -> Vec<Cabled> {
+    std::mem::take(&mut lock(&state.cabled))
 }
 
 /// Puts the simulated record on the schematic, or takes it off, its cable cut.

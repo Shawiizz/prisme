@@ -1,5 +1,5 @@
 //! The connections: the devices there are, the rig the DJ keeps of them, and the schematic the
-//! page draws. Nothing is cabled by itself.
+//! page draws. Nothing is cabled by itself but a controller, once, the first time it is there.
 
 pub mod audio;
 pub mod discovery;
@@ -83,6 +83,19 @@ impl AppState {
         self.moved(Section::Rig);
     }
 
+    /// Gives the controllers met for the first time their usual cables, to be told to the DJ:
+    /// whether any was given some.
+    pub fn cable_those_met(&self) -> bool {
+        let (devices, decks) = (self.rig_devices(), self.decks_in_use());
+        if !self.rig().meets(&devices) {
+            return false;
+        }
+        let cabled = self.edit_rig(|rig| rig.cable_those_met(&devices, decks));
+        let some = !cabled.is_empty();
+        lock(&self.cabled).extend(cabled);
+        some
+    }
+
     /// The schematic of the connections.
     pub fn schematic(&self) -> SchematicDto {
         view::schematic(&self.rig(), &self.rig_devices(), &self.rig_plan())
@@ -92,7 +105,7 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use prisme_rig::testing::card;
+    use prisme_rig::testing::{card, controller};
     use prisme_rig::{DeviceKey, Sink, Source, Span};
     use prisme_session::JsonFile;
 
@@ -102,6 +115,24 @@ mod tests {
         let output = Sink::Output { device: DeviceKey::new(to), span: Span::pair(0) };
         state.edit_rig(|rig| rig.connect(Source::Master, output, 2)).unwrap();
         state
+    }
+
+    #[test]
+    fn a_controller_is_cabled_as_it_is_met_and_told_once() {
+        let state = AppState::new(JsonFile::in_memory(Default::default()));
+        lock(&state.rig_listed).stand_in(vec![card("umc", 4, 4), controller("flx4", 4)]);
+        let before = state.revision();
+        assert!(state.cable_those_met());
+        assert_eq!(state.rig().cables.len(), 5);
+        assert!(state.moved_since(before).contains(&Section::Rig), "the page shows them");
+        assert_eq!(lock(&state.cabled).len(), 1);
+        let after = state.revision();
+        state.edit_rig(|rig| rig.cables.clear());
+        assert!(!state.cable_those_met(), "cut by the DJ, nothing comes back");
+        assert!(state.moved_since(after).contains(&Section::Rig));
+        let looked = state.revision();
+        assert!(!state.cable_those_met());
+        assert_eq!(state.moved_since(looked), [], "nothing is written for a look");
     }
 
     #[test]

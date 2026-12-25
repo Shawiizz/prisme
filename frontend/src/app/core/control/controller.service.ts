@@ -9,11 +9,16 @@ import { attempt } from '../errors';
 import { t } from '../i18n/i18n';
 import { Notice, NoticeService } from '../../shared/notice/notice';
 import { NavigationService } from '../services/navigation.service';
+import { PreferencesService } from '../services/preferences.service';
+import { RigService } from '../services/rig.service';
+import { deckLetter } from '../../shared/time';
 import type {
   Controller,
+  ControllerCabled,
   ControllerMapping,
   Opened,
   PluggedIn,
+  RigCable,
   Schematic,
   UiAction,
 } from '../models/backend';
@@ -33,6 +38,22 @@ function isCabled({ nodes }: Schematic, model: string): boolean {
   );
 }
 
+/** What `cables` join a controller to, of `decks` decks in use. */
+function cabledTo(cables: readonly RigCable[], decks: number): string {
+  const has = (kind: string) =>
+    cables.some(({ from, to }) => from.kind === kind || to.kind === kind);
+  const letters = cables.flatMap(({ to }) =>
+    to.kind === 'deck' && to.deck < decks ? [deckLetter(to.deck)] : [],
+  );
+  const parts = [
+    letters.length > 0 && t('Decks {decks}', { decks: letters.join(', ') }),
+    has('mixer') && t('Mixing'),
+    has('master') && t('Speakers'),
+    has('headphones') && t('Headphones'),
+  ];
+  return parts.filter(Boolean).join(' · ');
+}
+
 /**
  * Controllers, MIDI and HID, as the backend shows them (`controls.controllers`): it performs
  * what their controls drive and lights them; the actions the app performs (its windows, the
@@ -46,6 +67,8 @@ export class ControllerService {
   private readonly engine = inject(EngineService);
   private readonly notices = inject(NoticeService);
   private readonly navigation = inject(NavigationService);
+  private readonly preferences = inject(PreferencesService);
+  private readonly rig = inject(RigService);
 
   private readonly told = computed(() => this.engine.told().controllers);
   readonly controllers = computed(() => this.told().controllers);
@@ -77,8 +100,11 @@ export class ControllerService {
       this.showConnected(model),
     );
     await listen<PluggedIn>('controller-plugged', ({ payload }) => this.pluggedIn(payload));
+    await listen('controllers-cabled', () => this.showCabled());
     const waiting = await invoke<string[]>('waiting_controllers');
     if (waiting.length) this.showWaiting(waiting.join(', '));
+    // those met while the page was coming up
+    await this.showCabled();
   }
 
   /** The named keys of the controllers in use answering a question about `action`: one driving
@@ -129,10 +155,32 @@ export class ControllerService {
    * go at once (`actions`). */
   private showConnected(model: string, actions: Notice['actions'] = []) {
     const cabled = isCabled(this.engine.told().rig, model);
-    const connect = { label: t('Connections'), run: () => this.navigation.openConnections() };
     this.notices.show({
       text: t('{model} connected', { model }),
-      ...(cabled ? { detail: t('Ready to play'), actions } : { actions: [connect, ...actions] }),
+      ...(cabled
+        ? { detail: t('Ready to play'), actions }
+        : { actions: [...this.toConnections(), ...actions] }),
+    });
+  }
+
+  /** The key to the connections, but on their page. */
+  private toConnections(): NonNullable<Notice['actions']> {
+    if (this.navigation.connections()) return [];
+    return [{ label: t('Connections'), run: () => this.navigation.openConnections() }];
+  }
+
+  /** Tells of the controllers just given their usual cables, met for the first time. */
+  private async showCabled() {
+    const cabled = await invoke<ControllerCabled[]>('controllers_cabled');
+    if (!cabled.length) return;
+    const cables = cabled.flatMap((c) => c.cables);
+    this.notices.show({
+      text: t('{model} cabled', { model: cabled.map((c) => c.model).join(', ') }),
+      detail: cabledTo(cables, this.preferences.dj().deckCount),
+      actions: [
+        ...this.toConnections(),
+        { label: t('Undo'), run: () => void this.rig.cut(cables) },
+      ],
     });
   }
 

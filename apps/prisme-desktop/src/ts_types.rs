@@ -151,6 +151,7 @@ fn the_page_has_the_types_the_backend_declares() {
         .of::<DeviceSettingsDto>()
         .of::<DriverDevice>()
         .of::<prisme_rig::Rig>()
+        .of::<prisme_rig::Cabled>()
         .of::<OpenedDto>()
         .of::<PluggedIn>()
         .of::<UiActionDto>()

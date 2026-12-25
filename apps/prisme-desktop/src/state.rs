@@ -28,7 +28,7 @@ use prisme_engine::{
 use prisme_engine::{Chain, Rpm, VinylMode, FX_SLOTS};
 use prisme_library::{Cue, CueSlot, TrackEdits};
 use prisme_media::{TrackAudio, TrackTags};
-use prisme_rig::{Plan, Resolved};
+use prisme_rig::{Cabled, Plan, Resolved};
 use prisme_session::JsonFile;
 use prisme_timecode::TimecodeFormat;
 use std::ops::{Deref, DerefMut};
@@ -367,6 +367,8 @@ pub struct AppState {
     /// The default output another application held as the audio started (a mixer such as
     /// VoiceMeeter takes the speakers for itself), until the DJ chooses devices.
     pub busy_output: Mutex<Option<String>>,
+    /// The controllers given their usual cables as they were met, until the interface tells the DJ.
+    pub cabled: Mutex<Vec<Cabled>>,
     /// The devices that did not all open together, and the plan of those that did, until some come
     /// or go, or the DJ has the audio started again.
     pub refused: Mutex<Option<(AudioSettings, Plan)>>,
@@ -655,6 +657,7 @@ impl AppState {
             audio_start: Mutex::new(()),
             restarting: Mutex::new(None),
             busy_output: Mutex::new(None),
+            cabled: Mutex::default(),
             refused: Mutex::default(),
             rig_controllers: Mutex::default(),
             rig_listed: Mutex::default(),

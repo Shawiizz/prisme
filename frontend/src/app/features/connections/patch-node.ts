@@ -48,6 +48,12 @@ export class PatchNode {
     }));
   });
 
+  /** Lays what the controller usually has and has not yet. */
+  protected cable() {
+    const { device } = this.node();
+    if (device) void this.board.cable(device);
+  }
+
   protected forget() {
     const { device, title } = this.node();
     if (device) void this.board.forget(device, title);

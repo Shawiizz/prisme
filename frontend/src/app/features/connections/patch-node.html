@@ -37,4 +37,10 @@
       {{ 'Forget' | t }}
     </button>
   </div>
+} @else if (n.cables) {
+  <div class="foot">
+    <button type="button" class="pr-btn pr-btn--sm pr-reach" (click)="cable()">
+      {{ 'Recommended cables' | t }}
+    </button>
+  </div>
 }
