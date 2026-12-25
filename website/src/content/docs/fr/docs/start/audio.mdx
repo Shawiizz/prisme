@@ -7,7 +7,7 @@ sidebar:
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Les cartes son et les contrôleurs se relient sur un seul écran, **Branchements** : un tableau de fils, avec vos appareils sur les côtés et Prisme au milieu. C’est vous qui tirez chaque fil : tant que rien de ce que joue Prisme ne va à une sortie, vous n’entendez rien, et Prisme s’ouvre sur cet écran au démarrage.
+Les cartes son et les contrôleurs se relient sur un seul écran, **Branchements** : un tableau de fils, avec vos appareils sur les côtés et Prisme au milieu. Un contrôleur que Prisme connaît reçoit ses fils la première fois que vous le branchez ; vous tirez tous les autres. Tant que rien de ce que joue Prisme ne va à une sortie, vous n’entendez rien, et Prisme s’ouvre sur cet écran au démarrage.
 
 ## Branchements
 
@@ -15,7 +15,7 @@ Ouvrez-le avec la pastille de la barre de titre (un point vert et **Branchements
 
 ![L’écran Branchements avec un DDJ-FLX4 relié : son côté gauche au deck A, son côté droit au deck B, ses faders et ses boutons au Mixage, le Master de Prisme à ses enceintes et le Casque à son casque](../../../../../assets/screens/docs/connections-controller.png)
 
-Tous les appareils présents s’affichent, avec leur nom et leurs canaux : vos contrôleurs, les cartes son branchées et **Ordinateur**. C’est pareil sur tous les systèmes : Prisme montre ce que le système annonce, et ne relie rien.
+Tous les appareils présents s’affichent, avec leur nom et leurs canaux : vos contrôleurs, les cartes son branchées et **Ordinateur**. C’est pareil sur tous les systèmes : Prisme montre ce que le système annonce.
 
 - **À gauche, ce qui entre.** Un contrôleur a son **Côté gauche**, son **Côté droit** (avec **Deck 1** à **Deck 4** en petit quand il a quatre decks), ses **Faders et boutons** (le crossfader, la navigation, les effets, tout ce qui n’appartient à aucun deck) et son **Micro**. Un contrôleur avec sa propre table de mixage a **Autres touches** à la place de **Faders et boutons**. Une carte a ses entrées, deux par deux (**Entrées 1-2**).
 - **Au milieu, Prisme.** Il reçoit à sa gauche **Deck A**, **Deck B**…, **Mixage**, **Micro**, **Ligne aux** et **Enregistrement**. Il joue, à sa droite, **Deck A seul** (le deck avant la table, pour une voie d’une vraie table de mixage), **Master**, **Casque** et **Retour cabine**.
@@ -35,13 +35,21 @@ En haut : **Decks** vous y ramène, puis l’état des choses (**Prêt**, ou la
 | Un ordinateur seul | **Master** vers ses haut-parleurs, sur **Ordinateur** |
 | Envoyer le mix à un autre logiciel | **Master** vers l’entrée d’un câble virtuel (**CABLE Input** pour VB-Cable), sur **Ordinateur**. Choisissez ensuite ce câble comme source dans l’autre logiciel. |
 
-Un contrôleur ne pilote rien tant que vous ne l’avez pas relié. Chacun de ses côtés peut aller à n’importe quel deck : un DDJ-FLX4 peut jouer sur les decks C et D, ou deux contrôleurs jouer en même temps, l’un sur A et B, l’autre sur C et D. Un côté pilote un seul deck : reliez-le à un autre, et il quitte le premier.
+Un contrôleur ne pilote rien sans ses fils. Chacun de ses côtés peut aller à n’importe quel deck : un DDJ-FLX4 peut jouer sur les decks C et D, ou deux contrôleurs jouer en même temps, l’un sur A et B, l’autre sur C et D. Un côté pilote un seul deck : reliez-le à un autre, et il quitte le premier.
 
 Avec quatre decks, une carte à huit entrées ou sorties peut donner sa paire à chaque deck. Avec moins, reliez la même paire à deux decks : **Entrées 1-2** au deck A et au deck C. Voir [Dispositions et menus](/fr/docs/interface/layouts/#quatre-decks).
 
 ## Brancher un appareil
 
-Un appareil que vous branchez apparaît à l’écran sans aucun fil, et le son reste là où il est : à vous de le relier.
+La première fois que vous branchez un contrôleur que Prisme connaît, il reçoit tout seul les fils de la première ligne ci-dessus. Une notification dit à quoi il a été relié, avec **Annuler**.
+
+- Seul ce qui est libre est pris : aucun de vos fils ne bouge, le son reste là où il joue déjà, et un second contrôleur prend les decks qu’aucun contrôleur ne pilote.
+- Un contrôleur qui a sa propre table de mixage, ou pas de carte son, reçoit seulement les fils de ses touches.
+- C’est fait une seule fois. Ce que vous coupez reste coupé.
+- **Branchement recommandé**, au bas de la carte du contrôleur, remet les fils qui lui manquent quand vous le voulez. La touche est là tant qu’il en manque un.
+- Pendant qu’un deck joue, rien ne se relie tout seul, car ouvrir une autre carte son coupe le son un instant : appuyez sur cette touche quand cela vous arrange.
+
+Tout autre appareil apparaît à l’écran sans aucun fil, et le son reste là où il est : à vous de le relier.
 
 Les fils sont gardés. Ils sont là au démarrage suivant, et un appareil que vous débranchez les retrouve quand vous le rebranchez. Pour retirer un appareil dont vous ne vous servez plus, appuyez sur **Oublier** sur sa carte.
 

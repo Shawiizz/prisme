@@ -1,42 +1,84 @@
 ---
 title: Effets
-description: La chaîne de trois effets calés sur le tempo de chaque deck, ce que fait chaque effet et chaque potard, comment placer chaque effet sur un stem, et l’unité d’effets sur le master ou sur les decks choisis.
+description: Les 32 pads d’effets, rangés comme dans rekordbox, la chaîne de trois effets calés sur le tempo de chaque deck, ce que fait chaque effet et chaque potard, comment placer chaque effet sur un stem, et l’unité d’effets sur le master ou sur les decks choisis.
 sidebar:
   order: 1
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Chaque deck a une chaîne de trois emplacements d’effet, joués l’un après l’autre. Huit effets sont
-disponibles : écho, écho ping-pong, réverbération, flanger, phaser, filtre, gate et bitcrusher. Ils
-suivent le tempo du deck, et chacun peut jouer sur tout le morceau ou sur un seul de ses
-[stems](/fr/docs/sound/stems/). [L’unité d’effets](#lunité-deffets) joue les mêmes effets sur le
-master, ou sur plusieurs decks à la fois.
+Prisme a des effets à trois endroits :
 
-L’écran n’a qu’une porte d’entrée, les pads du mode **FX**, qui placent un effet dans un emplacement et l’en retirent.
-Les potards, la période, les emplacements, les parties du morceau et l’unité d’effets se jouent depuis un contrôleur,
-ou avec des touches : chacun est une action (voir [Depuis un contrôleur](#depuis-un-contrôleur)).
+- les [pads d’effets](#les-pads-deffets) de chaque deck, qui jouent tant que vous les tenez, à l’écran ou sur un
+  contrôleur ;
+- la [chaîne](#la-chaîne) de trois emplacements de chaque deck, qui se joue depuis un contrôleur ou avec des
+  touches, sur tout le morceau ou sur un seul de ses [stems](/fr/docs/sound/stems/) ;
+- [l’unité d’effets](#lunité-deffets), qui joue sur le master, ou sur plusieurs decks à la fois.
 
-## Activer un effet
+Tous suivent le tempo.
+
+## Les pads d’effets
+
+Chaque deck en a 32, chacun avec sa durée et son niveau, à la même place que dans rekordbox.
 
 <Steps>
 
 1. Sur les pads du deck, choisissez le mode **FX** parmi les huit touches de mode à côté d’eux (**CUE**, **LOOP**,
-   **ROLL**, **JUMP**, **SLICE**, **CUT**, **FX**, **SMPL**). Les huit pads deviennent les huit effets.
+   **ROLL**, **JUMP**, **SLICE**, **CUT**, **FX**, **SMPL**). Les pads viennent sur quatre pages.
 
-2. Appuyez sur un pad et maintenez-le : son effet se place dans le premier emplacement de la chaîne du deck et joue tant que vous tenez le pad. Relâchez-le et l’effet s’arrête, comme dans rekordbox. Avec plusieurs pads maintenus, le dernier appuyé joue ; relâchez-le et celui tenu avant rejoue.
+2. Appuyez sur un pad et tenez-le : son effet joue, et le pad s’allume. Relâchez-le, et le deck est là où il
+   serait sans lui.
 
 </Steps>
 
-Le pad de l’effet qui joue s’allume et affiche sa période en temps. La barre d’un pad marque un effet qui joue dans un autre emplacement
-de la chaîne. Les effets fonctionnent que le deck joue ou non, et avec l’une ou l’autre table.
+![Les pads d’un deck en mode FX, sur la première de leurs quatre pages : ROLL, SWEEP, FLANGER, V.BRAKE, ECHO, ECHO, REVERB et ECHO OUT avec leurs temps, l’un d’eux tenu et allumé](../../../../../assets/screens/docs/pads-fx.png)
 
-![Les pads d’un deck en mode FX : les huit pads d’effets sur deux rangs de quatre, ECHO allumé avec sa période d’un temps et VERB marqué comme jouant dans un autre emplacement](../../../../../assets/screens/docs/pads-fx.png)
+Un contrôleur qui a les touches **PAD FX 1** et **PAD FX 2** (DDJ-FLX4, DDJ-400, DDJ-FLX10…) les a sur ses pads, et
+huit de plus avec <kbd>SHIFT</kbd>. L’écran suit la touche que vous pressez.
 
-Sur un contrôleur, les effets ont des potards : les pads et les potards agissent sur l’emplacement affiché. Un contrôleur peut choisir
-quel emplacement de la chaîne est affiché : les pads de l’écran le suivent.
+| Pad | PAD FX 1<br />Page 1 | PAD FX 1 + SHIFT<br />Page 2 | PAD FX 2<br />Page 3 | PAD FX 2 + SHIFT<br />Page 4 |
+| --- | --- | --- | --- | --- |
+| 1 | **ROLL** 1/2 | **TRANS** 1/2 | **SLIP LOOP** 1/16 | **TRANS** 1/16 |
+| 2 | **SWEEP** | **CRUSH** | **SLIP LOOP** 1/8 | **TRANS** 1/8 |
+| 3 | **FLANGER** 16 | **FILTER** 4 | **SLIP LOOP** 1/4 | **TRANS** 1/4 |
+| 4 | **V.BRAKE** 3/4 | **BACKSPIN** 4 | **SLIP LOOP** 1/2 | **TRANS** 1/2 |
+| 5 | **ECHO** 1/4 | **MT DELAY** 1/8 | **REV ROLL** 1/16 | **MT DELAY** 1/16 |
+| 6 | **ECHO** 1/2 | **DUB ECHO** | **REV ROLL** 1/8 | **MT DELAY** 1/8 |
+| 7 | **REVERB** | **SPACE** | **REV ROLL** 1/4 | **MT DELAY** 1/4 |
+| 8 | **ECHO OUT** 1/2 | **ECHO OUT** 1 | **REV ROLL** 1/2 | **MT DELAY** 1/2 |
 
-## Les potards
+Le nombre est la durée, en temps.
+
+| Effet | Ce qu’il fait |
+| --- | --- |
+| **ROLL**, **REV ROLL** | Ce qui joue à partir de l’appui se répète, à l’endroit ou à l’envers. |
+| **SLIP LOOP** | Boucle le morceau lui-même. Appuyez sur un pad plus court en tenant le premier pour accélérer, relâchez-le pour revenir. |
+| **TRANS** | Coupe le son en rythme. |
+| **ECHO**, **DUB ECHO** | Répète le son, en entier ou seulement ses aigus. |
+| **MT DELAY** | Plusieurs répétitions à l’intérieur de la durée. |
+| **REVERB**, **SPACE** | Une pièce, pour tout le son ou sans ses basses. |
+| **FILTER**, **FLANGER** | Un balayage qui dure la durée du pad. |
+| **SWEEP** | Ne garde que le milieu du son. |
+| **CRUSH** | Écrase le son, et lui enlève ses basses. |
+| **V.BRAKE**, **BACKSPIN** | Le disque ralenti jusqu’à l’arrêt, ou lancé en arrière. |
+| **ECHO OUT** | Coupe le deck : seuls ses derniers temps s’éloignent en écho. |
+
+- Plusieurs pads tenus jouent ensemble. De deux pads du même effet, le dernier pressé joue.
+- **V.BRAKE**, **BACKSPIN** et **ECHO OUT** servent à quitter un morceau : ils coupent les autres pads. Baissez le
+  fader du deck avant de relâcher, sinon le morceau revient.
+- Ils marchent sur n’importe quel deck, qu’il joue un morceau, un disque ou une entrée, et avec l’une ou l’autre
+  table. Seul **SLIP LOOP** déplace le morceau : il en faut un qui a une grille, et qu’un disque ne tient pas en place.
+
+Ils viennent après la chaîne du deck.
+
+## Les effets de la chaîne
+
+La chaîne d’un deck a trois emplacements, joués l’un après l’autre. Huit effets sont disponibles : écho, écho
+ping-pong, réverbération, flanger, phaser, filtre, gate et bitcrusher. L’écran n’a pas de touche pour eux : les
+emplacements, les potards et la période se jouent depuis un contrôleur, ou avec des touches : chacun est une action
+(voir [Depuis un contrôleur](#depuis-un-contrôleur)).
+
+### Les potards
 
 | Commande | Ce qu’elle fait |
 | --- | --- |
@@ -47,21 +89,21 @@ quel emplacement de la chaîne est affiché : les pads de l’écran le suivent
 
 Chaque emplacement garde ses propres réglages : l’effet, les potards et la période. Un
 emplacement démarre avec un écho à mi-mix, mi-amount, le second potard au milieu et une période d’un
-temps. Coupé, en relâchant son pad ou avec **Effet 1 actif / coupé**, un emplacement garde son effet et ses réglages
-pour la fois suivante, et un écho ou une réverbération s’éteint comme il jouait.
+temps. Coupé, un emplacement garde son effet et ses réglages pour la fois suivante, et un écho ou une
+réverbération s’éteint comme il jouait.
 
-## Les huit effets
+### Les huit effets
 
-| Pad | Effet | **AMOUNT** | Second potard | Période |
-| --- | --- | --- | --- | --- |
-| **ECHO** | Écho : des répétitions sur le temps, les deux côtés ensemble | Réinjection : le nombre de répétitions | **TONE** : baissé, chaque répétition revient plus sourde, comme sur une bande ; tout en haut, intacte | Temps entre deux répétitions |
-| **PING** | Écho ping-pong : les répétitions rebondissent de gauche à droite | Réinjection | **TONE**, comme pour l’écho | Temps entre deux répétitions |
-| **VERB** | Réverbération | Taille de la pièce | **DAMP** : l’amortissement de la pièce, une queue plus sombre en le montant | Sans effet |
-| **FLANGE** | Flanger : un son de jet qui balaie | Réinjection | **WIDTH** : jusqu’où va le balayage | Un balayage dure quatre périodes |
-| **PHASE** | Phaser : un son de creux qui balaie | Réinjection | **DEPTH** : la largeur du balayage | Un balayage dure quatre périodes |
-| **FILTER** | Un passe-bas résonant qui balaie du haut vers le bas et revient | Profondeur : jusqu’où il descend | **RESO** : la résonance à la fréquence de coupure | Un balayage dure quatre périodes |
-| **GATE** | Coupe le son en rythme | Profondeur : à quel point le son baisse quand le gate se ferme ; à fond, silence | **LENGTH** : combien de temps le gate reste ouvert, d’un seizième de la période à presque toute la période ; la moitié au milieu | Une ouverture et une fermeture |
-| **CRUSH** | Bitcrusher : réduit la résolution | Écrasement : de 16 bits jusqu’à 4 | **HOLD** : le sous-échantillonnage, aucun en bas, plus grossier en le montant | Sans effet |
+| Effet | **AMOUNT** | Second potard | Période |
+| --- | --- | --- | --- |
+| Écho : des répétitions sur le temps, les deux côtés ensemble | Réinjection : le nombre de répétitions | **TONE** : baissé, chaque répétition revient plus sourde, comme sur une bande ; tout en haut, intacte | Temps entre deux répétitions |
+| Écho ping-pong : les répétitions rebondissent de gauche à droite | Réinjection | **TONE**, comme pour l’écho | Temps entre deux répétitions |
+| Réverbération | Taille de la pièce | **DAMP** : l’amortissement de la pièce, une queue plus sombre en le montant | Sans effet |
+| Flanger : un son de jet qui balaie | Réinjection | **WIDTH** : jusqu’où va le balayage | Un balayage dure quatre périodes |
+| Phaser : un son de creux qui balaie | Réinjection | **DEPTH** : la largeur du balayage | Un balayage dure quatre périodes |
+| Filtre : un passe-bas résonant qui balaie du haut vers le bas et revient | Profondeur : jusqu’où il descend | **RESO** : la résonance à la fréquence de coupure | Un balayage dure quatre périodes |
+| Gate : coupe le son en rythme | Profondeur : à quel point le son baisse quand le gate se ferme ; à fond, silence | **LENGTH** : combien de temps le gate reste ouvert, d’un seizième de la période à presque toute la période ; la moitié au milieu | Une ouverture et une fermeture |
+| Bitcrusher : réduit la résolution | Écrasement : de 16 bits jusqu’à 4 | **HOLD** : le sous-échantillonnage, aucun en bas, plus grossier en le montant | Sans effet |
 
 ### Comment ils s’activent et se coupent
 
@@ -119,7 +161,7 @@ se gardent depuis le menu.
 ## Sur un stem
 
 Quand le morceau du deck est [séparé en stems](/fr/docs/sound/stems/), chaque emplacement peut
-jouer sur une de ses parties. **Effet affiché sur la partie suivante** place l’emplacement affiché sur la partie suivante : tout le deck, puis
+jouer sur une de ses parties. **Effet affiché sur la partie suivante** place l’emplacement [pris](#focus-et-les-trois-potards-deffet) en dernier, le premier tant qu’aucun ne l’a été, sur la partie suivante : tout le deck, puis
 **VOX** et **INST** pour un morceau séparé en voix et instru, ou **VOX**, **DRUM**, **BASS** et **MELO** pour
 un morceau séparé en quatre, puis retour à tout le deck.
 
@@ -172,7 +214,7 @@ selon l’effet)**, **Période de l’effet 1 (chaque cran la divise par deux ou
 encodeur, et **Période de l’effet 1, sur la course du bouton** et **Effet 1 : l’effet, sur la course
 du bouton** pour un potard classique. De même pour les effets 2 et 3. Pour toute la chaîne :
 **Effets (toute la chaîne)**. **Effet affiché sur la partie
-suivante** place l’emplacement affiché sur la partie suivante du morceau. La palette de commandes
+suivante** place l’emplacement pris en dernier sur la partie suivante du morceau. La palette de commandes
 (<kbd>Ctrl</kbd> <kbd>K</kbd>) lance celles qui sont des touches, et **Réglages** › **Raccourcis clavier** en assigne une à une touche.
 
 L’unité d’effets a les mêmes actions pour ses emplacements et sa chaîne, dans le groupe **Unité
@@ -186,9 +228,8 @@ Mixxx :
 - Sans emplacement pris, **Bouton d’effet 1** règle l’intensité de l’effet 1, **Bouton d’effet 2**
   celle de l’effet 2 et **Bouton d’effet 3** celle de l’effet 3.
 - Appuyez sur une touche assignée à **Effet 1 pris par les boutons d’effet / relâché** (ou 2, ou 3) :
-  les trois potards règlent alors l’intensité, le second potard et la période de cet emplacement. Les pads du mode **FX** de l’écran
-  agissent alors sur cet emplacement. Appuyez de nouveau sur la touche pour
-  le relâcher.
+  les trois potards règlent alors l’intensité, le second potard et la période de cet emplacement. Appuyez de
+  nouveau sur la touche pour le relâcher.
 
 ### Super bouton
 

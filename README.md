@@ -67,9 +67,10 @@ conversion: report what works and what does not.
   output, microphone with talkover, aux input. Auto gain plays every track at the same loudness.
 - **Performance**: tempo and beat sync, quantize, 16 hot cues, beat loops and rolls,
   beat jumps, a slicer, fader cuts, brake and spinback, slip, censor, key lock and key
-  shift, instant doubles; eight pad modes on screen, as on a controller. Three beat-synced effects per deck (echo, ping-pong, reverb,
-  flanger, phaser, filter, gate, bitcrusher), on the track or on one of its stems; a
-  16-slot sampler per deck; mix recording with its tracklist.
+  shift, instant doubles; eight pad modes on screen, as on a controller. 32 effect pads per deck where
+  rekordbox has them, and a chain of three beat-synced effects (echo, ping-pong, reverb, flanger,
+  phaser, filter, gate, bitcrusher), on the track or on one of its stems; a 16-slot sampler per deck;
+  mix recording with its tracklist.
 - **Stems**: vocals, drums, bass and melody, separated on the graphics card or the
   processor from where the deck plays, a fast and a quality model to choose from. A knob
   per part, cut and brought back on the bar, and bands under the waveform showing where

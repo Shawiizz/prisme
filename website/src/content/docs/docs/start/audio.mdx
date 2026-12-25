@@ -7,7 +7,7 @@ sidebar:
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-The sound cards and controllers are cabled on one screen, **Connections**: a patchbay with your devices on the sides and Prisme in the middle. You draw every cable: until something Prisme plays goes to an output, you hear nothing, and Prisme opens on this screen when it starts.
+The sound cards and controllers are cabled on one screen, **Connections**: a patchbay with your devices on the sides and Prisme in the middle. A controller Prisme knows gets its cables the first time you plug it in; you draw all the others. Until something Prisme plays goes to an output, you hear nothing, and Prisme opens on this screen when it starts.
 
 ## Connections
 
@@ -15,7 +15,7 @@ Open it with the chip in the title bar (a green dot and **Connections** when all
 
 ![The Connections screen with a DDJ-FLX4 cabled: its left side to deck A, its right side to deck B, its faders and knobs to Mixing, Prisme's Master to its speakers and its Headphones to its headphones](../../../../assets/screens/docs/connections-controller.png)
 
-Every device there is shows, with its name and its channels: your controllers, the sound cards plugged in, and **Computer**. It is the same on every system: Prisme shows what the system announces, and cables nothing.
+Every device there is shows, with its name and its channels: your controllers, the sound cards plugged in, and **Computer**. It is the same on every system: Prisme shows what the system announces.
 
 - **On the left, what comes in.** A controller has its **Left side**, its **Right side** (with **Deck 1** to **Deck 4** in small when it has four decks), its **Faders and knobs** (the crossfader, the browser, the effects, all that belongs to no deck) and its **Microphone**. A controller with a mixer of its own has **Other keys** instead of **Faders and knobs**. A card has its inputs, two by two (**Inputs 1-2**).
 - **In the middle, Prisme.** It takes **Deck A**, **Deck B**…, **Mixing**, **Microphone**, **Aux line** and **Recording** on its left. It plays, on its right, **Deck A alone** (the deck before the mixer, for a channel of a hardware mixer), **Master**, **Headphones** and **Booth**.
@@ -35,13 +35,21 @@ At the top: **Decks** takes you back, then how things stand (**Ready**, or the f
 | A computer alone | **Master** to its speakers, on **Computer** |
 | Sending the mix to another program | **Master** to the input of a virtual cable (**CABLE Input** for VB-Cable), on **Computer**. Then choose that cable as the source in the other program. |
 
-A controller drives nothing until you cable it. Any of its sides can go to any deck: a DDJ-FLX4 can play on decks C and D, or two controllers can play at once, one on A and B, the other on C and D. A side drives one deck: cable it to another, and it leaves the first.
+A controller drives nothing without its cables. Any of its sides can go to any deck: a DDJ-FLX4 can play on decks C and D, or two controllers can play at once, one on A and B, the other on C and D. A side drives one deck: cable it to another, and it leaves the first.
 
 With four decks, a card with eight inputs or outputs can give each deck its own pair. With fewer, cable the same pair to two decks: **Inputs 1-2** to deck A and to deck C. See [Layouts and menus](/docs/interface/layouts/#four-decks).
 
 ## Plugging a device in
 
-A device you plug in appears on the screen with no cable, and the sound stays where it is: cable it yourself.
+The first time you plug in a controller Prisme knows, it gets the cables of the first row above by itself. A notice says what it was cabled to, with **Undo**.
+
+- Only what is free is used: no cable of yours moves, the sound stays where it plays already, and a second controller takes the decks no controller drives.
+- A controller with a mixer of its own, or without a sound card, gets the cables of its keys only.
+- It is done once. What you cut stays cut.
+- **Recommended cables**, at the foot of the controller's card, lays those it lacks whenever you want them back. The key is there while one is missing.
+- While a deck plays, nothing is cabled by itself, as opening another sound card stops the sound for a moment: press that key when it suits you.
+
+Any other device appears on the screen with no cable, and the sound stays where it is: cable it yourself.
 
 The cables are kept. They are there again at the next start, and a device you unplug gets them back when you plug it in again. To remove a device you no longer use, press **Forget** on its card.
 

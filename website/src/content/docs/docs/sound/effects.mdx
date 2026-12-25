@@ -1,42 +1,84 @@
 ---
 title: Effects
-description: Each deck's chain of three beat-synced effects, what every effect and knob does, how to put each effect on a stem, and the effect unit on the master or on the decks chosen.
+description: The 32 effect pads, laid out as in rekordbox, each deck's chain of three beat-synced effects, what every effect and knob does, how to put each effect on a stem, and the effect unit on the master or on the decks chosen.
 sidebar:
   order: 1
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Each deck has a chain of three effect slots, played one after the other. Eight effects are
-available: echo, ping-pong echo, reverb, flanger, phaser, filter, gate and bitcrusher. They follow
-the deck's tempo, and each can play on the whole track or on one of its [stems](/docs/sound/stems/).
-The [effect unit](#the-effect-unit) plays the same effects on the master, or on several decks at
-once.
+Prisme has effects in three places:
 
-The screen has one way in, the pads of the **FX** mode, which put an effect in a slot and take it off.
-The knobs, the period, the slots, the parts of the track and the effect unit are played from a controller,
-or from keys: every one is an action (see [From a controller](#from-a-controller)).
+- the [effect pads](#the-effect-pads) of each deck, played while you hold them, on the screen or on a
+  controller;
+- each deck's [chain](#the-chain) of three effect slots, played from a controller or from keys, on the whole
+  track or on one of its [stems](/docs/sound/stems/);
+- the [effect unit](#the-effect-unit), which plays on the master, or on several decks at once.
 
-## Turn an effect on
+They all follow the tempo.
+
+## The effect pads
+
+Each deck has 32 of them, each with its own length and level, where rekordbox has them.
 
 <Steps>
 
 1. On the deck's pads, choose the **FX** mode among the eight mode keys beside them (**CUE**, **LOOP**,
-   **ROLL**, **JUMP**, **SLICE**, **CUT**, **FX**, **SMPL**). The eight pads become the eight effects.
+   **ROLL**, **JUMP**, **SLICE**, **CUT**, **FX**, **SMPL**). The pads come on four pages.
 
-2. Press a pad and hold it: its effect goes into the first slot of the deck's chain and plays as long as you hold the pad. Let go and it stops, as in rekordbox. With several pads held, the last one pressed plays; let it go and the one held before plays again.
+2. Press a pad and hold it: its effect plays, and the pad lights. Let go, and the deck is where it would be
+   without it.
 
 </Steps>
 
-The pad of the effect playing lights, and shows its period in beats. A pad's bar marks an effect that plays in another slot
-of the chain. Effects work whether or not the deck is playing, and with either mixer.
+![A deck's pads in the FX mode, on the first of their four pages: ROLL, SWEEP, FLANGER, V.BRAKE, ECHO, ECHO, REVERB and ECHO OUT with their beats, one of them held and lit](../../../../assets/screens/docs/pads-fx.png)
 
-![A deck's pads in the FX mode: the eight effect pads on two rows of four, ECHO lit with its period of 1 beat and VERB marked as playing in another slot](../../../../assets/screens/docs/pads-fx.png)
+A controller with the keys **PAD FX 1** and **PAD FX 2** (DDJ-FLX4, DDJ-400, DDJ-FLX10…) has them on its pads, and
+eight more under <kbd>SHIFT</kbd>. The screen follows the key you press.
 
-On a controller, the effects have knobs: the pads and the knobs act on the slot that is shown. A controller can
-choose which slot of the chain is shown: the pads of the screen follow it.
+| Pad | PAD FX 1<br />Page 1 | PAD FX 1 + SHIFT<br />Page 2 | PAD FX 2<br />Page 3 | PAD FX 2 + SHIFT<br />Page 4 |
+| --- | --- | --- | --- | --- |
+| 1 | **ROLL** 1/2 | **TRANS** 1/2 | **SLIP LOOP** 1/16 | **TRANS** 1/16 |
+| 2 | **SWEEP** | **CRUSH** | **SLIP LOOP** 1/8 | **TRANS** 1/8 |
+| 3 | **FLANGER** 16 | **FILTER** 4 | **SLIP LOOP** 1/4 | **TRANS** 1/4 |
+| 4 | **V.BRAKE** 3/4 | **BACKSPIN** 4 | **SLIP LOOP** 1/2 | **TRANS** 1/2 |
+| 5 | **ECHO** 1/4 | **MT DELAY** 1/8 | **REV ROLL** 1/16 | **MT DELAY** 1/16 |
+| 6 | **ECHO** 1/2 | **DUB ECHO** | **REV ROLL** 1/8 | **MT DELAY** 1/8 |
+| 7 | **REVERB** | **SPACE** | **REV ROLL** 1/4 | **MT DELAY** 1/4 |
+| 8 | **ECHO OUT** 1/2 | **ECHO OUT** 1 | **REV ROLL** 1/2 | **MT DELAY** 1/2 |
 
-## The knobs
+The number is the length, in beats.
+
+| Effect | What it does |
+| --- | --- |
+| **ROLL**, **REV ROLL** | What plays from the press repeats, forwards or backwards. |
+| **SLIP LOOP** | Loops the track itself. Press a shorter one while you hold the first to go faster, let it go to come back. |
+| **TRANS** | Cuts the sound on the beat. |
+| **ECHO**, **DUB ECHO** | Repeats the sound, all of it or its highs. |
+| **MT DELAY** | Several repeats inside the length. |
+| **REVERB**, **SPACE** | A room, for the whole sound or without its bass. |
+| **FILTER**, **FLANGER** | A sweep that lasts the length. |
+| **SWEEP** | Keeps the middle of the sound only. |
+| **CRUSH** | Crushes the sound, and takes its bass out. |
+| **V.BRAKE**, **BACKSPIN** | The record slowed to a stop, or spun back. |
+| **ECHO OUT** | Cuts the deck: only its last beats echo away. |
+
+- Several pads held play together. Of two pads of the same effect, the last one pressed plays.
+- **V.BRAKE**, **BACKSPIN** and **ECHO OUT** are made to leave a track: they put the other pads off. Pull the deck's
+  fader down before you let go, or the track comes back.
+- They work on any deck, playing a track, a record or an input, and with either mixer. **SLIP LOOP** alone moves the
+  track: it needs one with a beat grid, not held in place by a record.
+
+They come after the deck's chain.
+
+## The effects of the chain
+
+A deck's chain has three slots, played one after the other. Eight effects are available: echo, ping-pong echo,
+reverb, flanger, phaser, filter, gate and bitcrusher. The screen has no key for them: the slots, the knobs and the
+period are played from a controller, or from keys: every one is an action (see
+[From a controller](#from-a-controller)).
+
+### The knobs
 
 | Control | What it does |
 | --- | --- |
@@ -47,21 +89,20 @@ choose which slot of the chain is shown: the pads of the screen follow it.
 
 Each slot keeps its own settings: the effect, the knobs and the period. A slot starts with an
 echo at half mix, half amount, the second knob in the middle and a period of one beat. Switched off,
-by letting go of its pad or with **Effect 1 on / off**, a slot keeps its effect and settings for the next
-time, and an echo or a reverb rings out as it was.
+a slot keeps its effect and settings for the next time, and an echo or a reverb rings out as it was.
 
-## The eight effects
+### The eight effects
 
-| Pad | Effect | **AMOUNT** | Second knob | Period |
-| --- | --- | --- | --- | --- |
-| **ECHO** | Echo: repeats on the beat, both sides together | Feedback: how many repeats | **TONE**: turned down, each repeat comes back duller, like tape; at the top, untouched | Time between repeats |
-| **PING** | Ping-pong echo: the repeats bounce from left to right | Feedback | **TONE**, as the echo's | Time between repeats |
-| **VERB** | Reverb | Room size | **DAMP**: damping of the room, a darker tail turned up | No effect |
-| **FLANGE** | Flanger: a sweeping jet sound | Feedback | **WIDTH**: how far the sweep goes | A sweep lasts four periods |
-| **PHASE** | Phaser: a sweeping notch sound | Feedback | **DEPTH**: how wide the sweep is | A sweep lasts four periods |
-| **FILTER** | A resonant low-pass sweeping down from the top and back | Depth: how far down it sweeps | **RESO**: resonance at the cutoff | A sweep lasts four periods |
-| **GATE** | Cuts the sound in rhythm | Depth: how quiet the sound gets when the gate closes; fully up, silent | **LENGTH**: how long the gate stays open, from a sixteenth of the period to nearly all of it; half in the middle | One open and close |
-| **CRUSH** | Bitcrusher: lowers the resolution | Crush: from 16 bits down to 4 | **HOLD**: downsampling, none at the bottom, coarser turned up | No effect |
+| Effect | **AMOUNT** | Second knob | Period |
+| --- | --- | --- | --- |
+| Echo: repeats on the beat, both sides together | Feedback: how many repeats | **TONE**: turned down, each repeat comes back duller, like tape; at the top, untouched | Time between repeats |
+| Ping-pong echo: the repeats bounce from left to right | Feedback | **TONE**, as the echo's | Time between repeats |
+| Reverb | Room size | **DAMP**: damping of the room, a darker tail turned up | No effect |
+| Flanger: a sweeping jet sound | Feedback | **WIDTH**: how far the sweep goes | A sweep lasts four periods |
+| Phaser: a sweeping notch sound | Feedback | **DEPTH**: how wide the sweep is | A sweep lasts four periods |
+| Filter: a resonant low-pass sweeping down from the top and back | Depth: how far down it sweeps | **RESO**: resonance at the cutoff | A sweep lasts four periods |
+| Gate: cuts the sound in rhythm | Depth: how quiet the sound gets when the gate closes; fully up, silent | **LENGTH**: how long the gate stays open, from a sixteenth of the period to nearly all of it; half in the middle | One open and close |
+| Bitcrusher: lowers the resolution | Crush: from 16 bits down to 4 | **HOLD**: downsampling, none at the bottom, coarser turned up | No effect |
 
 ### How they switch on and off
 
@@ -112,7 +153,7 @@ of effects**, for a deck or the effect unit; the chains themselves are kept from
 ## On a stem
 
 When the deck's track is [separated into stems](/docs/sound/stems/), each slot can play on a part
-of it. **Effect shown on the next part** puts the slot shown on the next part: the whole deck, then
+of it. **Effect shown on the next part** puts the slot [focused](#focus-and-the-three-effect-knobs) last, the first until one is, on the next part: the whole deck, then
 **VOX** and **INST** for a track separated into vocals and instrumental, or **VOX**, **DRUM**, **BASS**
 and **MELO** for a track separated into four, then back to the whole deck.
 
@@ -161,7 +202,7 @@ on for each effect, **Effect 1 level** (**MIX**), **Effect 1 amount**, **Effect 
 resonance… as the effect has)**, **Effect 1 period (a step halves or doubles it)** for an encoder,
 and **Effect 1 period, along the knob** and **Effect 1: the effect, along the knob** for a plain knob.
 The same for effects 2 and 3. For the whole chain: **Effects (the whole chain)**. **Effect shown
-on the next part** puts the slot shown on the next part of the track. The command palette
+on the next part** puts the slot focused last on the next part of the track. The command palette
 (<kbd>Ctrl</kbd> <kbd>K</kbd>) runs the ones that are keys, and **Settings** › **Keyboard shortcuts** gives one a key.
 
 The effect unit has the same actions for its slots and its chain, in the **Effect unit** group, but
@@ -174,8 +215,7 @@ Many controllers have three knobs per effect unit. Prisme gives them two uses, a
 - With no slot focused, **Effect knob 1** is effect 1's amount, **Effect knob 2** effect 2's, and
   **Effect knob 3** effect 3's.
 - Press a key mapped to **Effect 1 focused on the effect knobs / let go** (or 2, or 3): the three
-  knobs now set that slot's amount, second knob and period. The pads of the **FX** mode on the screen then
-  act on that slot. Press the key again to let it go.
+  knobs now set that slot's amount, second knob and period. Press the key again to let it go.
 
 ### Super knob
 
