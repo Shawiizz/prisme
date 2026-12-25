@@ -1,7 +1,7 @@
 //! Soft takeover: a fader or knob whose position no longer matches its setting (moved
 //! from the screen, or another layer) takes it over only once it reaches it, instead of
-//! making it jump. The first it tells is where it stands: its setting goes there, unless the
-//! jump would be heard.
+//! making it jump. The first it tells is where it stands: its setting goes there, or waits to
+//! while the jump would be heard or the setting cannot move.
 
 /// Positions closer than this are the same (on a 0-1 scale).
 const NEAR: f32 = 0.02;
@@ -12,26 +12,36 @@ pub struct Pickup {
     previous: Option<f32>,
     /// The setting the control last gave, to notice it changed elsewhere.
     given: Option<f32>,
+    /// The setting has yet to go where the control stands.
+    waits: bool,
 }
 
 impl Pickup {
     /// Whether the control at `position` drives a setting now at `current` (both 0-1), which is
     /// `heard` or not.
     pub fn takes(&mut self, position: f32, current: f32, heard: bool) -> bool {
-        let first = self.previous.is_none();
+        let first = self.waits();
         let held = self.given.is_some_and(|g| (g - current).abs() <= NEAR / 4.0);
         let crossed = self.previous.is_some_and(|p| (p - current) * (position - current) <= 0.0);
         let takes = first && !heard || held || crossed || (position - current).abs() <= NEAR;
-        self.previous = Some(position);
-        self.given = takes.then_some(position);
+        *self = Self { previous: Some(position), given: takes.then_some(position), waits: first && !takes };
         takes
     }
 
-    /// The control moved to `position` without driving its setting, which could not move: it
-    /// picks the setting up again before it drives it.
+    /// The control moved to `position` without driving its setting, which could not move: it is
+    /// picked up again before it is driven, or still waits to go where the control stands.
     pub fn lose(&mut self, position: f32) {
-        self.previous = Some(position);
-        self.given = None;
+        *self = Self { previous: Some(position), given: None, waits: self.waits() };
+    }
+
+    /// The setting is put where the control stands, at `position`.
+    pub fn put(&mut self, position: f32) {
+        *self = Self { previous: Some(position), given: Some(position), waits: false };
+    }
+
+    /// Whether the setting has yet to go where the control stands: never told, or not able to.
+    pub fn waits(&self) -> bool {
+        self.previous.is_none() || self.waits
     }
 
     /// How far the control came to be at `position`, for a setting it moves from wherever that
@@ -39,7 +49,7 @@ impl Pickup {
     /// before it drives it by its position.
     pub fn travelled(&mut self, position: f32) -> Option<f32> {
         let by = self.previous.map(|previous| position - previous);
-        self.lose(position);
+        *self = Self { previous: Some(position), given: None, waits: false };
         by
     }
 }
@@ -70,9 +80,16 @@ mod tests {
         assert!(pickup.takes(0.0, 0.5, false));
         assert!(pickup.takes(0.3, 0.0, false), "it drives it from there");
         assert!(!pickup.takes(0.35, 0.9, false), "moved on the screen since: picked up again");
-        let mut playing = Pickup::default();
-        assert!(!playing.takes(0.0, 0.5, true));
-        assert!(!playing.takes(0.1, 0.5, false), "told already");
+    }
+
+    #[test]
+    fn a_setting_heard_waits_to_go_where_its_control_stands() {
+        let mut pickup = Pickup::default();
+        assert!(pickup.waits(), "nothing told yet");
+        assert!(!pickup.takes(0.0, 0.5, true) && pickup.waits());
+        assert!(!pickup.takes(0.1, 0.5, true) && pickup.waits(), "moved meanwhile");
+        assert!(pickup.takes(0.1, 0.5, false) && !pickup.waits(), "it stopped");
+        assert!(!pickup.takes(0.1, 0.9, false), "moved on the screen since: left there");
     }
 
     #[test]
@@ -103,5 +120,15 @@ mod tests {
         pickup.lose(0.1);
         assert!(!pickup.takes(0.12, 0.5, true), "the setting stayed at 0.5");
         assert!(pickup.takes(0.55, 0.5, true), "crossed it");
+    }
+
+    #[test]
+    fn a_control_telling_where_it_stands_to_a_setting_that_cannot_move_is_not_forgotten() {
+        let mut pickup = Pickup::default();
+        pickup.lose(0.1);
+        pickup.lose(0.2);
+        assert!(pickup.waits() && pickup.takes(0.2, 0.5, false));
+        pickup.lose(0.3);
+        assert!(!pickup.waits(), "from then on, it is picked up");
     }
 }

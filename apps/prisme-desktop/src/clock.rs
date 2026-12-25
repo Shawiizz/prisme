@@ -189,6 +189,9 @@ impl Clock {
             self.metered = Some(Instant::now());
         }
         piece("controllers", || app.state::<Controllers>().tick(&view, levels.as_ref(), now_s));
+        if due {
+            piece("faders", || app.state::<Controllers>().catch_up(app, &view));
+        }
         // the interface's keys held, on the same clock as the controllers' holds
         piece("keys", || actions.fire_keys(app, &view));
         #[cfg(target_os = "android")]

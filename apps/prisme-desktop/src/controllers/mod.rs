@@ -5,7 +5,7 @@
 //! controllers, the lights that blink, the levels and the messages some models want again and
 //! again go out at each tick of the backend's clock (`lights`). What is in use and what drives
 //! what is `setup`; the ports and devices opened, `connection`; a control's messages read,
-//! `keys`; a control learnt, `learn`.
+//! `keys`; a control learnt, `learn`; where the faders stand, `standing`.
 //! Mappings are learnt from the controller itself and kept in `controllers.json`, with the
 //! controllers in use; a model Prisme knows comes mapped by its profile
 //! (`controller_profiles`), what is learnt on it taking the profile's place.
@@ -20,6 +20,7 @@ mod learn;
 mod lights;
 pub(crate) mod midi;
 mod setup;
+mod standing;
 
 use crate::controller_hid;
 use crate::controller_profiles;

@@ -33,6 +33,9 @@ pub struct Reader {
 /// and the modes are by then).
 #[derive(Debug, Default)]
 struct DeviceReader {
+    /// What each control last sent, whatever it drove then: where the faders, the knobs and the
+    /// switches stand.
+    told: HashMap<Control, u16>,
     coarse: HashMap<Control, u16>,
     shifts: Shifts,
     /// The shift key held with an action for being let go alone, while no other control moved
@@ -69,6 +72,41 @@ impl Seen<'_> {
 }
 
 impl Reader {
+    /// Keeps what `event` of `device` tells: where its control stands, if it is one that stays.
+    pub fn tell(&mut self, device: &str, event: Event) {
+        self.device(device).told.insert(event.control, event.raw);
+    }
+
+    /// Where the controls of `device` stand, as they last told it, for the targets `wanted` that
+    /// `mappings` has them drive by their place: a fader's position, 1 for a switch in its own. Read
+    /// with no shift held, in the modes the device begins in: a control does several things by
+    /// turns, and only the first of them is where it stands.
+    pub fn standing(
+        &self,
+        mappings: &Mappings,
+        device: &str,
+        wanted: impl Fn(&Target) -> bool,
+    ) -> Vec<(Target, f32)> {
+        let Some(reader) = self.devices.get(device) else { return Vec::new() };
+        let no_shift = Shifts::default();
+        let mut standing = Vec::new();
+        for mapping in mappings.of(device).filter(|m| !m.encoding.is_relative()) {
+            let Some((last, place)) = reader.place(mapping) else { continue };
+            let read = mappings.find(device, last, &no_shift, &reader.first_modes);
+            if read.is_some_and(|m| std::ptr::eq(m, mapping)) {
+                let targets =
+                    std::iter::once(&mapping.target).chain(&mapping.also).filter_map(|t| t.target());
+                standing.extend(targets.filter(|t| wanted(t)).map(|target| (target.clone(), place)));
+            }
+        }
+        standing
+    }
+
+    /// `device` is gone: what was read of it no longer holds.
+    pub fn forget(&mut self, device: &str) {
+        self.devices.remove(device);
+    }
+
     /// The action an event of `device` drives and its value; `None` when it drives none, is
     /// a shift or is the first half of a 14-bit value. Shift and the modes are read here: a
     /// mode key's mode is chosen before it is given, but for one waiting to know whether it is
@@ -130,7 +168,7 @@ impl Reader {
         match mapping.fine_control() {
             Some(fine) if event.control == fine => {
                 let coarse = reader.coarse.get(&mapping.control).copied().unwrap_or(0);
-                Some((mapping, mapping.position(f32::from(coarse << 7 | event.raw) / 16383.0)))
+                Some((mapping, mapping.position(wide(coarse, event.raw))))
             }
             Some(_) => {
                 reader.coarse.insert(mapping.control, event.raw);
@@ -204,7 +242,27 @@ impl Reader {
     }
 }
 
+/// The position of a 14-bit control, from its two halves.
+fn wide(coarse: u16, fine: u16) -> f32 {
+    f32::from(coarse << 7 | fine) / 16383.0
+}
+
 impl DeviceReader {
+    /// Where the control of `mapping`, read by its place, was last told to stand, and the message
+    /// that ended telling it.
+    fn place(&self, mapping: &ProfileControl) -> Option<(Event, f32)> {
+        let told = |control: Control| Some(Event { control, raw: *self.told.get(&control)? });
+        let first = told(mapping.control)?;
+        Some(match mapping.fine_control() {
+            Some(fine) => {
+                let last = told(fine)?;
+                (last, mapping.position(wide(first.raw, last.raw)))
+            }
+            None if mapping.on_value.is_some() => (first, 1.0),
+            None => (first, mapping.position(mapping.encoding.value(first))),
+        })
+    }
+
     /// A mode key pressed or let go: its mode chosen, for good, while held, or for one action.
     fn select(&mut self, key: &ProfileControl, event: Event, group: &str, mode: &str) {
         let pressed = event.raw > 0 || key.on_value.is_some();

@@ -680,6 +680,47 @@ mod tests {
     }
 
     #[test]
+    fn where_the_controls_stand_is_kept_whatever_they_drove_then() {
+        let mut reader = Reader::default();
+        let stands = |reader: &mut Reader, bytes: &[u8]| {
+            let event = parse(bytes).unwrap();
+            reader.tell("DDJ", event);
+            reader.read(&Mappings::default(), "DDJ", event).is_none()
+        };
+        for told in [[0xb0, 0, 0], [0xb0, 32, 0], [0xb0, 20, 127], [0xb0, 33, 65], [0x90, 36, 0]] {
+            assert!(stands(&mut reader, &told), "it drives nothing yet");
+        }
+        let mut mappings = Mappings::default();
+        let tempo = mapping("DDJ", Control::control_change(0, 0), "deck1.pitch");
+        mappings.learn(tempo.clone());
+        mappings.make_fine(&tempo, 32);
+        mappings.learn(mapping("DDJ", KNOB, "deck1.filter"));
+        mappings.learn(with(mapping("DDJ", KNOB, "deck1.trim"), |b| b.shift = Shift::Any));
+        let jog = with(mapping("DDJ", Control::control_change(0, 33), "deck1.jog"), |b| {
+            b.encoding = Encoding::RelativeOffset;
+        });
+        mappings.learn(jog);
+        mappings.learn(with(mapping("DDJ", PAD, "unit.deck1.off"), |b| b.on_value = Some(0)));
+        mappings.learn_another(with(mapping("DDJ", PAD, "unit.deck1.on"), |b| b.on_value = Some(127)));
+        mappings.learn(mapping("DDJ", Control::control_change(0, 7), "deck1.volume"));
+        mappings.learn(mapping("DDJ", SHIFT_KEY, SHIFT));
+        let standing = |reader: &Reader| -> Vec<(String, f32)> {
+            let standing = reader.standing(&mappings, "DDJ", |_| true).into_iter();
+            standing.map(|(target, at)| (target.to_string(), at)).collect()
+        };
+        let expected: Vec<(String, f32)> =
+            [("deck1.pitch", 0.0), ("deck1.filter", 1.0), ("unit.deck1.off", 1.0)]
+                .map(|(target, at)| (target.to_owned(), at))
+                .into();
+        assert_eq!(standing(&reader), expected, "but the volume, never told");
+        read(&mut reader, &mappings, &[0x90, 63, 127]);
+        assert!(reader.shifted("DDJ"));
+        assert_eq!(standing(&reader), expected, "with shift held, no other");
+        reader.forget("DDJ");
+        assert_eq!(standing(&reader), []);
+    }
+
+    #[test]
     fn shift_selects_the_second_layer_and_falls_back_on_the_first() {
         let mut mappings = Mappings::default();
         mappings.learn(mapping("DDJ", SHIFT_KEY, SHIFT));

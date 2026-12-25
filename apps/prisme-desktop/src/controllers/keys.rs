@@ -29,6 +29,7 @@ impl Controllers {
         at_s: f64,
     ) {
         let layer = || lock(&self.reader).layer_changes(device);
+        lock(&self.reader).tell(device, event);
         let before = layer();
         let routed = self.route(device, event, at_s);
         let relayered = layer() != before;

@@ -222,10 +222,9 @@ impl Host for AppHandle {
 /// into sight, done, it is told, and a setting a controller moved ([`DONE_EVENT`]), unless it
 /// could not move (see `available`).
 fn perform_here<H: Host>(host: &H, target: &Target, input: Input, asked: Asked) -> AppResult<()> {
-    let moved = match &asked.source {
-        Source::Controller(by) if sets(target) => host.actions().tells_move(&by.device, target, input),
-        _ => false,
-    };
+    let moved = matches!(asked.source, Source::Controller(_))
+        && sets(target)
+        && host.actions().tells_move(&asked.source, target, input);
     let told = told(host.app_state(), target, input);
     let outcome =
         catch_unwind(AssertUnwindSafe(|| host.perform_here(target, input, asked))).unwrap_or_else(|_| {
@@ -268,7 +267,7 @@ fn told(state: &AppState, target: &Target, input: Input) -> String {
 
 fn in_sight(target: &Target, input: Input) -> bool {
     let acts = match input {
-        Input::Value(value) | Input::Set(value) => value > 0.0,
+        Input::Value(value) | Input::Set(value) | Input::Stands(value) => value > 0.0,
         Input::Steps { steps, .. } => steps != 0.0,
     };
     acts && matches!(target, Target::Library(_) | Target::General(GeneralAction::Library))
@@ -493,10 +492,23 @@ impl Actions {
         }
     }
 
-    /// Whether the interface is told that the controller `device` moved the setting `target`
-    /// with `input` (see `Moves`).
-    fn tells_move(&self, device: &str, target: &Target, input: Input) -> bool {
-        lock(&self.memory).moves.tells(device, target, input, self.now_s())
+    /// Whether the interface is told that the controller asking moved the setting `target` with
+    /// `input` (see `Moves`).
+    fn tells_move(&self, source: &Source, target: &Target, input: Input) -> bool {
+        !self.only_stands(source, target, input)
+            && lock(&self.memory).moves.tells(target, input, self.now_s())
+    }
+
+    /// Whether `input` only tells where a controller's fader stands: the setting of `target` goes
+    /// there if it can, and nothing else comes of it.
+    fn only_stands(&self, source: &Source, target: &Target, input: Input) -> bool {
+        match (source, input) {
+            (Source::Controller(_), Input::Stands(_)) => true,
+            (Source::Controller(by), Input::Value(_)) => {
+                target.kind() == Kind::Fader && lock(&self.inputs).waits(&by.device, target)
+            }
+            _ => false,
+        }
     }
 
     /// Seconds since Prisme started: the clock of the actions no controller times.
@@ -522,10 +534,20 @@ impl Actions {
         }
     }
 
-    /// The controller `device` was opened: what its faders tell first is where they stand.
+    /// The controller `device` was opened, or drives something else: what its faders tell first is
+    /// where they stand.
     pub fn controller_opened(&self, device: &str) {
         lock(&self.inputs).forget(device);
-        lock(&self.memory).moves.forget(device);
+    }
+
+    /// Whether what `target` sets has yet to go where the control of `device` driving it stands.
+    pub fn waits(&self, device: &str, target: &Target) -> bool {
+        lock(&self.inputs).waits(device, target)
+    }
+
+    /// `target` is about to be put at `value`, where the control of `device` stands.
+    pub fn put(&self, device: &str, target: &Target, value: f32) {
+        lock(&self.inputs).put(device, target, value);
     }
 
     /// What a controller `device`'s `input` gives `target`, an action the interface performs: a

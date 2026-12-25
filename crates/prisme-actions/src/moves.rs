@@ -1,12 +1,9 @@
 //! The settings a controller moves, told the interface as they move, for it to show one its
 //! screen leaves out: a phone shows the knob turned over what it shows. A setting moving is told
-//! once in a while, not at each message of the knob; the first a fader sends only says where it
-//! stands (a controller tells it as it is plugged in, or asked).
+//! once in a while, not at each message of the knob.
 
 use crate::input::Input;
 use prisme_control::{DeckAction, DeckSwitch, FxAction, Kind, MixerAction, Target};
-use std::collections::{HashMap, HashSet};
-
 /// How long a setting moving is told once (s).
 const TOLD_EVERY_S: f64 = 0.25;
 
@@ -81,24 +78,24 @@ pub fn sets(target: &Target) -> bool {
     }
 }
 
-/// The settings told lately, and when, and the faders each controller was heard from.
+/// The settings told lately, and when.
 #[derive(Debug, Default)]
 pub struct Moves {
     told: Vec<(Target, f64)>,
-    heard: HashMap<String, HashSet<Target>>,
 }
 
 impl Moves {
-    /// The control of `device` driving the setting `target` (see [`sets`]) given `input` at
-    /// `now_s` (seconds, on any clock that goes on): whether the interface is told. A key let go
-    /// and a fader's first message move nothing; a setting told is told again once it has moved
-    /// for a while, another at once.
-    pub fn tells(&mut self, device: &str, target: &Target, input: Input, now_s: f64) -> bool {
+    /// A control driving the setting `target` (see [`sets`]) given `input` at `now_s` (seconds, on
+    /// any clock that goes on): whether the interface is told. A key let go moves nothing, nor
+    /// does a control telling where it stands; a setting told is told again once it has moved for
+    /// a while, another at once.
+    pub fn tells(&mut self, target: &Target, input: Input, now_s: f64) -> bool {
         let moves = match input {
-            Input::Value(_) if target.kind() == Kind::Fader => self.was_heard(device, target),
+            Input::Value(_) if target.kind() == Kind::Fader => true,
             Input::Value(value) => value > 0.0,
             Input::Steps { steps, .. } => steps != 0.0,
             Input::Set(_) => true,
+            Input::Stands(_) => false,
         };
         if !moves {
             return false;
@@ -109,20 +106,6 @@ impl Moves {
         }
         self.told.push((target.clone(), now_s));
         true
-    }
-
-    /// `device` was opened: its faders tell again where they stand.
-    pub fn forget(&mut self, device: &str) {
-        self.heard.remove(device);
-    }
-
-    /// Whether the fader of `device` driving `target` was heard before, now that it is.
-    fn was_heard(&mut self, device: &str, target: &Target) -> bool {
-        if let Some(heard) = self.heard.get_mut(device) {
-            return !heard.insert(target.clone());
-        }
-        self.heard.insert(device.to_owned(), HashSet::from([target.clone()]));
-        false
     }
 }
 
@@ -190,9 +173,7 @@ mod tests {
     fn a_setting_moving_is_told_once_in_a_while_another_at_once() {
         let mut moves = Moves::default();
         let (eq, filter) = (target("deck1.eq.low"), target("deck1.filter"));
-        let mut tells = |target: &Target, at: f64| moves.tells("DDJ", target, Input::Value(0.4), at);
-        assert!(!tells(&eq, 0.0), "where the knob stands");
-        assert!(!tells(&filter, 0.0));
+        let mut tells = |target: &Target, at: f64| moves.tells(target, Input::Value(0.4), at);
         let told: Vec<bool> = [0.1, 0.2, 0.3].iter().map(|&at| tells(&eq, at)).collect();
         assert_eq!(told, [true, false, false]);
         assert!(tells(&filter, 0.31), "another setting");
@@ -202,18 +183,17 @@ mod tests {
     }
 
     #[test]
-    fn a_key_is_told_pressed_an_encoder_turned_and_a_fader_once_its_controller_was_heard() {
+    fn a_key_is_told_pressed_an_encoder_turned_and_a_fader_moved() {
         let mut moves = Moves::default();
         let vocals = target("deck1.vocals");
-        assert!(!moves.tells("DDJ", &vocals, Input::Value(0.0), 0.0), "let go");
-        assert!(moves.tells("DDJ", &vocals, Input::Value(1.0), 0.0));
+        assert!(!moves.tells(&vocals, Input::Value(0.0), 0.0), "let go");
+        assert!(moves.tells(&vocals, Input::Value(1.0), 0.0));
         let tempo = target("deck1.tempo");
-        assert!(!moves.tells("DDJ", &tempo, Input::Steps { steps: 0.0, step: None }, 0.0));
-        assert!(moves.tells("DDJ", &tempo, Input::Steps { steps: -1.0, step: None }, 0.0));
+        assert!(!moves.tells(&tempo, Input::Steps { steps: 0.0, step: None }, 0.0));
+        assert!(moves.tells(&tempo, Input::Steps { steps: -1.0, step: None }, 0.0));
         let volume = target("deck1.volume");
-        assert!(!moves.tells("DDJ", &volume, Input::Value(0.0), 1.0));
-        assert!(moves.tells("DDJ", &volume, Input::Value(0.0), 1.1), "at its bottom");
-        assert!(!moves.tells("S4", &volume, Input::Value(0.5), 2.0), "another controller's first");
-        assert!(moves.tells("DDJ", &volume, Input::Set(1.0), 2.5), "a key putting it there");
+        assert!(!moves.tells(&volume, Input::Stands(0.5), 1.0), "where it stands");
+        assert!(moves.tells(&volume, Input::Value(0.0), 1.1), "at its bottom");
+        assert!(moves.tells(&volume, Input::Set(1.0), 2.5), "a key putting it there");
     }
 }

@@ -247,6 +247,15 @@ impl View {
         deck < self.decks_in_use
     }
 
+    /// Whether the audience hears what `target` sets: a deck's own settings while it plays, the
+    /// others while any does.
+    pub fn hears(&self, target: &Target) -> bool {
+        match target.deck() {
+            Some(deck) => plays(self.deck_status(deck)),
+            None => self.status.decks[..self.status.deck_count].iter().any(plays),
+        }
+    }
+
     /// The deck `deck` is mixed with (see [`mixed_with`]).
     pub fn mixed_with(&self, deck: usize) -> usize {
         mixed_with(&self.status, deck)

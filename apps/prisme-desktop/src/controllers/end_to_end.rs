@@ -14,6 +14,7 @@ use prisme_actions::input::Input;
 use prisme_actions::view::LoopEdge;
 use prisme_control::hid::{self, HidInfo};
 use prisme_control::StemPart;
+use prisme_engine::{OutputRouting, Pairs, MAX_DECKS};
 use prisme_rig::{Access, ControlPart, DeviceKey, Sink, Source as From};
 use prisme_session::JsonFile;
 use serde_json::json;
@@ -98,6 +99,19 @@ impl Midi {
         let event = prisme_control::parse(message).unwrap();
         let steps = self.controllers.jog_steps_per_turn(self.port);
         self.controllers.receive(&self.bench, self.port, steps, event, at_s);
+        self.bench.actions.settle();
+        self.bench.run(0.01);
+    }
+
+    /// The knob or fader of `control` (its two first bytes) and its low half, at `at`.
+    fn stands(&self, control: [u8; 2], at: u8) {
+        self.send(&[control[0], control[1], at]);
+        self.send(&[control[0], control[1] + 32, at]);
+    }
+
+    /// A turn of the clock: the settings that wait go where the controls stand, those that can.
+    fn catch_up(&self) {
+        self.controllers.catch_up(&self.bench, &self.bench.view());
         self.bench.actions.settle();
         self.bench.run(0.01);
     }
@@ -756,19 +770,20 @@ fn each_pad_of_effects_plays_its_own_while_held_and_is_lit() {
     assert!(!looping().active);
 }
 
-/// Its trim, then its low half.
 const FLX4_TRIM: [u8; 2] = [0xb0, 4];
-const FLX4_TRIM_LOW: [u8; 2] = [0xb0, 36];
+const FLX4_VOLUME: [u8; 2] = [0xb0, 19];
+const FLX4_LOW: [u8; 2] = [0xb0, 15];
+const FLX4_TEMPO: [u8; 2] = [0xb0, 0];
+const FLX4_CROSSFADER: [u8; 2] = [0xb6, 31];
+/// Its switch choosing the channels of the BEAT FX, on the first.
+const FLX4_CH_SELECT_1: [u8; 2] = [0x94, 16];
 
 #[test]
 fn the_settings_go_where_the_knobs_of_a_controller_plugged_in_stand() {
     let flx4 = Midi::plugged(FLX4);
     let bench = &flx4.bench;
     let trim = || lock(&bench.state.decks)[0].strip.trim;
-    let stands = |at: u8| {
-        flx4.send(&[FLX4_TRIM[0], FLX4_TRIM[1], at]);
-        flx4.send(&[FLX4_TRIM_LOW[0], FLX4_TRIM_LOW[1], at]);
-    };
+    let stands = |at: u8| flx4.stands(FLX4_TRIM, at);
     let middle = trim();
     stands(0);
     let lowest = trim();
@@ -787,12 +802,117 @@ fn the_settings_go_where_the_knobs_of_a_controller_plugged_in_stand() {
     };
     again();
     stands(127);
+    flx4.catch_up();
     assert_eq!(trim(), lowest, "the jump would be heard");
     flx4.tap(FLX4_PLAY);
     bench.run(0.5);
-    again();
-    stands(127);
-    assert!(trim() > middle);
+    flx4.catch_up();
+    assert!(trim() > middle, "it stopped");
+    assert_eq!(told(bench), Vec::<String>::new());
+}
+
+/// Everything a FLX4 lays on a deck and the mixer, as [`standing`] reads it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Standing {
+    trim: f32,
+    volume: f32,
+    low: f32,
+    tempo: f64,
+    crossfader: f32,
+    unit_on_a: bool,
+}
+
+fn standing(bench: &Bench) -> Standing {
+    let view = bench.view();
+    let deck = lock(&bench.state.decks)[0];
+    Standing {
+        trim: deck.strip.trim,
+        volume: deck.volume,
+        low: deck.strip.eq[0],
+        tempo: view.decks[0].pitch,
+        crossfader: *lock(&bench.state.crossfader),
+        unit_on_a: lock(&bench.state.unit).decks[0],
+    }
+}
+
+/// A FLX4 tells once where all its controls stand: those of its left side at their lowest, its
+/// crossfader to the left, CH SELECT on its first channel.
+fn tell_all(flx4: &Midi) {
+    for control in [FLX4_TRIM, FLX4_VOLUME, FLX4_LOW, FLX4_TEMPO, FLX4_CROSSFADER] {
+        flx4.stands(control, 0);
+    }
+    flx4.send(&[FLX4_CH_SELECT_1[0], FLX4_CH_SELECT_1[1], 0x7f]);
+}
+
+/// The cables Prisme lays by itself as it meets a FLX4.
+fn cable_all(flx4: &Midi) {
+    let (bench, own) = (&flx4.bench, |part| From::Control { controller: DeviceKey::new("ddj-flx4"), part });
+    bench.state.edit_rig(|rig| {
+        for deck in [0, 1] {
+            rig.connect(own(ControlPart::Deck { deck }), Sink::Deck { deck }, 2).unwrap();
+        }
+        rig.connect(own(ControlPart::Mixer), Sink::Mixer, 2).unwrap();
+    });
+    flx4.controllers.follow_cables(bench, &bench.state);
+}
+
+#[test]
+fn what_a_controller_told_before_it_was_cabled_and_before_prisme_mixed_is_not_lost() {
+    let flx4 = Midi::unwired(FLX4);
+    let bench = &flx4.bench;
+    let mixing = bench.state.routing();
+    bench.route(OutputRouting::external([None; MAX_DECKS], Pairs::NONE));
+    let before = standing(bench);
+    tell_all(&flx4);
+    flx4.catch_up();
+    assert_eq!(standing(bench), before, "it drives nothing yet");
+
+    cable_all(&flx4);
+    flx4.catch_up();
+    let cabled = standing(bench);
+    assert_eq!((cabled.trim, cabled.volume, cabled.low), (before.trim, before.volume, before.low));
+    assert!(cabled.tempo != before.tempo, "the tempo is no matter of the mixer's");
+
+    bench.route(mixing);
+    flx4.catch_up();
+    let there = standing(bench);
+    assert!(there.trim < before.trim && there.low < before.low, "{there:?}");
+    assert_eq!((there.volume, there.crossfader, there.unit_on_a), (0.0, -1.0, true));
+    assert_eq!(told(bench), Vec::<String>::new(), "no knob was turned");
+
+    // a setting changed on the screen since is left as it is, until its knob reaches it
+    lock(&bench.state.decks)[0].strip.trim = before.trim;
+    flx4.catch_up();
+    assert_eq!(standing(bench).trim, before.trim);
+}
+
+#[test]
+fn a_controller_unplugged_tells_anew_where_its_controls_stand() {
+    let flx4 = Midi::unwired(FLX4);
+    let bench = &flx4.bench;
+    let before = standing(bench);
+    tell_all(&flx4);
+    lock(&flx4.controllers.reader).forget(FLX4);
+    cable_all(&flx4);
+    flx4.catch_up();
+    assert_eq!(standing(bench), before, "turned meanwhile, for all Prisme knows");
+}
+
+#[test]
+fn a_fader_telling_where_it_stands_starts_no_deck() {
+    let flx4 = Midi::unwired(FLX4);
+    let bench = &flx4.bench;
+    bench.load(0, 60.0, None);
+    lock(&bench.state.decks)[0].fader_start = true;
+    lock(&bench.state.decks)[0].volume = 0.0;
+    flx4.stands(FLX4_VOLUME, 127);
+    cable_all(&flx4);
+    flx4.catch_up();
+    assert_eq!((standing(bench).volume, playing(bench)), (1.0, false));
+    flx4.stands(FLX4_VOLUME, 0);
+    flx4.stands(FLX4_VOLUME, 127);
+    bench.run(0.05);
+    assert!(playing(bench), "moved, it does");
 }
 
 #[test]
@@ -870,7 +990,9 @@ fn a_cable_laid_or_cut_leaves_the_other_controllers_as_they_are() {
     flx4.sent();
     flx4.send(&[FLX4_PLAY[0], FLX4_PLAY[1], 0x7f]);
     wire(&|rig| rig.connect(own("ddj-sb2", 0), Sink::Deck { deck: 1 }, 2).unwrap());
-    assert_eq!(flx4.sent(), Vec::<Vec<u8>>::new(), "it goes on as it was");
+    // but what keeps it awake, sent every so often
+    let sent: Vec<_> = flx4.sent().into_iter().filter(|m| m[0] != 0xf0).collect();
+    assert_eq!(sent, Vec::<Vec<u8>>::new(), "it goes on as it was");
     wire(&|rig| rig.cables.clear());
     assert!(!flx4.sent().is_empty(), "its own is cut");
 }

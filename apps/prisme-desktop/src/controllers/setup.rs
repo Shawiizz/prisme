@@ -404,7 +404,12 @@ impl Controllers {
     /// Lays what was learnt over the profiles of the controllers in use, as they are wired.
     pub(super) fn layer(&self) {
         let layered = self.layered(|device| self.wires_of(device));
-        let mut fields: HashMap<String, BTreeSet<Field>> = HashMap::new();
+        // those of the whole profile, cabled or not: where they stand is kept (see `standing`)
+        let of_the_profile = |device: String| {
+            self.profile(&device).map(|p| (device, p.hid_inputs())).filter(|(_, f)| !f.is_empty())
+        };
+        let mut fields: HashMap<String, BTreeSet<Field>> =
+            self.setup.read(ControllerSetup::in_use).into_iter().filter_map(of_the_profile).collect();
         for m in layered.all() {
             for control in std::iter::once(m.control).chain(m.chord.as_ref().map(|c| c.with)) {
                 if let Control::Hid(field) = control {

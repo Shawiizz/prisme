@@ -98,6 +98,8 @@ impl Controllers {
                     .collect();
                 for device in &unplugged {
                     controllers.let_go(&app, device);
+                    // its knobs may be turned meanwhile
+                    lock(&controllers.reader).forget(device);
                 }
                 for device in in_order(&controllers.setup.read(ControllerSetup::in_use), &plugged) {
                     let open = lock(&controllers.connections).iter().any(|c| c.device == device);

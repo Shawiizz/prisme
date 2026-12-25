@@ -23,10 +23,8 @@ const FADER_CLOSED: f32 = 1e-3;
 /// record holds in place, which it starts and stops itself.
 pub fn set_volume(state: &AppState, deck: usize, gain: f32) -> AppResult<()> {
     AppState::deck_exists(deck)?;
-    let (before, fader_start) = state
-        .decks
-        .change(|decks| (std::mem::replace(&mut decks[deck].volume, gain), decks[deck].fader_start));
-    state.send_if_running(Command::SetVolume { deck, gain })?;
+    let (before, fader_start) = lock(&state.decks).map(|d| (d.volume, d.fader_start))[deck];
+    put_volume(state, deck, gain)?;
     let Some(play) = fader_start.then(|| opened(before, gain)).flatten() else { return Ok(()) };
     if !state.mixes_itself() || state.drive(deck) == Drive::Absolute {
         return Ok(());
@@ -40,6 +38,11 @@ pub fn set_volume(state: &AppState, deck: usize, gain: f32) -> AppResult<()> {
     } else {
         state.send(Command::Seek { deck, seconds: cue_s })
     }
+}
+
+/// The gain of the channel fader of `deck`, which starts and stops nothing.
+pub fn put_volume(state: &AppState, deck: usize, gain: f32) -> AppResult<()> {
+    state.set_deck(deck, |d| d.volume = gain, Command::SetVolume { deck, gain })
 }
 
 /// A fader moved from `before` to `after`: `Some(true)` as it opens from closed, `Some(false)`

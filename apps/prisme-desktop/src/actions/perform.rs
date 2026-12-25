@@ -56,7 +56,14 @@ impl Performing<'_> {
         {
             return deck::turn(self, deck, action, input);
         }
+        let only_stands = self.actions.only_stands(self.source(), target, input);
         let Some(given) = self.given(target, input) else { return Ok(()) };
+        if let (Target::Deck(deck, DeckAction::Volume), true, Given::Value(gain)) =
+            (target, only_stands, given)
+        {
+            // no fader start of a fader that did not move
+            return mixer::put_volume(self.state, *deck, gain);
+        }
         if let Some((switch, turn)) = Switch::of(target).filter(|_| given.pressed()) {
             return self.switch(switch, turn.turns(switch.is_on(self)));
         }
@@ -848,17 +855,6 @@ mod faders {
     }
 
     #[test]
-    fn the_crossfader_curve_knob_reaches_the_mixer_both_ways() {
-        let bench = Bench::new();
-        let curve = || bench.state.preferences.read(|p| p.mixer.crossfader_curve);
-        turn(&bench, "mixer.crossfaderCurve", &knob(1.0));
-        assert_eq!(curve(), CrossfaderCurve::Sharp);
-        let back: Vec<f32> = knob(1.0).into_iter().rev().collect();
-        turn(&bench, "mixer.crossfaderCurve", &back);
-        assert_eq!(curve(), CrossfaderCurve::Smooth);
-    }
-
-    #[test]
     fn the_eq_knobs_stay_where_they_stand_as_what_they_do_full_left_changes() {
         let bench = Bench::new();
         let low = || lock(&bench.state.decks)[0].strip.eq[0];
@@ -870,6 +866,17 @@ mod faders {
         assert_eq!(bench.position("deck1.eq.mid"), Some(0.5), "flat, as it was");
         set_eq_cut(&bench.state, EqCut::Whole).unwrap();
         assert_eq!(low(), 0.0);
+    }
+
+    #[test]
+    fn the_crossfader_curve_knob_reaches_the_mixer_both_ways() {
+        let bench = Bench::new();
+        let curve = || bench.state.preferences.read(|p| p.mixer.crossfader_curve);
+        turn(&bench, "mixer.crossfaderCurve", &knob(1.0));
+        assert_eq!(curve(), CrossfaderCurve::Sharp);
+        let back: Vec<f32> = knob(1.0).into_iter().rev().collect();
+        turn(&bench, "mixer.crossfaderCurve", &back);
+        assert_eq!(curve(), CrossfaderCurve::Smooth);
     }
 
     #[test]

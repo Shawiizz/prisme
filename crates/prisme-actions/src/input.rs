@@ -2,9 +2,10 @@
 //! encoder's steps below one add up, an encoder on a fader's action moves it from where it
 //! stands. Two controllers on one action each pick it up on their own.
 
+use crate::switch::Switch;
 use crate::view::band_index;
 use prisme_control::{
-    DeckAction, FxAction, Kind, MixerAction, Pickup, StepCarry, Target, UnitAction, FX_SLOTS, MAX_DECKS,
+    DeckAction, FxAction, Kind, MixerAction, Pickup, StepCarry, Target, Turn, UnitAction, FX_SLOTS, MAX_DECKS,
 };
 use std::collections::HashMap;
 
@@ -20,6 +21,9 @@ pub enum Input {
     Steps { steps: f32, step: Option<f32> },
     /// A position a key puts a fader's action at, whatever it stands at: no pickup.
     Set(f32),
+    /// Where a control that stays stands (see [`stays`]), not moved: its action goes there unless
+    /// it is heard.
+    Stands(f32),
 }
 
 impl Input {
@@ -35,9 +39,25 @@ impl Input {
     /// How much it moves: a value, or steps.
     pub fn amount(self) -> f32 {
         match self {
-            Input::Value(value) | Input::Set(value) => value,
+            Input::Value(value) | Input::Set(value) | Input::Stands(value) => value,
             Input::Steps { steps, .. } => steps,
         }
+    }
+}
+
+/// Whether a control driving `target` by its place is one that stays there, its setting with it: a
+/// fader, a knob, a switch of a few positions; not a strip that seeks, nor a switch turning a
+/// setting over.
+pub fn stays(target: &Target) -> bool {
+    match *target {
+        Target::Deck(_, DeckAction::Position) => false,
+        Target::Deck(_, DeckAction::CrossfaderSide(_) | DeckAction::Fx(_, FxAction::Effect(_)))
+        | Target::Unit(UnitAction::Fx(_, FxAction::Effect(_)))
+        | Target::Mixer(MixerAction::CrossfaderCurveSmooth | MixerAction::CrossfaderCurveSharp) => true,
+        Target::Deck(..) | Target::Unit(_) | Target::Mixer(_) => {
+            target.kind() == Kind::Fader || Switch::of(target).is_some_and(|(_, turn)| turn != Turn::Over)
+        }
+        _ => false,
     }
 }
 
@@ -97,10 +117,36 @@ impl Inputs {
                     let takes = self.memory(device, target).pickup.takes(value, at, heard);
                     takes.then_some(Given::Value(value))
                 }
-                None => Some(Given::Value(value)),
+                None => {
+                    if stays(target) {
+                        self.put(device, target, value);
+                    }
+                    Some(Given::Value(value))
+                }
             },
             Input::Set(value) => Some(Given::Value(value)),
+            Input::Stands(value) if heard => {
+                self.memory(device, target).pickup.lose(value);
+                None
+            }
+            Input::Stands(value) => {
+                self.memory(device, target).pickup.put(value);
+                Some(Given::Value(value))
+            }
         }
+    }
+
+    /// Whether the action of `target` has yet to go where the control of `device` driving it
+    /// stands: not told yet, or not able to go there then (see [`Pickup`]).
+    pub fn waits(&self, device: &str, target: &Target) -> bool {
+        let memory = self.devices.get(device).and_then(|targets| targets.get(target));
+        memory.is_none_or(|memory| memory.pickup.waits())
+    }
+
+    /// The action of `target` is being put at `value`, where the control of `device` stands: it
+    /// no longer waits to be.
+    pub fn put(&mut self, device: &str, target: &Target, value: f32) {
+        self.memory(device, target).pickup.put(value);
     }
 
     /// How far `input` of a control of `device` moves the fader of `target`, a share of its
@@ -109,17 +155,17 @@ impl Inputs {
     /// of a fader.
     pub fn travel(&mut self, device: &str, target: &Target, input: Input) -> Option<f32> {
         match input {
-            Input::Value(value) => self.memory(device, target).pickup.travelled(value),
+            Input::Value(value) | Input::Stands(value) => self.memory(device, target).pickup.travelled(value),
             Input::Steps { steps, step } => Some(steps * step.unwrap_or(ENCODER_STEP)),
             Input::Set(_) => None,
         }
     }
 
     /// `input` of a control of `device` given nothing, `target` unable to do anything: a fader
-    /// moved meanwhile picks its setting up again before it drives it. An encoder's steps short
-    /// of a whole one stay as they were.
+    /// moved meanwhile picks its setting up again before it drives it, and what waits to go where
+    /// its control stands still does. An encoder's steps short of a whole one stay as they were.
     pub fn lose(&mut self, device: &str, target: &Target, input: Input) {
-        if let (Input::Value(value), Kind::Fader) = (input, target.kind()) {
+        if let (Input::Value(value) | Input::Stands(value), true) = (input, stays(target)) {
             self.memory(device, target).pickup.lose(value);
         }
     }
@@ -309,6 +355,57 @@ mod tests {
         assert_eq!(stands(&mut inputs, 0.0, 0.5), None, "moved on the screen since");
         inputs.forget("DDJ");
         assert_eq!(stands(&mut inputs, 0.1, 0.5), Some(Given::Value(0.1)));
+    }
+
+    #[test]
+    fn an_action_that_could_not_go_where_its_control_stands_waits_to() {
+        let mut inputs = Inputs::default();
+        let trim = target("deck1.trim");
+        assert!(inputs.waits("DDJ", &trim), "nothing told yet");
+        assert_eq!(inputs.resolve("DDJ", &trim, Input::Value(0.0), Some(0.5), true), None, "heard");
+        assert!(inputs.waits("DDJ", &trim));
+        assert_eq!(inputs.resolve("DDJ", &trim, Input::Stands(0.0), Some(0.5), true), None);
+        assert!(inputs.waits("DDJ", &trim));
+        let put = inputs.resolve("DDJ", &trim, Input::Stands(0.0), Some(0.5), false);
+        assert_eq!(put, Some(Given::Value(0.0)));
+        assert!(!inputs.waits("DDJ", &trim) && inputs.waits("Xone", &trim));
+        let side = target("unit.deck1.on");
+        inputs.lose("DDJ", &side, Input::Value(1.0));
+        assert!(inputs.waits("DDJ", &side), "it could not turn");
+        inputs.resolve("DDJ", &side, Input::Value(1.0), None, false);
+        assert!(!inputs.waits("DDJ", &side));
+    }
+
+    #[test]
+    fn faders_knobs_and_switches_stay_where_they_are_put_strips_keys_and_encoders_do_not() {
+        let staying = [
+            "deck1.trim",
+            "deck2.eq.low",
+            "deck1.pitch",
+            "deck1.volume",
+            "deck1.filter",
+            "deck1.fx.knob1",
+            "deck1.vocals.level",
+            "mixer.crossfader",
+            "mixer.mic",
+            "unit.fx.mix",
+            "unit.deck1.on",
+            "deck1.mute.off",
+            "deck1.crossfader.left",
+            "deck1.fx.flanger",
+        ];
+        let moving = [
+            "deck1.position",
+            "deck1.play",
+            "deck1.mute",
+            "deck1.hotcue1",
+            "deck1.jog",
+            "library.next",
+            "library.preview.seek",
+            "general.library",
+        ];
+        assert_eq!(staying.map(|id| (id, stays(&target(id)))), staying.map(|id| (id, true)));
+        assert_eq!(moving.map(|id| (id, stays(&target(id)))), moving.map(|id| (id, false)));
     }
 
     #[test]
