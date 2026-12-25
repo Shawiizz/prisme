@@ -67,7 +67,7 @@
         (pointermove)="board.move($event)"
         (pointerup)="board.up()"
         (pointercancel)="board.lose()"
-        (pointerleave)="board.point(null)"
+        (pointerleave)="board.leave($event)"
       >
         <svg class="cables" aria-hidden="true">
           @for (cable of board.cables(); track cable.id) {
@@ -87,6 +87,7 @@
                   [attr.transform]="'translate(' + cable.middle.x + ' ' + cable.middle.y + ')'"
                   (click)="board.cut(cable.id)"
                 >
+                  <circle class="around" r="20" />
                   <circle r="11" />
                   <path d="M-4 -4 L4 4 M4 -4 L-4 4" />
                 </g>

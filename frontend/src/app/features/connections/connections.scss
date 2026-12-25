@@ -161,6 +161,10 @@ h2 {
   stroke-width: 18;
   pointer-events: stroke;
 }
+// lit, it keeps the pointer that cuts a corner on its way to the cross
+.is-lit .reach {
+  stroke-width: 40;
+}
 .is-holding .reach {
   pointer-events: none;
 }
@@ -178,7 +182,12 @@ h2 {
     stroke-width: 1.5;
     stroke-linecap: round;
   }
-  &:hover circle {
+  // what a press has to be on: more than what is drawn
+  .around {
+    fill: transparent;
+    stroke: none;
+  }
+  &:hover circle:not(.around) {
     fill: var(--pr-alert);
     stroke: var(--pr-alert);
   }

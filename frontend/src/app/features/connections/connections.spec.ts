@@ -242,11 +242,35 @@ describe('Connections', () => {
     const cable = element().querySelector('[data-cable="master>speakers"]')!;
     pointer('pointermove', cable);
     expect(element().querySelectorAll('.is-dim')).toHaveLength(CABLED.length - 1);
-    element()
-      .querySelector('.cut')!
-      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const drawn = [...element().querySelectorAll('[data-cable]')];
+    expect(drawn.at(-1)!.getAttribute('data-cable')).toBe('master>speakers');
+    const cross = () => element().querySelector('.cut')!;
+    const pressed = cross();
+    pointer('pointerdown', pressed);
+    await tick();
+    expect(cross()).toBe(pressed);
+    pointer('pointerup', pressed);
+    pressed.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await tick();
     expect(calls).toEqual([cut({ kind: 'master' }, output('flx4'))]);
+  });
+
+  it('keeps the cross of the cable touched once the finger is lifted, until another touch', async () => {
+    await open(schematic(PLUGGED, CABLED));
+    const cable = element().querySelector('[data-cable="master>speakers"]')!;
+    const lift = () => {
+      const gone = new MouseEvent('pointerleave');
+      world().dispatchEvent(Object.assign(gone, { pointerType: 'touch' }));
+      fixture.detectChanges();
+    };
+    pointer('pointerdown', cable);
+    lift();
+    cable.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+    lift();
+    expect(element().querySelector('.cut')).not.toBeNull();
+    pointer('pointerdown', world());
+    expect(element().querySelector('.cut')).toBeNull();
   });
 
   it('is wired from the keyboard alone', async () => {

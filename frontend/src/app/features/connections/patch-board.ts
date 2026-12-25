@@ -115,7 +115,7 @@ export class PatchBoard {
   readonly anchor = computed(() => this.held()?.from.id ?? null);
 
   /** The cables, but the one picked up: those pointed at, or on the port pointed at, over the
-   * others. */
+   * others, which cross them without taking the pointer from them on its way to what cuts them. */
   readonly cables = computed(() => {
     const picked = this.held()?.picked?.id;
     const pointed = this.pointed();
@@ -124,14 +124,22 @@ export class PatchBoard {
       ('cable' in pointed ? c.id === pointed.cable : [c.from, c.to].includes(pointed.port));
     const all = this.view().cables.filter((c) => c.id !== picked);
     const some = all.some(lit);
-    return all.flatMap((cable) => {
-      const [from, to] = [this.dot(cable.from), this.dot(cable.to)];
-      if (!from || !to) return [];
-      const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-      return [
-        { ...cable, path: cablePath(from, to), middle, lit: lit(cable), dim: some && !lit(cable) },
-      ];
-    });
+    return all
+      .sort((a, b) => Number(lit(a)) - Number(lit(b)))
+      .flatMap((cable) => {
+        const [from, to] = [this.dot(cable.from), this.dot(cable.to)];
+        if (!from || !to) return [];
+        const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+        return [
+          {
+            ...cable,
+            path: cablePath(from, to),
+            middle,
+            lit: lit(cable),
+            dim: some && !lit(cable),
+          },
+        ];
+      });
   });
 
   /** The cable in hand, from the port it is on to the pointer, or to the port it is over. */
@@ -245,7 +253,8 @@ export class PatchBoard {
     } else if (node && !(event.target as Element).closest('button')) {
       this.gesture = { kind: 'node', node, at: this.places()[node.id], start, moved: false };
     } else {
-      this.pointed.set(null);
+      // on a cable, or on what cuts it, which a press must find there still as it ends
+      if (idAt(event.target, 'cable') === null) this.pointed.set(null);
       return;
     }
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
@@ -302,8 +311,13 @@ export class PatchBoard {
       this.put.update((put) => ({ ...put, [gesture.node.id]: gesture.at }));
   }
 
+  /** The pointer left the canvas; a finger lifted is no pointer gone. */
+  leave(event: PointerEvent) {
+    if (event.pointerType !== 'touch') this.point(null);
+  }
+
   /** What the pointer is over: the cables that have to do with it are told from the others. */
-  point(target: EventTarget | null) {
+  private point(target: EventTarget | null) {
     const cable = idAt(target, 'cable');
     const port = idAt(target, 'port') ?? idAt(target, 'row');
     this.pointed.set(cable !== null ? { cable } : port !== null ? { port } : null);
