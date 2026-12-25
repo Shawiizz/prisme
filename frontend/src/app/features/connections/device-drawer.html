@@ -1,12 +1,20 @@
 @if (settings(); as s) {
   @if (s.driver; as driver) {
-    @if (s.drivers.length > 1) {
+    @if (looking() || drivers().length > 1) {
       <app-connection-choice
         [name]="'Driver' | t"
         [choices]="drivers()"
         [value]="driver"
         (chosen)="setDriver($event)"
-      />
+      >
+        @if (looking()) {
+          <span
+            class="pr-ring"
+            role="status"
+            [attr.aria-label]="'Looking for the drivers…' | t"
+          ></span>
+        }
+      </app-connection-choice>
     } @else {
       <app-connection-set [name]="'Driver' | t">
         <span class="pr-chip">{{ names[driver] }}</span>
@@ -79,4 +87,8 @@
 }
 @if (error(); as error) {
   <p class="error">{{ error }}</p>
+} @else if (!settings()) {
+  <p class="waiting">
+    <span class="pr-ring" role="status" [attr.aria-label]="'Loading…' | t"></span>
+  </p>
 }

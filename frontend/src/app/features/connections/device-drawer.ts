@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { errorText } from '../../core/errors';
 import { locale, t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
@@ -9,7 +9,12 @@ import { SettingsService } from '../../core/services/settings.service';
 import { decimal } from '../../shared/time';
 import { Choice, ConnectionChoice, ConnectionSet } from './connection-set';
 import { Reactivity, reactivitySteps } from './connections-device';
-import type { AudioBackend, DeviceKey, DeviceSettings } from '../../core/models/backend';
+import type {
+  AudioBackend,
+  DeviceKey,
+  DeviceSettings,
+  DriverChoice,
+} from '../../core/models/backend';
 
 const REACTIVITY: Record<Reactivity, () => string> = {
   fast: () => t('Fast'),
@@ -39,12 +44,25 @@ export class DeviceDrawer {
   private readonly navigation = inject(NavigationService);
 
   protected readonly names = BACKEND_NAMES;
-  protected readonly settings = signal<DeviceSettings | null>(null);
+  protected readonly settings = linkedSignal<DeviceKey, DeviceSettings | null>({
+    source: this.device,
+    computation: () => null,
+  });
+  /** Every driver that reaches the card, once they are found. */
+  private readonly found = linkedSignal<DeviceKey, readonly DriverChoice[] | null>({
+    source: this.device,
+    computation: () => null,
+  });
+  /** They are looked for, those it is known by shown meanwhile. */
+  protected readonly looking = linkedSignal<DeviceKey, boolean>({
+    source: this.device,
+    computation: () => true,
+  });
   protected readonly error = signal<string | null>(null);
   private asked = 0;
 
   protected readonly drivers = computed<Choice<AudioBackend>[]>(() =>
-    (this.settings()?.drivers ?? []).map((d) => ({
+    (this.found() ?? this.settings()?.drivers ?? []).map((d) => ({
       id: d.backend,
       label: BACKEND_NAMES[d.backend],
     })),
@@ -94,6 +112,13 @@ export class DeviceDrawer {
         },
         (e) => ask === this.asked && this.error.set(errorText(e)),
       );
+      this.rig
+        .drivers(device)
+        .then(
+          (drivers) => ask === this.asked && this.found.set(drivers),
+          (e) => ask === this.asked && this.error.set(errorText(e)),
+        )
+        .finally(() => ask === this.asked && this.looking.set(false));
     });
   }
 

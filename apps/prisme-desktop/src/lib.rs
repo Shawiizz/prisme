@@ -389,6 +389,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::rig::rig_connect,
         commands::rig::rig_cut,
         commands::rig::rig_device,
+        commands::rig::rig_device_drivers,
         commands::rig::rig_disconnect,
         commands::rig::rig_driver_devices,
         commands::rig::rig_forget,

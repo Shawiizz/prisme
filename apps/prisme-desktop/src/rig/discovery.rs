@@ -4,8 +4,8 @@
 use super::matching::{comes_with, controller_name, driver_of, natural, same_card, words_shared};
 use crate::{controller_profiles, dev_startup};
 use prisme_audio_io::{
-    base_device_name, computer_devices, list_devices, plain_device_name, Backend, CardKind, DeviceInfo,
-    DeviceKind,
+    base_device_name, computer_devices, list_devices, names_told, periods_held_alone, plain_device_name,
+    Backend, CardKind, DeviceInfo, DeviceKind,
 };
 use prisme_control::Model;
 use prisme_rig::{Access, Controller, Device, DeviceKey, Driver, Handle, Rig, Stream};
@@ -246,22 +246,36 @@ fn the_phone() -> Device {
 }
 
 /// How `device` is reached through `backend`, if its cards are there. An ASIO driver is one device for
-/// both sides.
+/// both sides, loaded to be asked: none is unless one of them bears its name.
 pub fn driver_of_device(device: &Device, backend: Backend) -> Option<Driver> {
-    driver_among(&listed(backend), device, backend)
+    if backend == Backend::WasapiExclusive {
+        return held_alone(device);
+    }
+    let may_be = names_told(backend).is_none_or(|names| may_be_among(&names, device));
+    may_be.then(|| driver_among(&listed(backend), device)).flatten()
 }
 
-/// [`driver_of_device`] among the devices `listed`: the endpoints of the system it has already, held
-/// alone, else those whose names are the nearest to its own.
-fn driver_among(listed: &[DeviceInfo], device: &Device, backend: Backend) -> Option<Driver> {
-    if backend == Backend::WasapiExclusive {
-        let own = device.drivers.iter().find(|d| d.backend == Backend::SYSTEM)?;
-        let ids: Vec<&str> =
-            own.outputs.iter().chain(&own.inputs).flat_map(|s| &s.handle).map(|h| h.id.as_str()).collect();
-        let held: Vec<_> = listed.iter().filter(|i| ids.contains(&i.id.as_str())).collect();
-        return driver_with(&held);
-    }
-    let named = device.card.as_ref().unwrap_or(&device.name);
+/// Whether one of the drivers called `names` may be that of `device`.
+fn may_be_among(names: &[String], device: &Device) -> bool {
+    names.iter().any(|name| driver_of(name, card_name(device)))
+}
+
+/// `device` held alone through the system's driver: its own streams, in the periods they take then.
+fn held_alone(device: &Device) -> Option<Driver> {
+    let shared = device.drivers.iter().find(|d| d.backend == Backend::SYSTEM)?;
+    let first = shared.outputs.first().or(shared.inputs.first())?.handle.as_ref()?;
+    let buffer_range = periods_held_alone(&first.id);
+    Some(Driver { backend: Backend::WasapiExclusive, buffer_range, ..shared.clone() })
+}
+
+/// What the card of `device` is called, by which its drivers are told.
+fn card_name(device: &Device) -> &str {
+    device.card.as_ref().unwrap_or(&device.name)
+}
+
+/// The driver of `device` among the devices `listed`: those whose names are the nearest to its own.
+fn driver_among(listed: &[DeviceInfo], device: &Device) -> Option<Driver> {
+    let named = card_name(device);
     let likeness = |info: &DeviceInfo| {
         if same_card(&info.card.name, named) || same_card(&info.name, named) {
             usize::MAX
@@ -318,7 +332,7 @@ pub fn driver_devices() -> Vec<(Device, Backend)> {
 }
 
 /// Every driver `device` can be reached through, the system's first; none if it neither plays nor
-/// listens. Each driver there is is listed, which may load it.
+/// listens.
 pub fn drivers_of(device: &Device) -> Vec<Driver> {
     let mut drivers = device.drivers.clone();
     if drivers.is_empty() {
@@ -457,11 +471,19 @@ mod tests {
         let mut listed: Vec<_> = both.map(|kind| side("UMC ASIO Driver", kind, 10)).into();
         listed.push(side("Voicemeeter Virtual ASIO", DeviceKind::Output, 8));
         let asked = |infos: &[DeviceInfo]| {
-            let driver = driver_among(infos, &umc, Backend::Asio)?;
+            let driver = driver_among(infos, &umc)?;
             Some((driver.channels(Side::Outputs), driver.channels(Side::Inputs)))
         };
         assert_eq!(asked(&listed), Some((10, 10)));
         assert_eq!(asked(&listed[2..]), None, "that of another card");
         assert_eq!(asked(&[side("UMC ASIO Driver", DeviceKind::Output, 0)]), None, "never read");
+    }
+
+    #[test]
+    fn a_driver_is_loaded_for_the_card_it_may_be_of_alone() {
+        let installed = ["UMC ASIO Driver", "Voicemeeter Virtual ASIO"].map(str::to_owned);
+        let card = |name| prisme_rig::testing::card(name, 4, 2);
+        assert!(may_be_among(&installed, &card("UMC404HD 192k")));
+        assert!(!may_be_among(&installed, &card("DDJ-FLX4")));
     }
 }

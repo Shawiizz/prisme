@@ -203,13 +203,19 @@ pub fn list_devices(backend: Backend) -> Result<Vec<DeviceInfo>, AudioError> {
         return Ok(crate::usb::list());
     }
     let host = backend.host()?;
-    let default_in = host.default_input_device().as_ref().and_then(device_id);
-    let default_out = host.default_output_device().as_ref().and_then(device_id);
     let mut list = Vec::new();
-    let sides = [
-        (DeviceKind::Output, host.output_devices()?.collect::<Vec<_>>(), default_out),
-        (DeviceKind::Input, host.input_devices()?.collect(), default_in),
-    ];
+    let sides = if backend.one_device() {
+        // listing a driver loads it: once for its two sides, no default among them
+        let both: Vec<_> = host.devices()?.collect();
+        [(DeviceKind::Output, both.clone(), None), (DeviceKind::Input, both, None)]
+    } else {
+        let default_in = host.default_input_device().as_ref().and_then(device_id);
+        let default_out = host.default_output_device().as_ref().and_then(device_id);
+        [
+            (DeviceKind::Output, host.output_devices()?.collect(), default_out),
+            (DeviceKind::Input, host.input_devices()?.collect(), default_in),
+        ]
+    };
     for (kind, devices, default) in sides {
         for device in devices {
             let (Some(id), Some(name)) = (device_id(&device), device_name(&device)) else { continue };
@@ -250,6 +256,32 @@ struct Ways {
 /// How the devices were last read to open: one that plays may not let itself be read.
 type Read = HashMap<(Backend, String, DeviceKind), Ways>;
 static READ: LazyLock<Mutex<Read>> = LazyLock::new(Mutex::default);
+
+/// The names of the devices of `backend`, where it tells them without loading their drivers: each of
+/// ASIO's may take a while.
+pub fn names_told(backend: Backend) -> Option<Vec<String>> {
+    match backend {
+        #[cfg(windows)]
+        Backend::Asio => {
+            let _drivers = drivers();
+            Some(asio_sys::Asio::new().driver_names())
+        }
+        _ => None,
+    }
+}
+
+/// The periods (frames) the device `id` of the system's driver accepts once it is held alone, where it
+/// can be.
+pub fn periods_held_alone(id: &str) -> Option<(u32, u32)> {
+    let _drivers = drivers();
+    #[cfg(windows)]
+    return crate::wasapi_exclusive::periods(id);
+    #[cfg(not(windows))]
+    {
+        let _ = id;
+        None
+    }
+}
 
 /// How `device` of `backend`, its id `id`, can be opened on its side `kind`; none if it never could.
 fn ways(backend: Backend, device: &cpal::Device, id: &str, kind: DeviceKind) -> Option<Ways> {

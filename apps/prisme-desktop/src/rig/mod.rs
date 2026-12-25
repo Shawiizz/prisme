@@ -11,11 +11,17 @@ use crate::state::{lock, AppState, Section};
 use discovery::Plugged;
 use prisme_audio_io::{system_devices, Present};
 use prisme_rig::{Device, Rig};
+use std::time::{Duration, Instant};
 
-/// The devices listed, and what they were listed on.
+/// What is plugged in is looked at again after this: the system takes a while to tell it, and one
+/// change of the rig asks it several times.
+const LOOKED_FOR: Duration = Duration::from_millis(500);
+
+/// The devices listed, what they were listed on, and when that was last looked at.
 #[derive(Default)]
 pub struct Listed {
     seen: Option<(Vec<Present>, Vec<Plugged>, Rig)>,
+    looked: Option<Instant>,
     devices: Vec<Device>,
     /// The devices are those of a test, whatever is plugged into the computer.
     #[cfg(test)]
@@ -42,19 +48,36 @@ impl AppState {
         if lock(&self.rig_listed).stand_in {
             return lock(&self.rig_listed).devices.clone();
         }
-        let now = system_devices();
         let controllers = lock(&self.rig_controllers).clone();
         let rig = self.rig();
         let mut listed = lock(&self.rig_listed);
-        let current = listed.seen.as_ref().is_some_and(|(present, plugged, kept)| {
-            *present == now && *plugged == controllers && kept.setups == rig.setups
-        });
-        if !current {
+        let looked = listed.looked.is_some_and(|at| at.elapsed() < LOOKED_FOR);
+        let now = match &listed.seen {
+            Some((present, ..)) if looked => present.clone(),
+            _ => {
+                listed.looked = Some(Instant::now());
+                system_devices()
+            }
+        };
+        let seen = listed.seen.as_ref();
+        let same_plugged =
+            seen.is_some_and(|(present, plugged, _)| *present == now && *plugged == controllers);
+        if !same_plugged {
             discovery::forget_listed();
+        }
+        if !same_plugged || seen.is_some_and(|(.., kept)| kept.setups != rig.setups) {
             listed.devices = discovery::discover(&controllers, &rig);
             listed.seen = Some((now, controllers, rig));
         }
         listed.devices.clone()
+    }
+
+    /// The devices as they were last listed: what came or went since is looked for every other second
+    /// (see `audio_watchdog`).
+    pub fn rig_devices_known(&self) -> Vec<Device> {
+        let known = |listed: &Listed| listed.seen.is_some().then(|| listed.devices.clone());
+        let devices = known(&lock(&self.rig_listed));
+        devices.unwrap_or_else(|| self.rig_devices())
     }
 
     /// Lists the devices again at the next look.

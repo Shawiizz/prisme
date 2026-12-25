@@ -808,7 +808,7 @@ export type DeviceSettings = {
   present: boolean;
   controller: RigController | null;
   /**
-   * The drivers that reach it.
+   * The drivers it is known to be reached by, its other ones looked for apart (`rig_device_drivers`).
    */
   drivers: Array<DriverChoice>;
   /**

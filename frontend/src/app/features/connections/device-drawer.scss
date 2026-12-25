@@ -9,6 +9,12 @@
     min-width: 0;
   }
 }
+.waiting {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--pr-space-5) 0;
+}
 .error {
   margin: 0;
   padding: var(--pr-space-3) var(--pr-space-4);

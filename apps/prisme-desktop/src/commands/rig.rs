@@ -157,13 +157,13 @@ pub fn rig_move(state: State<'_, AppState>, node: String, x: f32, y: f32) {
     state.edit_rig(|rig| rig.layout.insert(node, Position { x, y }));
 }
 
-/// What the settings of `device` offer: its drivers, its periods. Off the window's thread: a
-/// driver may take a moment to list.
+/// What the settings of `device` offer, with the drivers it is known by: they show at once, before its
+/// others are looked for ([`rig_device_drivers`]).
 #[tauri::command]
 pub async fn rig_device(app: AppHandle, device: DeviceKey) -> AppResult<DeviceSettingsDto> {
     blocking(move || {
         let state = app.state::<AppState>();
-        let devices = state.rig_devices();
+        let devices = state.rig_devices_known();
         let rig = state.rig();
         let known = rig.known.iter().find(|k| k.key == device).map(|k| k.away().title().to_owned());
         let found = devices.iter().find(|d| d.key == device);
@@ -171,7 +171,7 @@ pub async fn rig_device(app: AppHandle, device: DeviceKey) -> AppResult<DeviceSe
             Some(d) => (d.title().to_owned(), true, d.controller.clone()),
             None => (known.ok_or_else(|| AppError::Other("no such device".into()))?, false, None),
         };
-        let drivers = found.map(drivers_of).unwrap_or_default();
+        let drivers = found.map(|d| d.drivers.clone()).unwrap_or_default();
         let setup = rig.setup_of(&device);
         let chosen = setup.driver.and_then(|b| drivers.iter().find(|d| d.backend == b));
         let used = chosen.or(drivers.first());
@@ -187,15 +187,20 @@ pub async fn rig_device(app: AppHandle, device: DeviceKey) -> AppResult<DeviceSe
             sample_rate: used.map_or(0, |d| d.sample_rate),
             outputs: used.map_or(0, |d| d.channels(Side::Outputs)),
             inputs: used.map_or(0, |d| d.channels(Side::Inputs)),
-            drivers: drivers
-                .iter()
-                .map(|d| DriverChoiceDto {
-                    backend: d.backend,
-                    outputs: d.channels(Side::Outputs),
-                    inputs: d.channels(Side::Inputs),
-                })
-                .collect(),
+            drivers: drivers.iter().map(DriverChoiceDto::of).collect(),
         })
+    })
+    .await
+}
+
+/// Every driver `device` can be reached through. Off the window's thread: one of its own is loaded to
+/// be asked, which may take a while.
+#[tauri::command]
+pub async fn rig_device_drivers(app: AppHandle, device: DeviceKey) -> AppResult<Vec<DriverChoiceDto>> {
+    blocking(move || {
+        let devices = app.state::<AppState>().rig_devices_known();
+        let drivers = devices.iter().find(|d| d.key == device).map(drivers_of).unwrap_or_default();
+        Ok(drivers.iter().map(DriverChoiceDto::of).collect())
     })
     .await
 }

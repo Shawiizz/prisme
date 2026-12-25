@@ -28,8 +28,9 @@ mod windows_cards;
 
 pub use bridge::LinkStats;
 pub use devices::{
-    base_device_name, computer_devices, default_output, is_available, list_devices, plain_device_name,
-    system_devices, Backend, Card, CardKind, DeviceInfo, DeviceKind, DeviceRef, Present,
+    base_device_name, computer_devices, default_output, is_available, list_devices, names_told,
+    periods_held_alone, plain_device_name, system_devices, Backend, Card, CardKind, DeviceInfo, DeviceKind,
+    DeviceRef, Present,
 };
 pub use multi::{
     can_open_together, check_settings, start_multi, Endpoint, Link, MultiFormat, MultiSettings, RunningMulti,

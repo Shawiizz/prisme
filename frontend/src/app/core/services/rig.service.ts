@@ -9,6 +9,7 @@ import type {
   CableSource,
   DeviceKey,
   DeviceSettings,
+  DriverChoice,
   DriverDevice,
   NodePosition,
   RigCable,
@@ -109,9 +110,14 @@ export class RigService {
     return this.send('rig_move', { node, x, y });
   }
 
-  /** What the settings of `device` offer. */
+  /** What the settings of `device` offer, with the drivers it is known by. */
   device(device: DeviceKey): Promise<DeviceSettings> {
     return invoke<DeviceSettings>('rig_device', { device });
+  }
+
+  /** Every driver `device` can be reached by: one of its own may take a while to load. */
+  drivers(device: DeviceKey): Promise<DriverChoice[]> {
+    return invoke<DriverChoice[]>('rig_device_drivers', { device });
   }
 
   /** The driver `device` is reached by. */

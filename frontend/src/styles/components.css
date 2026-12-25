@@ -115,6 +115,19 @@
     transform: rotate(360deg);
   }
 }
+/* what is waited for: the same ring, once the wait is felt */
+.pr-ring {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--pr-text-3);
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation:
+    pr-spin 0.8s linear infinite,
+    pr-fade-in 120ms 200ms backwards;
+}
 /* a square button holding a symbol: always an aria-label */
 .pr-btn--icon {
   width: var(--pr-h);

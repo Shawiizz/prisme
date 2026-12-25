@@ -4,7 +4,7 @@
 
 use super::BufferSizeDto;
 use prisme_audio_io::Backend;
-use prisme_rig::{Cable, Controller, DeviceKey, Position, Problem, Side, Sink, Source};
+use prisme_rig::{Cable, Controller, DeviceKey, Driver, Position, Problem, Side, Sink, Source};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -206,6 +206,13 @@ pub struct DriverChoiceDto {
     pub inputs: usize,
 }
 
+impl DriverChoiceDto {
+    pub fn of(driver: &Driver) -> Self {
+        let (outputs, inputs) = (driver.channels(Side::Outputs), driver.channels(Side::Inputs));
+        Self { backend: driver.backend, outputs, inputs }
+    }
+}
+
 /// What the settings of one device offer.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -215,7 +222,7 @@ pub struct DeviceSettingsDto {
     pub name: String,
     pub present: bool,
     pub controller: Option<Controller>,
-    /// The drivers that reach it.
+    /// The drivers it is known to be reached by, its other ones looked for apart (`rig_device_drivers`).
     pub drivers: Vec<DriverChoiceDto>,
     /// The one it is opened with, or would be.
     pub driver: Option<Backend>,

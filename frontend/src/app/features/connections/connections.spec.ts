@@ -3,6 +3,7 @@ import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import type {
   DeckSettings,
   DeviceSettings,
+  DriverChoice,
   EngineStatus,
   Schematic,
 } from '../../core/models/backend';
@@ -308,13 +309,39 @@ describe('Connections', () => {
     button('CABLE Input').click();
     await tick();
     expect(title()).toBe('CABLE Input VB-Audio Virtual Cable');
-    expect(calls.at(-1)).toEqual(['rig_device', { device: 'cable' }]);
+    expect(calls).toContainEqual(['rig_device', { device: 'cable' }]);
     button('Deck B').click();
     await tick();
     expect(title()).toBe('Deck B');
     button('Mixing').click();
     await tick();
     expect(texts('app-mixer-drawer .name')).toContain('Crossfader curve');
+    const cuts = 'app-mixer-drawer app-connection-choice:first-of-type';
+    expect(texts(`${cuts} [aria-checked="true"]`)).toEqual(['Silence']);
+    button('−26 dB').click();
+    await tick();
+    expect(calls.at(-1)).toEqual(['set_eq_cut', { cut: 'part' }]);
+  });
+
+  it('shows what is known of a card while its other drivers are looked for', async () => {
+    let found!: (drivers: DriverChoice[]) => void;
+    const drivers = new Promise<DriverChoice[]>((done) => (found = done));
+    await open(schematic(PLUGGED), (command) =>
+      command === 'rig_device_drivers' ? drivers : null,
+    );
+    element().querySelector<HTMLElement>('.head button')!.click();
+    await tick();
+    const offered = () =>
+      texts('app-device-drawer app-connection-choice:first-of-type .pr-seg button');
+    const ring = () => element().querySelector('app-device-drawer .pr-ring');
+    expect(offered()).toEqual(['WASAPI']);
+    expect(ring()).not.toBeNull();
+    expect(texts('app-device-drawer .name')).toContain('Sample rate');
+    found([...CARD.drivers, { backend: 'asio', outputs: 4, inputs: 2 }]);
+    await tick();
+    await tick();
+    expect(offered()).toEqual(['WASAPI', 'ASIO']);
+    expect(ring()).toBeNull();
   });
 
   it('takes one input of a pair for the microphone, or both', async () => {
