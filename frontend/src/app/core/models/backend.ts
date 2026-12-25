@@ -1329,7 +1329,7 @@ export type LibraryPreferences = {
    * the prepare list in the background. Not chosen: on a computer with a graphics card only
    * (see `stems_service::separates_on_load`).
    */
-  stemsOnLoad: boolean | null;
+  separateOnLoad: boolean | null;
   /**
    * The separation runs on the graphics chip when there is one worth it (else on the
    * processor alone, minutes a track).

@@ -324,8 +324,8 @@ mod tests {
     }
 
     #[test]
-    fn fields_added_later_take_their_default() {
-        let dir = temp_dir("upgrade");
+    fn a_field_left_out_takes_its_default() {
+        let dir = temp_dir("left-out");
         let path = dir.join("prefs.json");
         std::fs::write(&path, r#"{ "volume": 0.8 }"#).unwrap();
         assert_eq!(load::<Prefs>(&path).value, Prefs { volume: 0.8, folder: None });

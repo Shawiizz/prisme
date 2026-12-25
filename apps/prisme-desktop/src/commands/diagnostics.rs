@@ -32,7 +32,7 @@ pub fn save_diagnostics(
         std::env::consts::OS,
         std::env::consts::ARCH
     );
-    section(&mut report, "Connections", &state.preferences.get().rig);
+    section(&mut report, "Connections", &state.preferences.get().wiring);
     let records = lock(&state.decks).map(|d| d.timecode.id);
     let _ = writeln!(
         report,

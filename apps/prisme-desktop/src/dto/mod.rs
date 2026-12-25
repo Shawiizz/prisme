@@ -66,7 +66,7 @@ mod tests {
         assert_eq!(state.moved_since(eq), [Section::Mixer]);
         state.update_preferences(|p| p.dj.quantize = true);
         assert_eq!(state.moved_since(eq), [Section::Mixer, Section::Decks], "the routing as it was");
-        state.update_preferences(|p| p.rig.simulated = true);
+        state.update_preferences(|p| p.wiring.simulated = true);
         assert_eq!(state.moved_since(eq), [Section::Mixer, Section::Routing, Section::Decks]);
         let controls = ControlStateDto::of(&state, &view_of(&state), Section::ALL);
         assert_eq!(controls.decks.unwrap()[1].strip.eq[0], 0.5);

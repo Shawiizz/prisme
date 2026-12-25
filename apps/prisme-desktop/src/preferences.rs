@@ -4,7 +4,7 @@ use crate::dto::SavedFxChain;
 use prisme_engine::MAX_DECKS;
 use prisme_engine::{CrossfaderCurve, Rpm, VinylMode};
 use prisme_timecode::{TimecodeFormat, SERATO_CV02_A};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 use std::path::Path;
@@ -13,9 +13,7 @@ use std::path::Path;
 #[serde(default, rename_all = "camelCase")]
 pub struct Preferences {
     /// How the sound, the turntables and the controllers are wired.
-    #[serde(rename = "wiring")]
-    pub rig: prisme_rig::Rig,
-    #[serde(deserialize_with = "decks_of")]
+    pub wiring: prisme_rig::Rig,
     pub decks: [DeckPreferences; MAX_DECKS],
     pub dj: DjPreferences,
     pub mixer: MixerPreferences,
@@ -183,22 +181,13 @@ pub struct KeyPreference {
     pub shift: bool,
 }
 
-/// The decks a file holds, fewer than there are (two, before there could be four): the
-/// others take the defaults.
-fn decks_of<'de, D: Deserializer<'de>>(file: D) -> Result<[DeckPreferences; MAX_DECKS], D::Error> {
-    let mut saved = Vec::<DeckPreferences>::deserialize(file)?.into_iter();
-    Ok(std::array::from_fn(|_| saved.next().unwrap_or_default()))
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct DeckPreferences {
     pub vinyl_enabled: bool,
     pub vinyl_mode: VinylMode,
     pub rpm: Rpm,
-    /// A lead-in chosen for the deck's record, else the record's own. Under a name of its
-    /// own: before records had theirs, every file held a lead-in of 0.
-    #[serde(rename = "chosenLeadInS")]
+    /// A lead-in chosen for the deck's record, else the record's own.
     pub lead_in_s: Option<f64>,
     /// The turntable's left and right channels are crossed.
     pub swap_channels: bool,
@@ -210,7 +199,7 @@ pub struct DeckPreferences {
     /// it on its cue point.
     pub fader_start: bool,
     /// The range of the deck's tempo fader, if it has one of its own; else the general one
-    /// ([`DjPreferences::pitch_range`]), as every deck had before.
+    /// ([`DjPreferences::pitch_range`]).
     pub pitch_range: Option<f64>,
     /// Sound file in each sampler slot.
     pub samples: Vec<Option<String>>,
@@ -356,12 +345,6 @@ impl JogNudge {
 }
 
 impl Preferences {
-    /// Takes over what a file from an older Prisme kept elsewhere: the separation on load is
-    /// settled (see [`LibraryPreferences::settle`]). `true` if something changed.
-    pub fn settle(&mut self) -> bool {
-        self.library.settle()
-    }
-
     /// The range of the tempo fader of `deck`: its own, else the general one.
     pub fn tempo_range(&self, deck: usize) -> f64 {
         self.decks[deck].pitch_range.unwrap_or(self.dj.pitch_range)
@@ -554,13 +537,7 @@ pub struct LibraryPreferences {
     /// A track loaded on a deck is separated right away, before the library's; one put in
     /// the prepare list in the background. Not chosen: on a computer with a graphics card only
     /// (see `stems_service::separates_on_load`).
-    #[serde(rename = "stemsOnLoad")]
     pub separate_on_load: Option<bool>,
-    /// The same as saved before it could be left open, when on was what nobody chose (see
-    /// [`LibraryPreferences::settle`]).
-    #[serde(rename = "separateOnLoad", skip_serializing)]
-    #[cfg_attr(test, ts(skip))]
-    separate_on_load_before: Option<bool>,
     /// The separation runs on the graphics chip when there is one worth it (else on the
     /// processor alone, minutes a track).
     pub stems_gpu: bool,
@@ -569,28 +546,11 @@ pub struct LibraryPreferences {
 }
 
 impl LibraryPreferences {
-    /// Puts `system_root`, the system's music folder, first in the music folders the first
-    /// time it is asked. `true` if something changed.
-    pub fn seed_folders(&mut self, system_root: &Path) -> bool {
-        if self.folders_seeded {
-            return false;
-        }
-        self.folders_seeded = true;
-        let root = system_root.display().to_string();
-        self.folders.retain(|folder| *folder != root);
-        self.folders.insert(0, root);
-        true
-    }
-
-    /// Takes over the choice of a file saved before it could be left open: off was chosen
-    /// and stays, on was the default and is left open. `true` if something changed.
-    pub fn settle(&mut self) -> bool {
-        match self.separate_on_load_before.take() {
-            Some(false) if self.separate_on_load.is_none() => {
-                self.separate_on_load = Some(false);
-                true
-            }
-            before => before.is_some(),
+    /// Puts `system_root`, the system's music folder, in the music folders the first time it is
+    /// asked.
+    pub fn seed_folders(&mut self, system_root: &Path) {
+        if !std::mem::replace(&mut self.folders_seeded, true) {
+            self.folders.push(system_root.display().to_string());
         }
     }
 }
@@ -606,7 +566,6 @@ impl Default for LibraryPreferences {
             import_offered: false,
             pause_while_playing: true,
             separate_on_load: None,
-            separate_on_load_before: None,
             stems_gpu: true,
             stems_fast: cfg!(mobile),
         }
@@ -618,53 +577,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_file_of_0_6_keeps_its_settings_and_forgets_its_sound_card() {
-        let p: Preferences = serde_json::from_str(
-            r#"{
-                "audio": { "outputDevice": "Speakers", "inputDevice": "Line In", "bufferFrames": 256 },
-                "declinedCards": ["A card"],
-                "dj": { "vinylSync": "locked" },
-                "ui": { "language": "fr", "screenBelow": true }
-            }"#,
-        )
-        .unwrap();
-        assert_eq!(p.dj.vinyl_sync, VinylSync::Locked);
-        assert_eq!(p.ui.language, Some(Language::Fr));
-    }
-
-    #[test]
-    fn the_options_an_older_file_kept_that_no_longer_exist_are_ignored() {
-        let p: Preferences = serde_json::from_str(
-            r#"{ "library": { "writeTags": true, "replaceTags": true, "hideDuplicates": true, "pauseWhilePlaying": false } }"#,
-        )
-        .unwrap();
-        assert!(!p.library.pause_while_playing);
-        assert!(
-            !serde_json::to_string(&p).unwrap().contains("riteTags")
-                && !serde_json::to_string(&p).unwrap().contains("ideDuplicates")
-        );
-    }
-
-    #[test]
     fn the_systems_music_folder_is_put_in_the_list_once() {
         let system = Path::new("C:/Users/dj/Music");
         let mut library = LibraryPreferences::default();
-        assert!(library.seed_folders(system));
+        library.seed_folders(system);
         assert_eq!(library.folders, ["C:/Users/dj/Music"]);
         library.folders.clear();
-        assert!(!library.seed_folders(system), "taken out, it stays out");
-        assert!(library.folders.is_empty());
-    }
-
-    #[test]
-    fn a_library_of_before_the_list_had_one_keeps_its_added_folders_after_the_systems() {
-        let mut p: Preferences = serde_json::from_str(
-            r#"{ "library": { "musicFolder": "D:/Sets", "folders": ["E:/", "C:/Users/dj/Music"] } }"#,
-        )
-        .unwrap();
-        assert!(!p.library.folders_seeded);
-        assert!(p.library.seed_folders(Path::new("C:/Users/dj/Music")));
-        assert_eq!(p.library.folders, ["C:/Users/dj/Music", "E:/"]);
+        library.seed_folders(system);
+        assert!(library.folders.is_empty(), "taken out, it stays out");
     }
 
     #[test]
@@ -674,7 +594,7 @@ mod tests {
         assert!(p.dj.quantize);
         assert!(p.dj.auto_gain);
         assert_eq!(p.dj.pitch_range, 0.08);
-        assert_eq!(p.ui, UiPreferences::default(), "a file from before the interface kept its own");
+        assert_eq!(p.ui, UiPreferences::default());
         assert!(p.library.pause_while_playing);
         assert!(!p.library.import_offered);
         assert!(p.library.folders.is_empty());
@@ -684,6 +604,8 @@ mod tests {
         assert!(!p.dj.cue_on_load, "the headphones stay where they are at a load");
         assert!(!p.dj.protect_playing, "a load onto a deck that plays is asked about");
         assert!(p.keys.is_empty(), "every action keeps the keys Prisme gives it");
+        assert!(!p.decks[0].fader_start, "fader start is off unless chosen");
+        assert_eq!((p.decks[0].sampler_level(), p.decks[0].size()), (1.0, 4.0));
     }
 
     #[test]
@@ -695,51 +617,22 @@ mod tests {
     }
 
     #[test]
-    fn a_file_from_before_the_live_inputs_reads_them_off() {
-        let p: Preferences = serde_json::from_str(r#"{ "mixer": { "limiter": false } }"#).unwrap();
-        assert!(!p.mixer.limiter);
-        assert_eq!((p.mixer.balance, p.mixer.booth_gain), (0.0, 1.0));
-        assert_eq!(p.mixer.mic, LivePreferences::default());
-        assert!(!p.mixer.talkover);
-        assert!(!p.mixer.split_cue, "the headphones blend unless split");
-        assert!(!p.mixer.crossfader_reverse);
-        assert_eq!(p.mixer.talkover_depth_db, -18.0);
-    }
-
-    #[test]
-    fn separating_on_load_stays_off_where_it_was_chosen_and_open_where_it_was_the_default() {
-        let saved = |json: &str| {
-            let mut p: Preferences = serde_json::from_str(json).unwrap();
-            p.library.settle();
-            p.library.separate_on_load
-        };
-        assert_eq!(saved(r#"{ "library": { "separateOnLoad": true } }"#), None);
-        assert_eq!(saved(r#"{ "library": { "separateOnLoad": false } }"#), Some(false));
-        assert_eq!(saved(r#"{ "library": { "separateOnLoad": false, "stemsOnLoad": true } }"#), Some(true));
-        assert_eq!(saved(r#"{ "library": { "stemsOnLoad": true } }"#), Some(true));
-        // what is saved from now on holds the choice alone
-        let mut p: Preferences =
-            serde_json::from_str(r#"{ "library": { "separateOnLoad": false } }"#).unwrap();
-        assert!(p.library.settle());
-        assert!(!p.library.settle());
-        let json = serde_json::to_string(&p).unwrap();
-        assert!(json.contains(r#""stemsOnLoad":false"#) && !json.contains("separateOnLoad"));
+    fn the_mixer_starts_in_the_middle_and_nothing_of_it_turned_on_but_its_limiter() {
+        let mixer = MixerPreferences::default();
+        assert!(mixer.limiter);
+        assert_eq!((mixer.balance, mixer.booth_gain), (0.0, 1.0));
+        assert!(!mixer.talkover);
+        assert!(!mixer.split_cue, "the headphones blend unless split");
+        assert!(!mixer.crossfader_reverse);
+        assert_eq!(mixer.talkover_depth_db, -18.0);
     }
 
     #[test]
     fn a_turntable_without_a_record_or_with_one_unknown_reads_the_first_one() {
-        let mut p: Preferences =
-            serde_json::from_str(r#"{ "decks": [{}, { "timecode": "a_record_of_later" }] }"#).unwrap();
-        assert!(!p.settle());
+        let mut p = Preferences::default();
+        p.decks[1].timecode = Some("no_record".into());
         assert_eq!(p.decks[0].timecode, None);
         assert_eq!([0, 1].map(|d| p.decks[d].timecode_format().id), ["serato_cv02_a"; 2]);
-    }
-
-    #[test]
-    fn the_settings_of_a_removed_feature_are_ignored() {
-        let p: Preferences =
-            serde_json::from_str(r#"{ "ui": { "phoneTouch": true, "startFullscreen": true } }"#).unwrap();
-        assert!(p.ui.start_fullscreen);
     }
 
     #[test]
@@ -756,32 +649,20 @@ mod tests {
     }
 
     #[test]
-    fn a_file_from_before_four_decks_keeps_its_two() {
-        let p: Preferences =
-            serde_json::from_str(r#"{ "decks": [{ "keyLock": true }, { "rpm": "45" }] }"#).unwrap();
-        assert!(p.decks[0].key_lock);
-        assert_eq!(p.decks[1].rpm, Rpm::Rpm45);
-        assert_eq!(p.decks[2], DeckPreferences::default());
-        assert!(!p.decks[0].fader_start, "fader start is off unless chosen");
-        assert_eq!(p.decks[0].pitch_range, None);
-        assert_eq!((p.decks[0].sampler_level(), p.decks[0].size()), (1.0, 4.0), "as before they were kept");
-    }
-
-    #[test]
     fn a_size_or_a_sampler_level_out_of_reach_reads_as_the_default() {
-        let p: Preferences = serde_json::from_str(
-            r#"{ "decks": [{ "sizeBeats": 0, "samplerGain": -1 }, { "sizeBeats": 0.0625, "samplerGain": 0 }] }"#,
-        )
-        .unwrap();
-        assert_eq!((p.decks[0].size(), p.decks[0].sampler_level()), (4.0, 1.0));
-        assert_eq!((p.decks[1].size(), p.decks[1].sampler_level()), (0.0625, 0.0));
+        let read = |size_beats, sampler_gain| {
+            let deck = DeckPreferences { size_beats, sampler_gain, ..Default::default() };
+            (deck.size(), deck.sampler_level())
+        };
+        assert_eq!(read(0.0, -1.0), (4.0, 1.0));
+        assert_eq!(read(0.0625, 0.0), (0.0625, 0.0));
     }
 
     #[test]
-    fn a_file_from_before_the_ranges_of_the_decks_gives_them_all_the_general_one() {
-        let p: Preferences =
-            serde_json::from_str(r#"{ "dj": { "pitchRange": 0.16 }, "decks": [{ "pitchRange": 0.5 }] }"#)
-                .unwrap();
+    fn a_deck_with_no_range_of_its_own_has_the_general_one() {
+        let mut p = Preferences::default();
+        p.dj.pitch_range = 0.16;
+        p.decks[0].pitch_range = Some(0.5);
         assert_eq!(p.tempo_range(0), 0.5);
         assert_eq!([1, 2, 3].map(|deck| p.tempo_range(deck)), [0.16; 3]);
         assert_eq!(p.dj.decks(), 2);
@@ -831,7 +712,7 @@ mod tests {
         p.library.folders = vec!["E:/".into(), "D:/Sets".into()];
         p.library.folders_seeded = true;
         p.library.last_folder = Some("C:/Music/House".into());
-        p.rig.simulated = true;
+        p.wiring.simulated = true;
         p.auto_dj = AutoDjPreferences { fade_beats: 32, fade_s: 15.0 };
         p.mixer.split_cue = true;
         p.mixer.crossfader_reverse = true;

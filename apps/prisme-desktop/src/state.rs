@@ -321,7 +321,7 @@ pub struct LiveSwitches {
 
 /// What the routing reads of the preferences (see `RoutingStateDto::of`).
 fn routed(p: &Preferences) -> impl PartialEq {
-    (p.rig.clone(), p.dj.decks())
+    (p.wiring.clone(), p.dj.decks())
 }
 
 /// The analysis of a track loaded on a deck, awaited while this lives (see
@@ -637,9 +637,6 @@ pub fn lock<L: Lock>(l: &L) -> L::Guard<'_> {
 
 impl AppState {
     pub fn new(preferences: JsonFile<Preferences>) -> Self {
-        if preferences.read(|p| p.clone().settle()) {
-            preferences.update(|p| p.settle());
-        }
         let saved = preferences.get().decks;
         let revisions = Arc::new(Revisions::default());
         Self {

@@ -32,7 +32,7 @@ impl Listed {
 
 impl AppState {
     pub fn rig(&self) -> Rig {
-        self.preferences.read(|p| p.rig.clone())
+        self.preferences.read(|p| p.wiring.clone())
     }
 
     /// The devices plugged in now, listed again if one came or went, or the DJ chose another
@@ -67,8 +67,8 @@ impl AppState {
         let devices = self.rig_devices();
         let mut result = None;
         self.update_preferences(|p| {
-            p.rig.observe(&devices);
-            result = Some(edit(&mut p.rig));
+            p.wiring.observe(&devices);
+            result = Some(edit(&mut p.wiring));
         });
         self.moved(Section::Rig);
         result.expect("the rig was edited")
@@ -79,7 +79,7 @@ impl AppState {
         *lock(&self.refused) = None;
         self.rig_forget_devices();
         let devices = self.rig_devices();
-        self.update_preferences(|p| p.rig.observe(&devices));
+        self.update_preferences(|p| p.wiring.observe(&devices));
         self.moved(Section::Rig);
     }
 
