@@ -7,7 +7,7 @@
 //! * `PRISME_DATA_DIR`: folder of the settings and the library, instead of the user's;
 //! * `PRISME_MUSIC_DIR`: music folder, instead of the user's;
 //! * `PRISME_FAKE_DEVICES`: devices in place of those plugged in, to try the connections without the
-//!   hardware: `flx4`, `ddj400`, `dv1` (no sound card), `umc`, `asio` (ten in and out), separated by
+//!   hardware: `flx4`, `ddj400`, `dv1` (no sound card), `unknown` (a controller Prisme does not know), `umc`, `asio` (ten in and out), separated by
 //!   commas, with a computer's own `speakers` and `cable` (a virtual one), or `computer` for what this
 //!   one really plays on and listens to by itself. The controllers plugged in are left alone. Each
 //!   plays on the system's default output and listens to its default input, or to those whose names
@@ -94,6 +94,10 @@ pub fn fake_devices() -> Option<Vec<Device>> {
         let plugged = model.map(|m| Plugged::of(&m, device.key.clone(), Some(&device.name), Access::Open));
         Device { controller: plugged.map(|p| p.controller), ..device }
     };
+    let unknown = |name: &str| {
+        let plugged = Plugged::unknown(DeviceKey::new(name.to_lowercase()), name, Access::Open, 0);
+        Device { controller: Some(plugged.controller), ..device(name, Backend::SYSTEM, [0, 0], None) }
+    };
     let of_the_computer = |name: &str, card: &str, channels: [u16; 2], on: Option<&str>| {
         let device = device(name, Backend::SYSTEM, channels, on);
         Device { computer: true, card: Some(card.to_owned()), ..device }
@@ -102,6 +106,7 @@ pub fn fake_devices() -> Option<Vec<Device>> {
         "flx4" => vec![controller(device("DDJ-FLX4", Backend::SYSTEM, [4, 2], on))],
         "ddj400" => vec![controller(device("DDJ-400", Backend::SYSTEM, [4, 2], on))],
         "dv1" => vec![controller(device("CMD DV-1", Backend::SYSTEM, [0, 0], None))],
+        "unknown" => vec![unknown("MIDI controller")],
         "umc" => vec![device("UMC404HD 192k", Backend::SYSTEM, [4, 4], on)],
         "asio" => vec![device("Big interface", Backend::Asio, [10, 10], on)],
         "speakers" => vec![of_the_computer("Speakers", "Realtek(R) Audio", [2, 0], on)],

@@ -28,10 +28,9 @@ use prisme_engine::{
 use prisme_engine::{Chain, Rpm, VinylMode, FX_SLOTS};
 use prisme_library::{Cue, CueSlot, TrackEdits};
 use prisme_media::{TrackAudio, TrackTags};
-use prisme_rig::{DeviceKey, Plan, Resolved};
+use prisme_rig::{Plan, Resolved};
 use prisme_session::JsonFile;
 use prisme_timecode::TimecodeFormat;
-use std::collections::BTreeSet;
 use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -344,15 +343,6 @@ impl Drop for Restarting<'_> {
     }
 }
 
-/// What the audio could not open.
-#[derive(Default)]
-pub struct Refused {
-    /// The devices that did not all open together, and the plan of those that did.
-    pub together: Option<(AudioSettings, Plan)>,
-    /// The cards whose maker's driver did not open: they are reached by the system's.
-    pub drivers: BTreeSet<DeviceKey>,
-}
-
 pub struct AppState {
     /// Changed by [`AppState::update_preferences`] only, which the interface hears of.
     pub preferences: JsonFile<Preferences>,
@@ -377,13 +367,11 @@ pub struct AppState {
     /// The default output another application held as the audio started (a mixer such as
     /// VoiceMeeter takes the speakers for itself), until the DJ chooses devices.
     pub busy_output: Mutex<Option<String>>,
-    /// What did not open as the rig asks for it, until devices come or go, or the DJ has the audio
-    /// started again.
-    pub refused: Mutex<Refused>,
+    /// The devices that did not all open together, and the plan of those that did, until some come
+    /// or go, or the DJ has the audio started again.
+    pub refused: Mutex<Option<(AudioSettings, Plan)>>,
     /// The controllers plugged in, as the connections have them.
     pub rig_controllers: Mutex<Vec<crate::rig::discovery::Plugged>>,
-    /// The devices played on that the system keeps silent, as last looked at.
-    pub silenced: Mirrored<Vec<DeviceKey>>,
     /// The devices plugged in, listed (see [`AppState::rig_devices`]).
     pub rig_listed: Mutex<crate::rig::Listed>,
     /// The tracks loaded on a deck whose analysis is awaited (see [`AppState::awaits_analysis`]).
@@ -669,7 +657,6 @@ impl AppState {
             busy_output: Mutex::new(None),
             refused: Mutex::default(),
             rig_controllers: Mutex::default(),
-            silenced: Mirrored::new(Vec::new(), &revisions, Section::Rig),
             rig_listed: Mutex::default(),
             awaited_analyses: AtomicUsize::new(0),
             carried: Mutex::default(),

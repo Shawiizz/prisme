@@ -1,19 +1,21 @@
 //! The controllers in use and what drives what: the profiles, what was learnt over them, the
 //! choices of the DJ kept in `controllers.json`; what the interface is shown of them.
 
-use super::{base_port_name, in_order, port_of, ControllerSetup, Controllers, KeyWays, Models, Shown, Use};
+use super::{
+    base_port_name, in_order, is_a_loop, port_of, ControllerSetup, Controllers, KeyWays, Models, Shown, Use,
+};
 use crate::actions::Host;
 use crate::controller_profiles;
 use crate::dto::{ControllerDto, ControllersDto, OfferedProfileDto};
 use crate::error::{AppError, AppResult};
 use crate::rig::discovery::{controller_keys, Plugged};
+use crate::rig::matching::port_name;
 use crate::state::{lock, AppState, Section};
-use prisme_audio_io::base_device_name;
 use prisme_control::hid::{self, Field};
 use prisme_control::{
     Control, Encoding, Key, Mapping, Mappings, Model, Profile, Reader, Wires, JOG_STEPS_PER_TURN,
 };
-use prisme_rig::{Access, DeviceKey};
+use prisme_rig::Access;
 use prisme_session::JsonFile;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
@@ -100,7 +102,7 @@ impl Controllers {
         let plugged = lock(&self.plugged);
         let key = match port_of(&plugged, device, &[]) {
             Some(at) => controller_keys(&plugged).swap_remove(at),
-            None => DeviceKey::new(base_device_name(device)),
+            None => controller_keys(&[device.to_owned()]).swap_remove(0),
         };
         lock(&self.wires).get(&key).copied().unwrap_or_default()
     }
@@ -142,7 +144,7 @@ impl Controllers {
 
     /// The model of `device`, as its profile names it, else as its port does.
     pub fn model_name(&self, device: &str) -> String {
-        self.profile(device).map_or_else(|| base_port_name(device), |p| p.name.clone())
+        self.profile(device).map_or_else(|| port_name(device), |p| p.name.clone())
     }
 
     /// The profile of `device`: the one the DJ chose for it, else its model's.
@@ -204,8 +206,8 @@ impl Controllers {
         self.find_plugged(state, &controller_profiles::current());
     }
 
-    /// The controllers plugged in, as the connections have them: where they come with a sound card,
-    /// they are one device with it.
+    /// The controllers plugged in, as the connections have them, those of a model Prisme does not know
+    /// among them: where they come with a sound card, they are one device with it.
     fn find_plugged(&self, state: &AppState, library: &controller_profiles::Library) {
         let setup = self.setup();
         let ports = lock(&self.plugged).clone();
@@ -213,8 +215,14 @@ impl Controllers {
             .into_iter()
             .zip(&ports)
             .filter_map(|(key, port)| {
-                let known = library.chosen(port, setup.profile(port))?;
-                Some(Plugged::of(&known.model, key, Some(port), self.access(port)))
+                let access = self.access(port);
+                if let Some(known) = library.chosen(port, setup.profile(port)) {
+                    return Some(Plugged::of(&known.model, key, Some(port), access));
+                }
+                // most HID devices are no controllers
+                let is_one = !is_a_loop(port) && (hid::ids_of(port).is_none() || setup.uses(port));
+                let taught = || setup.learnt().of(port).count();
+                is_one.then(|| Plugged::unknown(key, port, access, taught()))
             })
             .collect();
         if *lock(&state.rig_controllers) != plugged {

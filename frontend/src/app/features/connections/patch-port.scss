@@ -52,9 +52,6 @@
   small {
     font-size: 11px;
     color: var(--pr-text-3);
-    &.is-wrong {
-      color: var(--pr-warn);
-    }
   }
 }
 :host(.is-source) .name button {

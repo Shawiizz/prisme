@@ -69,10 +69,9 @@ pub fn start(app: AppHandle) {
                         s.periods(),
                         s.settings.clone(),
                         s.output.clone(),
-                        s.plan.clone(),
                     )
                 });
-                let Some((id, lost, failed, periods, settings, device, plan)) = session else {
+                let Some((id, lost, failed, periods, settings, device)) = session else {
                     last_periods = None;
                     if !silent {
                         silent = true;
@@ -99,7 +98,6 @@ pub fn start(app: AppHandle) {
                 // a controller comes in several times, and Windows may play on it meanwhile
                 if look && !plugs.moving() {
                     let plan = state.rig_plan();
-                    state.follow_volumes(&plan);
                     let saved = settings_of(&plan);
                     if take_the_card_let_go(&state, id, &saved, &settings) {
                         last_periods = None;
@@ -125,10 +123,7 @@ pub fn start(app: AppHandle) {
                 let ailing = (failed || stalled) && !paused;
                 if ailing && restarts.allow(Instant::now()) {
                     warn!("audio {}, restarting it", if failed { "engine failed" } else { "stalled" });
-                    // a maker's driver that stalls again and again is left for the system's
-                    let left = stalled && restarts.again() && state.leave_the_makers_drivers(&plan);
-                    let wanted = if left { state.rig_settings() } else { settings };
-                    if let Err(e) = start_audio_instead_of(&state, id, &wanted) {
+                    if let Err(e) = start_audio_instead_of(&state, id, &settings) {
                         error!("audio could not restart: {e}");
                     }
                     last_periods = None;
@@ -374,11 +369,6 @@ impl Restarts {
             self.0.push_back(now);
         }
         allowed
-    }
-
-    /// The last one came after another.
-    fn again(&self) -> bool {
-        self.0.len() > 1
     }
 }
 

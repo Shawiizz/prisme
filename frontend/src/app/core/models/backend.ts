@@ -34,6 +34,7 @@ export type AudioBackend =
   | "asio"
   | "coreAudio"
   | "alsa"
+  | "pulse"
   | "jack"
   | "aaudio"
   | "usb";
@@ -801,13 +802,9 @@ export type DeviceSettings = {
    */
   drivers: Array<DriverChoice>;
   /**
-   * The one chosen, or none for the best.
-   */
-  driver: AudioBackend | null;
-  /**
    * The one it is opened with, or would be.
    */
-  inUse: AudioBackend | null;
+  driver: AudioBackend | null;
   /**
    * The periods its driver accepts.
    */
@@ -2171,6 +2168,11 @@ export type RigController = {
    */
   mixesInSoftware: boolean;
   access: ControllerAccess;
+  /**
+   * How many keys the DJ taught Prisme, of a model it does not know: they drive what was chosen
+   * then, with no cable. None for a model it knows.
+   */
+  taught: number | null;
 };
 
 /**
@@ -2331,10 +2333,6 @@ export type SchematicPort = {
    * The device it is of, where its node is of several: its settings are its own.
    */
   device: DeviceKey | null;
-  /**
-   * It is played on, and the system keeps it silent: muted, or its volume at zero.
-   */
-  silenced: boolean;
   state: PortState;
   meter: PortMeter | null;
   /**

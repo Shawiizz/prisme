@@ -6,7 +6,6 @@ use crate::dto::{
     CableDto, CableKindDto, ColumnDto, EndDto, IconDto, JackDto, MeterDto, NodeDeviceDto, NodeDto,
     NodeKindDto, PortDto, PortStateDto, SchematicDto,
 };
-use prisme_audio_io::Backend;
 use prisme_rig::{
     Access, Cable, ControlPart, Device, DeviceKey, Plan, Rig, Side, Sink, Source, Span, Stream,
 };
@@ -68,7 +67,6 @@ fn jack_of(device: &Device, side: Side, span: Span, channels: usize) -> Option<J
 struct Drawing<'a> {
     rig: &'a Rig,
     plan: &'a Plan,
-    silenced: &'a [DeviceKey],
     decks: usize,
 }
 
@@ -114,7 +112,6 @@ impl Drawing<'_> {
             name: None,
             card: None,
             device: None,
-            silenced: false,
             state: PortStateDto::Free,
             meter,
             targets: Vec::new(),
@@ -176,25 +173,22 @@ impl Drawing<'_> {
     fn channels(&self, device: &Device, side: Side) -> Vec<PortDto> {
         let Some(driver) = device.driver(self.rig.setup_of(&device.key).driver) else { return Vec::new() };
         let channels = driver.channels(side);
-        let of_the_system = matches!(driver.backend, Backend::SYSTEM | Backend::WasapiExclusive);
         let spans = driver.spans(side);
         let alone = |stream: &Stream| spans.iter().filter(|(_, s)| *s == stream).count() == 1;
         let ports = spans.iter().map(|&(span, stream)| {
             let id = format!("{}|{}", node_of(&device.key, side), span.first);
-            let (key, silenced) =
-                (device.key.clone(), side == Side::Outputs && self.silenced.contains(&device.key));
+            let key = device.key.clone();
             let port = match side {
                 Side::Inputs => self.source(id, Source::Input { device: key.clone(), span }),
                 Side::Outputs => self.sink(id, Sink::Output { device: key.clone(), span }),
             };
-            let named = device.computer || (of_the_system && alone(stream));
+            let named = device.computer || (driver.backend.is_the_systems() && alone(stream));
             let name = if device.computer { &device.name } else { &stream.name };
             PortDto {
                 jack: jack_of(device, side, span, channels),
                 name: Some(name.clone()).filter(|name| named && !name.is_empty()),
                 card: device.card.clone(),
                 device: device.computer.then_some(key),
-                silenced,
                 ..port
             }
         });
@@ -243,7 +237,9 @@ impl Drawing<'_> {
             for device in devices.iter().filter(|d| !d.computer) {
                 let mut ports = if side == Side::Inputs { self.parts(device) } else { Vec::new() };
                 ports.extend(self.channels(device, side));
-                if !ports.is_empty() {
+                // one Prisme does not know is there with nothing to cable
+                let unknown = device.drivers.is_empty() && side == Side::Inputs;
+                if !ports.is_empty() || unknown {
                     nodes.push(self.device(device, side, ports));
                 }
             }
@@ -335,10 +331,9 @@ fn port_at<'n>(nodes: &'n [NodeDto], end: &EndDto) -> Option<&'n str> {
     nodes.iter().flat_map(|n| &n.ports).find(|p| on(&p.end)).map(|p| p.id.as_str())
 }
 
-/// The schematic of `rig` on `devices`, `plan` its plan, those the system keeps silent being
-/// `silenced`.
-pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan, silenced: &[DeviceKey]) -> SchematicDto {
-    let drawing = Drawing { rig, plan, silenced, decks: plan.decks };
+/// The schematic of `rig` on `devices`, `plan` its plan.
+pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan) -> SchematicDto {
+    let drawing = Drawing { rig, plan, decks: plan.decks };
     let simulated = rig.simulated || rig.cables.iter().any(|c| c.from == Source::Simulated);
     let mut nodes = vec![drawing.prisme()];
     nodes.extend(simulated.then(|| drawing.simulated()));
@@ -413,7 +408,7 @@ mod tests {
     }
 
     fn drawn(rig: &Rig, devices: &[Device]) -> SchematicDto {
-        schematic(rig, devices, &plan(rig, devices, 2), &[])
+        schematic(rig, devices, &plan(rig, devices, 2))
     }
 
     fn node<'a>(schematic: &'a SchematicDto, id: &str) -> &'a NodeDto {
@@ -562,7 +557,7 @@ mod tests {
         rig.observe(&[card("Four", 10, 0)]);
         let wanted = plan(&rig, &devices, 2);
         let broken = |plan: &Plan, from: &str| {
-            schematic(&rig, &devices, plan, &[]).cables.iter().find(|c| c.from == from).map(|c| c.broken)
+            schematic(&rig, &devices, plan).cables.iter().find(|c| c.from == from).map(|c| c.broken)
         };
         assert_eq!(broken(&wanted, "prisme|master"), Some(false));
         assert_eq!(broken(&wanted, "prisme|headphones"), Some(false));
@@ -622,17 +617,6 @@ mod tests {
         );
         let alone = port(&drawn, "device:USB microphone:inputs|0");
         assert_eq!(alone.targets, ["prisme|mic", "prisme|aux"], "a deck and a recording take a pair");
-    }
-
-    #[test]
-    fn a_device_the_system_keeps_silent_shows_it_where_it_plays() {
-        let (devices, key) = ([card("UMC", 4, 4)], DeviceKey::new("UMC"));
-        let rig = rig([(Source::Master, out("UMC", 0))]);
-        let drawn = schematic(&rig, &devices, &plan(&rig, &devices, 2), &[key]);
-        let silenced =
-            |node: &str| self::node(&drawn, node).ports.iter().map(|p| p.silenced).collect::<Vec<_>>();
-        assert_eq!(silenced("device:UMC:outputs"), [true, true]);
-        assert_eq!(silenced("device:UMC:inputs"), [false, false]);
     }
 
     #[test]

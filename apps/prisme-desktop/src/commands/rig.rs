@@ -7,7 +7,7 @@ use crate::dto::{BufferSizeDto, DeviceSettingsDto, DriverChoiceDto, DriverDevice
 use crate::error::{AppError, AppResult};
 use crate::rig::discovery::{driver_devices, drivers_of};
 use crate::rig::view;
-use crate::state::{lock, AppState};
+use crate::state::AppState;
 use prisme_audio_io::Backend;
 use prisme_rig::{DeviceKey, Known, Position, Refusal, Side, Sink, Source};
 use tauri::{AppHandle, Manager, State};
@@ -141,17 +141,14 @@ pub async fn rig_device(app: AppHandle, device: DeviceKey) -> AppResult<DeviceSe
         };
         let drivers = found.map(drivers_of).unwrap_or_default();
         let setup = rig.setup_of(&device);
-        let plan = state.rig_plan();
-        let planned = plan.outputs.iter().chain(&plan.inputs).find(|e| e.device == device);
-        let backend = setup.driver.or(planned.map(|e| e.backend));
-        let used = backend.and_then(|b| drivers.iter().find(|d| d.backend == b)).or_else(|| drivers.first());
+        let chosen = setup.driver.and_then(|b| drivers.iter().find(|d| d.backend == b));
+        let used = chosen.or(drivers.first());
         Ok(DeviceSettingsDto {
             key: device,
             name,
             present,
             controller,
-            driver: setup.driver,
-            in_use: used.map(|d| d.backend),
+            driver: used.map(|d| d.backend),
             buffer_sizes: used
                 .map_or_else(Vec::new, |d| BufferSizeDto::offered(d.buffer_range, d.sample_rate)),
             buffer_frames: setup.buffer_frames,
@@ -171,14 +168,10 @@ pub async fn rig_device(app: AppHandle, device: DeviceKey) -> AppResult<DeviceSe
     .await
 }
 
-/// The driver a device is reached through: the best, or `driver`.
+/// The driver a device is reached through.
 #[tauri::command]
-pub async fn rig_set_driver(app: AppHandle, device: DeviceKey, driver: Option<Backend>) -> AppResult<()> {
-    edited(app, move |state| {
-        lock(&state.refused).drivers.remove(&device);
-        state.edit_rig(|rig| rig.set_driver(&device, driver));
-    })
-    .await
+pub async fn rig_set_driver(app: AppHandle, device: DeviceKey, driver: Backend) -> AppResult<()> {
+    edited(app, move |state| state.edit_rig(|rig| rig.set_driver(&device, Some(driver)))).await
 }
 
 /// The period asked of a device's driver, in frames, or its own.

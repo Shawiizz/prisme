@@ -1,6 +1,6 @@
 //! Telling the names of the same hardware apart from those of others.
 
-use prisme_audio_io::base_device_name;
+use prisme_audio_io::{base_device_name, plain_device_name};
 
 /// Words that name a driver or a kind of device more than a model.
 const DRIVER_WORDS: [&str; 8] = ["asio", "driver", "audio", "usb", "sound", "device", "interface", "virtual"];
@@ -40,6 +40,26 @@ pub fn comes_with(ports: &[String], card: &str) -> bool {
     ports.iter().map(|p| base_device_name(p)).any(|p| p.len() >= 3 && card.contains(p.as_str()))
 }
 
+/// A MIDI port's name without what the system adds to it: the numbers Windows puts in, the address
+/// ALSA ends it with ("DDJ-400 MIDI 1 24:0").
+pub fn port_name(port: &str) -> String {
+    let number = |n: &str| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit());
+    let address =
+        |end: &str| end.split_once(':').is_some_and(|(client, port)| number(client) && number(port));
+    let name = port.rsplit_once(' ').filter(|(_, end)| address(end)).map_or(port, |(name, _)| name);
+    plain_device_name(name)
+}
+
+/// What the controller on `port` is called, on every system: ALSA has the name of the device before
+/// that of its port ("DDJ-400:DDJ-400 MIDI 1").
+pub fn controller_name(port: &str) -> String {
+    let name = port_name(port);
+    match name.split_once(':') {
+        Some((device, port)) if port.starts_with(device) => device.to_owned(),
+        _ => name,
+    }
+}
+
 /// A name as it is sorted: its numbers by their values ("OUT 3-4" before "OUT 11-12").
 pub fn natural(name: &str) -> Vec<(String, u64)> {
     let mut parts: Vec<(String, u64)> = vec![Default::default()];
@@ -68,6 +88,15 @@ mod tests {
         let mut names = ["OUT 11-12", "Speakers", "out 3-4", "OUT 1-2"];
         names.sort_by_cached_key(|name| natural(name));
         assert_eq!(names, ["OUT 1-2", "out 3-4", "OUT 11-12", "Speakers"]);
+    }
+
+    #[test]
+    fn a_controller_is_called_the_same_on_every_system() {
+        let ports =
+            ["DDJ-FLX4", "2- DDJ-FLX4", "DDJ-FLX4:DDJ-FLX4 MIDI 1 24:0", "DDJ-FLX4:DDJ-FLX4 MIDI 1 28:0"];
+        assert_eq!(ports.map(controller_name), ["DDJ-FLX4"; 4]);
+        assert_eq!(controller_name("Traktor Kontrol S4 [17cc:1320]"), "Traktor Kontrol S4 [17cc:1320]");
+        assert_eq!(port_name("DDJ-400 MIDI 1 24:0"), "DDJ-400 MIDI 1");
     }
 
     #[test]

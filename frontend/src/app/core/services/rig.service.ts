@@ -104,8 +104,8 @@ export class RigService {
     return invoke<DeviceSettings>('rig_device', { device });
   }
 
-  /** The driver `device` is reached by, `null` for the best. */
-  setDriver(device: DeviceKey, driver: AudioBackend | null): Promise<boolean> {
+  /** The driver `device` is reached by. */
+  setDriver(device: DeviceKey, driver: AudioBackend): Promise<boolean> {
     return this.edit(() => this.send('rig_set_driver', { device, driver }));
   }
 

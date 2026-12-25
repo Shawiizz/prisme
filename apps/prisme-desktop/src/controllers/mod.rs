@@ -25,12 +25,12 @@ use crate::controller_hid;
 use crate::controller_profiles;
 use crate::dto::ControllersDto;
 use crate::error::{AppError, AppResult};
+use crate::rig::matching::port_name;
 use driven::LevelClips;
 use midir::{MidiIO, MidiInput, MidiOutput, MidiOutputPort};
 use prisme_actions::hold::Pressed;
 use prisme_actions::input::Input;
 use prisme_actions::perform::ClipHold;
-use prisme_audio_io::base_device_name;
 use prisme_control::driver::Driver;
 use prisme_control::hid::{self, Field, Learnt};
 use prisme_control::{
@@ -544,17 +544,14 @@ pub(crate) fn in_order(saved: &[String], plugged: &[String]) -> Vec<String> {
     own.into_iter().chain(others).collect()
 }
 
-/// A port's name wherever its controller is plugged: without the numbers Windows puts in,
-/// nor the address ALSA ends it with (`DDJ-400 MIDI 1 24:0`).
+/// A port's name in lower case, the same wherever its controller is plugged.
 fn base_port_name(name: &str) -> String {
-    let number = |n: &str| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit());
-    let address =
-        |end: &str| end.split_once(':').is_some_and(|(client, port)| number(client) && number(port));
-    let name = match name.rsplit_once(' ') {
-        Some((name, end)) if address(end) => name,
-        _ => name,
-    };
-    base_device_name(name)
+    port_name(name).to_lowercase()
+}
+
+/// Whether `port` is the one Linux loops MIDI back through, which is no controller.
+fn is_a_loop(port: &str) -> bool {
+    base_port_name(port).starts_with("midi through")
 }
 
 pub(crate) fn midi_error(e: impl std::fmt::Display) -> AppError {
@@ -956,13 +953,29 @@ mod tests {
     }
 
     #[test]
+    fn the_connections_have_a_controller_prisme_does_not_know_with_the_keys_it_was_taught() {
+        let state = AppState::new(JsonFile::in_memory(Default::default()));
+        let c = with_mappings([mapping(PAD, "deck1.loop.2")]);
+        *lock(&c.plugged) = ["DDJ", "Midi Through:Midi Through Port-0 14:0", "2- Mix:Mix MIDI 1 24:0"]
+            .map(str::to_owned)
+            .into();
+        c.show(&state);
+        let plugged = lock(&state.rig_controllers).clone();
+        let shown: Vec<_> =
+            plugged.iter().map(|p| (p.controller.model.as_str(), p.controller.taught)).collect();
+        assert_eq!(shown, [("DDJ", Some(1)), ("Mix", Some(0))]);
+        assert!(plugged.iter().all(|p| p.controller.decks.is_empty() && !p.controller.mixer));
+    }
+
+    #[test]
     fn the_interface_is_shown_the_controllers_again_only_when_something_of_them_changed() {
         let state = AppState::new(JsonFile::in_memory(Default::default()));
         let c = with_mappings([mapping(PAD, "deck1.loop.2")]);
         *lock(&c.plugged) = vec!["DDJ".into()];
         let before = state.revision();
         c.show(&state);
-        assert_eq!(state.moved_since(before), [crate::state::Section::Controllers]);
+        let shown_by = [crate::state::Section::Controllers, crate::state::Section::Rig];
+        assert_eq!(state.moved_since(before), shown_by, "the connections show it too");
         let before = state.revision();
         c.show(&state);
         assert_eq!(state.moved_since(before), [], "the same");

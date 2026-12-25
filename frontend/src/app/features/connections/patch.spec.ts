@@ -84,12 +84,12 @@ describe('the view of the connections', () => {
   });
 
   it('says what is wrong with a device under its name', () => {
-    const ports = [sink('out', output('umc'), { silenced: true })];
+    const ports = [sink('out', output('umc'))];
     const note = (n: SchematicNode) => {
       const { note, wrong } = shown(n);
       return [note, wrong];
     };
-    expect(note(side('umc', 'outputs', ports))).toEqual(['Muted in Windows', true]);
+    expect(note(side('umc', 'outputs', ports))).toEqual(['Sound card · 2 outputs', false]);
     expect(note(side('umc', 'outputs', ports, { present: false }))).toEqual(['Unplugged', true]);
     const left = [source('left', control({ kind: 'deck', deck: 0 }))];
     const flx4 = (access: ControllerAccess) =>
@@ -97,11 +97,14 @@ describe('the view of the connections', () => {
     expect(flx4('off')).toEqual(['Controller, off', true]);
     expect(flx4('held')).toEqual(['Used by another program', true]);
     expect(flx4('unopened')).toEqual(['Controller', false]);
-    const muted = node('computer:outputs', [{ ...ports[0], name: 'Speakers', device: 'umc' }], {
-      kind: 'computer',
-    });
-    expect(shown(muted).note).toBe('Outputs');
-    expect(shown(muted).sinks[0]).toMatchObject({ note: 'Muted in Windows', silenced: true });
+  });
+
+  it('shows a controller Prisme does not know, with what it was taught', () => {
+    const unknown = (taught: number) =>
+      shown(side('mix', 'inputs', [], {}, { ...FLX4, model: 'MIDI Mix', decks: [], taught }));
+    expect(unknown(0)).toMatchObject({ title: 'MIDI Mix', note: 'Controller to set up' });
+    expect(unknown(12).note).toBe('Keys learnt: 12');
+    expect(unknown(0).opens).toEqual({ kind: 'device', device: 'mix' });
   });
 
   it('colours a port by its cable, and tells it to a reader of the screen', () => {
@@ -151,13 +154,5 @@ describe('how the wiring stands', () => {
     );
     expect(text({ kind: 'held', ...flx4 })).toBe('Pioneer DDJ-FLX4 is used by another program');
     expect(text({ kind: 'off', ...flx4 })).toBe('Pioneer DDJ-FLX4 is turned off');
-  });
-
-  it('is what the system keeps silent where all else is well', () => {
-    const muted = PLUGGED.map((n) => ({
-      ...n,
-      ports: n.ports.map((p) => ({ ...p, silenced: p.id === 'cable' })),
-    }));
-    expect(statusOf(schematic(muted, CABLED)).text).toBe('CABLE Input is muted in Windows');
   });
 });

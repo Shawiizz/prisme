@@ -41,8 +41,6 @@ export interface PortView {
   /** What the cable on it carries, if one is; else what one would, if that is known. */
   kind: CableKind | null;
   meter: PortMeter | null;
-  /** The system keeps it silent. */
-  silenced: boolean;
   /** What a press on its name shows. */
   opens: Drawer | null;
   /** The deck of Prisme it is of. */
@@ -197,11 +195,13 @@ function nodeNote(node: SchematicNode): { note: string | null; wrong: boolean } 
   if (node.kind === 'computer') return is(inside ? t('Inputs') : t('Outputs'));
   if (node.kind !== 'device') return is(null);
   if (!node.present) return wrong(t('Unplugged'));
-  if (!inside && node.ports.every((p) => p.silenced)) return wrong(t('Muted in Windows'));
   const controller = node.device?.controller;
   if (controller && inside) {
     if (controller.access === 'held') return wrong(t('Used by another program'));
-    return controller.access === 'off' ? wrong(t('Controller, off')) : is(t('Controller'));
+    if (controller.access === 'off') return wrong(t('Controller, off'));
+    if (controller.taught === null) return is(t('Controller'));
+    const n = controller.taught;
+    return is(n === 0 ? t('Controller to set up') : t('Keys learnt: {n}', { n }));
   }
   const n = channelCount(node);
   return is(inside ? t('Sound card · {n} inputs', { n }) : t('Sound card · {n} outputs', { n }));
@@ -293,16 +293,14 @@ export function viewOf(schematic: Schematic): {
       const ports = node.ports.map((port): PortView => {
         const named = portName(port, node);
         const cable = schematic.cables.find((c) => c.from === port.id || c.to === port.id);
-        const muted = port.silenced && node.kind === 'computer';
         return {
           id: port.id,
           flow: port.end.flow,
           title: named.title,
-          note: muted ? t('Muted in Windows') : (named.note ?? null),
+          note: named.note ?? null,
           state: port.state,
           kind: cable?.kind ?? carries(port),
           meter: port.meter,
-          silenced: muted,
           opens: opened(port, cable !== undefined),
           deck: deckOf(port),
           targets: port.targets,
@@ -357,10 +355,9 @@ function problemText(problem: RigProblem): string {
   }
 }
 
-/** How the wiring stands: the first thing wrong, with how many more there are; else what the
- * system keeps silent; else that nothing is heard. */
-export function statusOf(schematic: Schematic): Status {
-  const { nodes, problems, heard } = schematic;
+/** How the wiring stands: the first thing wrong, with how many more there are; else that nothing is
+ * heard. */
+export function statusOf({ problems, heard }: Schematic): Status {
   const apart = problems.filter(
     (p, i) => problems.findIndex((q) => q.kind === p.kind && q.device === p.device) === i,
   );
@@ -369,14 +366,7 @@ export function statusOf(schematic: Schematic): Status {
     const n = apart.length - 1;
     return { ok: false, text: n > 0 ? t('{first} and {n} more', { first, n }) : first };
   }
-  if (!heard) return { ok: false, text: t('No output is cabled') };
-  for (const node of nodes) {
-    const muted = node.ports.find((p) => p.silenced);
-    if (!muted) continue;
-    const name = node.kind === 'computer' ? portName(muted, node).title : nodeTitle(node);
-    return { ok: false, text: t('{name} is muted in Windows', { name }) };
-  }
-  return { ok: true, text: t('Ready') };
+  return heard ? { ok: true, text: t('Ready') } : { ok: false, text: t('No output is cabled') };
 }
 
 /** The cable that joins two ports, whichever is the source. */

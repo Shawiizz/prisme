@@ -1,19 +1,17 @@
 @if (settings(); as s) {
-  @if (s.drivers.length > 1) {
-    <app-connection-choice
-      [name]="'Driver' | t"
-      [choices]="drivers()"
-      [value]="s.driver"
-      (chosen)="setDriver($event)"
-    >
-      @if (chosenFor(); as chosen) {
-        <span class="pr-label">{{ chosen }}</span>
-      }
-    </app-connection-choice>
-  } @else if (s.inUse) {
-    <app-connection-set [name]="'Driver' | t">
-      <span class="pr-chip">{{ names[s.inUse] }}</span>
-    </app-connection-set>
+  @if (s.driver; as driver) {
+    @if (s.drivers.length > 1) {
+      <app-connection-choice
+        [name]="'Driver' | t"
+        [choices]="drivers()"
+        [value]="driver"
+        (chosen)="setDriver($event)"
+      />
+    } @else {
+      <app-connection-set [name]="'Driver' | t">
+        <span class="pr-chip">{{ names[driver] }}</span>
+      </app-connection-set>
+    }
   }
   @if (periods().length > 2) {
     <app-connection-choice
@@ -67,8 +65,15 @@
     </app-connection-set>
   }
   @if (s.controller; as controller) {
-    <app-connection-set [name]="'Profile' | t">
-      <span class="pr-chip">{{ controller.model }}</span>
+    @if (controller.taught === null) {
+      <app-connection-set [name]="'Profile' | t">
+        <span class="pr-chip">{{ controller.model }}</span>
+      </app-connection-set>
+    }
+    <app-connection-set [name]="'Keys' | t">
+      <button type="button" class="pr-btn pr-btn--sm" (click)="setUpKeys()">
+        {{ 'Set up' | t }}
+      </button>
     </app-connection-set>
   }
 }

@@ -14,6 +14,9 @@ prisme-engine.workspace = true
 serde.workspace = true
 ts-rs = { workspace = true, optional = true }
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [features]
 # The TypeScript types of what the interface is sent (see the app's `ts_types`).
 ts = ["dep:ts-rs", "prisme-audio-io/ts", "prisme-engine/ts"]

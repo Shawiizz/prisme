@@ -10,6 +10,7 @@ export const BACKEND_NAMES: Record<AudioBackend, string> = {
   asio: 'ASIO',
   coreAudio: 'Core Audio',
   alsa: 'ALSA',
+  pulse: 'PulseAudio',
   jack: 'JACK',
   aaudio: 'AAudio',
   usb: 'USB',

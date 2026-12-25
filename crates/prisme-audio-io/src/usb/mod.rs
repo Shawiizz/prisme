@@ -119,6 +119,7 @@ pub(crate) fn list() -> Vec<DeviceInfo> {
                 id: key.clone(),
                 card: Card { id: key.clone(), name: name.clone(), kind: CardKind::default() },
                 name: name.clone(),
+                label: name.clone(),
                 kind,
                 backend: Backend::Usb,
                 channels,

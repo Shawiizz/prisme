@@ -140,6 +140,7 @@ enum BackendArg {
     Asio,
     CoreAudio,
     Alsa,
+    Pulse,
     Jack,
     Aaudio,
 }
@@ -152,6 +153,7 @@ impl From<BackendArg> for Backend {
             BackendArg::Asio => Backend::Asio,
             BackendArg::CoreAudio => Backend::CoreAudio,
             BackendArg::Alsa => Backend::Alsa,
+            BackendArg::Pulse => Backend::Pulse,
             BackendArg::Jack => Backend::Jack,
             BackendArg::Aaudio => Backend::AAudio,
         }

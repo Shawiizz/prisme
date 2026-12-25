@@ -3,6 +3,7 @@ import { errorText } from '../../core/errors';
 import { locale, t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { BACKEND_NAMES } from '../../core/models/audio';
+import { NavigationService } from '../../core/services/navigation.service';
 import { RigService } from '../../core/services/rig.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { decimal } from '../../shared/time';
@@ -35,26 +36,19 @@ export class DeviceDrawer {
 
   private readonly rig = inject(RigService);
   private readonly audio = inject(SettingsService);
+  private readonly navigation = inject(NavigationService);
 
   protected readonly names = BACKEND_NAMES;
   protected readonly settings = signal<DeviceSettings | null>(null);
   protected readonly error = signal<string | null>(null);
   private asked = 0;
 
-  protected readonly drivers = computed<Choice<AudioBackend | null>[]>(() => [
-    { id: null, label: t('Auto') },
-    ...(this.settings()?.drivers ?? []).map((d) => ({
+  protected readonly drivers = computed<Choice<AudioBackend>[]>(() =>
+    (this.settings()?.drivers ?? []).map((d) => ({
       id: d.backend,
       label: BACKEND_NAMES[d.backend],
     })),
-  ]);
-  /** The driver in use, said while the DJ leaves the choice to Prisme. */
-  protected readonly chosenFor = computed(() => {
-    const settings = this.settings();
-    return settings && !settings.driver && settings.inUse
-      ? t('Chosen for you · {driver}', { driver: BACKEND_NAMES[settings.inUse] })
-      : null;
-  });
+  );
   protected readonly periods = computed<Choice<number | null>[]>(() => [
     { id: null, label: t('Auto') },
     ...reactivitySteps(this.settings()?.bufferSizes ?? []).map((step) => ({
@@ -103,8 +97,13 @@ export class DeviceDrawer {
     });
   }
 
-  protected setDriver(driver: AudioBackend | null) {
+  protected setDriver(driver: AudioBackend) {
     void this.rig.setDriver(this.device(), driver);
+  }
+
+  /** The settings of the controllers, where its keys are learnt. */
+  protected setUpKeys() {
+    this.navigation.openSettings('controllers');
   }
 
   protected setPeriod(frames: number | null) {

@@ -2,9 +2,10 @@
 //! closed, let go.
 
 use super::{
-    base_port_name, driven, find_port, hid_plugged, in_order, input_ports, light_of, midi, midi_error,
-    open_output, port_of, with_hid, Connection, ControllerSetup, Controllers, JogSteps, Lighting, Link, Lit,
-    MidiWriter, PluggedIn, Shade, Use, CLIENT, PLUGGED_EVENT, WATCH_EVERY, WATCH_WITHOUT_MIDI_EVERY,
+    base_port_name, driven, find_port, hid_plugged, in_order, input_ports, is_a_loop, light_of, midi,
+    midi_error, open_output, port_of, with_hid, Connection, ControllerSetup, Controllers, JogSteps, Lighting,
+    Link, Lit, MidiWriter, PluggedIn, Shade, Use, CLIENT, PLUGGED_EVENT, WATCH_EVERY,
+    WATCH_WITHOUT_MIDI_EVERY,
 };
 use crate::actions::{Gesture, Host, Moved, Source};
 use crate::controller_hid;
@@ -162,11 +163,11 @@ impl Controllers {
     }
 
     /// Whether the controller on `port` is neither in use nor one the DJ turned off or chose
-    /// not to use. The port Linux loops MIDI back through is no controller.
+    /// not to use.
     pub(super) fn new_to_the_dj(&self, port: &str) -> bool {
         let base = base_port_name(port);
         let same = |d: &String| base_port_name(d) == base;
-        !base.starts_with("midi through")
+        !is_a_loop(port)
             && self.setup.read(|s| !s.devices.iter().any(|(d, setup)| setup.used != Use::Unsaid && same(d)))
     }
 

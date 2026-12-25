@@ -142,6 +142,9 @@ pub struct Controller {
     /// It has no mixer of its own: its card is for its speakers and its headphones.
     pub mixes_in_software: bool,
     pub access: Access,
+    /// How many keys the DJ taught Prisme, of a model it does not know: they drive what was chosen
+    /// then, with no cable. None for a model it knows.
+    pub taught: Option<usize>,
 }
 
 /// A device plugged in now: something that plays or listens, the controller that comes with it, or
@@ -168,11 +171,6 @@ impl Device {
     /// The driver `chosen` if the device has it, else the best.
     pub fn driver(&self, chosen: Option<Backend>) -> Option<&Driver> {
         chosen.and_then(|b| self.drivers.iter().find(|d| d.backend == b)).or_else(|| self.drivers.first())
-    }
-
-    /// Has the system's driver come before the others, for want of the one that was.
-    pub fn prefer_the_systems(&mut self) {
-        self.drivers.sort_by_key(|d| d.backend != Backend::SYSTEM);
     }
 
     /// What the rig keeps of it to show its cables while it is away.
@@ -273,6 +271,7 @@ pub mod testing {
             mixer: true,
             mixes_in_software: true,
             access: Access::Open,
+            taught: None,
         };
         Device { controller: Some(controller), ..card(name, outputs, 2) }
     }

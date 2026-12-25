@@ -114,8 +114,6 @@ pub struct PortDto {
     pub card: Option<String>,
     /// The device it is of, where its node is of several: its settings are its own.
     pub device: Option<DeviceKey>,
-    /// It is played on, and the system keeps it silent: muted, or its volume at zero.
-    pub silenced: bool,
     pub state: PortStateDto,
     pub meter: Option<MeterDto>,
     /// The ports a cable from this one can go to.
@@ -217,10 +215,8 @@ pub struct DeviceSettingsDto {
     pub controller: Option<Controller>,
     /// The drivers that reach it.
     pub drivers: Vec<DriverChoiceDto>,
-    /// The one chosen, or none for the best.
-    pub driver: Option<Backend>,
     /// The one it is opened with, or would be.
-    pub in_use: Option<Backend>,
+    pub driver: Option<Backend>,
     /// The periods its driver accepts.
     pub buffer_sizes: Vec<BufferSizeDto>,
     /// The period chosen, or none for the driver's own.

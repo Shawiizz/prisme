@@ -1074,8 +1074,6 @@
   "Speakers": "Enceintes",
   "Computer": "Ordinateur",
   "This device": "Cet appareil",
-  "Muted in Windows": "Son coupé dans Windows",
-  "{name} is muted in Windows": "{name} : son coupé dans Windows",
   "free": "libre",
   "Forget {name}?": "Oublier {name} ?",
   "cabled": "relié",
@@ -1096,7 +1094,6 @@
   "Balanced": "Équilibrée",
   "Stable": "Stable",
   "Auto": "Auto",
-  "Chosen for you · {driver}": "Choisi pour vous · {driver}",
   "Smooth": "Douce",
   "Sharp": "Franche",
   "Record signal": "Signal du disque",
@@ -1141,5 +1138,8 @@
   "Used by another program": "Utilisé par un autre logiciel",
   "The inputs of {name} do not open": "Les entrées de {name} ne s'ouvrent pas",
   "The outputs of {name} do not open": "Les sorties de {name} ne s'ouvrent pas",
-  "{name} is turned off": "{name} est désactivé"
+  "{name} is turned off": "{name} est désactivé",
+  "Controller to set up": "Contrôleur à configurer",
+  "Keys learnt: {n}": "Touches apprises : {n}",
+  "Keys": "Touches"
 }

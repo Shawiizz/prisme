@@ -4,8 +4,9 @@ use crate::AudioError;
 use cpal::traits::{DeviceTrait, HostTrait};
 use cpal::InterfaceType;
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::fmt;
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 
 /// The drivers, ASIO's above all, do not bear being loaded from two threads at once (the
 /// process aborts): whatever lists, opens or closes devices holds this.
@@ -30,8 +31,10 @@ pub enum Backend {
     Asio,
     /// The audio of macOS and iOS, low latency as it is.
     CoreAudio,
-    /// Linux: the sound card itself, or the sound server through its `default` device.
+    /// Linux: the sound card itself, with all its channels.
     Alsa,
+    /// Linux: the sound server, PulseAudio or PipeWire in its place, which the programs share.
+    Pulse,
     /// Linux: the JACK server (or PipeWire in its place), low latency and shared.
     Jack,
     /// Android's audio: the phone itself, or the sound card plugged into it.
@@ -49,12 +52,13 @@ impl Default for Backend {
 }
 
 impl Backend {
-    pub const ALL: [Backend; 8] = [
+    pub const ALL: [Backend; 9] = [
         Backend::Wasapi,
         Backend::WasapiExclusive,
         Backend::Asio,
         Backend::CoreAudio,
         Backend::Alsa,
+        Backend::Pulse,
         Backend::Jack,
         Backend::AAudio,
         Backend::Usb,
@@ -69,6 +73,11 @@ impl Backend {
     pub const SYSTEM: Backend = Backend::AAudio;
     #[cfg(not(any(windows, target_vendor = "apple", target_os = "android")))]
     pub const SYSTEM: Backend = Backend::Alsa;
+
+    /// Whether what it lists is what the system shows of its devices, as their names are.
+    pub fn is_the_systems(self) -> bool {
+        matches!(self, Self::SYSTEM | Backend::Pulse | Backend::WasapiExclusive)
+    }
 
     /// Whether it reaches one device for the outputs and the inputs.
     pub fn one_device(self) -> bool {
@@ -106,6 +115,8 @@ impl Backend {
             #[cfg(target_os = "linux")]
             Backend::Alsa => Some(cpal::HostId::Alsa),
             #[cfg(target_os = "linux")]
+            Backend::Pulse => Some(cpal::HostId::PulseAudio),
+            #[cfg(target_os = "linux")]
             Backend::Jack => Some(cpal::HostId::Jack),
             // the backends of the other systems
             #[allow(unreachable_patterns)]
@@ -122,6 +133,7 @@ impl fmt::Display for Backend {
             Backend::Asio => "ASIO",
             Backend::CoreAudio => "Core Audio",
             Backend::Alsa => "ALSA",
+            Backend::Pulse => "PulseAudio",
             Backend::Jack => "JACK",
             Backend::AAudio => "AAudio",
             Backend::Usb => "USB",
@@ -129,7 +141,7 @@ impl fmt::Display for Backend {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "lowercase")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub enum DeviceKind {
@@ -172,6 +184,8 @@ pub struct DeviceInfo {
     /// What the system calls it: kept to find it again ([`DeviceRef`]).
     pub id: String,
     pub name: String,
+    /// What it is called on its card, without the name of the card.
+    pub label: String,
     pub card: Card,
     pub kind: DeviceKind,
     pub backend: Backend,
@@ -199,60 +213,114 @@ pub fn list_devices(backend: Backend) -> Result<Vec<DeviceInfo>, AudioError> {
     for (kind, devices, default) in sides {
         for device in devices {
             let (Some(id), Some(name)) = (device_id(&device), device_name(&device)) else { continue };
-            let Some(config) = first_config(&device, kind) else { continue };
-            let buffer_range = match backend {
-                #[cfg(windows)]
-                Backend::WasapiExclusive => crate::wasapi_exclusive::periods(&id),
-                _ => buffer_range(config.buffer_size()),
+            let Some(Ways { channels, sample_rate, buffer_range }) = ways(backend, &device, &id, kind) else {
+                continue;
             };
+            let (card, label) = told(backend, &device, &id, &name);
             list.push(DeviceInfo {
                 is_default: Some(&id) == default.as_ref(),
-                card: card_of(backend, &device, &id, &name),
                 id,
                 name,
+                label,
+                card,
                 kind,
                 backend,
-                channels: config.channels(),
-                sample_rate: config.sample_rate(),
+                channels,
+                sample_rate,
                 buffer_range,
             });
         }
     }
     #[cfg(windows)]
     if backend == Backend::Asio {
-        list.extend(unread_drivers(&list, asio_drivers()));
+        let read = READ.lock().unwrap_or_else(|e| e.into_inner());
+        list.extend(unread_drivers(&list, asio_sys::Asio::new().driver_names(), &read));
     }
     Ok(list)
 }
 
-/// The names of the ASIO drivers installed, none of them loaded; none on another system.
-pub fn asio_drivers() -> Vec<String> {
-    #[cfg(windows)]
-    return asio_sys::Asio::new().driver_names();
-    #[cfg(not(windows))]
-    Vec::new()
+/// How a device can be opened.
+#[derive(Clone, Copy)]
+struct Ways {
+    channels: u16,
+    sample_rate: u32,
+    buffer_range: Option<(u32, u32)>,
 }
 
-/// The ASIO drivers of `installed` missing from `listed`, by their names alone: only one
-/// driver loads at a time, so while one plays the others cannot be read, and are chosen all
-/// the same.
+/// How the devices were last read to open: one that plays may not let itself be read.
+type Read = HashMap<(Backend, String, DeviceKind), Ways>;
+static READ: LazyLock<Mutex<Read>> = LazyLock::new(Mutex::default);
+
+/// How `device` of `backend`, its id `id`, can be opened on its side `kind`; none if it never could.
+fn ways(backend: Backend, device: &cpal::Device, id: &str, kind: DeviceKind) -> Option<Ways> {
+    let mut read = READ.lock().unwrap_or_else(|e| e.into_inner());
+    let key = (backend, id.to_owned(), kind);
+    let Some(config) = first_config(device, kind) else { return read.get(&key).copied() };
+    let buffer_range = match backend {
+        #[cfg(windows)]
+        Backend::WasapiExclusive => crate::wasapi_exclusive::periods(id),
+        _ => buffer_range(config.buffer_size()),
+    };
+    let ways = Ways { channels: config.channels(), sample_rate: config.sample_rate(), buffer_range };
+    read.insert(key, ways);
+    Some(ways)
+}
+
+/// What there is to play on and to listen to on this computer, each thing once: the cards plugged in
+/// with all their channels, what is built into it, and what its programs offer.
+pub fn computer_devices() -> Result<Vec<DeviceInfo>, AudioError> {
+    let listed = list_devices(Backend::SYSTEM)?;
+    #[cfg(target_os = "linux")]
+    let listed = crate::linux::whole(listed, list_devices(Backend::Pulse).unwrap_or_default());
+    Ok(listed.iter().filter(|info| !shown_twice(info, &listed)).cloned().collect())
+}
+
+/// The channels `label` tells a device has, after what it calls them: "OUT 1-4" has 1 to 4 of "OUT ".
+fn told_channels(label: &str) -> Option<(&str, u32, u32)> {
+    let (from, to) = label.rsplit_once('-')?;
+    let word = from.trim_end_matches(|c: char| c.is_ascii_digit());
+    Some((word, from[word.len()..].parse().ok()?, to.parse().ok()?))
+}
+
+/// Whether another device of its card has the channels of `info` and more: a card may show its outputs
+/// two by two and all together.
+fn shown_twice(info: &DeviceInfo, listed: &[DeviceInfo]) -> bool {
+    let Some((word, first, last)) = told_channels(&info.label) else { return false };
+    listed.iter().any(|other| {
+        let wider = |(theirs, from, to): (&str, u32, u32)| {
+            theirs == word && from <= first && last <= to && to - from > last - first
+        };
+        let same_side = other.card.id == info.card.id && other.kind == info.kind;
+        same_side && other.channels > info.channels && told_channels(&other.label).is_some_and(wider)
+    })
+}
+
+/// The ASIO drivers of `installed` missing from `listed`, as they were last `read`, else by their
+/// names alone: only one driver loads at a time, so while one plays the others cannot be read, and are
+/// chosen all the same.
 #[cfg(windows)]
-fn unread_drivers(listed: &[DeviceInfo], installed: Vec<String>) -> Vec<DeviceInfo> {
+fn unread_drivers(listed: &[DeviceInfo], installed: Vec<String>, read: &Read) -> Vec<DeviceInfo> {
     let id_of = |name: &str| cpal::DeviceId::new(cpal::HostId::Asio, name).to_string();
     installed
         .into_iter()
         .filter(|name| !listed.iter().any(|device| device.id == id_of(name)))
         .flat_map(|name| {
-            [DeviceKind::Output, DeviceKind::Input].map(|kind| DeviceInfo {
-                id: id_of(&name),
-                card: Card { id: id_of(&name), name: name.clone(), kind: CardKind::default() },
-                name: name.clone(),
-                kind,
-                backend: Backend::Asio,
-                channels: 0,
-                sample_rate: 0,
-                buffer_range: None,
-                is_default: false,
+            [DeviceKind::Output, DeviceKind::Input].map(|kind| {
+                let id = id_of(&name);
+                let unread = Ways { channels: 0, sample_rate: 0, buffer_range: None };
+                let ways = read.get(&(Backend::Asio, id.clone(), kind)).copied().unwrap_or(unread);
+                DeviceInfo {
+                    card: Card { id: id.clone(), name: name.clone(), kind: CardKind::default() },
+                    id,
+                    name: name.clone(),
+                    label: name.clone(),
+                    kind,
+                    backend: Backend::Asio,
+                    channels: ways.channels,
+                    sample_rate: ways.sample_rate,
+                    buffer_range: ways.buffer_range,
+                    is_default: false,
+                }
             })
         })
         .collect()
@@ -283,20 +351,16 @@ pub fn default_output() -> Option<DeviceRef> {
     device_ref(&host.default_output_device()?)
 }
 
-/// Whether the system keeps silent what is played on its output `id`: it is muted or at zero, or
-/// this application is on it. Only Windows tells.
-pub fn is_silenced(#[cfg_attr(not(windows), allow(unused_variables))] id: &str) -> bool {
-    #[cfg(windows)]
-    return crate::windows_volume::is_silenced(id).unwrap_or(false);
-    #[cfg(not(windows))]
-    false
-}
-
 /// The devices the system offers now, read without loading any driver: they change when an
 /// interface is plugged in or switched on.
 pub fn system_devices() -> Vec<Present> {
     let _drivers = drivers();
-    let Ok(host) = Backend::SYSTEM.host() else { return Vec::new() };
+    let backends = [Backend::SYSTEM, Backend::Pulse];
+    backends.into_iter().filter(|b| b.host_id().is_some()).flat_map(present).collect()
+}
+
+fn present(backend: Backend) -> Vec<Present> {
+    let Ok(host) = backend.host() else { return Vec::new() };
     let sides = [
         (DeviceKind::Output, host.output_devices().map(Iterator::collect).unwrap_or_else(|_| Vec::new())),
         (DeviceKind::Input, host.input_devices().map(Iterator::collect).unwrap_or_else(|_| Vec::new())),
@@ -305,7 +369,7 @@ pub fn system_devices() -> Vec<Present> {
     for (kind, devices) in sides {
         for device in devices {
             let (Some(id), Some(name)) = (device_id(&device), device_name(&device)) else { continue };
-            let card = card_of(Backend::SYSTEM, &device, &id, &name);
+            let (card, _) = told(backend, &device, &id, &name);
             present.push(Present { device: DeviceRef { id, name }, kind, card });
         }
     }
@@ -320,10 +384,8 @@ fn system_card(backend: Backend, id: &str) -> Option<String> {
         Backend::Wasapi | Backend::WasapiExclusive => {
             crate::windows_cards::card_of(crate::windows_cards::endpoint_of(id))
         }
-        // a card's PCM is "hw:CARD=<card>,DEV=<n>"
-        Backend::Alsa => {
-            id.split_once("CARD=").map(|(_, rest)| format!("alsa:{}", rest.split(',').next().unwrap_or(rest)))
-        }
+        Backend::Alsa => crate::linux::alsa_card(id),
+        Backend::Pulse => crate::linux::served_card(id).map(str::to_owned),
         _ => None,
     }
 }
@@ -335,52 +397,43 @@ pub(crate) fn card_id(backend: Backend, id: &str) -> String {
     system_card(backend, id).unwrap_or_else(|| id.to_owned())
 }
 
-/// The card `device` of `backend` is a side of, its id `id` and its name `name`.
-fn card_of(backend: Backend, device: &cpal::Device, id: &str, name: &str) -> Card {
-    let Some(card) = system_card(backend, id) else {
-        return Card { id: id.to_owned(), name: name.to_owned(), kind: kind_of(backend, device, id) };
-    };
-    // Windows names a card by its interface ("PIONEER DDJ-SB2"), the endpoint by what it is
-    // ("Speakers (…)")
-    #[cfg(windows)]
-    if matches!(backend, Backend::Wasapi | Backend::WasapiExclusive) {
-        let interface = device.description().ok().and_then(|d| d.driver().map(str::to_owned));
-        let kind = crate::windows_cards::kind_of(&card);
-        return Card { id: card, name: interface.unwrap_or_else(|| name.to_owned()), kind };
+/// What the system tells of `device` of `backend`, its id `id` and its name `name`: the card it is a side
+/// of, and what it is called there.
+fn told(backend: Backend, device: &cpal::Device, id: &str, name: &str) -> (Card, String) {
+    let itself = |kind| (Card { id: id.to_owned(), name: name.to_owned(), kind }, name.to_owned());
+    match backend {
+        // Windows names a card by its interface ("PIONEER DDJ-SB2"), an endpoint by what it is and its
+        // card ("Speakers (PIONEER DDJ-SB2)")
+        #[cfg(windows)]
+        Backend::Wasapi | Backend::WasapiExclusive => {
+            let Some(card) = system_card(backend, id) else { return itself(CardKind::default()) };
+            let interface = device.description().ok().and_then(|d| d.driver().map(str::to_owned));
+            let named = interface.unwrap_or_else(|| name.to_owned());
+            let label = on_its_card(name, &named).to_owned();
+            (Card { kind: crate::windows_cards::kind_of(&card), id: card, name: named }, label)
+        }
+        #[cfg(target_os = "macos")]
+        Backend::CoreAudio => itself(crate::core_audio::kind_of(id)),
+        // iOS has one device, what it plays on at the moment
+        #[cfg(target_os = "ios")]
+        Backend::CoreAudio => itself(CardKind::BuiltIn),
+        #[cfg(target_os = "linux")]
+        Backend::Alsa => crate::linux::told_by_alsa(id, name),
+        #[cfg(target_os = "linux")]
+        Backend::Pulse => crate::linux::told_by_the_server(id, name),
+        Backend::AAudio => itself(match device.description().map(|d| d.interface_type()) {
+            Ok(InterfaceType::Usb | InterfaceType::Bluetooth) => CardKind::Plugged,
+            _ => CardKind::BuiltIn,
+        }),
+        _ => itself(CardKind::default()),
     }
-    Card { id: card, name: name.to_owned(), kind: kind_of(backend, device, id) }
 }
 
-/// Where the card of `device` is, as its driver tells it: Core Audio by the id of what is built in,
-/// ALSA by the USB ids of a card and by the names of what is no card (`default`), Android by how the
-/// device is reached.
-fn kind_of(backend: Backend, device: &cpal::Device, id: &str) -> CardKind {
-    let id = id.split_once(':').map_or(id, |(_, id)| id);
-    match backend {
-        Backend::CoreAudio if ["BuiltIn", "AppleHDA"].iter().any(|own| id.starts_with(own)) => {
-            CardKind::BuiltIn
-        }
-        Backend::Alsa => match id.split_once("CARD=") {
-            None => CardKind::Virtual,
-            Some((_, card)) => {
-                let card = card.split(',').next().unwrap_or(card);
-                let usb = std::path::Path::new("/proc/asound").join(card).join("usbid").exists();
-                if usb {
-                    CardKind::Plugged
-                } else {
-                    CardKind::BuiltIn
-                }
-            }
-        },
-        Backend::AAudio => {
-            let reached = device.description().map(|d| d.interface_type());
-            match reached {
-                Ok(InterfaceType::Usb | InterfaceType::Bluetooth) => CardKind::Plugged,
-                _ => CardKind::BuiltIn,
-            }
-        }
-        _ => CardKind::default(),
-    }
+/// What the endpoint `name` is called on `card`, whose name Windows adds to it ("OUT 1-2 (UMC404HD 192k)").
+#[cfg(any(windows, test))]
+fn on_its_card<'n>(name: &'n str, card: &str) -> &'n str {
+    let label = name.strip_suffix(')').and_then(|name| name.strip_suffix(card));
+    label.and_then(|label| label.strip_suffix(" (")).filter(|label| !label.is_empty()).unwrap_or(name)
 }
 
 /// Whether an output and an input of `backend` are sides of one card, as their ids and names tell:
@@ -590,6 +643,9 @@ mod same_card_tests {
         assert_eq!(card("alsa:hw:CARD=UMC404HD,DEV=0"), "alsa:UMC404HD");
         assert_eq!(card("alsa:plughw:CARD=UMC404HD,DEV=1"), "alsa:UMC404HD");
         assert_eq!(card("alsa:hw:CARD=UMC404HD"), "alsa:UMC404HD");
+        let served = |id| card_id(Backend::Pulse, id);
+        let (sink, source) = ("alsa_output.usb-UMC-00.surround-40", "alsa_input.usb-UMC-00.surround-40");
+        assert_eq!(served(&format!("pulseaudio:{sink}")), served(&format!("pulseaudio:{source}")));
         assert_eq!(card("alsa:default"), "alsa:default", "no card in it: the device itself");
         assert_eq!(card_id(Backend::Asio, "asio:UMC ASIO Driver"), "asio:UMC ASIO Driver");
     }
@@ -712,13 +768,14 @@ mod base_name_tests {
 
 #[cfg(all(test, windows))]
 mod unread_drivers_tests {
-    use super::{unread_drivers, Backend, Card, CardKind, DeviceInfo, DeviceKind};
+    use super::{unread_drivers, Backend, Card, CardKind, DeviceInfo, DeviceKind, Read, Ways};
 
     #[test]
-    fn a_driver_that_could_not_load_is_listed_by_its_name_both_ways() {
+    fn a_driver_that_cannot_load_is_as_it_was_last_read_else_a_name() {
         let playing = DeviceInfo {
             id: "asio:ASIO4ALL v2".into(),
             name: "ASIO4ALL v2".into(),
+            label: "ASIO4ALL v2".into(),
             card: Card {
                 id: "asio:ASIO4ALL v2".into(),
                 name: "ASIO4ALL v2".into(),
@@ -732,13 +789,55 @@ mod unread_drivers_tests {
             is_default: false,
         };
         let installed = vec!["ASIO4ALL v2".to_owned(), "UMC ASIO Driver".to_owned()];
-        let unread = unread_drivers(&[playing], installed);
-        let listed: Vec<(&str, DeviceKind, u16)> =
-            unread.iter().map(|d| (d.id.as_str(), d.kind, d.channels)).collect();
-        assert_eq!(
-            listed,
-            [("asio:UMC ASIO Driver", DeviceKind::Output, 0), ("asio:UMC ASIO Driver", DeviceKind::Input, 0)],
-            "the one read stays as it was read"
-        );
+        let unread = |read: &Read| -> Vec<(String, DeviceKind, u16)> {
+            let unread = unread_drivers(std::slice::from_ref(&playing), installed.clone(), read).into_iter();
+            unread.map(|d| (d.id, d.kind, d.channels)).collect()
+        };
+        let umc = "asio:UMC ASIO Driver".to_owned();
+        let sides =
+            |channels| [DeviceKind::Output, DeviceKind::Input].map(|kind| (umc.clone(), kind, channels));
+        assert_eq!(unread(&Read::new()), sides(0), "the one that plays is there already");
+        let ways = Ways { channels: 4, sample_rate: 48_000, buffer_range: None };
+        let read = sides(4).map(|(id, kind, _)| ((Backend::Asio, id, kind), ways)).into();
+        assert_eq!(unread(&read), sides(4), "as it was read before");
+    }
+}
+
+#[cfg(test)]
+mod shown_twice_tests {
+    use super::{on_its_card, shown_twice, Backend, Card, CardKind, DeviceInfo, DeviceKind};
+
+    fn output(label: &str, channels: u16) -> DeviceInfo {
+        DeviceInfo {
+            id: label.into(),
+            name: format!("{label} (UMC404HD 192k)"),
+            label: label.into(),
+            card: Card { id: "umc".into(), name: "UMC404HD 192k".into(), kind: CardKind::Plugged },
+            kind: DeviceKind::Output,
+            backend: Backend::SYSTEM,
+            channels,
+            sample_rate: 48_000,
+            buffer_range: None,
+            is_default: false,
+        }
+    }
+
+    fn shown(listed: &[DeviceInfo]) -> Vec<&str> {
+        listed.iter().filter(|i| !shown_twice(i, listed)).map(|i| i.label.as_str()).collect()
+    }
+
+    #[test]
+    fn the_outputs_a_card_shows_two_by_two_and_all_together_are_there_once() {
+        let two_by_two = [output("OUT 1-2", 2), output("OUT 3-4", 2)];
+        let all = [&two_by_two[..], &[output("OUT 1-4", 4), output("SPDIF", 2)]].concat();
+        assert_eq!(shown(&all), ["OUT 1-4", "SPDIF"]);
+        assert_eq!(shown(&two_by_two), ["OUT 1-2", "OUT 3-4"]);
+    }
+
+    #[test]
+    fn an_endpoint_is_named_on_its_card_without_it() {
+        assert_eq!(on_its_card("OUT 1-2 (UMC404HD 192k)", "UMC404HD 192k"), "OUT 1-2");
+        assert_eq!(on_its_card("Line (2- SL3)", "SL3"), "Line (2- SL3)", "not as it says");
+        assert_eq!(on_its_card("CABLE Input", "VB-Audio"), "CABLE Input");
     }
 }

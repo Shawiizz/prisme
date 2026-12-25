@@ -21,6 +21,7 @@ export const FLX4: RigController = {
   mixer: true,
   mixesInSoftware: true,
   access: 'open',
+  taught: null,
 };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -62,7 +63,6 @@ function port(id: string, end: SchematicPort['end'], more: Partial<SchematicPort
     name: null,
     card: null,
     device: null,
-    silenced: false,
     state: 'free',
     meter: null,
     targets: [],

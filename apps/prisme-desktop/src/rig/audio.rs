@@ -4,11 +4,9 @@ use crate::dev_startup;
 use crate::dto::{AudioSettings, DeviceChoice, Opened};
 use crate::state::{lock, AppState, Section};
 use prisme_actions::switch::LiveSource;
-use prisme_audio_io::{
-    check_settings, default_output, is_silenced, Backend, DeviceRef, Endpoint, MultiSettings,
-};
+use prisme_audio_io::{check_settings, DeviceRef, Endpoint, MultiSettings};
 use prisme_engine::{Command, MAX_DECKS};
-use prisme_rig::{plan, Device, DeviceKey, Endpoint as Planned, Plan, Problem, Rig};
+use prisme_rig::{plan, Endpoint as Planned, Plan};
 use tracing::warn;
 
 /// `endpoint` as the audio opens it. What the system plays on by default has no handle: it is the
@@ -71,39 +69,12 @@ pub fn openable(mut plan: Plan) -> Plan {
     plan.retaining(&outputs, &inputs)
 }
 
-/// The devices `plan` cannot open, or not both ways, beside the others.
-fn left_out(plan: &Plan) -> Vec<&DeviceKey> {
-    let left = |p: &'_ Problem| matches!(p, Problem::Unused { .. } | Problem::Shut { .. });
-    plan.problems.iter().filter(|p| left(p)).map(Problem::device).collect()
-}
-
-/// The plan of `rig` on `devices`, as the audio can open them together. The cards Prisme reaches by
-/// their maker's driver take the system's where more of them open so: one ASIO driver loads at a
-/// time.
-fn together(rig: &Rig, mut devices: Vec<Device>, decks: usize) -> Plan {
-    let mut best = openable(plan(rig, &devices, decks));
-    // the cards left out first, else those they are left out for
-    for only_those_left in [true, false] {
-        let left = left_out(&best);
-        let mut others = devices.clone();
-        let gives_way = |d: &&mut Device| {
-            rig.setup_of(&d.key).driver.is_none() && (!only_those_left || left.contains(&&d.key))
-        };
-        others.iter_mut().filter(gives_way).for_each(Device::prefer_the_systems);
-        let plan = openable(plan(rig, &others, decks));
-        if left_out(&plan).len() < left.len() {
-            (devices, best) = (others, plan);
-        }
-    }
-    best
-}
-
 impl AppState {
     /// The plan of the rig on the devices plugged in, as the audio opens it: without the devices
     /// that refused to open beside the others.
     pub fn rig_plan(&self) -> Plan {
-        let plan = together(&self.rig(), self.rig_devices(), self.decks_in_use());
-        match &lock(&self.refused).together {
+        let plan = openable(plan(&self.rig(), &self.rig_devices(), self.decks_in_use()));
+        match &*lock(&self.refused) {
             Some((asked, opened)) if *asked == settings_of(&plan) => plan.on_the_devices_of(opened),
             _ => plan,
         }
@@ -112,18 +83,6 @@ impl AppState {
     /// What the audio opens for the rig now.
     pub fn rig_settings(&self) -> AudioSettings {
         settings_of(&self.rig_plan())
-    }
-
-    /// Has the page show which of the devices `plan` plays on the system keeps silent.
-    pub fn follow_volumes(&self, plan: &Plan) {
-        let silenced = |e: &&Planned| {
-            let output = match &e.handle {
-                Some(handle) => Some(handle.id.clone()),
-                None => default_output().map(|d| d.id),
-            };
-            e.backend == Backend::SYSTEM && output.is_some_and(|id| is_silenced(&id))
-        };
-        self.silenced.set(plan.outputs.iter().filter(silenced).map(|e| e.device.clone()).collect());
     }
 
     /// Puts the cables of `plan` on the audio running, which opens the devices of the plan: the
@@ -163,8 +122,9 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use prisme_rig::testing::{card, driver, stream};
-    use prisme_rig::{Sink, Source, Span};
+    use prisme_audio_io::Backend;
+    use prisme_rig::testing::card;
+    use prisme_rig::{Device, DeviceKey, Problem, Rig, Sink, Source, Span};
 
     /// A card reached by `backend` alone.
     fn by(backend: Backend, name: &str, outputs: u16, inputs: u16) -> Device {
@@ -236,34 +196,6 @@ mod tests {
         assert_eq!(one.outputs.len(), 1, "one ASIO driver at a time");
         assert_eq!(one.problems, [Problem::Unused { device: DeviceKey::new("B"), name: "B".into() }]);
         assert_eq!(on(Backend::Usb, Backend::Wasapi).outputs.len(), 1, "a USB card is opened alone");
-    }
-
-    #[test]
-    fn one_card_takes_its_makers_driver_where_two_cannot_both() {
-        let cards = || {
-            ["A", "B"].map(|name| {
-                let mut card = card(name, 4, 0);
-                let mut makers = driver(Backend::Asio, 4, 0);
-                makers.outputs = vec![stream(&format!("{name} ASIO"), 4)];
-                card.drivers.insert(0, makers);
-                card
-            })
-        };
-        let backends = |rig: &Rig| {
-            let plan = together(rig, cards().into(), 2);
-            assert!(plan.problems.is_empty());
-            plan.outputs.iter().map(|e| e.backend).collect::<Vec<_>>()
-        };
-        let mut rig = rig([(Source::Master, out("A"))]);
-        assert_eq!(backends(&rig), [Backend::Asio]);
-        rig.connect(Source::Booth, out("B"), 2).unwrap();
-        assert_eq!(backends(&rig), [Backend::Asio, Backend::SYSTEM]);
-        rig.set_driver(&DeviceKey::new("B"), Some(Backend::Asio));
-        assert_eq!(backends(&rig), [Backend::SYSTEM, Backend::Asio], "the DJ chose it for the second");
-        rig.set_driver(&DeviceKey::new("A"), Some(Backend::Asio));
-        let plan = together(&rig, cards().into(), 2);
-        assert_eq!(plan.outputs.len(), 1, "and for both: one is left out");
-        assert_eq!(plan.outputs[0].backend, Backend::Asio);
     }
 
     #[test]

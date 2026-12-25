@@ -19,7 +19,7 @@
     <span>{{ p.title }}</span>
   }
   @if (p.note) {
-    <small [class.is-wrong]="p.silenced">{{ p.note }}</small>
+    <small>{{ p.note }}</small>
   }
 </span>
 @if (signal(); as signal) {
