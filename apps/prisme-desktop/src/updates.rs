@@ -125,8 +125,7 @@ impl Updates {
 
 /// What to do before Prisme starts, as installed: its arguments' asks (its uninstallation on
 /// Windows), the exit code to end with if one ends it; a new version that waited put in place
-/// and started instead; what earlier updates and the NSIS installer of the versions before 0.7
-/// left cleared.
+/// and started instead; what earlier updates left cleared.
 pub fn before_start() -> Option<i32> {
     let identity = Identity::current();
     if let Some(code) = prisme_update::on_launch(&identity) {
@@ -139,16 +138,6 @@ pub fn before_start() -> Option<i32> {
         _ => {}
     }
     install.tidy();
-    #[cfg(windows)]
-    if let Install::Windows { exe } = &install {
-        use prisme_update::windows::{clear_updater_leftovers, forget_nsis, register, shortcuts};
-        // installed by NSIS before 0.7: the entry and the shortcuts become Prisme's own
-        if exe.parent().is_some_and(|folder| forget_nsis(&identity, folder)) {
-            let _ = register(&identity, exe, VERSION);
-            let _ = shortcuts(&identity, exe, false);
-        }
-        clear_updater_leftovers(&identity, Duration::from_secs(60));
-    }
     None
 }
 

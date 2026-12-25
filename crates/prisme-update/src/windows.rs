@@ -1,6 +1,6 @@
 //! Prisme installed on Windows as the user's own, without asking for the administrator: its
 //! folder in the local data, its entry among the installed applications, its shortcuts, its
-//! uninstallation. Also what the NSIS installer of the versions before left, cleared.
+//! uninstallation.
 
 use crate::{Identity, PUBLISHER};
 use std::os::windows::ffi::OsStrExt;
@@ -15,9 +15,6 @@ use windows_sys::Win32::System::Registry::{
 };
 
 const NO_WINDOW: u32 = 0x0800_0000;
-/// Where the NSIS installer of the versions before 0.7 kept the folder it installed in, by the
-/// part of Prisme's identifier naming its publisher.
-const NSIS_PUBLISHER_KEY: &str = r"Software\shawiizz";
 const HOME_PAGE: &str = "https://github.com/Shawiizz/prisme";
 
 /// `new` takes the place of `exe`, which may be running: Windows lets a running program's file
@@ -189,67 +186,12 @@ fn uninstall_key(identity: &Identity) -> String {
     format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{}", identity.name)
 }
 
-/// Clears what the NSIS installer of the versions before 0.7 left in `folder` and in the
-/// registry: its uninstaller and the key where it kept the folder. Its entry among the installed
-/// applications is written again by [`register`], its shortcuts are files of the same names.
-/// Whether it found its uninstaller. Kept until no installation from before 0.7 is left.
-pub fn forget_nsis(identity: &Identity, folder: &Path) -> bool {
-    let uninstaller = folder.join("uninstall.exe");
-    let found = uninstaller.is_file();
-    if found {
-        if let Err(e) = std::fs::remove_file(&uninstaller) {
-            tracing::warn!("the NSIS uninstaller stays: {e}");
-        }
-    }
-    delete_tree(&format!(r"{NSIS_PUBLISHER_KEY}\{}", identity.name));
-    delete_if_empty(NSIS_PUBLISHER_KEY);
-    found
-}
-
-/// Deletes, a minute after `delay` (the installer it left may still run), what Tauri's updater
-/// of the versions before 0.7 left in the temporary folder: a folder
-/// `<name>-<version>-updater-<random>` for each update. Kept with [`forget_nsis`].
-pub fn clear_updater_leftovers(identity: &Identity, delay: Duration) {
-    let name = identity.name.clone();
-    let spawned = std::thread::Builder::new().name("prisme-leftovers".into()).spawn(move || {
-        std::thread::sleep(delay);
-        let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) else { return };
-        for entry in entries.flatten() {
-            let leftover =
-                entry.file_name().to_str().is_some_and(|folder| is_updater_leftover(folder, &name));
-            if leftover && entry.file_type().is_ok_and(|t| t.is_dir()) {
-                let _ = std::fs::remove_dir_all(entry.path());
-            }
-        }
-    });
-    if let Err(e) = spawned {
-        tracing::warn!("the updates' leftovers stay: {e}");
-    }
-}
-
-/// Whether `folder` is one Tauri's updater made for application `app` (`make_temp_dir` in
-/// tauri-plugin-updater).
-fn is_updater_leftover(folder: &str, app: &str) -> bool {
-    let Some((version, random)) = folder
-        .strip_prefix(app)
-        .and_then(|rest| rest.strip_prefix('-'))
-        .and_then(|rest| rest.rsplit_once("-updater-"))
-    else {
-        return false;
-    };
-    version.starts_with(|c: char| c.is_ascii_digit())
-        && version.chars().all(|c| c.is_ascii_alphanumeric() || ".+-".contains(c))
-        && random.len() == 6
-        && random.chars().all(|c| c.is_ascii_alphanumeric())
-}
-
-/// The shortcuts opening `exe`: in the Start menu, and on the desktop if `desktop`. The ones
-/// there of the same name are written again.
-pub fn shortcuts(identity: &Identity, exe: &Path, desktop: bool) -> windows::core::Result<()> {
+/// The shortcuts opening `exe`, in the Start menu and on the desktop. The ones there of the same
+/// name are written again.
+pub fn shortcuts(identity: &Identity, exe: &Path) -> windows::core::Result<()> {
     let _com = Com::start();
-    shortcut(&known_folder(Folder::StartMenu)?.join(link_name(identity)), identity, exe)?;
-    if desktop {
-        shortcut(&known_folder(Folder::Desktop)?.join(link_name(identity)), identity, exe)?;
+    for folder in [Folder::StartMenu, Folder::Desktop] {
+        shortcut(&known_folder(folder)?.join(link_name(identity)), identity, exe)?;
     }
     Ok(())
 }
@@ -376,7 +318,6 @@ pub fn uninstall(identity: &Identity) -> i32 {
     }
     remove_shortcuts(identity);
     delete_tree(&uninstall_key(identity));
-    forget_nsis(identity, &folder);
     let finisher =
         std::env::temp_dir().join(format!("{}-uninstall-{}.exe", identity.name, std::process::id()));
     let copied = std::env::current_exe().and_then(|exe| std::fs::copy(exe, &finisher));
@@ -570,13 +511,6 @@ fn delete_tree(path: &str) {
     }
 }
 
-/// Deletes the current user's key at `path` if no key is left under it.
-fn delete_if_empty(path: &str) {
-    let path = wide(path);
-    // SAFETY: the path ends with a nul; the system refuses a key with keys under it
-    unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, path.as_ptr()) };
-}
-
 fn checked(status: u32) -> std::io::Result<()> {
     if status == 0 {
         Ok(())
@@ -593,25 +527,6 @@ fn wide(text: &str) -> Vec<u16> {
 mod tests {
     use super::*;
     use crate::EXE;
-
-    #[test]
-    fn only_the_folders_of_tauris_updater_are_its_leftovers() {
-        assert!(is_updater_leftover("Prisme-0.3.9-updater-KVjD3P", "Prisme"));
-        assert!(is_updater_leftover("Prisme-0.4.0-beta.1-updater-4xtegx", "Prisme"));
-        for folder in [
-            "Ramure-0.1.6-updater-VkD7ZE",
-            "Prismes-0.3.9-updater-KVjD3P",
-            "Prisme-updater-KVjD3P",
-            "Prisme--updater-KVjD3P",
-            "Prisme-0.3.9-updater-",
-            "Prisme-0.3.9-updater-KVjD3P7",
-            "Prisme-0.3.9-updater-KVj.3P",
-            "Prisme-0.3.9-installer.exe",
-            "Prisme",
-        ] {
-            assert!(!is_updater_leftover(folder, "Prisme"), "{folder}");
-        }
-    }
 
     #[test]
     fn a_program_running_from_a_folder_is_found_but_this_one() {
@@ -632,7 +547,7 @@ mod tests {
 
     /// Registered, then uninstalled by hand, under a name of the test's own.
     #[test]
-    fn the_entry_and_the_nsis_leftovers_are_written_and_cleared_in_the_registry() {
+    fn the_entry_is_written_and_cleared_in_the_registry() {
         let identity = Identity { name: format!("PrismeTest{}", std::process::id()) };
         let folder = tempfile::tempdir().unwrap();
         let exe = folder.path().join(EXE);
@@ -641,14 +556,6 @@ mod tests {
         assert_eq!(read(&uninstall_key(&identity), "DisplayVersion").as_deref(), Some("9.9.9"));
         let uninstall = read(&uninstall_key(&identity), "UninstallString").unwrap();
         assert!(uninstall.ends_with("\" --uninstall"), "{uninstall}");
-
-        let nsis = format!(r"{NSIS_PUBLISHER_KEY}\{}", identity.name);
-        Key::create(&nsis).unwrap().text("", "C:\\somewhere").unwrap();
-        std::fs::write(folder.path().join("uninstall.exe"), b"").unwrap();
-        assert!(forget_nsis(&identity, folder.path()));
-        assert!(!folder.path().join("uninstall.exe").exists());
-        assert_eq!(read(&nsis, ""), None);
-        assert!(!forget_nsis(&identity, folder.path()));
 
         delete_tree(&uninstall_key(&identity));
         assert_eq!(read(&uninstall_key(&identity), "DisplayVersion"), None);
