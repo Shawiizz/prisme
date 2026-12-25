@@ -52,8 +52,6 @@ mod tests {
         let manifest = Manifest::parse(
             br#"{
                 "version": "0.7.0",
-                "notes": "",
-                "pub_date": "2026-11-24T10:00:00.000Z",
                 "platforms": {
                     "windows-x86_64-app": { "signature": "c2ln", "url": "https://x/Prisme-0.7.0-windows-x64-update.tar.gz" }
                 }

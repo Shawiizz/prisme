@@ -55,7 +55,7 @@ jobs:
           tauriScript: npx --yes @tauri-apps/cli@2.12.2
           args: ${{ matrix.args }}
       # Windows: Prisme alone, packed and signed for the copies that update themselves, then
-      # carried by Prisme's own installer, which the versions before 0.7 run as their update
+      # carried by Prisme's own installer
       - name: Prisme for Windows
         if: runner.os == 'Windows'
         shell: bash
@@ -73,10 +73,10 @@ jobs:
           PRISME_SETUP_PAYLOAD="$PWD/$update" PRISME_SETUP_WEBVIEW2="$PWD/webview2.exe" \
             cargo build --release -p prisme-setup
           cp target/release/prisme-setup.exe "packages/Prisme-$TAG-windows-x64.exe"
-          for package in packages/*; do $tauri signer sign "$package"; done
+          $tauri signer sign "$update"
       # the packages under Prisme's names (docs/STANDARDS.md), those the copies update from
       # signed with the releases' key: on a Mac the application packed, on Linux the AppImage
-      # and the .deb themselves
+      # itself
       - name: The packages
         shell: bash
         env:
@@ -87,14 +87,12 @@ jobs:
         run: |
           out=packages
           mkdir -p "$out"
-          sign() {
-            for package in "$@"; do npx --yes @tauri-apps/cli@2.12.2 signer sign "$package"; done
-          }
+          sign() { npx --yes @tauri-apps/cli@2.12.2 signer sign "$1"; }
           case "$RUNNER_OS" in
             Linux)
               cp target/release/bundle/appimage/*.AppImage "$out/Prisme-$TAG-linux-x64.AppImage"
               cp target/release/bundle/deb/*.deb "$out/Prisme-$TAG-linux-x64.deb"
-              sign "$out/Prisme-$TAG-linux-x64.AppImage" "$out/Prisme-$TAG-linux-x64.deb" ;;
+              sign "$out/Prisme-$TAG-linux-x64.AppImage" ;;
             macOS)
               bundle=target/universal-apple-darwin/release/bundle
               cp "$bundle"/dmg/*.dmg "$out/Prisme-$TAG-macos-universal.dmg"
