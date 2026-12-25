@@ -11,7 +11,9 @@ Prisme plays with DJ controllers, MIDI and HID. For the [models it knows](/docs/
 
 ## Plug a controller in
 
-Plug in a controller of a model Prisme knows and it plays at once: a notice says **connected**, with **Do not use it** if you would rather Prisme left it alone. A controller already plugged in when Prisme starts is opened too.
+Plug in a controller of a model Prisme knows and Prisme turns it on at once: a notice says **connected**, with **Connections** as long as it is cabled to nothing, and **Do not use it** if you would rather Prisme left it alone. A controller already plugged in when Prisme starts is opened too.
+
+A controller drives no deck and no mixer until you cable it in [Connections](/docs/start/audio/#cables-for-the-usual-setups): its **Left side** and **Right side** to a deck each, its **Faders and knobs** to **Mixing**.
 
 Any other MIDI controller is offered: a notice says **New controller**, with **Set up**, which turns it on and opens **Controllers** to [learn its controls](/docs/controllers/learn/), and **Ignore**, after which it is not offered again (you can still turn it on in the settings).
 
@@ -27,7 +29,7 @@ Any other MIDI controller is offered: a notice says **New controller**, with **S
 
 4. Turn on the switch at the end of its row.
 
-   When Prisme knows the model, the row says **Mapped as a** followed by the model's name: the controller is ready to play.
+   When Prisme knows the model, the row says **Mapped as a** followed by the model's name: cable it in **Connections** and it is ready to play.
 
 </Steps>
 
@@ -102,7 +104,7 @@ After that, faders and knobs pick up the setting gently. If you moved the volume
 
 Many profiles give the controls a second use while the controller's Shift key is held, and give the pads several pages (hot cues, loops, rolls, sampler…) chosen with the controller's mode keys, as printed on it. On the DDJ-FLX4, the pads on the screen change with the controller's mode keys; on the other models they keep a mode of their own.
 
-When a key of the controller asks for something Prisme has you confirm (a track loaded on a deck that is playing, a card to plug into the decks), the same key pressed again answers yes, as the question's main button does. A key aimed at `general.close` (on the Behringer CMD DV-1, ERASE pressed and let go alone) answers no, and closes what is open as Escape does on the keyboard. The question shows these keys, by their names when the profile gives them: **STORE: Load · ERASE: Cancel**.
+When a key of the controller asks for something Prisme has you confirm (a track loaded on a deck that is playing, for instance), the same key pressed again answers yes, as the question's main button does. A key aimed at `general.close` (on the Behringer CMD DV-1, ERASE pressed and let go alone) answers no, and closes what is open as Escape does on the keyboard. The question shows these keys, by their names when the profile gives them: **STORE: Load · ERASE: Cancel**.
 
 ### Jog wheels
 

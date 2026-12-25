@@ -11,7 +11,9 @@ Prisme se joue avec des contrôleurs DJ MIDI. Pour les [modèles qu’il connaî
 
 ## Brancher un contrôleur
 
-Branchez un contrôleur d’un modèle que Prisme connaît et il joue aussitôt : une notification indique **connecté**, avec **Ne pas l’utiliser** si vous préférez que Prisme le laisse de côté. Un contrôleur déjà branché au démarrage de Prisme est ouvert lui aussi.
+Branchez un contrôleur d’un modèle que Prisme connaît et Prisme l’active aussitôt : une notification indique **connecté**, avec **Branchements** tant qu’il n’est relié à rien, et **Ne pas l’utiliser** si vous préférez que Prisme le laisse de côté. Un contrôleur déjà branché au démarrage de Prisme est ouvert lui aussi.
+
+Un contrôleur ne pilote ni deck ni table tant que vous ne l’avez pas relié dans les [Branchements](/fr/docs/start/audio/#les-fils-des-installations-courantes) : son **Côté gauche** et son **Côté droit** à un deck chacun, ses **Faders et boutons** à **Mixage**.
 
 Tout autre contrôleur MIDI vous est proposé : une notification indique **Nouveau contrôleur**, avec **Configurer**, qui l’active et ouvre **Contrôleurs** pour [apprendre ses commandes](/fr/docs/controllers/learn/), et **Ignorer**, après quoi il n’est plus proposé (vous pouvez toujours l’activer dans les réglages).
 
@@ -27,7 +29,7 @@ Tout autre contrôleur MIDI vous est proposé : une notification indique **Nouv
 
 4. Activez l’interrupteur au bout de sa ligne.
 
-   Quand Prisme connaît le modèle, la ligne indique **Reconnu comme** suivi du nom du modèle : le contrôleur est prêt à jouer.
+   Quand Prisme connaît le modèle, la ligne indique **Reconnu comme** suivi du nom du modèle : reliez-le dans les **Branchements** et il est prêt à jouer.
 
 </Steps>
 
@@ -102,7 +104,7 @@ Ensuite, les faders et les potards reprennent le réglage en douceur. Si vous av
 
 Beaucoup de profils donnent aux commandes une seconde fonction tant que la touche Shift du contrôleur est maintenue, et donnent aux pads plusieurs pages (hot cues, boucles, rolls, sampler…) choisies avec les touches de mode du contrôleur, comme elles y sont sérigraphiées. Sur la DDJ-FLX4, les pads de l’écran changent avec les touches de mode du contrôleur ; sur les autres modèles, ils gardent un mode à eux.
 
-Quand une touche du contrôleur demande ce que Prisme vous fait confirmer (un morceau chargé sur un deck qui joue, une carte à brancher sur les decks), la même touche pressée de nouveau répond oui, comme le bouton principal de la question. Une touche visant `general.close` (sur le Behringer CMD DV-1, ERASE pressée et relâchée seule) répond non, et ferme ce qui est ouvert comme Échap au clavier. La question montre ces touches, sous leur nom quand le profil le donne : **STORE : Charger · ERASE : Annuler**.
+Quand une touche du contrôleur demande ce que Prisme vous fait confirmer (un morceau chargé sur un deck qui joue, par exemple), la même touche pressée de nouveau répond oui, comme le bouton principal de la question. Une touche visant `general.close` (sur le Behringer CMD DV-1, ERASE pressée et relâchée seule) répond non, et ferme ce qui est ouvert comme Échap au clavier. La question montre ces touches, sous leur nom quand le profil le donne : **STORE : Charger · ERASE : Annuler**.
 
 ### Jogs
 

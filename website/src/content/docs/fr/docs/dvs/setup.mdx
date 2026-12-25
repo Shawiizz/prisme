@@ -1,6 +1,6 @@
 ---
 title: Configurer le vinyle timecode
-description: Brancher les platines, câbler leurs entrées aux decks, choisir le disque de chaque deck, lire son signal et lui confier le deck.
+description: Brancher les platines, relier leurs entrées aux decks, choisir le disque de chaque deck, lire son signal et lui confier le deck.
 sidebar:
   order: 2
 ---
@@ -8,10 +8,9 @@ sidebar:
 import { Steps, Aside } from '@astrojs/starlight/components';
 
 Mettre en place le contrôle vinyle demande trois choses : des platines branchées sur des
-entrées que Prisme entend, ces entrées câblées aux decks avec le bon disque choisi, et chaque
-deck confié à son disque. D’ordinaire, seule la première se fait à la main : Prisme câble de
-lui-même une interface faite pour les DJ. Chaque deck montre le signal de son disque : vous
-pouvez vérifier au fur et à mesure.
+entrées que Prisme entend, ces entrées reliées aux decks avec le bon disque choisi, et chaque
+deck confié à son disque. Chaque deck montre le signal de son disque : vous pouvez vérifier au
+fur et à mesure.
 
 ## Brancher les platines
 
@@ -52,58 +51,55 @@ Prisme ne l’amplifie pas : le timecode doit arriver à la carte son déjà re
 En dessous d’environ −50 dBFS, Prisme n’entend plus aucun timecode ; trop de gain fait
 saturer le signal et le déforme. Visez une barre **Niveau** pleine, sans saturation.
 
-## Câbler les decks
+## Relier les decks
 
-Branchez votre interface et ouvrez les [Branchements](/fr/docs/start/audio/#branchements).
-Avec une interface faite pour les DJ (quatre sorties ou plus), tout est câblé : les entrées
-1-2 dans le deck A, 3-4 dans le deck B, et chaque deck sur sa paire de sorties vers votre
-table de mixage.
+Branchez votre interface et ouvrez les [Branchements](/fr/docs/start/audio/#branchements) : elle
+apparaît avec ses entrées et ses sorties, et rien n’est relié tant que vous ne tirez pas les fils.
 
-![L’écran Branchements avec une interface : ses entrées câblées aux decks A et B, et chaque deck à sa paire de sorties, vers une table de mixage externe](../../../../../assets/screens/docs/connections-vinyl.png)
-
-Sinon :
+![L’écran Branchements avec une UMC404HD et deux platines reliées : les entrées 1-2 au deck A, les entrées 3-4 au deck B, le deck A seul aux sorties 1-2 et le deck B seul aux sorties 3-4](../../../../../assets/screens/docs/connections-vinyl.png)
 
 <Steps>
 
-1. Ajoutez l’interface avec **Ajouter**, si elle n’est pas à l’écran.
+1. Faites glisser depuis **Entrées 1-2** de l’interface jusqu’à **Deck A**, puis depuis **Entrées 3-4** jusqu’à **Deck B**.
 
-2. Faites glisser depuis **Entrées 1-2** de l’interface jusqu’au deck A, puis depuis **Entrées 3-4** jusqu’au deck B.
+2. Avec une vraie table de mixage, tirez un fil de **Deck A seul** vers **Sorties 1-2**, puis de **Deck B seul** vers **Sorties 3-4**. Ne reliez **Master** à rien.
 
-3. Sous **Mixage**, choisissez **Vraie table**, ou **Prisme** pour mixer dans Prisme.
+3. Pour mixer plutôt dans Prisme, tirez un fil de **Master** vers la paire de vos enceintes, et de **Casque** vers la paire de votre casque.
 
 </Steps>
 
 Sous Windows, installez le pilote ASIO de l’interface si son fabricant en a un : Prisme le prend tout
-seul (voir [WASAPI ou ASIO](/fr/docs/start/audio/#windows-wasapi-ou-asio)). Si l’interface ne fait
-qu’alimenter les decks, à côté d’un contrôleur, Prisme demande **Brancher UMC404HD 192k sur
-les decks ?** : répondez **Oui**. Avec quatre decks, les platines sont alors sur ceux que le
-contrôleur ne pilote pas. Un deck que vous confiez à son disque alors que rien n’y est branché
-pose la même question.
+seul (voir [WASAPI ou ASIO](/fr/docs/start/audio/#windows-wasapi-ou-asio)). À côté d’un contrôleur,
+l’interface peut n’alimenter que les decks : reliez ses entrées aux decks où vous voulez les
+platines, avec quatre decks C et D par exemple.
 
-| Deck | Entrées, telles que Prisme les câble |
+Un deck que vous confiez à son disque (REL, ABS) ou à son entrée (THRU) alors qu’aucun fil n’y
+arrive refuse, et dit que rien n’y entre : reliez-lui une entrée.
+
+| Deck | Entrées, pour deux ou quatre platines |
 | --- | --- |
 | A | 1-2 |
 | B | 3-4 |
 | C | 5-6, sur une carte d’au moins huit entrées |
 | D | 7-8, sur une carte d’au moins huit entrées |
 
-Vous pouvez câbler un deck à n’importe quelle paire d’entrées de n’importe quelle carte.
+Vous pouvez relier un deck à n’importe quelle paire d’entrées de n’importe quelle carte.
 
-Avec quatre decks sur une carte qui a moins d’entrées (**Réglages** > **DJ** > **Decks**), le
-deck C lit la platine du deck A et le deck D celle du deck B, comme les couches d’un
-contrôleur à deux decks. Un seul deck de chaque paire suit la platine à la fois : mettre le
-deck C en REL ou ABS prend la platine au deck A, qui lâche le disque et repasse en INT, et
-inversement. Le deck qui lâche le disque continue tout seul comme le disque le jouait : à son
-tempo, sur lequel se place son fader de tempo, et dans son sens (à l’arrêt si le disque ne
-tournait pas).
+Avec quatre decks sur une carte qui a moins d’entrées (**Réglages** > **DJ** > **Decks**), reliez
+**Entrées 1-2** au deck A et au deck C, et **Entrées 3-4** au deck B et au deck D : C lit alors la
+platine de A, et D celle de B, comme les couches d’un contrôleur à deux decks. Un seul deck de
+chaque paire suit la platine à la fois : mettre le deck C en REL ou ABS prend la platine au deck A,
+qui lâche le disque et repasse en INT, et inversement. Le deck qui lâche le disque continue tout
+seul comme le disque le jouait : à son tempo, sur lequel se place son fader de tempo, et dans son
+sens (à l’arrêt si le disque ne tournait pas).
 
 Les entrées que les platines laissent libres peuvent accueillir un micro ou une ligne aux,
 voir [Entrées micro et aux](/fr/docs/mixer/inputs/).
 
 ## Lire le signal
 
-Appuyez sur le nom d’un deck, à gauche de Prisme dans les **Branchements**. Ce qui y entre
-s’ouvre : un oscilloscope et ses indications, puis les réglages du disque.
+Appuyez sur le nom d’un deck, à gauche de Prisme dans les **Branchements**. Ses réglages
+s’ouvrent : un oscilloscope et ses indications, puis les réglages du disque.
 
 ![Les réglages du deck A, sur l’écran Branchements : le signal de son disque, verrouillé, son oscilloscope montrant un anneau, puis Disque, Face, Vitesse du disque et Amorce](../../../../../assets/screens/docs/connections-deck.png)
 
@@ -160,7 +156,7 @@ lecture de chaque deck, près de ses touches **CUE** et **PLAY**, une liste choi
 | **ABS** | suit la vitesse et la position du disque. |
 | **THRU** | joue ses entrées telles quelles : un vrai disque, une platine CD. |
 
-La liste apparaît dès que quelque chose entre dans les decks (une platine, ou le disque simulé). Choisissez
+La liste apparaît dès que quelque chose entre dans les decks (une platine, ou le disque simulé, relié à un deck). Choisissez
 **REL** ou **ABS** et le deck suit aussitôt le disque ; choisissez **INT** pour le
 reprendre, et il continue au tempo du disque, dans son sens.
 

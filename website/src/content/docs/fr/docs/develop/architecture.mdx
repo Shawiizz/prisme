@@ -22,7 +22,7 @@ crates/
   prisme-grid/       grilles rythmiques, à tempo fixe ou qui change
   prisme-dsp/        traitement temps réel : filtres, EQ, effets, limiteur
   prisme-audio-io/   les cartes son derrière une petite interface
-  prisme-rig/        comment le son est câblé : les câbles, posés d’eux-mêmes
+  prisme-rig/        comment tout est relié : les appareils, et les fils que tire le DJ
   prisme-media/      décodage des fichiers audio, tags et pochettes
   prisme-analysis/   formes d’onde, tempo et grille rythmique, tonalité
   prisme-library/    base de données des morceaux, scan des dossiers, analyse en arrière-plan
@@ -44,7 +44,7 @@ website/             ce site (Astro et Starlight)
 | `prisme-engine` | Le moteur audio. Chaque deck joue un morceau via une tête de lecture qui avance à n’importe quelle vitesse, dans les deux sens, pilotée par son propre play et son propre tempo ou par un disque timecode (absolu ou relatif). Sync sur un deck leader, key lock, une chaîne d’effets rythmiques, un sampler et un passthrough par deck ; la table de mixage logicielle (trim, EQ avec kills, filtre, faders, crossfader, micro, aux, limiteur et balance du master, booth) ; la pré-écoute au casque ; l’enregistrement. |
 | `prisme-dsp` | Le traitement qu’utilise le moteur, entièrement sûr en temps réel : le filtre à variables d’état sur lequel tout le reste est construit, l’EQ 3 bandes, le filtre à un potard, les effets rythmiques, le limiteur, le lissage des paramètres. |
 | `prisme-audio-io` | La carte son. Le reste de Prisme voit un callback par période audio, avec l’entrée (les platines) et la sortie entrelacées, d’une carte ou de plusieurs : la première carte l’appelle, et des ponts y relient les autres, qui suivent leurs horloges et convertissent leurs fréquences. Derrière : WASAPI (partagé, ou la carte tenue seule) et ASIO sous Windows, CoreAudio sous macOS et iOS, ALSA et JACK sous Linux, AAudio sous Android, et un pilote USB propre à Prisme pour les cartes son que le système d’un téléphone n’atteint qu’en partie. |
-| `prisme-rig` | Comment le son est câblé : des câbles entre ce qui le produit (un deck, le master, une entrée d’une carte) et l’endroit où il va, posés d’eux-mêmes sur les appareils branchés et corrigés par le DJ, et le plan qu’en tirent l’audio et le moteur. |
+| `prisme-rig` | Comment tout est relié : les appareils branchés et ce qu’a chacun, les fils que le DJ tire entre eux et Prisme (un deck, le master, une entrée d’une carte, un côté d’un contrôleur), et le plan qu’en tirent l’audio et le moteur. |
 | `prisme-media` | Décode un morceau entier en mémoire, en flottants 32 bits stéréo : les scratchs et les needle drops ont besoin de n’importe quel point du morceau immédiatement. Le décodage se fait sur un thread de travail, et un morceau joue alors qu’il est encore en cours de décodage. Gère aussi les tags et les pochettes. |
 | `prisme-analysis` | Les formes d’onde (le niveau de crête et l’énergie des graves, des médiums et des aigus de chaque tranche, calculés pendant le décodage du morceau), le tempo et la grille rythmique, la tonalité avec son code Camelot, le volume perçu, et où joue chaque stem. |
 | `prisme-library` | La base SQLite des morceaux, leur analyse (refaite quand le fichier ou les algorithmes changent), les cues, les crates et l’historique des sets ; le scan des dossiers de musique ; les crates intelligentes ; les copies d’un morceau réunies ; l’analyse en arrière-plan, en basse priorité. |

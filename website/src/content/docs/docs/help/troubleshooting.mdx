@@ -23,8 +23,14 @@ In the title bar, a chip with a green dot, **Connections**, says the audio runs 
 | **audio device lost, reconnecting…** | The device went away; Prisme is bringing the audio back. |
 | **audio stopped** | No audio is running. |
 | **audio engine error** | The engine failed and could not be restarted. |
-| **… not found**, **Sound card not found** | The sound card you chose is missing; the sound plays on another device until it is back. |
-| **… busy** | Another application holds the sound card you chose; the sound plays on another output. |
+| **No output is cabled** | Nothing Prisme plays goes to an output: you hear nothing. Draw a cable in **Connections**. |
+| **… is unplugged** | A device you cabled is missing. Nothing plays elsewhere in its place. |
+| **… is not used: its driver does not run beside the other cards** | That card does not open beside the others. |
+| **The inputs of … do not open** | The card plays, and nothing comes in by it. Another program holds its inputs, or Windows or macOS does not let Prisme use the microphone, which any input is to them. |
+| **… is used by another program** | Another program holds a controller you cabled. Close it: Prisme takes the controller at once. |
+| **… is turned off** | You turned off a controller that has cables. Turn it on in **Settings** > **Controllers**. |
+| **… is muted in Windows** | Windows keeps silent an output that Prisme plays on. |
+| **… busy** | Another application holds a sound card you cabled: nothing is heard on it until it lets go. |
 | **library not saved** | The library could not be opened: cues, corrections and crates changed now are lost at exit. |
 
 ## Audio dropouts
@@ -60,8 +66,8 @@ When the interface is unplugged, switched off or its driver resets, the title ba
 the next second, then every two seconds. As soon as the device is back, the audio restarts
 with the decks where they were, playing if they were.
 
-If the interface you cabled is missing when Prisme starts, it plays on the system's default
-output meanwhile, keeps your cables, and moves to your interface as soon as it appears.
+If an interface you cabled is missing when Prisme starts, nothing plays elsewhere in its place:
+Prisme keeps your cables, and the sound comes to the interface as soon as you plug it in.
 
 ## The audio engine error
 
@@ -74,15 +80,16 @@ diagnostic report (see below) and send it: this should not happen.
 
 - **audio stopped**: the audio could not start. Open **Connections** and look at the cards: a
   card drawn dashed is unplugged, and the top of the screen says what is wrong. Try another
-  **Driver** in the card's settings, or **Tidy up**.
-- The audio runs but nothing is heard: follow the cables in **Connections**. With **Mixing**
-  on **Hardware mixer**, each deck plays on outputs of its own; with no mixer plugged into those
-  outputs you hear nothing. With **Prisme**, the sound leaves by the
-  **Master** cable.
+  **Driver** in the card's settings.
+- **No output is cabled**: draw a cable from **Master**, or from a deck, to an output.
+- The audio runs but nothing is heard: follow the cables in **Connections**. A controller drives
+  nothing until its sides and its faders are cabled. With each deck cabled **alone** to outputs of
+  its own, you hear it only through the mixer plugged into those outputs. With **Master** cabled,
+  the sound leaves by that cable.
 - On Android, if Prisme was not allowed to listen to the inputs, allow it when Android asks.
 - **… busy**, in the title bar: another program (a DJ program, a DAW, an audio mixer such as
-  VoiceMeeter) holds your sound card, so the sound plays on another output meanwhile. Close
-  that program: Prisme takes the card back by itself and says so.
+  VoiceMeeter) holds your sound card, and nothing is heard on it. Close that program: Prisme
+  takes the card back by itself and says so.
 
 ## After a crash
 
@@ -129,8 +136,8 @@ See [Stems](/docs/sound/stems/).
 ## A controller is not seen
 
 <Aside type="note">
-A controller is not used until you switch it on, once, in **Settings**, **Controllers**. After that it is opened at each start, and again by itself if it is
-unplugged and plugged back in.
+A controller of a model Prisme knows is opened as soon as it is plugged in, and drives nothing until
+you cable it in **Connections**. Another model is turned on once in **Settings**, **Controllers**.
 </Aside>
 
 - **It is not in the list**: Prisme reads **No controller plugged in.** Plug it in,

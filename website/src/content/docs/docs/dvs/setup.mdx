@@ -8,9 +8,8 @@ sidebar:
 import { Steps, Aside } from '@astrojs/starlight/components';
 
 Setting up vinyl control takes three things: the turntables wired to inputs Prisme can hear,
-those inputs cabled into the decks with the right record chosen, and each deck handed to its
-record. The first is usually all you have to do by hand: Prisme cables an interface made for
-DJs by itself. Each deck shows the signal of its record, so you can check as you go.
+those inputs cabled to the decks with the right record chosen, and each deck handed to its
+record. Each deck shows the signal of its record, so you can check as you go.
 
 ## Wire the turntables
 
@@ -53,30 +52,30 @@ distorts it. Aim for a full **Level** bar without clipping.
 
 ## Cable the decks
 
-Plug your interface in and open [Connections](/docs/start/audio/#connections). With an
-interface made for DJs (four outputs or more), everything is cabled: inputs 1-2 into deck A,
-3-4 into deck B, and each deck on its own pair of outputs to your mixer.
+Plug your interface in and open [Connections](/docs/start/audio/#connections): it shows with its inputs
+and outputs, and nothing is cabled until you draw it.
 
-![The Connections screen with an interface: its inputs cabled into decks A and B, and each deck to its own pair of outputs, for an external mixer](../../../../assets/screens/docs/connections-vinyl.png)
-
-If not:
+![The Connections screen with a UMC404HD and two turntables cabled: inputs 1-2 to deck A, inputs 3-4 to deck B, deck A alone to outputs 1-2 and deck B alone to outputs 3-4](../../../../assets/screens/docs/connections-vinyl.png)
 
 <Steps>
 
-1. Add the interface with **Add**, if it is not on the screen.
+1. Drag from **Inputs 1-2** of the interface to **Deck A**, then from **Inputs 3-4** to **Deck B**.
 
-2. Drag from **Inputs 1-2** of the interface to deck A, then from **Inputs 3-4** to deck B.
+2. With a hardware mixer, drag from **Deck A alone** to **Outputs 1-2**, then from **Deck B alone** to **Outputs 3-4**. Leave **Master** cabled to nothing.
 
-3. Under **Mixing**, choose **Hardware mixer**, or **Prisme** to mix in Prisme.
+3. To mix in Prisme instead, drag from **Master** to the pair of your speakers, and from **Headphones** to the pair of your headphones.
 
 </Steps>
 
 On Windows, install the ASIO driver of the interface if its maker has one: Prisme takes it by itself
-(see [WASAPI or ASIO](/docs/start/audio/#windows-wasapi-or-asio)). If the interface only feeds the
-decks, beside a controller, Prisme asks **Plug UMC404HD 192k into the decks?**: answer
-**Yes**. With four decks, the turntables are then on those the controller does not drive. A deck you hand to its record with nothing plugged into it asks the same.
+(see [WASAPI or ASIO](/docs/start/audio/#windows-wasapi-or-asio)). Beside a controller, the interface can
+only feed the decks: cable its inputs to the decks you want the turntables on, with four decks
+C and D for instance.
 
-| Deck | Inputs, as Prisme cables them |
+A deck put on its record (REL, ABS) or on its input (THRU) while no cable goes into it refuses, and
+says that nothing comes into it: cable an input to it.
+
+| Deck | Inputs, for two or four turntables |
 | --- | --- |
 | A | 1-2 |
 | B | 3-4 |
@@ -85,8 +84,9 @@ decks, beside a controller, Prisme asks **Plug UMC404HD 192k into the decks?**: 
 
 You can cable a deck to any pair of inputs of any card.
 
-With four decks on a card with fewer inputs (**Settings** > **DJ** > **Decks**), deck C reads
-the turntable of deck A and deck D that of deck B, as the layers of a two-deck controller.
+With four decks on a card with fewer inputs (**Settings** > **DJ** > **Decks**), cable **Inputs 1-2**
+to deck A and to deck C, and **Inputs 3-4** to deck B and to deck D: C then reads the turntable of
+A and D that of B, as the layers of a two-deck controller.
 Only one deck of each pair follows the turntable at a time: putting deck C on REL or ABS
 takes the turntable from deck A, which leaves the record and goes back to INT, and the
 other way round. The deck that leaves the record plays on by itself as the record played it: at
@@ -98,7 +98,7 @@ Inputs the turntables leave free can take a microphone or an aux line, see
 
 ## Read the signal
 
-Press the name of a deck, on the left of Prisme in **Connections**. What comes into it opens:
+Press the name of a deck, on the left of Prisme in **Connections**. Its settings open:
 a scope with its readings, then the record's settings.
 
 ![The settings of deck A, on the Connections screen: the signal of its record, locked, its scope showing a ring, then Record, Side, Record speed and Lead-in](../../../../assets/screens/docs/connections-deck.png)
@@ -152,7 +152,7 @@ deck, by its **CUE** and **PLAY** keys, a list chooses who drives the deck:
 | **ABS** | follows the speed and the position of the record. |
 | **THRU** | plays its inputs as they come: a real record, a CD player. |
 
-The list shows once something comes into the decks (a turntable, or the simulated record). Choose **REL** or **ABS**
+The list shows once something comes into the decks (a turntable, or the simulated record, cabled to a deck). Choose **REL** or **ABS**
 and the deck follows the record at once; choose **INT** to take it back, and it plays on at the
 record's tempo, in its direction.
 

@@ -65,7 +65,6 @@ Le dossier de données est décrit dans [MIDI learn et votre propre profil](/fr/
 | `variant` | `true` ou `false` | `true` pour un autre profil d’un modèle, pour un firmware ou une édition à part sur les mêmes ports : il n’est jamais choisi de lui-même, c’est le profil du modèle qui l’est, et les réglages le proposent sous le contrôleur (voir [Variantes](/fr/docs/controllers/#variantes)). Par défaut `false`. |
 | `driver` | texte | La famille de son [pilote](#pilotes) (`pioneer`, `numark`, `native-instruments-hid`…), pour un modèle qui fait plus que des notes et des contrôleurs allumés par leurs propres valeurs. |
 | `jogSteps` | nombre | Les pas qu’envoie le contrôleur pour un tour complet d’un jog, mesurés sur lui. Ils règlent de combien un scratch déplace le morceau. Par défaut 720 ; un pilote HID donne les siens. |
-| `mixesHeadphones` | `true` ou `false` | `true` pour un contrôleur qui mélange lui-même la pré-écoute et le master dans le casque branché sur lui, avec un potard à lui : Prisme n’y envoie que les decks en pré-écoute. Par défaut `false`. |
 | `channels` | objet | Les canaux MIDI des decks. Voir [Côtés et decks](#côtés-et-decks). |
 | `sides` | liste | Les moitiés du contrôleur. Voir [Côtés et decks](#côtés-et-decks). |
 | `deck` | objet | Les commandes de chaque côté, par nom. Voir [Commandes](#commandes). |

@@ -65,7 +65,6 @@ The data folder is described on [MIDI learn and your own profile](/docs/controll
 | `variant` | `true` or `false` | `true` for another profile of a model, for a firmware or an edition of its own on the same ports: it is never chosen by itself, the model's profile is, and the settings offer it under the controller (see [Variants](/docs/controllers/#variants)). Default `false`. |
 | `driver` | text | The family of its [driver](#drivers) (`pioneer`, `numark`, `native-instruments-hid`…), for a model that does more than notes and controllers lit by their own values. |
 | `jogSteps` | number | Steps the controller sends for a whole turn of a jog wheel, measured on it. It sets how far a scratch moves the track. Default 720; a HID driver gives its own. |
-| `mixesHeadphones` | `true` or `false` | `true` for a controller that mixes the cue and the master itself in the headphones plugged into it, by a knob of its own: Prisme sends them the cued decks alone. Default `false`. |
 | `channels` | object | The MIDI channels of the decks. See [Sides and decks](#sides-and-decks). |
 | `sides` | list | The halves of the controller. See [Sides and decks](#sides-and-decks). |
 | `deck` | object | The controls of each side, by name. See [Controls](#controls). |

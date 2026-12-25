@@ -23,8 +23,14 @@ Dans la barre de titre, une pastille avec un point vert, **Branchements**, dit q
 | **interface audio perdue, reconnexion…** | L’interface a disparu ; Prisme rétablit l’audio. |
 | **audio arrêté** | Aucun audio ne tourne. |
 | **erreur du moteur audio** | Le moteur est tombé en panne et n’a pas pu redémarrer. |
-| **… introuvable**, **Carte son introuvable** | La carte son que vous avez choisie est absente ; le son sort sur une autre interface en attendant son retour. |
-| **… occupé** | Une autre application tient la carte son que vous avez choisie ; le son sort sur une autre sortie. |
+| **Aucune sortie reliée** | Rien de ce que joue Prisme ne va à une sortie : vous n’entendez rien. Tirez un fil dans les **Branchements**. |
+| **… : débranché** | Un appareil que vous avez relié est absent. Rien ne joue ailleurs à sa place. |
+| **… ne s’ouvre pas en même temps que les autres** | Cette carte ne s’ouvre pas à côté des autres. |
+| **Les entrées de … ne s’ouvrent pas** | La carte joue, mais rien n’y entre. Un autre logiciel tient ses entrées, ou Windows ou macOS refuse le micro à Prisme : pour eux, toute entrée est un micro. |
+| **… est utilisé par un autre logiciel** | Un autre logiciel tient un contrôleur que vous avez relié. Fermez-le : Prisme prend le contrôleur aussitôt. |
+| **… est désactivé** | Vous avez désactivé un contrôleur qui a des fils. Réactivez-le dans **Réglages** > **Contrôleurs**. |
+| **… : son coupé dans Windows** | Windows rend muette une sortie sur laquelle Prisme joue. |
+| **… occupé** | Une autre application tient une carte son que vous avez reliée : rien ne s’y entend tant qu’elle ne la lâche pas. |
 | **bibliothèque non enregistrée** | La bibliothèque n’a pas pu être ouverte : les cues, corrections et crates modifiés maintenant seront perdus en quittant. |
 
 ## Décrochages audio
@@ -61,9 +67,8 @@ titre affiche **interface audio perdue, reconnexion…**. Prisme réessaie aussi
 fois dans la seconde qui suit, puis toutes les deux secondes. Dès que l’interface est de
 retour, l’audio redémarre avec les decks là où ils en étaient, en lecture s’ils jouaient.
 
-Si l’interface que vous avez câblée est absente au démarrage de Prisme, il joue en attendant
-sur la sortie par défaut du système, garde vos câbles, et passe sur votre interface dès
-qu’elle apparaît.
+Si une interface que vous avez reliée est absente au démarrage de Prisme, rien ne joue ailleurs à sa
+place : Prisme garde vos fils, et le son vient sur l’interface dès que vous la branchez.
 
 ## L’erreur du moteur audio
 
@@ -77,15 +82,16 @@ plus bas) et envoyez-le : cela ne devrait pas arriver.
 
 - **audio arrêté** : l’audio n’a pas pu démarrer. Ouvrez les **Branchements** et regardez les
   cartes : une carte en pointillés est débranchée, et le haut de l’écran dit ce qui ne va pas.
-  Essayez un autre **Pilote** dans les réglages de la carte, ou **Ranger**.
-- L’audio tourne mais on n’entend rien : suivez les câbles aux **Branchements**. Avec
-  **Mixage** sur **Vraie table**, chaque deck joue sur ses sorties ; si aucune table de mixage
-  n’y est branchée, vous n’entendez rien. Avec **Prisme**, le son sort par le câble
-  **Master**.
+  Essayez un autre **Pilote** dans les réglages de la carte.
+- **Aucune sortie reliée** : tirez un fil de **Master**, ou d’un deck, vers une sortie.
+- L’audio tourne mais on n’entend rien : suivez les fils aux **Branchements**. Un contrôleur ne
+  pilote rien tant que ses côtés et ses faders ne sont pas reliés. Avec chaque deck relié **seul**
+  à des sorties à lui, vous ne l’entendez que par la table de mixage branchée sur ces sorties. Avec
+  **Master** relié, le son sort par ce fil.
 - Sur Android, si Prisme n’a pas été autorisé à écouter les entrées, autorisez-le quand Android
   le demande.
 - **… occupé**, dans la barre de titre : un autre logiciel (de DJ, de MAO, un mixeur audio
-  comme VoiceMeeter) tient votre carte son, et le son sort ailleurs en attendant.
+  comme VoiceMeeter) tient votre carte son, et rien ne s’y entend.
   Fermez ce logiciel : Prisme reprend la carte tout seul et vous le dit.
 
 ## Après un plantage
@@ -138,9 +144,9 @@ Voir [Stems](/fr/docs/sound/stems/).
 ## Un contrôleur n’est pas reconnu
 
 <Aside type="note">
-Un contrôleur n’est utilisé qu’une fois activé, une seule fois, dans **Réglages**,
-**Contrôleurs**. Ensuite, il est ouvert à chaque démarrage, et de nouveau tout seul s’il
-est débranché puis rebranché.
+Un contrôleur d’un modèle que Prisme connaît est ouvert dès que vous le branchez, et ne pilote rien
+tant que vous ne l’avez pas relié dans les **Branchements**. Un autre modèle s’active une seule fois,
+dans **Réglages**, **Contrôleurs**.
 </Aside>
 
 - **Il n’est pas dans la liste** : Prisme indique **Aucun contrôleur branché.**
