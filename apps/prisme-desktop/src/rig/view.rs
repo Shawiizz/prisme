@@ -66,6 +66,7 @@ fn jack_of(device: &Device, side: Side, span: Span, channels: usize) -> Option<J
 /// What the nodes are drawn from.
 struct Drawing<'a> {
     rig: &'a Rig,
+    devices: &'a [Device],
     plan: &'a Plan,
     decks: usize,
 }
@@ -73,9 +74,9 @@ struct Drawing<'a> {
 impl Drawing<'_> {
     /// Whether `cable` plays, comes in or drives nowhere: its device is away or is not opened, or has
     /// not the channels it asks for.
-    fn is_broken(&self, cable: &Cable, devices: &[Device]) -> bool {
+    fn is_broken(&self, cable: &Cable) -> bool {
         let opened = |key: &DeviceKey, span: Span, side: Side| {
-            let device = devices.iter().find(|d| d.key == *key);
+            let device = self.devices.iter().find(|d| d.key == *key);
             let endpoints = match side {
                 Side::Inputs => &self.plan.inputs,
                 Side::Outputs => &self.plan.outputs,
@@ -89,7 +90,7 @@ impl Drawing<'_> {
             (_, Sink::Output { device, span }) => !opened(device, *span, Side::Outputs),
             (Source::Input { device, span }, _) => !opened(device, *span, Side::Inputs),
             (Source::Control { controller, .. }, _) => {
-                let mut controllers = devices.iter().filter_map(|d| d.controller.as_ref());
+                let mut controllers = self.devices.iter().filter_map(|d| d.controller.as_ref());
                 let there = controllers.find(|c| c.key == *controller && c.port.is_some());
                 there.is_none_or(|c| matches!(c.access, Access::Held | Access::Off))
             }
@@ -212,7 +213,7 @@ impl Drawing<'_> {
         let icon = if device.controller.is_some() { IconDto::Controller } else { IconDto::Card };
         let column = if side == Side::Inputs { ColumnDto::Left } else { ColumnDto::Right };
         let there = device.controller.as_ref().is_some_and(|c| c.port.is_some());
-        let usual = || self.rig.usual_cables(device, self.decks);
+        let usual = || self.rig.usual_cables(device, self.devices, self.decks);
         let cables = there && side == Side::Inputs && usual().iter().any(|c| c.is_valid(self.decks));
         NodeDto {
             name: device.title().into(),
@@ -233,12 +234,12 @@ impl Drawing<'_> {
         NodeDto { ports, ..self.node(id, NodeKindDto::Computer, IconDto::Computer, column) }
     }
 
-    /// The nodes of `devices`: what comes from each, and what plays on it, the computer's together
+    /// The nodes of the devices: what comes from each, and what plays on it, the computer's together
     /// after the others.
-    fn devices(&self, devices: &[Device]) -> Vec<NodeDto> {
+    fn plugged_in(&self) -> Vec<NodeDto> {
         let mut nodes = Vec::new();
         for side in [Side::Inputs, Side::Outputs] {
-            for device in devices.iter().filter(|d| !d.computer) {
+            for device in self.devices.iter().filter(|d| !d.computer) {
                 let mut ports = if side == Side::Inputs { self.parts(device) } else { Vec::new() };
                 ports.extend(self.channels(device, side));
                 // one Prisme does not know is there with nothing to cable
@@ -247,7 +248,7 @@ impl Drawing<'_> {
                     nodes.push(self.device(device, side, ports));
                 }
             }
-            let own = devices.iter().filter(|d| d.computer).flat_map(|d| self.channels(d, side));
+            let own = self.devices.iter().filter(|d| d.computer).flat_map(|d| self.channels(d, side));
             let ports: Vec<PortDto> = own.collect();
             if !ports.is_empty() {
                 nodes.push(self.computer(side, ports));
@@ -258,8 +259,8 @@ impl Drawing<'_> {
 
     /// Adds to `nodes` the ports of the devices away that have cables: theirs only, on nodes of their
     /// own, or on the computer's.
-    fn add_the_missing(&self, nodes: &mut Vec<NodeDto>, devices: &[Device]) {
-        let known = self.rig.away(devices);
+    fn add_the_missing(&self, nodes: &mut Vec<NodeDto>) {
+        let known = self.rig.away(self.devices);
         for away in known.iter().map(|known| known.away()) {
             for side in [Side::Inputs, Side::Outputs] {
                 let mut ports: Vec<PortDto> = Vec::new();
@@ -337,12 +338,12 @@ fn port_at<'n>(nodes: &'n [NodeDto], end: &EndDto) -> Option<&'n str> {
 
 /// The schematic of `rig` on `devices`, `plan` its plan.
 pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan) -> SchematicDto {
-    let drawing = Drawing { rig, plan, decks: plan.decks };
+    let drawing = Drawing { rig, devices, plan, decks: plan.decks };
     let simulated = rig.simulated || rig.cables.iter().any(|c| c.from == Source::Simulated);
     let mut nodes = vec![drawing.prisme()];
     nodes.extend(simulated.then(|| drawing.simulated()));
-    nodes.extend(drawing.devices(devices));
-    drawing.add_the_missing(&mut nodes, devices);
+    nodes.extend(drawing.plugged_in());
+    drawing.add_the_missing(&mut nodes);
 
     let ends: Vec<(String, EndDto)> = nodes
         .iter()
@@ -359,7 +360,7 @@ pub fn schematic(rig: &Rig, devices: &[Device], plan: &Plan) -> SchematicDto {
             Some(CableDto {
                 id: format!("{from}>{to}"),
                 kind: kind_of(cable),
-                broken: drawing.is_broken(cable, devices),
+                broken: drawing.is_broken(cable),
                 cable: cable.clone(),
                 from,
                 to,

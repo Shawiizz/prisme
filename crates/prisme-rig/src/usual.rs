@@ -1,7 +1,7 @@
 //! The cables a controller usually has, read from what it is: each of its decks to one of
 //! Prisme's, its faders and its keys to the mixer and, where Prisme mixes for it, the master and
-//! the headphones to its card. Only what nothing has yet is given: no cable is moved, and the
-//! sound stays where it is. They are laid by themselves once, when the controller is met.
+//! the headphones to its card. Only what nothing there has yet is given: no cable is moved, and
+//! the sound stays where it is. They are laid by themselves once, when the controller is met.
 
 use crate::device::{Access, Controller, Device, DeviceKey, Side};
 use crate::ports::{Cable, ControlPart, Sink, Source, Span};
@@ -47,12 +47,22 @@ fn to_meet(devices: &[Device]) -> impl Iterator<Item = (&Device, &Controller)> {
     devices.iter().filter_map(move |device| Some((device, known_controller(device).filter(on)?)))
 }
 
+/// Whether the controller `cable` comes from is among `devices` and on, or the card it is on.
+fn is_there(cable: &Cable, devices: &[Device]) -> bool {
+    let acts = |c: &Controller| c.port.is_some() && c.access != Access::Off;
+    devices.iter().any(|device| match cable.controller() {
+        Some(key) => device.controller.as_ref().is_some_and(|c| c.key == *key && acts(c)),
+        None => cable.device() == Some(&device.key) && !device.drivers.is_empty(),
+    })
+}
+
 impl Rig {
-    /// The usual cables the controller of `device` can still be given, with `decks` decks in use.
-    pub fn usual_cables(&self, device: &Device, decks: usize) -> Vec<Cable> {
+    /// The usual cables the controller of `device`, one of `devices`, can still be given, with
+    /// `decks` decks in use.
+    pub fn usual_cables(&self, device: &Device, devices: &[Device], decks: usize) -> Vec<Cable> {
         let Some(controller) = known_controller(device) else { return Vec::new() };
-        let mut cables = self.usual_controls(controller, decks);
-        cables.extend(self.usual_sound(device, controller));
+        let mut cables = self.usual_controls(controller, devices, decks);
+        cables.extend(self.usual_sound(device, controller, devices));
         cables
     }
 
@@ -68,7 +78,8 @@ impl Rig {
     /// play the sound first, and gives them back. What the DJ has cabled already is left as it is.
     pub fn cable_those_met(&mut self, devices: &[Device], decks: usize) -> Vec<Cabled> {
         let mut met: Vec<_> = to_meet(devices).collect();
-        met.sort_by_key(|(device, c)| Reverse((!self.usual_sound(device, c).is_empty(), c.decks.len())));
+        let plays = |device: &Device, c: &Controller| !self.usual_sound(device, c, devices).is_empty();
+        met.sort_by_key(|(device, c)| Reverse((plays(device, c), c.decks.len())));
         let mut cabled = Vec::new();
         for (device, controller) in met {
             let new_controls = controller.port.is_some()
@@ -79,10 +90,10 @@ impl Rig {
                 && !self.sounds(&device.key);
             let mut cables = Vec::new();
             if new_controls {
-                cables.extend(self.usual_controls(controller, decks));
+                cables.extend(self.usual_controls(controller, devices, decks));
             }
             if new_card {
-                cables.extend(self.usual_sound(device, controller));
+                cables.extend(self.usual_sound(device, controller, devices));
             }
             if !cables.is_empty() {
                 self.cables.extend(cables.iter().cloned());
@@ -92,11 +103,13 @@ impl Rig {
         cabled
     }
 
-    /// Each deck of `controller` to that of the same place if no controller drives it, in use or
-    /// not, else to the first in use left alone; the rest to the mixer, unless one is there.
-    fn usual_controls(&self, controller: &Controller, decks: usize) -> Vec<Cable> {
+    /// Each deck of `controller` to that of the same place if no controller there drives it, in use
+    /// or not, else to the first in use left alone; the rest to the mixer, unless one is there.
+    fn usual_controls(&self, controller: &Controller, devices: &[Device], decks: usize) -> Vec<Cable> {
+        let there: Vec<&Cable> =
+            self.cables.iter().filter(|c| c.controller().is_some() && is_there(c, devices)).collect();
         let mut driven: Vec<u8> = Vec::new();
-        for cable in self.cables.iter().filter(|c| c.controller().is_some()) {
+        for cable in &there {
             if let Sink::Deck { deck } = cable.to {
                 driven.push(deck);
             }
@@ -114,24 +127,25 @@ impl Rig {
             }
         }
         let mixer = Cable { from: from(ControlPart::Mixer), to: Sink::Mixer };
-        if controller.mixer && self.cables.iter().all(|c| c.to != Sink::Mixer) {
+        if controller.mixer && !laid(&mixer.from) && there.iter().all(|c| c.to != Sink::Mixer) {
             cables.push(mixer);
         }
         cables
     }
 
     /// The master to the first outputs of `device`, where a controller has its speakers, if nothing
-    /// plays yet; the headphones to the next if they are nowhere, unless the DJ's own mixer has them.
-    fn usual_sound(&self, device: &Device, controller: &Controller) -> Vec<Cable> {
+    /// there plays it; the headphones to the next if they are nowhere there. Neither if the DJ's own
+    /// mixer mixes.
+    fn usual_sound(&self, device: &Device, controller: &Controller, devices: &[Device]) -> Vec<Cable> {
         let Some(driver) = device.driver(self.setup_of(&device.key).driver) else { return Vec::new() };
-        let plays = |of: fn(&Source) -> bool| {
-            self.cables.iter().any(|c| matches!(c.to, Sink::Output { .. }) && of(&c.from))
-        };
-        let silent = !plays(|from| !matches!(from, Source::Headphones));
-        let mixes = silent || plays(|from| matches!(from, Source::Master | Source::Booth));
+        let played = self.cables.iter().filter(|c| matches!(c.to, Sink::Output { .. }));
+        let apart = played.clone().any(|c| matches!(c.from, Source::Deck { .. }));
+        let there = |of: fn(&Source) -> bool| played.clone().any(|c| of(&c.from) && is_there(c, devices));
+        let master = there(|from| matches!(from, Source::Master | Source::Booth));
+        let headphones = there(|from| *from == Source::Headphones);
         let usual = [
-            (Source::Master, Span::pair(0), silent),
-            (Source::Headphones, Span::pair(1), mixes && !plays(|from| *from == Source::Headphones)),
+            (Source::Master, Span::pair(0), !apart && !master),
+            (Source::Headphones, Span::pair(1), !headphones && (!apart || master)),
         ];
         usual
             .into_iter()
@@ -195,7 +209,7 @@ mod tests {
         assert!(rig.cable_those_met(&there, 2).is_empty());
         rig.cables.clear();
         assert!(!rig.meets(&there) && rig.cable_those_met(&there, 2).is_empty(), "cut by the DJ");
-        assert_eq!(drawn(&rig.usual_cables(&there[1], 2)), FLX4, "for the DJ to ask for");
+        assert_eq!(drawn(&rig.usual_cables(&there[1], &there, 2)), FLX4, "for the DJ to ask for");
         rig.forget(&DeviceKey::new("flx4"));
         assert_eq!(laid(&rig.cable_those_met(&there, 2)), FLX4, "forgotten, it is new again");
     }
@@ -221,7 +235,7 @@ mod tests {
         rig.connect(Source::Master, out("flx4", 0), 2).unwrap();
         let there = [controller("flx4", 4)];
         assert_eq!(laid(&rig.cable_those_met(&there, 2)), FLX4[..3], "its controls alone were not");
-        assert_eq!(drawn(&rig.usual_cables(&there[0], 2)), FLX4[4..]);
+        assert_eq!(drawn(&rig.usual_cables(&there[0], &there, 2)), FLX4[4..]);
     }
 
     #[test]
@@ -241,7 +255,8 @@ mod tests {
             for (from, to) in cables {
                 rig.connect(from.clone(), to.clone(), 2).unwrap();
             }
-            let laid = laid(&rig.cable_those_met(&[controller("flx4", 4)], 2));
+            let there = [card("umc", 4, 4), controller("flx4", 4)];
+            let laid = laid(&rig.cable_those_met(&there, 2));
             assert_eq!(laid[..3], FLX4[..3]);
             laid[3..].to_vec()
         };
@@ -252,6 +267,23 @@ mod tests {
             headphones(&[(Source::Deck { deck: 0 }, out("umc", 0))]).is_empty(),
             "the DJ's mixer has them"
         );
+    }
+
+    #[test]
+    fn one_that_takes_the_place_of_another_gets_all_its_cables() {
+        let mut rig = Rig::default();
+        rig.cable_those_met(&[controller("sb2", 4)], 2);
+        let there = [controller("flx4", 4)];
+        assert_eq!(laid(&rig.cable_those_met(&there, 2)), FLX4, "the other away holds nothing back");
+        assert_eq!(rig.cables.len(), 2 * FLX4.len(), "and keeps its own");
+        assert!(rig.usual_cables(&there[0], &there, 2).is_empty());
+    }
+
+    #[test]
+    fn a_mixer_of_the_djs_keeps_the_sound_even_with_its_card_away() {
+        let mut rig = Rig::default();
+        rig.connect(Source::Deck { deck: 0 }, out("umc", 0), 2).unwrap();
+        assert_eq!(laid(&rig.cable_those_met(&[controller("flx4", 4)], 2)), FLX4[..3]);
     }
 
     #[test]
@@ -289,7 +321,7 @@ mod tests {
         let mut rig = Rig::default();
         let mut unknown = controller("grid", 0);
         unknown.controller.as_mut().unwrap().taught = Some(3);
-        assert!(rig.usual_cables(&unknown, 2).is_empty());
+        assert!(rig.usual_cables(&unknown, std::slice::from_ref(&unknown), 2).is_empty());
         assert!(rig.cable_those_met(&[unknown], 2).is_empty());
     }
 }

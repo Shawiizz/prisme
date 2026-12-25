@@ -70,7 +70,7 @@ pub async fn rig_cable(app: AppHandle, device: DeviceKey) -> AppResult<()> {
         let (devices, decks) = (state.rig_devices(), state.decks_in_use());
         let device = devices.iter().find(|d| d.key == device)?;
         state.edit_rig(|rig| {
-            let cables = rig.usual_cables(device, decks);
+            let cables = rig.usual_cables(device, &devices, decks);
             rig.cables.extend(cables);
         });
         device.controller.as_ref().map(|c| c.key.clone())
