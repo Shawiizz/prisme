@@ -54,10 +54,7 @@ habitude ; une exception se discute, puis s'écrit ici.
 - `latest.json` est le seul fichier sans version dans son nom.
 - Les mises à jour sont celles de Prisme (`crates/prisme-update`) : téléchargées en
   arrière-plan, vérifiées avec la clé des versions, mises à la place de la version qui tourne
-  et ouvertes au prochain lancement, sans installateur. Sur Windows, l'installateur Prisme est
-  aussi signé : les versions d'avant 0.7 le lancent comme leur mise à jour (`/UPDATE`), et il
-  efface ce que NSIS avait laissé. Ce passage disparaîtra quand plus aucune installation d'avant
-  0.7 ne restera.
+  et ouvertes au prochain lancement, sans installateur.
 
 ## 4. Modèles de séparation
 
@@ -71,13 +68,13 @@ habitude ; une exception se discute, puis s'écrit ici.
 
 | Donnée | Version | Règle |
 | --- | --- | --- |
-| Bibliothèque (SQLite) | `PRAGMA user_version` | une migration par changement, jamais modifiée une fois publiée |
-| Réglages (`preferences.json`) | aucune | un champ nouveau a une valeur par défaut ; un champ renommé se migre une fois |
+| Bibliothèque (SQLite) | `PRAGMA user_version` | un seul schéma, dont le numéro monte à chaque changement ; une bibliothèque d'un autre numéro est mise de côté, jamais effacée, et une neuve commence |
+| Réglages (`preferences.json`) | aucune | un champ absent prend sa valeur par défaut, un champ inconnu est ignoré |
 | Profils de contrôleurs | `format` + `revision` | `format` monte quand le lecteur change ; `revision` à chaque modification du fichier |
 | Session, crash recovery | aucune | jetable : illisible = ignorée |
 
-Prisme est maintenant installé chez d'autres DJ : une version publiée ne perd jamais les
-données de la précédente.
+Aucune rétrocompatibilité : quand un format change, l'ancien n'est plus lu, et rien dans le code
+ne le convertit.
 
 ## 6. Code et commits
 
