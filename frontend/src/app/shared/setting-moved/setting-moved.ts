@@ -184,8 +184,9 @@ function level(letter: string | null, group: string, name: string, at: number): 
       margin-left: -1px;
       background: var(--pr-text-2);
     }
+    /* as wide as the widest it reads ("+12.0 dB"), so that the bar stays where it is */
     .reads {
-      min-width: 6ch;
+      min-width: 8ch;
       text-align: right;
       font-size: 15px;
       font-weight: 600;
