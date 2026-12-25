@@ -7,7 +7,7 @@ sidebar:
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-The sound cards and controllers are cabled on one screen, **Connections**: a patchbay with your devices on the sides and Prisme in the middle. A controller Prisme knows gets its cables the first time you plug it in; you draw all the others. Until something Prisme plays goes to an output, you hear nothing, and Prisme opens on this screen when it starts.
+The sound cards and controllers are cabled on one screen, **Connections**: a patchbay with your devices on the sides and Prisme in the middle. A controller Prisme knows gets its cables the first time you plug it in; you draw all the others. Until something Prisme plays goes to an output, you hear nothing, and **No output is cabled** blinks at the top of the screen.
 
 ## Connections
 
@@ -85,7 +85,7 @@ The cables say who mixes. There is nothing to choose.
 
 With a hardware mixer, your headphones are on the mixer. Prisme's **Headphones** can still play the [preview](/docs/mixer/headphones/#the-preview-player) of the library.
 
-Press **Mixing**, in Prisme, for the mixer's settings: **Crossfader curve** (**Smooth** or **Sharp**), **Master limiter**, **Talkover** and **Recording format** (**FLAC** or **WAV**). With a hardware mixer, only the recording format is left.
+Press **Mixing**, in Prisme, for the mixer's settings: **EQ knobs, full left** (**Silence** or **−26 dB**), **Crossfader curve** (**Smooth** or **Sharp**), **Master limiter**, **Talkover** and **Recording format** (**FLAC** or **WAV**). With a hardware mixer, only the recording format is left.
 
 ## Headphones and booth
 
@@ -185,7 +185,7 @@ The chip in the title bar tells how the sound is doing. Press it to open **Conne
 | Chip | Meaning |
 | --- | --- |
 | Green dot, **Connections** | The audio runs. Rest the pointer on it for the driver and the device. |
-| **No output is cabled** | Nothing Prisme plays goes to an output: you hear nothing. |
+| **No output is cabled**, blinking | Nothing Prisme plays goes to an output: you hear nothing. Press it to cable one. |
 | **… is unplugged** | A device you cabled is missing. Its cables wait for it. |
 | **… is not used: its driver does not run beside the other cards** | That card does not open beside the others. |
 | **The inputs of … do not open** | The card plays, and nothing comes in by it. Another program holds its inputs, or Windows or macOS does not let Prisme use the microphone, which any input is to them. |

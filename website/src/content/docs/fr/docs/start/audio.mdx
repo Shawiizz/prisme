@@ -7,7 +7,7 @@ sidebar:
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Les cartes son et les contrôleurs se relient sur un seul écran, **Branchements** : un tableau de fils, avec vos appareils sur les côtés et Prisme au milieu. Un contrôleur que Prisme connaît reçoit ses fils la première fois que vous le branchez ; vous tirez tous les autres. Tant que rien de ce que joue Prisme ne va à une sortie, vous n’entendez rien, et Prisme s’ouvre sur cet écran au démarrage.
+Les cartes son et les contrôleurs se relient sur un seul écran, **Branchements** : un tableau de fils, avec vos appareils sur les côtés et Prisme au milieu. Un contrôleur que Prisme connaît reçoit ses fils la première fois que vous le branchez ; vous tirez tous les autres. Tant que rien de ce que joue Prisme ne va à une sortie, vous n’entendez rien, et **Aucune sortie reliée** clignote en haut de l’écran.
 
 ## Branchements
 
@@ -85,7 +85,7 @@ Ce sont les fils qui disent qui mixe. Il n’y a rien à choisir.
 
 Avec une vraie table, votre casque est sur la table. Le **Casque** de Prisme peut toujours jouer l’[écoute au casque](/fr/docs/mixer/headphones/#écoute-au-casque) de la bibliothèque.
 
-Appuyez sur **Mixage**, dans Prisme, pour les réglages de la table : **Courbe du crossfader** (**Douce** ou **Franche**), **Limiteur du master**, **Talkover** et **Format d’enregistrement** (**FLAC** ou **WAV**). Avec une vraie table, il ne reste que le format d’enregistrement.
+Appuyez sur **Mixage**, dans Prisme, pour les réglages de la table : **Potards d’EQ à fond à gauche** (**Silence** ou **−26 dB**), **Courbe du crossfader** (**Douce** ou **Franche**), **Limiteur du master**, **Talkover** et **Format d’enregistrement** (**FLAC** ou **WAV**). Avec une vraie table, il ne reste que le format d’enregistrement.
 
 ## Casque et retour cabine
 
@@ -185,7 +185,7 @@ La pastille de la barre de titre dit comment va le son. Appuyez dessus pour ouvr
 | Pastille | Signification |
 | --- | --- |
 | Point vert, **Branchements** | L’audio tourne. Posez le pointeur dessus pour voir le pilote et l’interface. |
-| **Aucune sortie reliée** | Rien de ce que joue Prisme ne va à une sortie : vous n’entendez rien. |
+| **Aucune sortie reliée**, qui clignote | Rien de ce que joue Prisme ne va à une sortie : vous n’entendez rien. Appuyez dessus pour en relier une. |
 | **… : débranché** | Un appareil que vous avez relié est absent. Ses fils l’attendent. |
 | **… ne s’ouvre pas en même temps que les autres** | Cette carte ne s’ouvre pas à côté des autres. |
 | **Les entrées de … ne s’ouvrent pas** | La carte joue, mais rien n’y entre. Un autre logiciel tient ses entrées, ou Windows ou macOS refuse le micro à Prisme : pour eux, toute entrée est un micro. |

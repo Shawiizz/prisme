@@ -45,7 +45,7 @@ mirrored. The knobs sit at the top, each named under it, the headphones key and 
 | Control | What it does |
 | --- | --- |
 | **HIGH**, **MID**, **LOW** | The 3-band EQ. Click a band's name to kill it. |
-| **TRIM** | Gain before the EQ, from −12 dB to +12 dB. |
+| **TRIM** | Gain before the EQ, from silence to +12 dB. |
 | **FILTER** | One knob, two filters: a low-pass turned left, a high-pass turned right, nothing in the middle. See [Filter](#filter). |
 | **CUE** | Sends the deck to the headphones. See [Headphones](/docs/mixer/headphones/). |
 | **STEM** | Swaps the trim and EQ knobs for the levels of the deck's stems, **FILTER** staying. See [Stems](/docs/sound/stems/#the-stem-levels). |
@@ -66,8 +66,8 @@ that way shows over the waveforms while it moves, with its value.
 
 ### Trim
 
-Trim sets how loud the track comes into the channel, from −12 dB to +12 dB, flat in the middle. Use
-it to match a quiet track to a loud one before you touch the EQ. With [auto gain](#auto-gain) on,
+Trim sets how loud the track comes into the channel, from silence full left to +12 dB, flat in the
+middle. Use it to match a quiet track to a loud one before you touch the EQ. With [auto gain](#auto-gain) on,
 which it is unless you turned it off, you rarely need it.
 
 ### EQ and kills
@@ -78,6 +78,9 @@ The EQ splits the sound into three bands, crossing at 250 Hz and 3 kHz, like an 
 - Turned right, it rises up to +6 dB.
 - Turned left, it falls, to nearly −40 dB just before the end; at the very end the band is gone
   (`−∞ dB`).
+
+Prefer the EQ of a club mixer, which never removes a band? In [Connections](/docs/start/audio/), press **Mixing** and set
+**EQ knobs, full left** to **−26 dB** instead of **Silence**. The kills still remove their band.
 
 A **kill** removes a band at once and brings it back as it was. Click the name under the knob
 (**HIGH**, **MID** or **LOW**): it lights while the band is killed, and the knob keeps its position for
