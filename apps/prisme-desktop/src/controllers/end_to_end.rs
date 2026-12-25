@@ -693,7 +693,12 @@ fn a_jog_wheel_spun_back_and_let_go_takes_the_track_with_it_until_it_slows() {
 /// A Pioneer DDJ-FLX4's port and keys: its left deck on channel 1, Beat FX on channels 5 and 6.
 const FLX4: &str = "DDJ-FLX4";
 const FLX4_PAD_FX_1: [u8; 2] = [0x90, 30];
-const FLX4_PAD_ECHO_B: [u8; 2] = [0x99, 16];
+/// The first of eight pads in each mode of the effects: the left deck's, then under SHIFT, and the
+/// right deck's.
+const FLX4_PADS_FX_1: [u8; 2] = [0x97, 16];
+const FLX4_PADS_FX_1_SHIFTED: [u8; 2] = [0x98, 16];
+const FLX4_PADS_FX_2: [u8; 2] = [0x97, 80];
+const FLX4_PADS_FX_1_B: [u8; 2] = [0x99, 16];
 const FLX4_CHANNEL_1: [u8; 2] = [0x94, 16];
 const FLX4_CHANNEL_2: [u8; 2] = [0x95, 17];
 const FLX4_BEAT_FX: [u8; 2] = [0x94, 71];
@@ -712,6 +717,43 @@ fn a_pad_mode_key_is_answered_so_that_the_controller_changes_its_pads() {
     flx4.send(&[FLX4_PAD_FX_1[0], FLX4_PAD_FX_1[1], 0x7f]);
     assert_eq!(flx4.shown(FLX4_PAD_FX_1), Some(0x7f));
     assert_eq!(told(&flx4.bench), ["ui-action"], "the pads on the screen change too");
+}
+
+#[test]
+fn each_pad_of_effects_plays_its_own_while_held_and_is_lit() {
+    let flx4 = Midi::plugged(FLX4);
+    let bench = &flx4.bench;
+    bench.load(0, 60.0, Some(120.0));
+    flx4.tap(FLX4_PLAY);
+    bench.run(1.0);
+    let hold = |[status, first]: [u8; 2], pad: u8, held: bool| {
+        flx4.send(&[status, first + pad, if held { 0x7f } else { 0 }]);
+        bench.run(0.05);
+    };
+    let held = || bench.status(0).pad_fx;
+    for (pads, first) in [(FLX4_PADS_FX_1, 0), (FLX4_PADS_FX_1_SHIFTED, 8)] {
+        for pad in 0..8 {
+            let key = [pads[0], pads[1] + pad];
+            hold(pads, pad, true);
+            assert_eq!(held(), 1 << (first + pad));
+            assert_eq!(flx4.shown(key), Some(0x7f), "{key:?}");
+            hold(pads, pad, false);
+            assert_eq!((held(), flx4.shown(key)), (0, Some(0)), "{key:?}");
+        }
+    }
+
+    // PAD FX 2 starts with slip loops, each taking the place of the one held
+    let looping = || bench.status(0).looping;
+    let slip_loop = |pad: u8, on: bool| hold(FLX4_PADS_FX_2, pad, on);
+    slip_loop(3, true);
+    assert_eq!((looping().rolling, looping().beats), (true, Some(0.5)));
+    slip_loop(0, true);
+    assert_eq!(looping().beats, Some(0.0625));
+    assert_eq!(flx4.shown(FLX4_PADS_FX_2), Some(0x7f));
+    slip_loop(0, false);
+    assert_eq!(looping().beats, Some(0.5));
+    slip_loop(3, false);
+    assert!(!looping().active);
 }
 
 /// Its trim, then its low half.
@@ -875,7 +917,7 @@ fn beat_fx_play_on_the_channel_selected_and_leave_the_pads_effects_alone() {
     flx4.tap(FLX4_BEAT_RIGHT);
     assert_eq!(unit().slots[0].beats, beats * 2.0);
 
-    flx4.send(&[FLX4_PAD_ECHO_B[0], FLX4_PAD_ECHO_B[1], 0x7f]);
-    let pads = lock(&state.decks)[1].fx;
-    assert!(pads.enabled && pads.slots[0].enabled, "deck B's own, though the switch is on 1");
+    flx4.send(&[FLX4_PADS_FX_1_B[0], FLX4_PADS_FX_1_B[1], 0x7f]);
+    flx4.bench.run(0.1);
+    assert_eq!(flx4.bench.status(1).pad_fx, 1, "deck B's own, though the switch is on 1");
 }

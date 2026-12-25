@@ -606,23 +606,23 @@
       "format": 5
     },
     "pioneer-ddj-400.json": {
-      "sha256": "444dedc81b6845e9dd8a8a5eedacb0ee023d48915180b87dd97ed773f8ce9876",
-      "revision": 8,
+      "sha256": "875bf1577f1e91c17eb8a2f26185f8a4b6fc4eac37e97e86f5003e68a1688530",
+      "revision": 9,
       "format": 6
     },
     "pioneer-ddj-flx10.json": {
-      "sha256": "c782ba9907079d78fed94798eee16ac813d91d87b434409124f8ffd331b2a21b",
-      "revision": 5,
+      "sha256": "c1aba4dfad4a1af11b6e2c8ed941d7784d95e5c0defe9ba9fa10509ace15e510",
+      "revision": 6,
       "format": 6
     },
     "pioneer-ddj-flx2.json": {
-      "sha256": "8b284058221dcdaccfca723399dd1f99ef6d4730fc1a746d4e1225e821b39580",
-      "revision": 5,
-      "format": 5
+      "sha256": "65be18e64a20328b36d208937b95c993a073d96826b1b5e3a0927019ab0c03bb",
+      "revision": 6,
+      "format": 6
     },
     "pioneer-ddj-flx4.json": {
-      "sha256": "39d0c7495f9deab3d2a1ca25319eb3b2a7dcf5817bda6ce316c5f3a89931ecc7",
-      "revision": 9,
+      "sha256": "e4d7888f959b3c57a19b3f8be473de348c8bc7cc53ea1ed0425a24330349a9ab",
+      "revision": 10,
       "format": 6
     },
     "pioneer-ddj-sb.json": {
@@ -631,8 +631,8 @@
       "format": 6
     },
     "pioneer-ddj-sb2.json": {
-      "sha256": "1bbcb1f6220eeb81f53c8bf463ab350eafa1deb549e13b56a0f2d384de6bff35",
-      "revision": 10,
+      "sha256": "384f2ccaeba15b4fd441bda655f861cb43d8b2464464d4910e83d1348850099a",
+      "revision": 11,
       "format": 6
     },
     "pioneer-ddj-sb3.json": {

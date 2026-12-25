@@ -1827,7 +1827,7 @@
     "verified": false
   },
   {
-    "controls": 184,
+    "controls": 260,
     "credits": "From the Pioneer DDJ-400 mapping of Mixxx by Warker, nschloe, dj3730, jusko, tiesjan (GPL-2.0-or-later).",
     "file": "pioneer-ddj-400.json",
     "hid": false,
@@ -1855,7 +1855,7 @@
     "verified": false
   },
   {
-    "controls": 271,
+    "controls": 287,
     "credits": "From the Pioneer DDJ-FLX4 mapping of Mixxx by Robert904 (GPL-2.0-or-later).",
     "file": "pioneer-ddj-flx4.json",
     "hid": false,
@@ -1869,7 +1869,7 @@
     "verified": false
   },
   {
-    "controls": 926,
+    "controls": 950,
     "credits": "From the list of MIDI messages of the DDJ-FLX10 by AlphaTheta.",
     "file": "pioneer-ddj-flx10.json",
     "hid": false,

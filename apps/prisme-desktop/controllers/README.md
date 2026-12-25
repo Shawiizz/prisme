@@ -231,8 +231,9 @@ own channels in four-deck mode, as the controller sends them.
 - Pads, as the controller pages them: hot cues 1-4 and 5-8, deleted under shift; auto loop (1, 2, 4
   and 8 beats; shifted: 1/16, 1/8, 1/4 and 1/2); manual loop (in and out, which give their edge to the
   jog wheel while the loop plays, exit, halve; shifted: the loop moved back or ahead by its length, its
-  start again, double); rolls 1/16 to 8; the eight effects of the third slot while held; sampler
-  (play, stop under shift, load, eject under shift).
+  start again, double); rolls 1/16 to 8 (PAD FX 1 in rekordbox, ROLL on the key); the effects 1-4 and
+  5-8 of PAD FX 1 while held (PAD FX 2 in rekordbox); sampler (play, stop under shift, load, eject
+  under shift).
 - Auto DJ keys: skip on the left, on/off on the right. Level meters per deck, red at clip.
 
 Left out: the fader start under shift, the gradual return of the tempo, the focused effect's
@@ -241,11 +242,14 @@ skin's panels, the meters twinkling under Auto DJ.
 
 ## Pioneer DDJ-FLX4 and DDJ-400
 
+- The effects of the pads are `padfx1` to `padfx32`, in the order rekordbox has them: PAD FX 1 (1-8),
+  the same under shift (9-16), PAD FX 2 (17-24) and the same (25-32), on the DDJ-FLX2 and the DDJ-FLX10
+  too.
 - Pads: the DDJ-FLX4 changes its pads only once the software sent the message of the mode key back:
   its driver does (`DdjFlx4`, in `pioneer.rs`). Its mode keys do `pads.<mode>` too: the pads of the
   deck on the screen follow.
 - BEAT FX is the effect unit of Prisme's mixer (`unit.*`), on the deck or the decks CH SELECT points
-  at; the pads' effects are the deck's own chain, whatever CH SELECT.
+  at; the pads' effects are the deck's own, whatever CH SELECT.
 - IN and OUT blink while a loop plays; pressed then, or under shift, they give their edge to the jog
   wheel, blinking faster until pressed again. A loop of four beats is 4 BEAT/EXIT on the DDJ-FLX4, IN
   held for a second on the DDJ-400, which sends it as a key of its own.
