@@ -142,16 +142,26 @@
 
 // the platter and its tempo fader, one control
 .turntable {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-auto-flow: column;
+  align-content: center;
+  align-items: start;
   gap: 8px;
-  > * {
-    flex: none;
-  }
 }
 app-deck-pitch {
   width: 16px;
   height: var(--platter);
+}
+
+// the platter over the keys that push it; beside them where it takes the height there is
+.disc {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+:host(.no-pads) .disc {
+  grid-auto-flow: column;
+  align-items: center;
 }
 
 // the platter: how much of the track has played around it, a dot at the position, its tempo
@@ -285,7 +295,12 @@ app-deck-pitch {
   > * {
     direction: ltr;
   }
-  .turntable {
-    flex-direction: row-reverse;
+  .turntable,
+  .disc {
+    direction: rtl;
+  }
+  app-deck-pitch,
+  .disc > * {
+    direction: ltr;
   }
 }

@@ -20,6 +20,7 @@ import { everyFrame } from '../../../shared/frames';
 import { ViewService } from '../../../core/services/view.service';
 import { Press } from '../../../shared/press';
 import { DeckPitch } from '../deck-pitch/deck-pitch';
+import { PushKeys } from '../push-keys/push-keys';
 import { formatPitch } from '../../../shared/time';
 
 /** The fraction digits of a tempo read ("124.00"): what is set smaller beside its whole. */
@@ -27,8 +28,8 @@ const BPM_FRACTION = 3;
 
 /**
  * The right of a deck's third band, how it is played: its loop keys, who drives it, CUE and
- * PLAY, the platter with its tempo and the keys of slip, quantize and key lock. On a record
- * that drives the deck, CUE and PLAY are the record's.
+ * PLAY, the platter with its tempo and the keys that push it, those of slip, quantize and key
+ * lock. On a record that drives the deck, CUE, PLAY and the pushes are the record's.
  */
 /** A record at 33⅓ turns a minute. */
 const RECORD_DEGREES_PER_S = 200;
@@ -50,7 +51,7 @@ export function ringStep(played: number): number {
     '[class.no-loop]': '!view.loops()',
     '[class.no-pads]': '!view.pads()',
   },
-  imports: [AssignTarget, DeckPitch, Press, TPipe],
+  imports: [AssignTarget, DeckPitch, Press, PushKeys, TPipe],
 })
 export class DeckPlay {
   readonly deck = input.required<number>();

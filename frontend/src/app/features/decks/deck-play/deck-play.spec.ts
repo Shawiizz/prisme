@@ -68,6 +68,24 @@ describe('DeckPlay', () => {
     expect(shown({ vinylEnabled: true }).element.querySelectorAll('.ring').length).toBe(0);
   });
 
+  it('slows the deck down and speeds it up by the arrows under the platter, but a record', () => {
+    const { engine, element } = shown();
+    const press = vi.spyOn(engine, 'press').mockResolvedValue(true);
+    const arrows = element.querySelectorAll<HTMLElement>('app-push-keys button');
+    expect([...arrows].map((a) => a.getAttribute('aria-label'))).toEqual([
+      'Slower and slower while held, then backwards',
+      'Faster and faster while held',
+    ]);
+    arrows[1].click();
+    expect(press.mock.calls).toEqual([
+      [0, 'push.faster'],
+      [0, 'push.faster', false],
+    ]);
+
+    TestBed.resetTestingModule();
+    expect(shown({ vinylEnabled: true }).element.querySelector('app-push-keys')).toBeNull();
+  });
+
   it('shows PLAY as a pause while the deck plays', () => {
     const { element } = shown({}, { playing: true });
     const play = element.querySelectorAll('.ring')[1];
