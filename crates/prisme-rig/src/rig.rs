@@ -5,8 +5,7 @@ use crate::ports::{Cable, ControlPart, Refusal, Sink, Source};
 use crate::usual::Met;
 use prisme_audio_io::Backend;
 use prisme_control::Wires;
-use serde::de::IgnoredAny;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// How many devices are remembered, those with a cable aside.
@@ -24,13 +23,10 @@ pub struct Position {
 #[serde(default, rename_all = "camelCase")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "RigState"))]
 pub struct Rig {
-    #[serde(deserialize_with = "those_read")]
     pub cables: Vec<Cable>,
     /// What was chosen of each device: its driver, its period.
-    #[serde(deserialize_with = "setups_read")]
     pub setups: BTreeMap<DeviceKey, Setup>,
     /// The devices met, the last first.
-    #[serde(deserialize_with = "those_read")]
     pub known: Vec<Known>,
     /// The controllers met, whose usual cables are not laid by themselves again.
     pub met: Met,
@@ -38,33 +34,6 @@ pub struct Rig {
     pub simulated: bool,
     /// Where the nodes of the schematic are, by name.
     pub layout: BTreeMap<String, Position>,
-}
-
-/// A thing kept of the rig, which another version of Prisme may have written otherwise: one that
-/// cannot be read does not take the others with it.
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Kept<T> {
-    Read(T),
-    Unknown(IgnoredAny),
-}
-
-impl<T> Kept<T> {
-    fn read(self) -> Option<T> {
-        match self {
-            Kept::Read(thing) => Some(thing),
-            Kept::Unknown(_) => None,
-        }
-    }
-}
-
-fn those_read<'de, D: Deserializer<'de>, T: Deserialize<'de>>(kept: D) -> Result<Vec<T>, D::Error> {
-    Ok(Vec::<Kept<T>>::deserialize(kept)?.into_iter().filter_map(Kept::read).collect())
-}
-
-fn setups_read<'de, D: Deserializer<'de>>(kept: D) -> Result<BTreeMap<DeviceKey, Setup>, D::Error> {
-    let kept = BTreeMap::<DeviceKey, Kept<Setup>>::deserialize(kept)?;
-    Ok(kept.into_iter().filter_map(|(device, setup)| Some((device, setup.read()?))).collect())
 }
 
 impl Rig {
@@ -234,18 +203,13 @@ mod tests {
     }
 
     #[test]
-    fn the_cables_kept_are_read_again_but_those_of_another_version() {
+    fn a_rig_kept_is_read_again() {
         let mut rig = rig([(Source::Master, out("flx4", 0)), (deck_of("flx4", 0), Sink::Deck { deck: 0 })]);
         rig.observe(&[controller("flx4", 4), card("umc", 4, 4)]);
         rig.set_driver(&DeviceKey::new("flx4"), Some(Backend::Asio));
-        let mut kept = serde_json::to_value(&rig).unwrap();
-        assert_eq!(serde_json::from_value::<Rig>(kept.clone()).unwrap(), rig);
-        kept["cables"][1]["to"]["kind"] = "teleport".into();
-        kept["known"][0]["controller"]["access"] = "elsewhere".into();
-        kept["setups"]["flx4"]["driver"] = "telepathy".into();
-        let read: Rig = serde_json::from_value(kept).unwrap();
-        assert_eq!((&read.cables[..], read.known.len()), (&rig.cables[..1], rig.known.len() - 1));
-        assert!(read.setups.is_empty());
+        rig.cable_those_met(&[controller("flx4", 4)], 2);
+        let kept = serde_json::to_string(&rig).unwrap();
+        assert_eq!(serde_json::from_str::<Rig>(&kept).unwrap(), rig);
     }
 
     #[test]
