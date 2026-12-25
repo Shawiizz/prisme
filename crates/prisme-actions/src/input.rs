@@ -275,7 +275,7 @@ fn stepped(target: &Target) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::scales::{eq_gain, eq_knob, live_gain, live_knob};
+    use crate::scales::{eq_gain, eq_knob, live_gain, live_knob, EqCut};
 
     fn target(id: &str) -> Target {
         id.parse().unwrap()
@@ -382,7 +382,8 @@ mod tests {
     #[test]
     fn an_eq_band_and_a_live_input_come_back_from_their_silent_end() {
         type Scale = fn(f32) -> f32;
-        let scales: [(Scale, Scale, f32); 2] = [(eq_gain, eq_knob, 0.5), (live_gain, live_knob, 0.75)];
+        let eq: (Scale, Scale) = (|knob| eq_gain(knob, EqCut::Whole), |gain| eq_knob(gain, EqCut::Whole));
+        let scales: [(Scale, Scale, f32); 2] = [(eq.0, eq.1, 0.5), (live_gain, live_knob, 0.75)];
         for (gain_of, knob_of, to) in scales {
             let mut fader = (0.0, SilentEnd::default());
             let position = |(gain, memory): &(f32, SilentEnd)| memory.position(knob_of(*gain));
@@ -399,11 +400,11 @@ mod tests {
         let (mut gain, mut memory) = (0.0, SilentEnd::default());
         let band = target("deck1.eq.low");
         for _ in 0..4 {
-            let position = Some(memory.position(eq_knob(gain)));
+            let position = Some(memory.position(eq.1(gain)));
             let step = Input::Steps { steps: 1.0, step: None };
             if let Some(Given::Value(v)) = inputs.resolve("DDJ", &band, step, position, true) {
-                gain = eq_gain(v);
-                memory.give(v, eq_knob(gain));
+                gain = eq.0(v);
+                memory.give(v, eq.1(gain));
             }
         }
         assert!(gain > 0.0);

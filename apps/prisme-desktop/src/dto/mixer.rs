@@ -4,6 +4,7 @@ use crate::actions::{fx, general};
 use crate::dto::{FxChainName, FxUnitDto};
 use crate::state::{lock, AppState};
 use prisme_actions::knobs::{self, MixerKnobs};
+use prisme_actions::scales::EqCut;
 use prisme_actions::switch::LiveSource;
 use prisme_actions::view::View;
 use prisme_engine::{CrossfaderCurve, RecordSource, MAX_DECKS};
@@ -98,6 +99,8 @@ pub struct MixerStateDto {
     pub knobs: MixerKnobs,
     /// Headphones: the cue on the left and the master on the right.
     pub split_cue: bool,
+    /// What the EQ knobs do full left.
+    pub eq_cut: EqCut,
     pub crossfader_curve: CrossfaderCurve,
     /// The crossfader's sides swapped.
     pub crossfader_reverse: bool,
@@ -118,6 +121,7 @@ impl MixerStateDto {
         Self {
             knobs: knobs::mixer(view),
             split_cue: mixer.split_cue,
+            eq_cut: mixer.eq_cut,
             crossfader_curve: mixer.crossfader_curve,
             crossfader_reverse: mixer.crossfader_reverse,
             limiter: mixer.limiter,

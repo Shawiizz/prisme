@@ -270,9 +270,10 @@ impl Performing<'_> {
             DeckAction::Volume => mixer::set_volume(state, deck, at),
             DeckAction::Trim => mixer::set_trim(state, deck, trim_gain(at)),
             DeckAction::Eq(band) => {
-                let gain = eq_gain(at);
+                let cut = state.preferences.read(|p| p.mixer.eq_cut);
+                let gain = eq_gain(at, cut);
                 mixer::set_eq(state, deck, band, gain)?;
-                self.memory().faders.give_silent_end(&target, at, eq_knob(gain));
+                self.memory().faders.give_silent_end(&target, at, eq_knob(gain, cut));
                 state.moved(Section::Decks);
                 Ok(())
             }
@@ -729,10 +730,11 @@ mod tests {
 #[cfg(test)]
 mod faders {
     use crate::actions::bench::Bench;
+    use crate::actions::mixer::set_eq_cut;
     use crate::actions::Source;
     use crate::state::lock;
     use prisme_actions::input::Input;
-    use prisme_actions::scales::eq_knob;
+    use prisme_actions::scales::EqCut;
     use prisme_engine::{CrossfaderCurve, OutputRouting, Pairs};
 
     fn close(a: f32, b: f32) -> bool {
@@ -825,7 +827,7 @@ mod faders {
         assert_eq!(bench.position("deck1.eq.low"), Some(0.01));
         bench.press("deck1.eq.low", 0.03).unwrap();
         assert!(lock(&bench.state.decks)[0].strip.eq[0] > 0.0, "a controller's knob there picks it up");
-        assert_eq!(bench.position("deck2.eq.low"), Some(eq_knob(1.0)), "the other deck's");
+        assert_eq!(bench.position("deck2.eq.low"), Some(0.5), "the other deck's");
     }
 
     #[test]
@@ -854,6 +856,20 @@ mod faders {
         let back: Vec<f32> = knob(1.0).into_iter().rev().collect();
         turn(&bench, "mixer.crossfaderCurve", &back);
         assert_eq!(curve(), CrossfaderCurve::Smooth);
+    }
+
+    #[test]
+    fn the_eq_knobs_stay_where_they_stand_as_what_they_do_full_left_changes() {
+        let bench = Bench::new();
+        let low = || lock(&bench.state.decks)[0].strip.eq[0];
+        set(&bench, "deck1.eq.low", 0.0);
+        assert_eq!(low(), 0.0, "gone");
+        set_eq_cut(&bench.state, EqCut::Part).unwrap();
+        assert!((low() - 0.0501).abs() < 1e-4, "26 dB down: {}", low());
+        assert_eq!(bench.position("deck1.eq.low"), Some(0.0));
+        assert_eq!(bench.position("deck1.eq.mid"), Some(0.5), "flat, as it was");
+        set_eq_cut(&bench.state, EqCut::Whole).unwrap();
+        assert_eq!(low(), 0.0);
     }
 
     #[test]

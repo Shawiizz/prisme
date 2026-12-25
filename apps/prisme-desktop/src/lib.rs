@@ -478,6 +478,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::marks::rate_track,
         commands::marks::set_track_color,
         commands::marks::set_track_genre,
+        commands::mixer::set_eq_cut,
         commands::mixer::set_limiter,
         #[cfg(mobile)]
         commands::new_version::check_update,

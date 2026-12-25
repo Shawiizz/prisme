@@ -980,6 +980,11 @@ export type EngineStatus = {
 };
 
 /**
+ * What an EQ knob does to its band full left.
+ */
+export type EqCut = "whole" | "part";
+
+/**
  * What an export to rekordbox wrote.
  */
 export type ExportSummary = { tracks: number; lists: number };
@@ -1645,6 +1650,10 @@ export type MixerState = {
    * Headphones: the cue on the left and the master on the right.
    */
   splitCue: boolean;
+  /**
+   * What the EQ knobs do full left.
+   */
+  eqCut: EqCut;
   crossfaderCurve: CrossfaderCurve;
   /**
    * The crossfader's sides swapped.

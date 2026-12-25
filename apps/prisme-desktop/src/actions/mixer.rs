@@ -6,6 +6,7 @@ use super::take_over;
 use crate::auto_dj::{AutoDj, Takeover};
 use crate::error::AppResult;
 use crate::state::{lock, AppState};
+use prisme_actions::scales::{eq_gain, eq_knob, EqCut};
 use prisme_actions::screen::Drive;
 use prisme_actions::switch::LiveSource;
 use prisme_actions::{engine_band, engine_live, engine_side};
@@ -60,6 +61,20 @@ pub fn set_eq(state: &AppState, deck: usize, band: Band, gain: f32) -> AppResult
         |d| d.strip.eq[band as usize] = gain,
         Command::SetEq { deck, band: engine_band(band), gain },
     )
+}
+
+/// What the EQ knobs do full left, kept for the next start: each stays where it stands, its band at
+/// what it now gives there.
+pub fn set_eq_cut(state: &AppState, cut: EqCut) -> AppResult<()> {
+    let before = state.preferences.read(|p| p.mixer.eq_cut);
+    state.update_preferences(|p| p.mixer.eq_cut = cut);
+    let gains = lock(&state.decks).map(|d| d.strip.eq.map(|gain| eq_gain(eq_knob(gain, before), cut)));
+    for (deck, gains) in gains.into_iter().enumerate() {
+        for (band, gain) in [Band::Low, Band::Mid, Band::High].into_iter().zip(gains) {
+            set_eq(state, deck, band, gain)?;
+        }
+    }
+    Ok(())
 }
 
 /// A band of the deck's EQ cut, or back.

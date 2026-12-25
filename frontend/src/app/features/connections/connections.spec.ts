@@ -94,6 +94,7 @@ describe('Connections', () => {
       rig: found,
       mixer: {
         knobs: { crossfader: { at: 0.5, home: 0.5 } },
+        eqCut: 'whole',
         crossfaderCurve: 'smooth',
         limiter: true,
         talkoverDepthDb: -12,

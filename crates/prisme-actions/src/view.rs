@@ -5,9 +5,10 @@
 
 use crate::input::Faders;
 use crate::perform::PerformView;
+use crate::scales::EqCut;
 use crate::stems::{Separation, StemMix};
 use prisme_analysis::Key;
-use prisme_control::{Band, CueMark, Effect, Side, UnitOn, FX_SLOTS, HOT_CUES, MAX_DECKS};
+use prisme_control::{Band, CueMark, Effect, Side, Target, UnitOn, FX_SLOTS, HOT_CUES, MAX_DECKS};
 use prisme_engine::{DeckStatus, EngineStatus, VinylMode};
 use serde::{Deserialize, Serialize};
 
@@ -193,6 +194,8 @@ pub struct MixerView {
     pub cue_mix: f32,
     pub split_cue: bool,
     pub headphone_gain: f32,
+    /// What the EQ knobs do full left.
+    pub eq_cut: EqCut,
     /// The curve that cuts only at the ends (else the smooth one).
     pub sharp_curve: bool,
     pub crossfader_reverse: bool,
@@ -346,6 +349,7 @@ pub(crate) mod fixtures {
                 cue_mix: 0.0,
                 split_cue: false,
                 headphone_gain: 1.0,
+                eq_cut: EqCut::Whole,
                 sharp_curve: false,
                 crossfader_reverse: false,
                 main_gain: 1.0,

@@ -90,14 +90,14 @@ pub fn mixer(view: &View) -> MixerKnobs {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::scales::{eq_gain, eq_knob, filter_knob, live_gain};
+    use crate::scales::{eq_gain, eq_knob, filter_knob, live_gain, EqCut};
     use crate::view::fixtures::view;
 
     #[test]
     fn a_channels_knobs_stand_and_read_on_their_scales() {
         let mut view = view();
         view.decks[0].strip.trim = 1.0;
-        view.decks[0].strip.eq[2] = eq_gain(1.0);
+        view.decks[0].strip.eq[2] = eq_gain(1.0, EqCut::Whole);
         view.decks[0].strip.filter = -0.5;
         let knobs = strip(&view, 0);
         assert_eq!((knobs.trim.at, knobs.trim.reads), (0.5, Readout::Db(Some(0.0))));
@@ -110,8 +110,8 @@ mod tests {
     fn an_eq_turned_into_its_silent_end_stands_where_it_was_given() {
         let mut view = view();
         let low = Target::Deck(0, DeckAction::Eq(Band::Low));
-        view.decks[0].strip.eq[0] = eq_gain(0.01);
-        view.faders.give_silent_end(&low, 0.01, eq_knob(0.0));
+        view.decks[0].strip.eq[0] = eq_gain(0.01, EqCut::Whole);
+        view.faders.give_silent_end(&low, 0.01, eq_knob(0.0, EqCut::Whole));
         let knob = strip(&view, 0).eq[0];
         assert_eq!((knob.at, knob.reads), (0.01, Readout::Db(None)));
     }

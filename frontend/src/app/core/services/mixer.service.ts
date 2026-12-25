@@ -4,6 +4,7 @@ import type {
   Band,
   ChannelStrip,
   CrossfaderCurve,
+  EqCut,
   LiveSource,
   LiveState,
   MixerKnobs,
@@ -30,6 +31,8 @@ export class MixerService {
   readonly knobs = computed<MixerKnobs>(() => this.told().knobs);
   /** Headphones: the cue on the left and the master on the right, each in mono. */
   readonly splitCue = computed(() => this.told().splitCue);
+  /** What the EQ knobs do full left. */
+  readonly eqCut = computed<EqCut>(() => this.told().eqCut);
   readonly crossfaderCurve = computed<CrossfaderCurve>(() => this.told().crossfaderCurve);
   /** The crossfader's sides swapped: towards the left, the decks on the right come in. */
   readonly crossfaderReverse = computed(() => this.told().crossfaderReverse);
@@ -54,6 +57,10 @@ export class MixerService {
 
   live(source: LiveSource) {
     return source === 'mic' ? this.mic : this.aux;
+  }
+
+  setEqCut(cut: EqCut) {
+    return this.engine.call('set_eq_cut', { cut });
   }
 
   setTalkoverDepth(db: number) {

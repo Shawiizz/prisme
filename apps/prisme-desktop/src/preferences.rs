@@ -1,6 +1,7 @@
 //! What the user chooses once and finds again at the next start.
 
 use crate::dto::SavedFxChain;
+use prisme_actions::scales::EqCut;
 use prisme_engine::MAX_DECKS;
 use prisme_engine::{CrossfaderCurve, Rpm, VinylMode};
 use prisme_timecode::{TimecodeFormat, SERATO_CV02_A};
@@ -465,6 +466,8 @@ pub struct MixerPreferences {
     /// Headphones: the cue on the left and the master on the right, each in mono.
     pub split_cue: bool,
     pub headphone_gain: f32,
+    /// What the EQ knobs do full left.
+    pub eq_cut: EqCut,
     pub crossfader_curve: CrossfaderCurve,
     /// The crossfader's sides swapped.
     pub crossfader_reverse: bool,
@@ -501,6 +504,7 @@ impl Default for MixerPreferences {
             cue_mix: 0.0,
             split_cue: false,
             headphone_gain: 1.0,
+            eq_cut: EqCut::Whole,
             crossfader_curve: CrossfaderCurve::Smooth,
             crossfader_reverse: false,
             limiter: true,
@@ -620,6 +624,7 @@ mod tests {
     fn the_mixer_starts_in_the_middle_and_nothing_of_it_turned_on_but_its_limiter() {
         let mixer = MixerPreferences::default();
         assert!(mixer.limiter);
+        assert_eq!(mixer.eq_cut, EqCut::Whole, "an EQ knob full left removes its band");
         assert_eq!((mixer.balance, mixer.booth_gain), (0.0, 1.0));
         assert!(!mixer.talkover);
         assert!(!mixer.split_cue, "the headphones blend unless split");

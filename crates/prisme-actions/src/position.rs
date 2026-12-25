@@ -89,7 +89,8 @@ fn deck_position(deck: usize, action: DeckAction, seen: &impl Sees) -> Option<f3
         DeckAction::Trim => trim_knob(settings.strip.trim),
         DeckAction::Eq(band) => {
             let target = Target::Deck(deck, action);
-            seen.faders().silent_end(&target).position(eq_knob(settings.strip.eq[band_index(band)]))
+            let gain = settings.strip.eq[band_index(band)];
+            seen.faders().silent_end(&target).position(eq_knob(gain, seen.mixer().eq_cut))
         }
         DeckAction::Filter => filter_knob(settings.strip.filter),
         DeckAction::Position => {
@@ -272,7 +273,7 @@ mod tests {
         v.decks[1].strip.eq[2] = 0.0;
         v.faders.give_silent_end(&target("deck2.eq.high"), 0.01, 0.0);
         assert_eq!(at("deck2.eq.high", &v), Some(0.01));
-        assert_eq!(at("deck1.eq.high", &v), Some(eq_knob(1.0)), "the other deck's");
+        assert_eq!(at("deck1.eq.high", &v), Some(0.5), "the other deck's");
         v.mixer.aux.level = 0.0;
         v.faders.give_silent_end(&target("mixer.aux"), 0.015, live_knob(0.0));
         assert_eq!(at("mixer.aux", &v), Some(0.015));

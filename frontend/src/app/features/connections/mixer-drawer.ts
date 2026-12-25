@@ -5,15 +5,21 @@ import { MixerService } from '../../core/services/mixer.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { Choice, ConnectionChoice, ConnectionSwitch } from './connection-set';
 import { PatchBoard } from './patch-board';
-import type { CrossfaderCurve, RecordFormat } from '../../core/models/backend';
+import type { CrossfaderCurve, EqCut, RecordFormat } from '../../core/models/backend';
 
-/** How the mixer sounds: the crossfader's curve, the limiter, how far the
+/** How the mixer sounds: how far its EQ cuts, the crossfader's curve, the limiter, how far the
  * music ducks under the microphone, and what a recording is written in. */
 @Component({
   selector: 'app-mixer-drawer',
   imports: [ConnectionChoice, ConnectionSwitch, TPipe],
   template: `
     @if (software()) {
+      <app-connection-choice
+        [name]="'EQ knobs, full left' | t"
+        [choices]="cuts()"
+        [value]="mixer.eqCut()"
+        (chosen)="mixer.setEqCut($event)"
+      />
       <app-connection-choice
         [name]="'Crossfader curve' | t"
         [choices]="curves()"
@@ -48,6 +54,10 @@ export class MixerDrawer {
 
   /** Prisme mixes: with a mixer of the DJ's, its settings do nothing. */
   protected readonly software = computed(() => !this.board.mixedOutside());
+  protected readonly cuts = computed<Choice<EqCut>[]>(() => [
+    { id: 'whole', label: t('Silence') },
+    { id: 'part', label: '−26 dB' },
+  ]);
   protected readonly curves = computed<Choice<CrossfaderCurve>[]>(() => [
     { id: 'smooth', label: t('Smooth') },
     { id: 'sharp', label: t('Sharp') },

@@ -172,6 +172,7 @@ fn mixer_view(
         cue_mix: mixer.cue_mix,
         split_cue: mixer.split_cue,
         headphone_gain: mixer.headphone_gain,
+        eq_cut: mixer.eq_cut,
         sharp_curve: mixer.crossfader_curve == CrossfaderCurve::Sharp,
         crossfader_reverse: mixer.crossfader_reverse,
         main_gain: mixer.main_gain,
