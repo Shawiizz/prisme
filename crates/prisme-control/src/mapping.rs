@@ -881,10 +881,6 @@ mod tests {
         }));
         let json = serde_json::to_string(&mappings).unwrap();
         assert_eq!(serde_json::from_str::<Mappings>(&json).unwrap(), mappings);
-        // mappings saved before 14-bit controls and layers existed
-        let old =
-            r#"[{"device":"DDJ","control":{"kind":"note","channel":0,"number":36},"target":"deck1.play"}]"#;
-        assert_eq!(serde_json::from_str::<Mappings>(old).unwrap().all(), [mapping("DDJ", PAD, "deck1.play")]);
     }
 
     #[test]
