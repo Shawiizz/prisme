@@ -54,7 +54,8 @@ habitude ; une exception se discute, puis s'écrit ici.
 - `latest.json` est le seul fichier sans version dans son nom.
 - Les mises à jour sont celles de Prisme (`crates/prisme-update`) : téléchargées en
   arrière-plan, vérifiées avec la clé des versions, mises à la place de la version qui tourne
-  et ouvertes au prochain lancement, sans installateur.
+  et ouvertes au prochain lancement, sans installateur. Le nom d'un paquet est signé avec lui :
+  un paquet dont le nom n'a pas la version annoncée est refusé.
 
 ## 4. Modèles de séparation
 
