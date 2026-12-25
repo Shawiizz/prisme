@@ -139,14 +139,13 @@ fn browser_keys_off(app: &tauri::App) {
 }
 
 /// Where the separation models go: with the data in development, else in the local data
-/// folder, kept out of roaming profiles (they weigh 1.4 GB). Models a version before put
-/// with the roaming data move there.
+/// folder, kept out of roaming profiles (they weigh 1.4 GB).
 fn models_dir(app: &tauri::App, data_dir: Option<&Path>) -> PathBuf {
-    let data = data_dir.unwrap_or(Path::new(".")).join("models");
-    match (dev_startup::data_dir(), app.path().app_local_data_dir()) {
-        (None, Ok(local)) => folders::moved(&data, local.join("models")),
-        _ => data,
-    }
+    let folder = match (dev_startup::data_dir(), app.path().app_local_data_dir()) {
+        (None, Ok(local)) => local,
+        _ => data_dir.unwrap_or(Path::new(".")).to_owned(),
+    };
+    folder.join("models")
 }
 
 /// What only a computer has: a second launch on the same data shows the running one (two
