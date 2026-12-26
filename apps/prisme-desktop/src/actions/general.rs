@@ -82,7 +82,7 @@ pub fn record_options(state: &AppState) -> Vec<RecordOptionDto> {
                 inputs: Some(RecordInputsDto {
                     device: several.then(|| device.name.clone()),
                     first: pair,
-                    deck: read.iter().position(|&input| input == Some(first)),
+                    deck: read.iter().position(|inputs| inputs.iter().any(|c| usize::from(c.first) == first)),
                 }),
             }
         })
@@ -96,10 +96,10 @@ pub fn record_options(state: &AppState) -> Vec<RecordOptionDto> {
 fn unasked_source(state: &AppState) -> Option<RecordSource> {
     let session = lock(&state.session);
     let resolved = &session.as_ref()?.resolved;
-    match resolved.record {
-        Some(first) => Some(RecordSource::Input { first }),
-        None => resolved.routing.any_mixed().then_some(RecordSource::Master),
+    if !resolved.record.is_empty() {
+        return Some(RecordSource::Cabled);
     }
+    resolved.routing.any_mixed().then_some(RecordSource::Master)
 }
 
 impl Performing<'_> {
@@ -121,7 +121,7 @@ mod tests {
     use super::*;
     use crate::actions::bench::Bench;
     use prisme_audio_io::Side;
-    use prisme_engine::OutputRouting;
+    use prisme_engine::{ChannelSet, OutputRouting};
     use prisme_rig::{DeviceKey, Endpoint};
 
     /// The audio of `bench` comes in by `devices`, each with its channels.
@@ -183,8 +183,8 @@ mod tests {
     fn the_record_key_takes_the_inputs_cabled_to_it_else_the_master() {
         let bench = Bench::new();
         assert_eq!(unasked_source(&bench.state), Some(RecordSource::Master));
-        lock(&bench.state.session).as_mut().unwrap().resolved.record = Some(4);
-        assert_eq!(unasked_source(&bench.state), Some(RecordSource::Input { first: 4 }));
+        lock(&bench.state.session).as_mut().unwrap().resolved.record = ChannelSet::pair(4);
+        assert_eq!(unasked_source(&bench.state), Some(RecordSource::Cabled));
     }
 
     #[test]

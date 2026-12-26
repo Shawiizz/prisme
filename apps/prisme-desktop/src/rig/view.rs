@@ -561,7 +561,15 @@ mod tests {
         let line = port(&drawn, "device:UMC:inputs|0");
         assert_eq!(
             line.targets,
-            ["prisme|input0", "prisme|input1", "prisme|mic", "prisme|aux", "prisme|record"]
+            [
+                "prisme|input0",
+                "prisme|input1",
+                "prisme|mic",
+                "prisme|aux",
+                "prisme|record",
+                outputs[0],
+                outputs[1],
+            ]
         );
         assert_eq!(port(&drawn, "control:DDJ-FLX4|deck1").targets, ["prisme|input0", "prisme|input1"]);
         assert_eq!(port(&drawn, "control:DDJ-FLX4|mixer").targets, ["prisme|mixer"]);
@@ -638,7 +646,8 @@ mod tests {
             ]
         );
         let alone = port(&drawn, "device:USB microphone:inputs|0");
-        assert_eq!(alone.targets, ["prisme|mic", "prisme|aux"], "a deck and a recording take a pair");
+        let takes = ["prisme|input0", "prisme|input1", "prisme|mic", "prisme|aux", "prisme|record"];
+        assert_eq!(alone.targets, takes, "one channel goes where a pair does");
     }
 
     #[test]

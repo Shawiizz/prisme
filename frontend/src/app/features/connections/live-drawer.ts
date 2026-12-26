@@ -1,21 +1,24 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { RigService } from '../../core/services/rig.service';
-import { Choice, ConnectionChoice } from './connection-set';
-import { PatchBoard } from './patch-board';
+import { ConnectionChoice } from './connection-set';
+import { LiveCable, PatchBoard } from './patch-board';
 import type { ChannelSpan, LiveSource } from '../../core/models/backend';
 
-/** Which of the pair of inputs it is plugged into the microphone or the aux line takes. */
+/** Which of the pair of inputs it is plugged into the microphone or the aux line takes, for each
+ * of its cables. */
 @Component({
   selector: 'app-live-drawer',
   imports: [ConnectionChoice, TPipe],
   template: `
-    <app-connection-choice
-      [name]="'Input' | t"
-      [choices]="choices()"
-      [value]="chosen()"
-      (chosen)="take($event)"
-    />
+    @for (cable of cables(); track $index) {
+      <app-connection-choice
+        [name]="cable.name ?? ('Input' | t)"
+        [choices]="cable.choices"
+        [value]="cable.chosen"
+        (chosen)="take(cable.live, $event)"
+      />
+    }
   `,
   styles: ':host { display: block; }',
 })
@@ -25,32 +28,39 @@ export class LiveDrawer {
   private readonly board = inject(PatchBoard);
   private readonly rig = inject(RigService);
 
-  private readonly live = computed(() => this.board.live(this.source()));
-  /** The spans of the pair, by the numbers printed on the card. */
-  private readonly spans = computed<ReadonlyMap<string, ChannelSpan>>(() => {
-    const live = this.live();
-    if (!live) return new Map();
-    const { first, stereo } = live.port;
-    if (!stereo) return new Map([[`${first + 1}`, { first, stereo }]]);
-    return new Map([
-      [`${first + 1}`, { first, stereo: false }],
-      [`${first + 2}`, { first: first + 1, stereo: false }],
-      [`${first + 1}-${first + 2}`, { first, stereo: true }],
-    ]);
-  });
-  protected readonly choices = computed<Choice<string>[]>(() =>
-    [...this.spans().keys()].map((id) => ({ id, label: id })),
-  );
-  protected readonly chosen = computed(() => {
-    const taken = this.live()?.taken;
-    const same = (span: ChannelSpan) => span.first === taken?.first && span.stereo === taken.stereo;
-    return [...this.spans()].find(([, span]) => same(span))?.[0] ?? '';
+  /** Each cable: the spans of its pair, the one it takes, and the card's name if there are several. */
+  protected readonly cables = computed(() => {
+    const cables = this.board.live(this.source());
+    return cables.map((live) => {
+      const from = live.cable.from;
+      const card = from.kind === 'input' ? this.board.titleOf(from.device)?.title : undefined;
+      return {
+        live,
+        name: cables.length > 1 ? card : undefined,
+        choices: spansOf(live.port).map((span) => ({ id: idOf(span), label: idOf(span) })),
+        chosen: idOf(live.taken),
+      };
+    });
   });
 
-  protected take(id: string) {
-    const live = this.live();
-    const span = this.spans().get(id);
-    if (!live || !span) return;
-    void this.rig.connect({ kind: 'input', device: live.device, span }, { kind: this.source() });
+  protected take({ cable, port, taken }: LiveCable, id: string) {
+    const span = spansOf(port).find((span) => idOf(span) === id);
+    if (!span || id === idOf(taken) || cable.from.kind !== 'input') return;
+    void this.rig.rewire({ ...cable, from: { ...cable.from, span } }, cable);
   }
+}
+
+/** What can be taken of a port: each of its channels, then both. */
+function spansOf({ first, stereo }: ChannelSpan): ChannelSpan[] {
+  if (!stereo) return [{ first, stereo }];
+  return [
+    { first, stereo: false },
+    { first: first + 1, stereo: false },
+    { first, stereo: true },
+  ];
+}
+
+/** By the numbers printed on the card. */
+function idOf({ first, stereo }: ChannelSpan): string {
+  return stereo ? `${first + 1}-${first + 2}` : `${first + 1}`;
 }

@@ -22,8 +22,8 @@ use prisme_actions::switch::LiveSource;
 use prisme_actions::view::plays;
 use prisme_analysis::TrackAnalysis;
 use prisme_engine::{
-    BeatGrid, Command, DeckStatus, EngineConfig, EngineController, EngineStatus, LoopRegion, OutputRouting,
-    StemTracks, MAX_DECKS,
+    BeatGrid, ChannelSet, Command, DeckStatus, EngineConfig, EngineController, EngineStatus, LoopRegion,
+    OutputRouting, StemTracks, MAX_DECKS,
 };
 use prisme_engine::{Chain, Rpm, VinylMode, FX_SLOTS};
 use prisme_library::{Cue, CueSlot, TrackEdits};
@@ -1054,15 +1054,16 @@ impl AppState {
             Command::SetBoothGain { gain: mixer.booth_gain },
             Command::SetTalkover { enabled: mixer.talkover, depth_db: mixer.talkover_depth_db },
         ];
+        commands.extend(resolved.map(|r| Command::SetRecordInputs { inputs: r.record }));
         for (source, switches) in LiveSource::ALL.into_iter().zip(switches) {
-            let channels = resolved.and_then(|r| match source {
+            let inputs = resolved.map_or(ChannelSet::NONE, |r| match source {
                 LiveSource::Mic => r.mic,
                 LiveSource::Aux => r.aux,
             });
             let gain = live_preferences(&mixer, source).level;
             let source = prisme_actions::engine_live(source);
             commands.extend([
-                Command::SetLiveInput { source, channels },
+                Command::SetLiveInput { source, inputs },
                 Command::SetLiveLevel { source, gain },
                 Command::SetLiveOn { source, on: switches.on },
                 Command::SetLiveCue { source, cue: switches.cue },
@@ -1209,6 +1210,7 @@ impl AppState {
             Command::SetQuantizeStep { beats: preferences.dj.quantize_step.beats() },
             Command::PlayOnPastEnd { enabled: preferences.dj.play_on_past_end },
             Command::SetRouting { routing: resolved.routing },
+            Command::SetThroughs { throughs: resolved.through },
             Command::SetCueMix { mix: preferences.mixer.cue_mix },
             Command::SetHeadphoneGain { gain: preferences.mixer.headphone_gain },
             Command::SetSplitCue { enabled: preferences.mixer.split_cue },
@@ -1379,7 +1381,10 @@ mod tests {
     /// its own pair, the decks after the pairs layered over the first ones.
     fn layout(decks: usize, inputs: usize) -> Layout {
         let pairs = inputs / 2;
-        Layout { decks, inputs: std::array::from_fn(|d| (pairs > 0).then(|| 2 * (d % pairs))) }
+        Layout {
+            decks,
+            inputs: std::array::from_fn(|d| ChannelSet::pairs((pairs > 0).then(|| 2 * (d % pairs)))),
+        }
     }
 
     #[test]

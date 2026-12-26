@@ -217,7 +217,7 @@ export type CableKind =
   | "control";
 
 /**
- * What a cable goes into.
+ * What a cable goes into: what several bring adds up.
  */
 export type CableSink =
   | { "kind": "output"; device: DeviceKey; span: ChannelSpan }
@@ -2119,7 +2119,7 @@ export type RecordOption = {
 export type RecordSource = { "kind": "master" } | {
   "kind": "input";
   first: number;
-};
+} | { "kind": "cabled" };
 
 /**
  * A recording ended: where it went, and what could not be written.

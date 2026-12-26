@@ -7,6 +7,7 @@ import {
   halved,
   placeNodes,
   sizeOf,
+  throughPath,
   worldOf,
 } from './patch-geometry';
 import { viewOf } from './patch';
@@ -92,5 +93,15 @@ describe('the geometry of the connections', () => {
   it('draws a cable that leaves to the right and arrives from the left', () => {
     expect(cablePath({ x: 0, y: 0 }, { x: 200, y: 50 })).toBe('M0 0 C90 0 110 50 200 50');
     expect(cablePath({ x: 200, y: 0 }, { x: 0, y: 50 })).toBe('M200 0 C290 0 -90 50 0 50');
+  });
+
+  it('passes under Prisme with a cable from an input straight to an output', () => {
+    const at = { x: 400, y: 100 };
+    const { path, middle } = throughPath({ x: 200, y: 150 }, { x: 900, y: 300 }, at, {
+      width: 300,
+      height: 200,
+    });
+    expect(middle).toEqual({ x: 550, y: 328 });
+    expect(path).toBe('M200 150 C290 150 310 328 400 328 L700 328 C790 328 810 300 900 300');
   });
 });

@@ -1,7 +1,8 @@
 //! Messages between the control side (UI, controllers) and the audio thread.
 
+use crate::channels::{ChannelSet, Throughs};
 use crate::grid::BeatGrid;
-use crate::live::{InputChannels, LiveSource};
+use crate::live::LiveSource;
 use crate::looping::LoopRegion;
 use crate::mixer::{CrossfaderCurve, OutputRouting};
 use crate::stems::{Parts, StemMix, StemTracks};
@@ -350,10 +351,14 @@ pub enum Command {
     SetRouting {
         routing: OutputRouting,
     },
-    /// The input channels a deck's turntable comes in on (the first of a pair), or none.
+    /// The inputs that go straight to an output.
+    SetThroughs {
+        throughs: Throughs,
+    },
+    /// The inputs a deck's turntable comes in by.
     SetDeckInput {
         deck: DeckId,
-        first: Option<usize>,
+        inputs: ChannelSet,
     },
     /// Internal mixer: sends the deck to the headphones.
     SetDeckCue {
@@ -525,10 +530,14 @@ pub enum Command {
     SetBoothGain {
         gain: f32,
     },
-    /// Software mixer: the input channels a live source comes in on (`None`: not plugged).
+    /// Software mixer: the inputs a live source comes in by.
     SetLiveInput {
         source: LiveSource,
-        channels: Option<InputChannels>,
+        inputs: ChannelSet,
+    },
+    /// The inputs a recording of what is cabled to it takes ([`RecordSource::Cabled`]).
+    SetRecordInputs {
+        inputs: ChannelSet,
     },
     /// The level of a live source (linear).
     SetLiveLevel {
@@ -567,6 +576,8 @@ pub enum RecordSource {
     Master,
     /// An input pair, from its first channel (0-based): a hardware mixer's record output.
     Input { first: usize },
+    /// What is cabled to the recording ([`Command::SetRecordInputs`]).
+    Cabled,
 }
 
 /// Objects the audio thread hands back so that they are freed on the control side.

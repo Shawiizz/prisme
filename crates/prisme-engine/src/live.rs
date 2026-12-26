@@ -2,8 +2,8 @@
 //! line, mixed into the master of the software mixer. While the microphone is on, talkover
 //! ducks the music under the voice.
 
+use crate::channels::ChannelSet;
 use prisme_dsp::{db_to_gain, Smoothed};
-use serde::{Deserialize, Serialize};
 
 /// How fast a live input fades in and out, and follows its level (s).
 const LEVEL_GLIDE_S: f32 = 0.02;
@@ -15,21 +15,6 @@ const DEFAULT_DEPTH_DB: f32 = -18.0;
 /// The ducked gain is where it goes this close to it (0.01 dB from full level).
 const SETTLED: f32 = 1e-3;
 
-/// The input channels a live source comes in on: one, heard in the middle, or a stereo pair.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
-pub struct InputChannels {
-    /// The first (0-based).
-    pub first: usize,
-    pub stereo: bool,
-}
-
-impl InputChannels {
-    pub fn channels(self) -> impl Iterator<Item = usize> {
-        self.first..=self.first + usize::from(self.stereo)
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LiveSource {
     Mic,
@@ -37,7 +22,7 @@ pub enum LiveSource {
 }
 
 pub(crate) struct LiveInput {
-    channels: Option<InputChannels>,
+    inputs: ChannelSet,
     centred: bool,
     level: f32,
     on: bool,
@@ -54,7 +39,7 @@ pub(crate) struct LiveInput {
 impl LiveInput {
     pub(crate) fn new(max_block_frames: usize, sample_rate: f32) -> Self {
         Self {
-            channels: None,
+            inputs: ChannelSet::NONE,
             centred: false,
             level: 1.0,
             on: false,
@@ -72,8 +57,8 @@ impl LiveInput {
         self
     }
 
-    pub(crate) fn set_channels(&mut self, channels: Option<InputChannels>) {
-        self.channels = channels;
+    pub(crate) fn set_inputs(&mut self, inputs: ChannelSet) {
+        self.inputs = inputs;
     }
 
     pub(crate) fn set_level(&mut self, gain: f32) {
@@ -96,9 +81,9 @@ impl LiveInput {
         self.cued.set(if self.cue { self.level } else { 0.0 });
     }
 
-    /// Heard in the master: on, with channels to come in on.
+    /// Heard in the master: on, with inputs to come in by.
     pub(crate) fn is_on(&self) -> bool {
-        self.on && self.channels.is_some()
+        self.on && !self.inputs.is_empty()
     }
 
     /// Heard in the master or the headphones, or fading out of either.
@@ -107,26 +92,19 @@ impl LiveInput {
         !(silent(&self.main) && silent(&self.cued))
     }
 
-    /// Takes a block of `frames` out of the interleaved input, from frame `offset` (silence
-    /// where its channels are absent).
+    /// Takes a block of `frames` out of the interleaved input, from frame `offset`.
     pub(crate) fn read(&mut self, input: &[f32], in_ch: usize, offset: usize, frames: usize) {
         let audio = &mut self.audio[..frames * 2];
-        let Some(channels) = self.channels else {
-            audio.fill(0.0);
-            return;
-        };
-        let right = usize::from(channels.stereo);
-        let mut peak = 0.0f32;
-        for (i, frame) in audio.chunks_exact_mut(2).enumerate() {
-            let k = (offset + i) * in_ch + channels.first;
-            let present = channels.first + right < in_ch && k + right < input.len();
-            let (l, r) = if present { (input[k], input[k + right]) } else { (0.0, 0.0) };
+        let centred = self.centred;
+        self.inputs.read(input, in_ch, offset, audio, |channels, [l, r]| {
             // a microphone plugged into either of a pair is heard on both sides
-            let (l, r) = if self.centred && channels.stereo { (l + r, l + r) } else { (l, r) };
-            frame[0] = l;
-            frame[1] = r;
-            peak = peak.max(l.abs()).max(r.abs());
-        }
+            if centred && channels.stereo {
+                [l + r; 2]
+            } else {
+                [l, r]
+            }
+        });
+        let peak = audio.iter().fold(0.0f32, |peak, sample| peak.max(sample.abs()));
         self.peak = self.peak.max(peak * self.level);
     }
 
@@ -202,16 +180,17 @@ impl Talkover {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::channels::Channels;
 
     const RATE: f32 = 48_000.0;
 
     #[test]
     fn a_microphone_on_either_of_a_pair_is_heard_in_the_middle() {
         let mut mic = LiveInput::new(2, RATE).centred();
-        mic.set_channels(Some(InputChannels { first: 0, stereo: true }));
+        mic.set_inputs(ChannelSet::of([Channels { first: 0, stereo: true }]));
         mic.read(&[0.5, 0.0, 0.0, 0.25], 2, 0, 2);
         assert_eq!(mic.audio, [0.5, 0.5, 0.25, 0.25]);
-        mic.set_channels(Some(InputChannels { first: 1, stereo: false }));
+        mic.set_inputs(ChannelSet::of([Channels { first: 1, stereo: false }]));
         mic.read(&[0.5, 0.0, 0.0, 0.25], 2, 0, 2);
         assert_eq!(mic.audio, [0.0, 0.0, 0.25, 0.25]);
     }
@@ -220,13 +199,13 @@ mod tests {
     fn a_mono_input_is_heard_in_the_middle_a_pair_as_it_is() {
         let input = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
         let mut live = LiveInput::new(2, RATE);
-        live.set_channels(Some(InputChannels { first: 2, stereo: false }));
+        live.set_inputs(ChannelSet::of([Channels { first: 2, stereo: false }]));
         live.read(&input, 4, 0, 2);
         assert_eq!(live.audio, [0.3, 0.3, 0.7, 0.7]);
-        live.set_channels(Some(InputChannels { first: 2, stereo: true }));
+        live.set_inputs(ChannelSet::of([Channels { first: 2, stereo: true }]));
         live.read(&input, 4, 0, 2);
         assert_eq!(live.audio, [0.3, 0.4, 0.7, 0.8]);
-        live.set_channels(Some(InputChannels { first: 3, stereo: true }));
+        live.set_inputs(ChannelSet::of([Channels { first: 3, stereo: true }]));
         live.read(&input, 4, 0, 2);
         assert_eq!(live.audio, [0.0; 4], "a pair cut by the channel count is silence");
     }
@@ -234,7 +213,7 @@ mod tests {
     #[test]
     fn it_fades_in_and_out_without_a_click() {
         let mut live = LiveInput::new(4_800, RATE);
-        live.set_channels(Some(InputChannels { first: 0, stereo: true }));
+        live.set_inputs(ChannelSet::of([Channels { first: 0, stereo: true }]));
         live.read(&[1.0; 9_600], 2, 0, 4_800);
         live.set_on(true);
         let mut bus = vec![0.0; 9_600];

@@ -37,12 +37,11 @@ pub struct Rig {
 }
 
 impl Rig {
-    /// Joins `from` to `to`, with `decks` decks: the cable it takes the place of is cut.
+    /// Joins `from` to `to`, with `decks` decks, beside the cables there are.
     pub fn connect(&mut self, from: Source, to: Sink, decks: usize) -> Result<(), Refusal> {
         let cable = Cable { from, to };
         cable.check(decks)?;
         if !self.cables.contains(&cable) {
-            self.cables.retain(|other| !cable.replaces(other));
             self.cables.push(cable);
         }
         Ok(())
@@ -65,7 +64,7 @@ impl Rig {
 
     /// Whether a cable goes to the sound of `device` or comes from it.
     pub(crate) fn sounds(&self, device: &DeviceKey) -> bool {
-        self.cables.iter().any(|c| c.device() == Some(device))
+        self.cables.iter().any(|c| c.joins(device))
     }
 
     /// Whether a cable comes from `controller`.
@@ -75,19 +74,14 @@ impl Rig {
 
     /// What `controller` drives of `decks` decks.
     pub fn wires_of(&self, controller: &DeviceKey, decks: usize) -> Wires {
-        let mut wires = Wires::default();
-        let own = self.cables.iter().filter(|c| c.controller() == Some(controller) && c.is_valid(decks));
-        for cable in own {
-            match (&cable.from, &cable.to) {
-                (Source::Control { part: ControlPart::Deck { deck: own }, .. }, Sink::Deck { deck }) => {
-                    if let Some(driven) = wires.decks.get_mut(usize::from(*own)) {
-                        *driven = Some(usize::from(*deck));
-                    }
-                }
-                _ => wires.mixer = true,
+        let own = || self.cables.iter().filter(|c| c.controller() == Some(controller) && c.is_valid(decks));
+        let driven = own().filter_map(|cable| match (&cable.from, &cable.to) {
+            (Source::Control { part: ControlPart::Deck { deck: own }, .. }, Sink::Deck { deck }) => {
+                Some((usize::from(*own), usize::from(*deck)))
             }
-        }
-        wires
+            _ => None,
+        });
+        Wires::new(driven, own().any(|cable| cable.to == Sink::Mixer))
     }
 
     /// Whether the DJ's own mixer mixes: decks are on outputs of their own, and neither the master
@@ -127,9 +121,8 @@ impl Rig {
     pub fn forget(&mut self, device: &DeviceKey) {
         let known = self.known.iter().find(|k| k.key == *device);
         let controller = known.and_then(|k| k.controller.as_ref()).map(|c| c.key.clone());
-        self.cables.retain(|c| {
-            c.device() != Some(device) && (controller.is_none() || c.controller() != controller.as_ref())
-        });
+        self.cables
+            .retain(|c| !c.joins(device) && (controller.is_none() || c.controller() != controller.as_ref()));
         self.met.forget(device);
         if let Some(controller) = &controller {
             self.met.forget(controller);
@@ -176,7 +169,6 @@ mod tests {
     use super::*;
     use crate::device::testing::{card, controller};
     use crate::ports::Span;
-    use prisme_engine::MAX_DECKS;
 
     fn out(device: &str, pair: u16) -> Sink {
         Sink::Output { device: DeviceKey::new(device), span: Span::pair(pair) }
@@ -213,11 +205,11 @@ mod tests {
     }
 
     #[test]
-    fn an_input_takes_one_sound_and_loses_the_one_it_had() {
+    fn a_cable_takes_the_place_of_no_other() {
         let mut rig = rig([(input("umc", 0), Sink::Deck { deck: 0 }), (input("umc", 0), Sink::Mic)]);
         rig.connect(input("umc", 1), Sink::Deck { deck: 0 }, 2).unwrap();
-        assert_eq!(rig.cables.len(), 2);
-        assert_eq!(rig.cables[1], Cable { from: input("umc", 1), to: Sink::Deck { deck: 0 } });
+        rig.connect(input("umc", 1), Sink::Mic, 2).unwrap();
+        assert_eq!(rig.cables.len(), 4);
     }
 
     #[test]
@@ -234,7 +226,7 @@ mod tests {
     }
 
     #[test]
-    fn a_deck_of_a_controller_drives_one_deck_and_a_deck_is_driven_by_several() {
+    fn a_deck_of_a_controller_drives_several_and_a_deck_is_driven_by_several() {
         let mut rig = rig([
             (input("umc", 0), Sink::Deck { deck: 0 }),
             (deck_of("flx4", 0), Sink::Deck { deck: 0 }),
@@ -244,12 +236,12 @@ mod tests {
         ]);
         assert_eq!(rig.cables.len(), 5, "beside the sound that comes in");
         rig.connect(deck_of("flx4", 0), Sink::Deck { deck: 2 }, 4).unwrap();
-        assert_eq!(rig.cables.len(), 5, "moved");
-        let wires = rig.wires_of(&DeviceKey::new("flx4"), 4);
-        assert_eq!(wires, Wires { decks: [Some(2), None, None, None], mixer: true });
-        assert_eq!(rig.wires_of(&DeviceKey::new("flx4"), 2).decks, [None; MAX_DECKS], "deck C is not in use");
-        assert_eq!(rig.wires_of(&DeviceKey::new("sb2"), 4).decks, [None, Some(0), None, None]);
-        assert_eq!(rig.wires_of(&DeviceKey::new("dv1"), 4), Wires::default());
+        assert_eq!(rig.cables.len(), 6, "beside the one it had");
+        let wires = |name: &str, decks| rig.wires_of(&DeviceKey::new(name), decks);
+        assert_eq!(wires("flx4", 4), Wires::new([(0, 0), (0, 2)], true));
+        assert_eq!(wires("flx4", 2), Wires::new([(0, 0)], true), "deck C is not in use");
+        assert_eq!(wires("sb2", 4), Wires::new([(1, 0)], true));
+        assert_eq!(wires("dv1", 4), Wires::default());
     }
 
     #[test]

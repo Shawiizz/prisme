@@ -566,6 +566,7 @@ mod tests {
     use crate::hid::Field;
     use crate::message::parse;
     use crate::reader::Reader;
+    use crate::wires::Wires;
 
     const PAD: Control = Control::note(0, 36);
     const KNOB: Control = Control::control_change(0, 20);
@@ -705,7 +706,7 @@ mod tests {
         mappings.learn(mapping("DDJ", Control::control_change(0, 7), "deck1.volume"));
         mappings.learn(mapping("DDJ", SHIFT_KEY, SHIFT));
         let standing = |reader: &Reader| -> Vec<(String, f32)> {
-            let standing = reader.standing(&mappings, "DDJ", |_| true).into_iter();
+            let standing = reader.standing(&mappings, "DDJ", &Wires::STRAIGHT, |_| true).into_iter();
             standing.map(|(target, at)| (target.to_string(), at)).collect()
         };
         let expected: Vec<(String, f32)> =

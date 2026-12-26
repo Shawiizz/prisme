@@ -19,6 +19,7 @@
 //! Real-time rules: the audio thread never allocates, locks or frees memory. Objects it
 //! replaces (tracks, decoders) are handed back to the controller to be freed there.
 
+mod channels;
 mod command;
 mod deck;
 mod engine;
@@ -39,13 +40,14 @@ mod sync;
 mod tempo;
 mod vinyl;
 
+pub use channels::{ChannelSet, Channels, Through, Throughs, FANOUT};
 pub use command::{Chain, Command, CrossfaderSide, DeckId, Garbage, RecordSource, Rpm, UnitTo, VinylMode};
 pub use deck::JOG_TURN_S;
 pub use engine::{create, Engine, EngineConfig, EngineController};
 pub use grid::{Anchor, BeatGrid, BEATS_PER_BAR};
-pub use live::{InputChannels, LiveSource};
+pub use live::LiveSource;
 pub use looping::LoopRegion;
-pub use mixer::{side_gain, CrossfaderCurve, DeckRoute, MixMode, OutputRouting, Pairs, FANOUT};
+pub use mixer::{side_gain, CrossfaderCurve, DeckRoute, MixMode, OutputRouting};
 pub use prisme_dsp::{
     db_to_gain, gain_to_db, Band, EffectKind, PadEffect, PadKind, FX_SLOTS, PARAM2_DEFAULT,
 };

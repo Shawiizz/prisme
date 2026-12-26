@@ -380,6 +380,28 @@ describe('Connections', () => {
     expect(calls).toContainEqual(laid(one, { kind: 'mic' }));
   });
 
+  it('takes what is wanted of each microphone when there are several', async () => {
+    const umc = side('umc', 'inputs', [source('umcin', input('umc'))]);
+    await open(
+      schematic(
+        [...PLUGGED, umc],
+        [
+          ['flx4mic', 'mic'],
+          ['umcin', 'mic'],
+        ],
+      ),
+    );
+    row('mic').querySelector<HTMLElement>('.name button')!.click();
+    await tick();
+    const choices = 'app-live-drawer app-connection-choice';
+    expect(texts(`${choices} .name`)).toEqual(['Pioneer DDJ-FLX4', 'umc']);
+    element().querySelector<HTMLElement>(`${choices}:last-of-type .pr-seg button`)!.click();
+    await tick();
+    const one = { ...input('umc'), span: { first: 0, stereo: false } };
+    expect(calls).toContainEqual(laid(one, { kind: 'mic' }));
+    expect(calls).toContainEqual(['rig_disconnect', { from: input('umc'), to: { kind: 'mic' } }]);
+  });
+
   it('times the round trip of a card, on the channels it has', async () => {
     const umc = [
       side('umc', 'inputs', [source('in', input('umc'))]),

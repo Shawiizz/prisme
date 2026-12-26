@@ -3,13 +3,13 @@
 mod common;
 
 use common::{constant_track, Rig};
-use prisme_engine::{Command, CrossfaderSide, DeckRoute, MixMode, OutputRouting, Pairs};
+use prisme_engine::{ChannelSet, Command, CrossfaderSide, DeckRoute, MixMode, OutputRouting};
 
 /// Deck 1 plays a constant 0.5, deck 2 a constant 0.25, on a 4-output device.
 fn two_playing_decks(mode: MixMode) -> Rig {
     let mut rig = Rig::with_outputs(4);
     let routing = match mode {
-        MixMode::External => OutputRouting::external([Some(0), Some(2), Some(4), Some(6)], Pairs::NONE),
+        MixMode::External => OutputRouting::external([Some(0), Some(2), Some(4), Some(6)], ChannelSet::NONE),
         MixMode::Internal => OutputRouting::default(),
     };
     rig.send(Command::SetRouting { routing });
@@ -83,8 +83,8 @@ fn a_stopped_deck_is_silent_not_frozen_on_its_last_sample() {
 fn a_bus_is_played_on_every_pair_it_is_cabled_to() {
     let mut rig = Rig::with_outputs(6);
     let routing = OutputRouting {
-        master: Pairs::of([0, 4]),
-        headphones: Pairs::of([2, 4]),
+        master: ChannelSet::pairs([0, 4]),
+        headphones: ChannelSet::pairs([2, 4]),
         ..OutputRouting::default()
     };
     rig.send(Command::SetRouting { routing });
@@ -104,8 +104,8 @@ fn a_bus_is_played_on_every_pair_it_is_cabled_to() {
 #[test]
 fn each_deck_chooses_the_software_mixer_or_a_pair_of_its_own() {
     let mut rig = Rig::with_outputs(6);
-    let mut routing = OutputRouting { headphones: Pairs::NONE, ..OutputRouting::default() };
-    routing.decks[1] = DeckRoute { mixer: false, direct: Pairs::one(4) };
+    let mut routing = OutputRouting { headphones: ChannelSet::NONE, ..OutputRouting::default() };
+    routing.decks[1] = DeckRoute { mixer: false, direct: ChannelSet::pair(4) };
     rig.send(Command::SetRouting { routing });
     for (deck, level) in [(0, 0.5), (1, 0.25)] {
         rig.send(Command::LoadTrack { deck, track: constant_track(10.0, level) });
@@ -122,8 +122,8 @@ fn each_deck_chooses_the_software_mixer_or_a_pair_of_its_own() {
 #[test]
 fn a_deck_is_both_on_the_software_mixer_and_on_a_pair_of_its_own_if_cabled_to_both() {
     let mut rig = Rig::with_outputs(6);
-    let mut routing = OutputRouting { headphones: Pairs::NONE, ..OutputRouting::default() };
-    routing.decks[0].direct = Pairs::of([2, 4]);
+    let mut routing = OutputRouting { headphones: ChannelSet::NONE, ..OutputRouting::default() };
+    routing.decks[0].direct = ChannelSet::pairs([2, 4]);
     rig.send(Command::SetRouting { routing });
     rig.send(Command::LoadTrack { deck: 0, track: constant_track(10.0, 0.5) });
     rig.send(Command::SetPlaying { deck: 0, playing: true });
@@ -133,9 +133,9 @@ fn a_deck_is_both_on_the_software_mixer_and_on_a_pair_of_its_own_if_cabled_to_bo
 
 #[test]
 fn a_mute_glides_as_fast_on_two_pairs_as_on_one() {
-    let run = |direct: Pairs| {
+    let run = |direct: ChannelSet| {
         let mut rig = Rig::with_outputs(4);
-        let mut routing = OutputRouting::external([None; 4], Pairs::NONE);
+        let mut routing = OutputRouting::external([None; 4], ChannelSet::NONE);
         routing.decks[0] = DeckRoute { mixer: false, direct };
         rig.send(Command::SetRouting { routing });
         rig.send(Command::LoadTrack { deck: 0, track: constant_track(10.0, 0.5) });
@@ -145,8 +145,8 @@ fn a_mute_glides_as_fast_on_two_pairs_as_on_one() {
         rig.run(0.01);
         rig.output_frame().to_vec()
     };
-    let one = run(Pairs::one(0));
-    let two = run(Pairs::of([0, 2]));
+    let one = run(ChannelSet::pair(0));
+    let two = run(ChannelSet::pairs([0, 2]));
     assert!(one[0] > 0.0 && one[0] < 0.5, "still gliding: {one:?}");
     assert!((two[0] - one[0]).abs() < 1e-5 && (two[2] - one[0]).abs() < 1e-5, "{two:?} against {one:?}");
 }
@@ -160,14 +160,14 @@ fn the_input_of_a_decks_turntable_can_move_while_the_audio_runs() {
     rig.set_input_level(5, -0.2);
     rig.send(Command::SetPassthrough { deck: 0, enabled: true });
     rig.send(Command::SetRouting {
-        routing: OutputRouting::external([Some(0), None, None, None], Pairs::NONE),
+        routing: OutputRouting::external([Some(0), None, None, None], ChannelSet::NONE),
     });
     rig.run(0.1);
     assert!((rig.output_frame()[0] - 0.3).abs() < 1e-4, "{:?}", rig.output_frame());
-    rig.send(Command::SetDeckInput { deck: 0, first: Some(4) });
+    rig.send(Command::SetDeckInput { deck: 0, inputs: ChannelSet::pair(4) });
     rig.run(0.1);
     assert!((rig.output_frame()[0] + 0.2).abs() < 1e-4, "{:?}", rig.output_frame());
-    rig.send(Command::SetDeckInput { deck: 0, first: None });
+    rig.send(Command::SetDeckInput { deck: 0, inputs: ChannelSet::NONE });
     rig.run(0.1);
     assert_eq!(rig.output_frame()[0], 0.0, "no turntable, nothing to pass through");
 }

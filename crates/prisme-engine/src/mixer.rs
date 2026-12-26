@@ -2,6 +2,7 @@
 //! software mixer (channel volumes, crossfader, the unit of effects, the live inputs, master
 //! with its limiter and balance, booth, headphones).
 
+use crate::channels::ChannelSet;
 use crate::command::{CrossfaderSide, UnitTo};
 use crate::live::{LiveInput, LiveSource, Talkover};
 use crate::status::MAX_DECKS;
@@ -21,58 +22,12 @@ pub enum MixMode {
     Internal,
 }
 
-/// How many output pairs a signal is played on at once.
-pub const FANOUT: usize = 8;
-
-/// The first output channel of each stereo pair a signal is played on, at most [`FANOUT`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Pairs([u16; FANOUT]);
-
-impl Pairs {
-    const NONE_AT: u16 = u16::MAX;
-    /// Nowhere.
-    pub const NONE: Self = Self([Self::NONE_AT; FANOUT]);
-
-    /// On the pair that starts at `first`.
-    pub fn one(first: usize) -> Self {
-        Self::of([first])
-    }
-
-    /// On each of `firsts`, each pair once, the first [`FANOUT`] of them.
-    pub fn of(firsts: impl IntoIterator<Item = usize>) -> Self {
-        let mut pairs = Self::NONE;
-        let mut taken = 0;
-        for first in firsts {
-            let Ok(first) = u16::try_from(first) else { continue };
-            if first != Self::NONE_AT && taken < FANOUT && !pairs.iter().any(|p| p == usize::from(first)) {
-                pairs.0[taken] = first;
-                taken += 1;
-            }
-        }
-        pairs
-    }
-
-    pub fn iter(self) -> impl Iterator<Item = usize> {
-        self.0.into_iter().filter(|&first| first != Self::NONE_AT).map(usize::from)
-    }
-
-    pub fn is_empty(self) -> bool {
-        self.iter().next().is_none()
-    }
-}
-
-impl Default for Pairs {
-    fn default() -> Self {
-        Self::NONE
-    }
-}
-
 /// Where a deck is heard: through the software mixer, and on the pairs of its own, to an
 /// external mixer, apart from any volume or crossfader of Prisme.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct DeckRoute {
     pub mixer: bool,
-    pub direct: Pairs,
+    pub direct: ChannelSet,
 }
 
 /// Where everything is played, on the output channels the engine is given (the stereo pairs
@@ -81,29 +36,36 @@ pub struct DeckRoute {
 pub struct OutputRouting {
     pub decks: [DeckRoute; MAX_DECKS],
     /// The software mixer's master.
-    pub master: Pairs,
+    pub master: ChannelSet,
     /// The cued decks and the preview of the library, and the preview alone of what is not on
     /// the software mixer.
-    pub headphones: Pairs,
+    pub headphones: ChannelSet,
     /// The booth monitors: the master at a level of their own.
-    pub booth: Pairs,
+    pub booth: ChannelSet,
 }
 
 impl OutputRouting {
     /// Every deck through the software mixer.
-    pub fn software(master: Pairs, headphones: Pairs, booth: Pairs) -> Self {
-        Self { decks: [DeckRoute { mixer: true, direct: Pairs::NONE }; MAX_DECKS], master, headphones, booth }
+    pub fn software(master: ChannelSet, headphones: ChannelSet, booth: ChannelSet) -> Self {
+        Self {
+            decks: [DeckRoute { mixer: true, direct: ChannelSet::NONE }; MAX_DECKS],
+            master,
+            headphones,
+            booth,
+        }
     }
 
     /// Every deck on the pair of its own, for an external mixer, the preview alone on
     /// `headphones`.
-    pub fn external(deck_pairs: [Option<usize>; MAX_DECKS], headphones: Pairs) -> Self {
+    pub fn external(deck_pairs: [Option<usize>; MAX_DECKS], headphones: ChannelSet) -> Self {
         Self {
-            decks: deck_pairs
-                .map(|pair| DeckRoute { mixer: false, direct: pair.map_or(Pairs::NONE, Pairs::one) }),
-            master: Pairs::NONE,
+            decks: deck_pairs.map(|pair| DeckRoute {
+                mixer: false,
+                direct: pair.map_or(ChannelSet::NONE, ChannelSet::pair),
+            }),
+            master: ChannelSet::NONE,
             headphones,
-            booth: Pairs::NONE,
+            booth: ChannelSet::NONE,
         }
     }
 
@@ -126,7 +88,7 @@ impl Default for OutputRouting {
     /// The software mixer, which works on any device: master on 1-2 and headphones on 3-4,
     /// no booth.
     fn default() -> Self {
-        Self::software(Pairs::one(0), Pairs::one(2), Pairs::NONE)
+        Self::software(ChannelSet::pair(0), ChannelSet::pair(2), ChannelSet::NONE)
     }
 }
 
@@ -352,12 +314,10 @@ impl Mixer {
         if !route.direct.is_empty() {
             let gain = self.master;
             match steady.filter(|_| gain.is_steady()) {
-                Some(level) => {
-                    add_pairs_with(deck.audio, out, out_channels, route.direct, |_| [gain.to * level; 2])
+                Some(level) => route.direct.play(deck.audio, out, out_channels, |_| [gain.to * level; 2]),
+                None => {
+                    route.direct.play(deck.audio, out, out_channels, |i| [gain.at(i, frames) * mute(i); 2])
                 }
-                None => add_pairs_with(deck.audio, out, out_channels, route.direct, |i| {
-                    [gain.at(i, frames) * mute(i); 2]
-                }),
             }
         }
         if route.mixer {
@@ -414,14 +374,14 @@ impl Mixer {
         let master = &self.master_bus[..n];
         if !self.routing.master.is_empty() {
             let balance = &mut self.balance;
-            add_pairs_with(master, out, out_channels, self.routing.master, |_| {
+            self.routing.master.play(master, out, out_channels, |_| {
                 let b = balance.tick();
                 [(1.0 - b).min(1.0), (1.0 + b).min(1.0)]
             });
         }
         if !self.routing.booth.is_empty() {
             let booth = &mut self.booth_gain;
-            add_pairs_with(master, out, out_channels, self.routing.booth, |_| [booth.tick(); 2]);
+            self.routing.booth.play(master, out, out_channels, |_| [booth.tick(); 2]);
         }
         if !self.routing.headphones.is_empty() {
             let first = self.routing.headphones;
@@ -443,12 +403,12 @@ impl Mixer {
                     c[0] = (c[0] + c[1]) * 0.5;
                     c[1] = (m[0] + m[1]) * 0.5 * master_gain.at(i, frames);
                 }
-                add_pairs_with(cue, out, out_channels, first, |i| [headphones.at(i, frames); 2]);
+                first.play(cue, out, out_channels, |i| [headphones.at(i, frames); 2]);
             } else {
-                add_pairs_with(cue, out, out_channels, first, |i| {
+                first.play(cue, out, out_channels, |i| {
                     [(1.0 - mix.at(i, frames)) * headphones.at(i, frames); 2]
                 });
-                add_pairs_with(music, out, out_channels, first, |i| {
+                first.play(music, out, out_channels, |i| {
                     [mix.at(i, frames) * headphones.at(i, frames) * master_gain.at(i, frames); 2]
                 });
             }
@@ -459,7 +419,7 @@ impl Mixer {
     /// decks go through the software mixer or not.
     pub(crate) fn add_preview(&self, audio: &[f32], out: &mut [f32], out_channels: usize) {
         let (headphones, frames) = (self.headphones, audio.len() / 2);
-        add_pairs_with(audio, out, out_channels, self.routing.headphones, |i| [headphones.at(i, frames); 2]);
+        self.routing.headphones.play(audio, out, out_channels, |i| [headphones.at(i, frames); 2]);
     }
 
     /// The master of the software mixer for the block just finished (silence in
@@ -521,40 +481,6 @@ fn accumulate(bus: &mut [f32], audio: &[f32], gain: f32) {
     }
 }
 
-/// Adds a stereo block to the pair starting at channel `first`; a pair cut short by the
-/// device's channel count gets the mono sum on its one channel.
-#[cfg(test)]
-fn add_pair(stereo: &[f32], gain: f32, out: &mut [f32], out_channels: usize, first: usize) {
-    if gain != 0.0 {
-        add_pairs_with(stereo, out, out_channels, Pairs::one(first), |_| [gain; 2]);
-    }
-}
-
-/// [`add_pair`] on each of `pairs`, with the left and right gains of each frame in turn, given
-/// its index: asked once a frame, whatever the number of pairs.
-fn add_pairs_with(
-    stereo: &[f32],
-    out: &mut [f32],
-    out_channels: usize,
-    pairs: Pairs,
-    mut gains: impl FnMut(usize) -> [f32; 2],
-) {
-    if pairs.is_empty() {
-        return;
-    }
-    for (i, (frame, src)) in out.chunks_exact_mut(out_channels).zip(stereo.chunks_exact(2)).enumerate() {
-        let [l, r] = gains(i);
-        for first in pairs.iter().filter(|&first| first < out_channels) {
-            if first + 1 < out_channels {
-                frame[first] += src[0] * l;
-                frame[first + 1] += src[1] * r;
-            } else {
-                frame[first] += (src[0] * l + src[1] * r) * 0.5;
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -603,7 +529,7 @@ mod tests {
     #[test]
     fn external_mode_sends_each_deck_to_its_own_outputs() {
         let mut m = Mixer::new(1, 48_000.0);
-        m.routing = OutputRouting::external([Some(0), Some(2), Some(4), Some(6)], Pairs::NONE);
+        m.routing = OutputRouting::external([Some(0), Some(2), Some(4), Some(6)], ChannelSet::NONE);
         m.crossfader = -1.0;
         let mut out = [0.0f32; 4];
         m.begin(1);
@@ -657,7 +583,7 @@ mod tests {
         assert_eq!(out[0], 0.0, "out of the master");
         assert!((out[2] - 0.5).abs() < 1e-6, "still in the headphones");
 
-        m.routing = OutputRouting::external([Some(0), Some(2), Some(4), Some(6)], Pairs::NONE);
+        m.routing = OutputRouting::external([Some(0), Some(2), Some(4), Some(6)], ChannelSet::NONE);
         assert_eq!(play(&mut m, 1)[0], 0.0, "nor on its own output");
         m.set_mute(0, false);
         assert!((play(&mut m, 4_800)[0] - 0.5).abs() < 1e-6, "heard again");
@@ -740,19 +666,11 @@ mod tests {
     }
 
     #[test]
-    fn pairs_keep_each_pair_once_and_the_first_few() {
-        assert_eq!(Pairs::of([2, 2, 4]).iter().collect::<Vec<_>>(), [2, 4]);
-        assert_eq!(Pairs::of((0..=FANOUT).map(|n| 2 * n)).iter().count(), FANOUT);
-        assert!(Pairs::NONE.is_empty() && Pairs::of([]).is_empty());
-        assert!(Pairs::of([usize::MAX, 70_000]).is_empty(), "channels out of any device's reach");
-    }
-
-    #[test]
     fn a_deck_on_the_software_mixer_and_a_direct_one_mix_apart() {
         let mut m = Mixer::new(1, 48_000.0);
         m.set_limiter(false);
         m.routing = OutputRouting::default();
-        m.routing.decks[1] = DeckRoute { mixer: false, direct: Pairs::of([4, 6]) };
+        m.routing.decks[1] = DeckRoute { mixer: false, direct: ChannelSet::pairs([4, 6]) };
         let mut out = [0.0f32; 8];
         m.begin(1);
         m.add_deck(0, deck(&[0.1, 0.1], CrossfaderSide::Center, false), &mut out, 8);
@@ -766,21 +684,11 @@ mod tests {
     #[test]
     fn nothing_is_mixed_while_no_deck_nor_live_input_goes_through_the_mixer() {
         let mut m = Mixer::new(1, 48_000.0);
-        m.routing = OutputRouting::external([Some(0), Some(2), None, None], Pairs::one(4));
+        m.routing = OutputRouting::external([Some(0), Some(2), None, None], ChannelSet::pair(4));
         let mut out = [0.0f32; 6];
         m.begin(1);
         m.add_deck(0, deck(&[0.1, 0.2], CrossfaderSide::Center, true), &mut out, 6);
         m.finish(1, &mut out, 6, Beat::DEFAULT);
         assert_eq!(out, [0.1, 0.2, 0.0, 0.0, 0.0, 0.0], "a cued deck off the mixer is not in the headphones");
-    }
-
-    #[test]
-    fn a_pair_beyond_the_device_channels_is_skipped_or_summed() {
-        let mut out = [0.0f32; 3];
-        add_pair(&[0.2, 0.4], 1.0, &mut out, 3, 2);
-        assert!((out[2] - 0.3).abs() < 1e-6);
-        let mut out = [0.0f32; 2];
-        add_pair(&[0.2, 0.4], 1.0, &mut out, 2, 2);
-        assert_eq!(out, [0.0, 0.0]);
     }
 }

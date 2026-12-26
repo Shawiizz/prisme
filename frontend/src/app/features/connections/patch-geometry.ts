@@ -111,6 +111,21 @@ export function cablePath(from: Point, to: Point): string {
   return `M${from.x} ${from.y} C${from.x + reach} ${from.y} ${to.x - reach} ${to.y} ${to.x} ${to.y}`;
 }
 
+/** How far under Prisme a cable passes. */
+const UNDER = 28;
+
+/** The cable from an input at `from` straight to an output at `to`, under Prisme, which lies `at`
+ * and is `size`; and its middle. */
+export function throughPath(from: Point, to: Point, at: Point, size: Size) {
+  const y = at.y + size.height + UNDER;
+  const [into, out] = [
+    { x: at.x, y },
+    { x: at.x + size.width, y },
+  ];
+  const path = `${cablePath(from, into)} L${out.x} ${y} ${cablePath(out, to).replace(/^M\S+ \S+ /, '')}`;
+  return { path, middle: { x: at.x + size.width / 2, y } };
+}
+
 /** Where each node lies when the DJ has not put it elsewhere: Prisme in the middle, what comes in
  * on its left, what plays on its right, the tallest column in the middle of the height there is and
  * the others from its top: the first ports face each other. On a page of half of them (`half`),

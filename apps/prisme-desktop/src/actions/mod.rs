@@ -792,7 +792,7 @@ pub(crate) mod bench {
     use crate::dto::{AudioInfo, AudioSettings, Opened};
     use crate::state::LoadedTrack;
     use prisme_audio_io::Backend;
-    use prisme_engine::{Command, Engine, EngineConfig, OutputRouting, Pairs};
+    use prisme_engine::{ChannelSet, Command, Engine, EngineConfig, OutputRouting};
     use prisme_rig::{Plan, Resolved};
     use prisme_session::JsonFile;
 
@@ -854,8 +854,8 @@ pub(crate) mod bench {
             let mut session = AudioSession::idle(controller, config, info);
             session.settings = card;
             session.resolved = Resolved {
-                routing: OutputRouting::software(Pairs::one(0), Pairs::one(2), Pairs::NONE),
-                deck_inputs: [Some(0), Some(2), None, None],
+                routing: OutputRouting::software(ChannelSet::pair(0), ChannelSet::pair(2), ChannelSet::NONE),
+                deck_inputs: [Some(0), Some(2), None, None].map(ChannelSet::pairs),
                 ..Plan::default().resolve(&[], &[])
             };
             *lock(&state.session) = Some(session);
@@ -874,7 +874,7 @@ pub(crate) mod bench {
             let mut session = lock(&self.state.session);
             let session = session.as_mut().unwrap();
             session.info.decks = 4;
-            session.resolved.deck_inputs = [Some(0), Some(2), Some(0), Some(2)];
+            session.resolved.deck_inputs = [0, 2, 0, 2].map(ChannelSet::pair);
         }
 
         /// The decks heard as `routing` says on the running audio.

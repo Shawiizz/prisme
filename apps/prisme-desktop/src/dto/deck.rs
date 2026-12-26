@@ -268,10 +268,10 @@ impl DeckSettingsDto {
                 size_beats: d.size_beats,
                 passthrough: d.passthrough,
                 records: simulated
-                    || layout.is_some_and(|l| l.inputs[deck].is_some())
+                    || layout.is_some_and(|l| !l.inputs[deck].is_empty())
                     || d.vinyl_enabled
                     || d.passthrough,
-                input: layout.and_then(|l| l.inputs[deck]),
+                input: layout.and_then(|l| l.inputs[deck].iter().next()).map(|c| usize::from(c.first)),
                 layered_on: layout.and_then(|l| layer_partner(deck, &l)).filter(|&partner| partner < deck),
                 side: d.side.unwrap_or(prisme_control::Side::of_deck(deck)),
                 repeat: d.repeat,

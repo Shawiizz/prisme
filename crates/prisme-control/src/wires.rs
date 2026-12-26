@@ -1,5 +1,6 @@
 //! What a controller is wired to: the keys of each of its decks drive the deck its cable goes to,
-//! those of no deck drive Prisme if theirs is laid, and the others nothing.
+//! those of no deck drive Prisme if theirs is laid, and the others nothing. One with several cables
+//! drives each of their decks, and shows the first.
 
 use crate::id::{SourceId, TargetId};
 use crate::mapping::{Chord, Hold, ProfileControl};
@@ -10,15 +11,49 @@ use crate::target::{LibraryAction, Target, UnitAction, UnitOn, MAX_DECKS};
 /// What a controller is wired to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Wires {
-    /// The deck each of its own drives, by their places (0 for its first).
+    /// The deck each of its own drives, by their places (0 for its first): the first of them, which
+    /// it shows.
     pub decks: [Option<usize>; MAX_DECKS],
+    /// The decks driven along with each of Prisme's, whose own it is told as.
+    along: [[bool; MAX_DECKS]; MAX_DECKS],
     /// What it has for no deck drives Prisme.
     pub mixer: bool,
 }
 
 impl Wires {
     /// Every deck of its own on the one of the same place, and the rest on Prisme.
-    pub const STRAIGHT: Self = Self { decks: [Some(0), Some(1), Some(2), Some(3)], mixer: true };
+    pub const STRAIGHT: Self = Self {
+        decks: [Some(0), Some(1), Some(2), Some(3)],
+        along: [[false; MAX_DECKS]; MAX_DECKS],
+        mixer: true,
+    };
+
+    /// Each of its own decks on those `driven` gives it, by their places.
+    pub fn new(driven: impl IntoIterator<Item = (usize, usize)>, mixer: bool) -> Self {
+        let mut wires = Self { mixer, ..Self::default() };
+        for (own, deck) in driven {
+            let Some(first) = wires.decks.get_mut(own).filter(|_| deck < MAX_DECKS) else { continue };
+            match *first {
+                None => *first = Some(deck),
+                Some(first) => wires.along[first][deck] = first != deck,
+            }
+        }
+        wires
+    }
+
+    /// What `target`, driven through the wires, drives along with it: the same on each other deck its
+    /// own is cabled to.
+    pub fn along(&self, target: &Target) -> impl Iterator<Item = Target> + '_ {
+        let deck = target.driven_deck().map(|deck| (target.clone(), self.along[deck]));
+        deck.into_iter().flat_map(|(target, along)| {
+            (0..MAX_DECKS).filter(move |&d| along[d]).filter_map(move |d| target.on(|_| Some(d)))
+        })
+    }
+
+    /// Whether a deck of its own drives several.
+    pub fn drive_several(&self) -> bool {
+        self.along.iter().flatten().any(|&along| along)
+    }
 
     /// The deck its own deck `own` drives.
     pub fn deck(&self, own: usize) -> Option<usize> {
@@ -27,23 +62,11 @@ impl Wires {
 
     /// What `target` drives through the wires; a shift or a mode is the controller's own.
     fn target(&self, target: &Target) -> Option<Target> {
-        Some(match target {
-            Target::Deck(own, action) => Target::Deck(self.deck(*own)?, *action),
-            Target::Library(LibraryAction::Load(own)) => {
-                Target::Library(LibraryAction::Load(self.deck(*own)?))
-            }
-            Target::Library(LibraryAction::LoadPlay(own)) => {
-                Target::Library(LibraryAction::LoadPlay(self.deck(*own)?))
-            }
-            Target::Library(LibraryAction::Double(own)) => {
-                Target::Library(LibraryAction::Double(self.deck(*own)?))
-            }
-            Target::Unit(UnitAction::On(UnitOn::Deck(own), turn)) => {
-                Target::Unit(UnitAction::On(UnitOn::Deck(self.deck(*own)?), *turn))
-            }
-            Target::Shift(_) | Target::Mode { .. } => target.clone(),
-            _ => self.mixer.then(|| target.clone())?,
-        })
+        match target {
+            Target::Shift(_) | Target::Mode { .. } => Some(target.clone()),
+            _ if target.driven_deck().is_some() => target.on(|own| self.deck(own)),
+            _ => self.mixer.then(|| target.clone()),
+        }
     }
 
     /// The id of what `id` drives through the wires. One Prisme does not know drives nothing.
@@ -93,6 +116,34 @@ impl Wires {
     }
 }
 
+impl Target {
+    /// The deck a controller drives by it: the one it acts on, or the one it puts the unit on.
+    fn driven_deck(&self) -> Option<usize> {
+        match self {
+            Target::Unit(UnitAction::On(UnitOn::Deck(deck), _)) => Some(*deck),
+            _ => self.deck(),
+        }
+    }
+
+    /// The same on the deck `to` gives for its own; as it is if it is no deck's.
+    fn on(&self, to: impl Fn(usize) -> Option<usize>) -> Option<Target> {
+        Some(match self {
+            Target::Deck(deck, action) => Target::Deck(to(*deck)?, *action),
+            Target::Library(LibraryAction::Load(deck)) => Target::Library(LibraryAction::Load(to(*deck)?)),
+            Target::Library(LibraryAction::LoadPlay(deck)) => {
+                Target::Library(LibraryAction::LoadPlay(to(*deck)?))
+            }
+            Target::Library(LibraryAction::Double(deck)) => {
+                Target::Library(LibraryAction::Double(to(*deck)?))
+            }
+            Target::Unit(UnitAction::On(UnitOn::Deck(deck), turn)) => {
+                Target::Unit(UnitAction::On(UnitOn::Deck(to(*deck)?), *turn))
+            }
+            other => other.clone(),
+        })
+    }
+}
+
 impl Model {
     /// The model as its controller is wired: what is wired to nothing drives and shows nothing.
     pub fn wired(&self, wires: &Wires) -> Self {
@@ -117,7 +168,9 @@ mod tests {
     use crate::model::{testing, MeterOn};
     use std::collections::BTreeMap;
 
-    const LEFT_ON_C: Wires = Wires { decks: [Some(2), None, None, None], mixer: false };
+    fn left_on_c() -> Wires {
+        Wires::new([(0, 2)], false)
+    }
 
     fn control(note: u8, target: &str) -> ProfileControl {
         ProfileControl { control: Control::note(0, note), target: target.into(), ..Default::default() }
@@ -169,7 +222,7 @@ mod tests {
 
     #[test]
     fn the_keys_of_a_deck_drive_the_one_their_cable_goes_to_and_the_others_nothing() {
-        let wired = model().wired(&LEFT_ON_C);
+        let wired = model().wired(&left_on_c());
         assert_eq!(driven(&wired), ["deck3.play", "library.load3", "unit.deck3.on", "shift", "teleport"]);
         let play = &wired.controls[0];
         assert_eq!(play.hold.as_ref().unwrap().target, "deck3.cue");
@@ -179,7 +232,7 @@ mod tests {
 
     #[test]
     fn what_a_controller_shows_follows_its_cables_too() {
-        let wired = model().wired(&LEFT_ON_C);
+        let wired = model().wired(&left_on_c());
         assert_eq!(wired.lights.iter().map(|l| l.target.as_str()).collect::<Vec<_>>(), ["deck3.loop"]);
         assert_eq!(wired.meters.iter().map(|m| m.source.as_str()).collect::<Vec<_>>(), ["deck3"]);
         let shown: Vec<_> = wired.outputs.iter().map(|o| o.source.as_str()).collect();
@@ -197,7 +250,29 @@ mod tests {
     #[test]
     fn wired_straight_a_controller_is_as_its_profile_says() {
         assert_eq!(model().wired(&Wires::STRAIGHT), model());
-        let two = Wires { decks: [Some(0), Some(1), None, None], mixer: true };
+        let two = Wires::new([(0, 0), (1, 1)], true);
         assert_eq!(model().wired(&two), model());
+    }
+
+    #[test]
+    fn a_deck_cabled_to_several_drives_them_all_and_shows_the_first() {
+        let wires = Wires::new([(0, 0), (0, 2), (1, 1)], false);
+        assert!(wires.drive_several() && !left_on_c().drive_several());
+        let wired = model().wired(&wires);
+        assert_eq!(
+            wired.lights.iter().map(|l| l.target.as_str()).collect::<Vec<_>>(),
+            ["deck1.loop", "deck2.loop"]
+        );
+        let along = |id: &str| {
+            let target = TargetId::from(id);
+            wires
+                .along(target.target().unwrap())
+                .map(|t| TargetId::from(t).as_str().to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(along("deck1.play"), ["deck3.play"]);
+        assert_eq!(along("library.load1"), ["library.load3"]);
+        assert_eq!(along("deck2.play"), [""; 0]);
+        assert_eq!(along("mixer.crossfader"), [""; 0]);
     }
 }

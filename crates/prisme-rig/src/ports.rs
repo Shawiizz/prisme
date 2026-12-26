@@ -57,7 +57,7 @@ pub enum Source {
     Headphones,
     /// The master again, at a level of its own, for the booth's monitors.
     Booth,
-    /// Inputs of a sound card.
+    /// Inputs of a sound card: into an output, they are heard as they come.
     Input { device: DeviceKey, span: Span },
     /// A record played by Prisme itself, to try the vinyl control without a turntable.
     Simulated,
@@ -65,12 +65,12 @@ pub enum Source {
     Control { controller: DeviceKey, part: ControlPart },
 }
 
-/// What a cable goes into.
+/// What a cable goes into: what several bring adds up.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(rename = "CableSink"))]
 pub enum Sink {
-    /// Outputs of a sound card: what several cables play into adds up.
+    /// Outputs of a sound card.
     Output {
         device: DeviceKey,
         span: Span,
@@ -105,21 +105,17 @@ pub enum Refusal {
     Incompatible,
     /// There is no such deck.
     NoDeck,
-    /// A pair is needed, not a single channel.
-    NeedsAPair,
 }
 
 impl Cable {
     /// Whether `from` can go into `to`, with `decks` decks.
     pub fn check(&self, decks: usize) -> Result<(), Refusal> {
         let deck = |deck: u8| (usize::from(deck) < decks).then_some(()).ok_or(Refusal::NoDeck);
-        let pair = |span: &Span| span.stereo.then_some(()).ok_or(Refusal::NeedsAPair);
         match (&self.from, &self.to) {
-            (Source::Deck { deck: from }, Sink::Output { span, .. }) => deck(*from).and(pair(span)),
-            (Source::Master | Source::Headphones | Source::Booth, Sink::Output { span, .. }) => pair(span),
-            (Source::Input { span, .. }, Sink::Deck { deck: to }) => deck(*to).and(pair(span)),
-            (Source::Input { .. }, Sink::Mic | Sink::Aux) => Ok(()),
-            (Source::Input { span, .. }, Sink::Record) => pair(span),
+            (Source::Deck { deck: from }, Sink::Output { .. }) => deck(*from),
+            (Source::Master | Source::Headphones | Source::Booth, Sink::Output { .. }) => Ok(()),
+            (Source::Input { .. }, Sink::Deck { deck: to }) => deck(*to),
+            (Source::Input { .. }, Sink::Mic | Sink::Aux | Sink::Record | Sink::Output { .. }) => Ok(()),
             (Source::Simulated, Sink::Deck { deck: 0 }) => Ok(()),
             (Source::Control { part: ControlPart::Deck { .. }, .. }, Sink::Deck { deck: to }) => deck(*to),
             (Source::Control { part: ControlPart::Mixer, .. }, Sink::Mixer) => Ok(()),
@@ -131,22 +127,22 @@ impl Cable {
         self.check(decks).is_ok()
     }
 
-    /// Whether it takes the place of `other`: an input takes one sound at a time, and a deck of a
-    /// controller drives one deck.
-    pub(crate) fn replaces(&self, other: &Self) -> bool {
-        let is_control = |c: &Self| matches!(c.from, Source::Control { .. });
-        if is_control(self) {
-            return matches!(self.to, Sink::Deck { .. }) && other.from == self.from;
-        }
-        !matches!(self.to, Sink::Output { .. }) && other.to == self.to && !is_control(other)
+    /// The sound devices it comes from and goes to.
+    pub fn devices(&self) -> impl Iterator<Item = &DeviceKey> {
+        let from = match &self.from {
+            Source::Input { device, .. } => Some(device),
+            _ => None,
+        };
+        let to = match &self.to {
+            Sink::Output { device, .. } => Some(device),
+            _ => None,
+        };
+        from.into_iter().chain(to)
     }
 
-    /// The sound device it goes to or comes from, if any.
-    pub fn device(&self) -> Option<&DeviceKey> {
-        match (&self.from, &self.to) {
-            (Source::Input { device, .. }, _) | (_, Sink::Output { device, .. }) => Some(device),
-            _ => None,
-        }
+    /// Whether it comes from the sound of `device` or goes to it.
+    pub fn joins(&self, device: &DeviceKey) -> bool {
+        self.devices().any(|d| d == device)
     }
 
     /// The controller it comes from, if any.
@@ -188,6 +184,9 @@ mod tests {
             (input(Span::mono(2)), Sink::Mic),
             (input(Span::pair(2)), Sink::Aux),
             (input(Span::pair(2)), Sink::Record),
+            (input(Span::mono(2)), Sink::Deck { deck: 0 }),
+            (input(Span::pair(2)), out(Span::pair(0))),
+            (Source::Master, out(Span::mono(0))),
             (Source::Simulated, Sink::Deck { deck: 0 }),
             (left, Sink::Deck { deck: 3 }),
             (control(ControlPart::Mixer), Sink::Mixer),
@@ -206,7 +205,6 @@ mod tests {
         for (from, to) in [
             (Source::Master, Sink::Mic),
             (Source::Master, Sink::Record),
-            (input.clone(), out.clone()),
             (Source::Simulated, Sink::Deck { deck: 1 }),
             (left(), Sink::Mixer),
             (left(), out.clone()),
@@ -217,10 +215,6 @@ mod tests {
         assert_eq!(refused(Source::Deck { deck: 3 }, out), Refusal::NoDeck);
         assert_eq!(refused(input, Sink::Deck { deck: 2 }), Refusal::NoDeck);
         assert_eq!(refused(left(), Sink::Deck { deck: 2 }), Refusal::NoDeck);
-        let mono_out = Sink::Output { device: key("card"), span: Span::mono(0) };
-        assert_eq!(refused(Source::Master, mono_out), Refusal::NeedsAPair);
-        let mono_in = Source::Input { device: key("card"), span: Span::mono(0) };
-        assert_eq!(refused(mono_in, Sink::Deck { deck: 0 }), Refusal::NeedsAPair);
     }
 
     #[test]

@@ -14,7 +14,7 @@ use prisme_actions::input::Input;
 use prisme_actions::view::LoopEdge;
 use prisme_control::hid::{self, HidInfo};
 use prisme_control::StemPart;
-use prisme_engine::{OutputRouting, Pairs, MAX_DECKS};
+use prisme_engine::{ChannelSet, OutputRouting, MAX_DECKS};
 use prisme_rig::{Access, ControlPart, DeviceKey, Sink, Source as From};
 use prisme_session::JsonFile;
 use serde_json::json;
@@ -861,7 +861,7 @@ fn what_a_controller_told_before_it_was_cabled_and_before_prisme_mixed_is_not_lo
     let flx4 = Midi::unwired(FLX4);
     let bench = &flx4.bench;
     let mixing = bench.state.routing();
-    bench.route(OutputRouting::external([None; MAX_DECKS], Pairs::NONE));
+    bench.route(OutputRouting::external([None; MAX_DECKS], ChannelSet::NONE));
     let before = standing(bench);
     tell_all(&flx4);
     flx4.catch_up();
@@ -957,6 +957,7 @@ fn a_controller_drives_the_decks_its_cables_go_to_and_nothing_without_them() {
     assert_eq!((plays(), crossfader()), ([false, true], 0.0), "the rest has no cable");
 
     wire(&|rig| {
+        rig.disconnect(&own(0), &Sink::Deck { deck: 1 });
         rig.connect(own(0), Sink::Deck { deck: 0 }, 2).unwrap();
         let mixer = From::Control { controller: DeviceKey::new("ddj-flx4"), part: ControlPart::Mixer };
         rig.connect(mixer, Sink::Mixer, 2).unwrap();
@@ -972,6 +973,28 @@ fn a_controller_drives_the_decks_its_cables_go_to_and_nothing_without_them() {
     wire(&|rig| rig.cables.clear());
     flx4.tap(FLX4_PLAY);
     assert_eq!(plays(), [true, true], "cut");
+}
+
+#[test]
+fn a_side_of_a_controller_cabled_to_two_decks_drives_both() {
+    let flx4 = Midi::unwired(FLX4);
+    let bench = &flx4.bench;
+    bench.load(0, 60.0, None);
+    bench.load(1, 60.0, None);
+    let left = From::Control { controller: DeviceKey::new("ddj-flx4"), part: ControlPart::Deck { deck: 0 } };
+    let to = |deck| Sink::Deck { deck };
+    let wire = |edit: &dyn Fn(&mut prisme_rig::Rig)| {
+        bench.state.edit_rig(edit);
+        flx4.controllers.follow_cables(bench, &bench.state);
+    };
+    let plays = || [0, 1].map(|deck| bench.status(deck).playing);
+    wire(&|rig| [1, 0].iter().for_each(|&deck| rig.connect(left.clone(), to(deck), 2).unwrap()));
+    flx4.sent();
+    flx4.tap(FLX4_PLAY);
+    assert_eq!((plays(), flx4.shown(FLX4_PLAY)), ([true, true], Some(127)));
+    wire(&|rig| rig.disconnect(&left, &to(1)));
+    flx4.tap(FLX4_PLAY);
+    assert_eq!(plays(), [false, true], "deck B is its own again");
 }
 
 #[test]

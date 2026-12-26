@@ -158,8 +158,8 @@ impl RoutingStateDto {
         let live = |source: LiveSource| {
             let switches = switches[source as usize];
             let wired = resolved.is_some_and(|r| match source {
-                LiveSource::Mic => r.mic.is_some(),
-                LiveSource::Aux => r.aux.is_some(),
+                LiveSource::Mic => !r.mic.is_empty(),
+                LiveSource::Aux => !r.aux.is_empty(),
             });
             LiveStateDto { wired, on: switches.on, cue: switches.cue }
         };

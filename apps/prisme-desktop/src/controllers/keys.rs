@@ -89,19 +89,27 @@ impl Controllers {
 
     /// Performs what a controller drove (`moved`), in turn: the interface is told the actions
     /// it performs, given what they are given (an encoder's whole steps), the others are done
-    /// here.
+    /// here; on each deck, where the controller's own drives several.
     pub(super) fn act(&self, host: &impl Host, actions: Vec<Action>, moved: Moved) {
         let gesture = Gesture::new();
+        let wires = lock(&self.spread).get(&*moved.device).copied();
+        let along = |target: &Target| wires.map_or_else(Vec::new, |wires| wires.along(target).collect());
         for action in actions {
             match action {
                 Action::Ui(id, input) => {
                     let Some(target) = id.target() else { continue };
-                    if let Some(value) = host.actions().interface_value(&moved.device, target, input) {
-                        host.tell(UI_ACTION_EVENT, UiActionDto { target: id.into(), value });
+                    for target in std::iter::once(target.clone()).chain(along(target)) {
+                        if let Some(value) = host.actions().interface_value(&moved.device, &target, input) {
+                            let target = TargetId::from(target).into();
+                            host.tell(UI_ACTION_EVENT, UiActionDto { target, value });
+                        }
                     }
                 }
                 Action::Rust(target, input) => {
-                    host.perform(&target, input, Source::Controller(moved.clone()), gesture)
+                    let others = along(&target);
+                    for target in std::iter::once(target).chain(others) {
+                        host.perform(&target, input, Source::Controller(moved.clone()), gesture);
+                    }
                 }
             }
         }

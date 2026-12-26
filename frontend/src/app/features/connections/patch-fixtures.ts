@@ -110,7 +110,7 @@ export function side(
 function joined(nodes: SchematicNode[]): SchematicNode[] {
   const takes = (from: CableSource, to: CableSink): boolean => {
     if (from.kind === 'control') return to.kind === (from.part.kind === 'deck' ? 'deck' : 'mixer');
-    if (from.kind === 'input') return ['deck', 'mic', 'aux', 'record'].includes(to.kind);
+    if (from.kind === 'input') return ['deck', 'mic', 'aux', 'record', 'output'].includes(to.kind);
     if (from.kind === 'simulated') return to.kind === 'deck' && to.deck === 0;
     return to.kind === 'output';
   };

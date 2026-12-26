@@ -37,6 +37,7 @@ impl Controllers {
             wires: Mutex::default(),
             #[cfg(test)]
             straight: false,
+            spread: Mutex::new(HashMap::new()),
             holdings: Mutex::new(Vec::new()),
             keys: Mutex::new(KeyWays::default()),
             hid_fields: Mutex::new(HashMap::new()),
@@ -417,6 +418,9 @@ impl Controllers {
                 }
             }
         }
+        let in_use = self.setup.read(ControllerSetup::in_use).into_iter();
+        let spread = in_use.map(|device| (device.clone(), self.wires_of(&device)));
+        *lock(&self.spread) = spread.filter(|(_, wires)| wires.drive_several()).collect();
         *lock(&self.mappings) = layered;
         *lock(&self.hid_fields) =
             fields.into_iter().map(|(device, fields)| (device, Arc::new(fields))).collect();

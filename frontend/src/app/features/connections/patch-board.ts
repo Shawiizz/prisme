@@ -4,7 +4,7 @@ import { PHONE } from '../../core/platform';
 import { RigService } from '../../core/services/rig.service';
 import { ConfirmService } from '../../shared/confirm/confirm';
 import { NoticeService } from '../../shared/notice/notice';
-import type { ChannelSpan, DeviceKey, LiveSource } from '../../core/models/backend';
+import type { ChannelSpan, DeviceKey, LiveSource, RigCable } from '../../core/models/backend';
 import {
   DESKTOP,
   HALVES_UNDER,
@@ -19,6 +19,7 @@ import {
   halved,
   placeNodes,
   sizeOf,
+  throughPath,
   worldOf,
 } from './patch-geometry';
 import {
@@ -31,6 +32,13 @@ import {
   statusOf,
   viewOf,
 } from './patch';
+
+/** A cable into a live source of the mixer: the channels of its port, those it takes of them. */
+export interface LiveCable {
+  cable: RigCable;
+  port: ChannelSpan;
+  taken: ChannelSpan;
+}
 
 /** A cable in hand, by one of its ends. */
 interface Held {
@@ -147,17 +155,25 @@ export class PatchBoard {
       ('cable' in pointed ? c.id === pointed.cable : [c.from, c.to].includes(pointed.port));
     const all = this.view().cables.filter((c) => c.id !== picked);
     const some = all.some(lit);
+    const places = this.places();
+    const hub = this.nodes().find((n) => n.kind === 'prisme');
+    const hubs = new Set([...(hub?.sinks ?? []), ...(hub?.sources ?? [])].map((p) => p.id));
     return all
       .sort((a, b) => Number(lit(a)) - Number(lit(b)))
       .flatMap((cable) => {
         const [from, to] = [this.dot(cable.from), this.dot(cable.to)];
         if (!from || !to) return [];
-        const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+        const through = hub && places[hub.id] && !hubs.has(cable.from) && !hubs.has(cable.to);
+        const drawn = through
+          ? throughPath(from, to, places[hub.id], sizeOf(hub, this.metrics()))
+          : {
+              path: cablePath(from, to),
+              middle: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 },
+            };
         return [
           {
             ...cable,
-            path: cablePath(from, to),
-            middle,
+            ...drawn,
             lit: lit(cable),
             dim: some && !lit(cable),
           },
@@ -186,7 +202,7 @@ export class PatchBoard {
       case 'deck':
         return drawer.deck < this.rig.schematic().decks ? drawer : null;
       case 'live':
-        return this.live(drawer.source) ? drawer : null;
+        return this.live(drawer.source).length ? drawer : null;
       default:
         return drawer;
     }
@@ -217,15 +233,17 @@ export class PatchBoard {
     return null;
   }
 
-  /** What a live source of the mixer takes: the channels of the port it is plugged into, those it
-   * takes of them. */
-  live(source: LiveSource): { device: DeviceKey; port: ChannelSpan; taken: ChannelSpan } | null {
+  /** What is plugged into a live source of the mixer, by each of its cables: the channels of the
+   * port, those it takes of them. */
+  live(source: LiveSource): LiveCable[] {
     const schematic = this.rig.schematic();
-    const cable = schematic.cables.find((c) => c.cable.to.kind === source);
-    const end = cable && portIndex(schematic).get(cable.from)?.port.end;
-    const port = end?.flow === 'source' && end.source.kind === 'input' ? end.source : null;
-    const taken = cable?.cable.from.kind === 'input' ? cable.cable.from : null;
-    return port && taken ? { device: port.device, port: port.span, taken: taken.span } : null;
+    const ports = portIndex(schematic);
+    return schematic.cables.flatMap(({ cable, from }) => {
+      const end = ports.get(from)?.port.end;
+      if (cable.to.kind !== source || cable.from.kind !== 'input') return [];
+      if (end?.flow !== 'source' || end.source.kind !== 'input') return [];
+      return [{ cable, port: end.source.span, taken: cable.from.span }];
+    });
   }
 
   /** The half of the columns shown on a narrow screen. */

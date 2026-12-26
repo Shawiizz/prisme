@@ -52,7 +52,7 @@ fn is_there(cable: &Cable, devices: &[Device]) -> bool {
     let acts = |c: &Controller| c.port.is_some() && c.access != Access::Off;
     devices.iter().any(|device| match cable.controller() {
         Some(key) => device.controller.as_ref().is_some_and(|c| c.key == *key && acts(c)),
-        None => cable.device() == Some(&device.key) && !device.drivers.is_empty(),
+        None => cable.joins(&device.key) && !device.drivers.is_empty(),
     })
 }
 

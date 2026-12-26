@@ -25,7 +25,8 @@ impl Controllers {
                         && !view.hears(target)
                         && host.actions().waits(&c.device, target)
                 };
-                let settings = lock(&self.reader).standing(&lock(&self.mappings), &c.device, waits);
+                let (reader, mappings) = (lock(&self.reader), lock(&self.mappings));
+                let settings = reader.standing(&mappings, &c.device, &c.wires, waits);
                 (!settings.is_empty()).then(|| (c.device.clone(), settings))
             })
             .collect();

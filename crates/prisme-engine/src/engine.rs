@@ -10,12 +10,13 @@
 //! * garbage (replaced tracks and decoders): engine -> controller, freed there, so the
 //!   audio thread never frees memory.
 
+use crate::channels::{ChannelSet, Throughs};
 use crate::command::{Chain, Command, DeckId, Garbage, RecordSource};
 use crate::deck::Deck;
 use crate::grid::BeatGrid;
 use crate::mixer::{DeckMix, Mixer};
 use crate::preview::Preview;
-use crate::recording::{input_pair, Recording};
+use crate::recording::Recording;
 use crate::scope::{self, ScopeTap};
 use crate::status::{EngineStatus, RecordingStatus, MAX_DECKS};
 use crate::sync::{LeaderClock, LEADER_RESUME_S};
@@ -37,8 +38,8 @@ pub struct EngineConfig {
     pub decks: usize,
     /// The record on each deck's turntable, which its decoder reads from the start.
     pub timecodes: [&'static TimecodeFormat; MAX_DECKS],
-    /// First input channel of each deck's turntable (stereo pair), if any.
-    pub deck_inputs: [Option<usize>; MAX_DECKS],
+    /// The inputs of each deck's turntable.
+    pub deck_inputs: [ChannelSet; MAX_DECKS],
     /// Status snapshots per second (at most one per callback).
     pub status_rate_hz: f64,
 }
@@ -51,7 +52,7 @@ impl EngineConfig {
             max_block_frames: 1024,
             decks: decks.clamp(1, MAX_DECKS),
             timecodes: [timecode; MAX_DECKS],
-            deck_inputs: [Some(0), Some(2), Some(4), Some(6)],
+            deck_inputs: std::array::from_fn(|d| ChannelSet::pair(2 * d)),
             status_rate_hz: 100.0,
         }
     }
@@ -83,6 +84,8 @@ pub fn create(config: EngineConfig) -> (Engine, EngineController) {
         status: status_tx,
         garbage: garbage_tx,
         deck_inputs: config.deck_inputs,
+        record_inputs: ChannelSet::NONE,
+        throughs: Throughs::NONE,
         deck_in: vec![0.0; config.max_block_frames * 2],
         scope_taps,
         deck_out: vec![0.0; config.max_block_frames * 2],
@@ -116,8 +119,10 @@ pub struct Engine {
     commands: rtrb::Consumer<Command>,
     status: triple_buffer::Input<EngineStatus>,
     garbage: rtrb::Producer<Garbage>,
-    /// The first input channel of each deck's turntable, if it has one.
-    deck_inputs: [Option<usize>; MAX_DECKS],
+    /// The inputs of each deck's turntable.
+    deck_inputs: [ChannelSet; MAX_DECKS],
+    record_inputs: ChannelSet,
+    throughs: Throughs,
     deck_in: Vec<f32>,
     scope_taps: Vec<ScopeTap>,
     deck_out: Vec<f32>,
@@ -206,7 +211,7 @@ impl Engine {
                 _ => None,
             };
             let deck_in = &mut self.deck_in[..frames * 2];
-            fill_deck_input(deck_in, input, in_ch, offset, self.deck_inputs[d]);
+            self.deck_inputs[d].read(input, in_ch, offset, deck_in, |_, heard| heard);
             self.scope_taps[d].push(deck_in);
             let deck_out = &mut self.deck_out[..frames * 2];
             let deck = &mut self.decks[d];
@@ -227,11 +232,17 @@ impl Engine {
         self.mixer.read_live(input, in_ch, offset, frames);
         let unit_beat = self.unit_beat();
         self.mixer.finish(frames, out, out_ch, unit_beat);
+        self.throughs.play(input, in_ch, offset, out, out_ch);
         if let Some(recording) = self.recording.as_mut() {
             let buffer = &mut self.record_buffer[..frames * 2];
-            match recording.source {
-                RecordSource::Master => buffer.copy_from_slice(self.mixer.master(frames)),
-                RecordSource::Input { first } => input_pair(input, in_ch, offset, first, buffer),
+            let inputs = match recording.source {
+                RecordSource::Master => None,
+                RecordSource::Input { first } => Some(ChannelSet::pair(first)),
+                RecordSource::Cabled => Some(self.record_inputs),
+            };
+            match inputs {
+                Some(inputs) => inputs.read(input, in_ch, offset, buffer, |_, heard| heard),
+                None => buffer.copy_from_slice(self.mixer.master(frames)),
             }
             recording.push(buffer);
         }
@@ -412,7 +423,9 @@ impl Engine {
             SetCrossfader { position } => self.mixer.crossfader = position,
             SetMasterGain { gain } => self.mixer.master_gain = gain,
             SetRouting { routing } => self.mixer.routing = routing,
-            SetDeckInput { deck, first } if valid(deck) => self.deck_inputs[deck] = first,
+            SetDeckInput { deck, inputs } if valid(deck) => self.deck_inputs[deck] = inputs,
+            SetRecordInputs { inputs } => self.record_inputs = inputs,
+            SetThroughs { throughs } => self.throughs = throughs,
             SetDeckCue { deck, enabled } if valid(deck) => self.decks[deck].cue = enabled,
             SetMute { deck, muted } if valid(deck) => self.mixer.set_mute(deck, muted),
             SetCueMix { mix } => self.mixer.cue_mix = mix,
@@ -475,7 +488,7 @@ impl Engine {
             SetLimiter { enabled } => self.mixer.set_limiter(enabled),
             SetBalance { balance } if balance.is_finite() => self.mixer.set_balance(balance),
             SetBoothGain { gain } if gain.is_finite() => self.mixer.set_booth_gain(gain),
-            SetLiveInput { source, channels } => self.mixer.live(source).set_channels(channels),
+            SetLiveInput { source, inputs } => self.mixer.live(source).set_inputs(inputs),
             SetLiveLevel { source, gain } if gain.is_finite() => self.mixer.live(source).set_level(gain),
             SetLiveOn { source, on } => self.mixer.live(source).set_on(on),
             SetLiveCue { source, cue } => self.mixer.live(source).set_cue(cue),
@@ -616,25 +629,6 @@ struct HeldPeaks {
     master: [HeldPeak; 2],
     mic: HeldPeak,
     aux: HeldPeak,
-}
-
-/// Copies one deck's stereo pair out of the interleaved input (silence if absent).
-fn fill_deck_input(deck_in: &mut [f32], input: &[f32], in_ch: usize, offset: usize, first: Option<usize>) {
-    match first {
-        Some(c) if in_ch >= c + 2 => {
-            for (i, frame) in deck_in.chunks_exact_mut(2).enumerate() {
-                let k = (offset + i) * in_ch + c;
-                if k + 1 < input.len() {
-                    frame[0] = input[k];
-                    frame[1] = input[k + 1];
-                } else {
-                    frame[0] = 0.0;
-                    frame[1] = 0.0;
-                }
-            }
-        }
-        _ => deck_in.fill(0.0),
-    }
 }
 
 #[cfg(feature = "testing")]

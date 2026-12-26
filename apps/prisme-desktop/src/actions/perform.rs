@@ -742,7 +742,7 @@ mod faders {
     use crate::state::lock;
     use prisme_actions::input::Input;
     use prisme_actions::scales::EqCut;
-    use prisme_engine::{CrossfaderCurve, OutputRouting, Pairs};
+    use prisme_engine::{ChannelSet, CrossfaderCurve, OutputRouting};
 
     fn close(a: f32, b: f32) -> bool {
         (a - b).abs() < 1e-5
@@ -818,10 +818,10 @@ mod faders {
     #[test]
     fn the_knobs_are_the_external_mixers_until_a_deck_goes_through_the_software_mixer() {
         let bench = Bench::new();
-        bench.route(OutputRouting::external([Some(0), Some(1), None, None], Pairs::one(2)));
+        bench.route(OutputRouting::external([Some(0), Some(1), None, None], ChannelSet::pair(2)));
         set(&bench, "deck1.trim", 0.9);
         assert_eq!(lock(&bench.state.decks)[0].strip.trim, 1.0, "the external mixer's");
-        bench.route(OutputRouting::software(Pairs::one(0), Pairs::one(2), Pairs::NONE));
+        bench.route(OutputRouting::software(ChannelSet::pair(0), ChannelSet::pair(2), ChannelSet::NONE));
         set(&bench, "deck1.trim", 0.9);
         assert!(lock(&bench.state.decks)[0].strip.trim > 1.0, "the software mixer's, in its place");
     }

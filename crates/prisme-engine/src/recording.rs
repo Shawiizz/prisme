@@ -24,16 +24,6 @@ impl Recording {
     }
 }
 
-/// Copies the stereo pair starting at input channel `first` (silence if absent).
-pub(crate) fn input_pair(input: &[f32], channels: usize, offset: usize, first: usize, out: &mut [f32]) {
-    for (i, frame) in out.chunks_exact_mut(2).enumerate() {
-        let k = (offset + i) * channels + first;
-        let present = first + 1 < channels && k + 1 < input.len();
-        frame[0] = if present { input[k] } else { 0.0 };
-        frame[1] = if present { input[k + 1] } else { 0.0 };
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -47,15 +37,5 @@ mod tests {
         assert_eq!((r.frames, r.dropped), (4, 1));
         let got: Vec<f32> = std::iter::from_fn(|| written.pop().ok()).collect();
         assert_eq!(got, [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]);
-    }
-
-    #[test]
-    fn an_input_pair_is_taken_out_of_the_interleaved_input() {
-        let input = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
-        let mut out = [0.0; 4];
-        input_pair(&input, 4, 0, 2, &mut out);
-        assert_eq!(out, [3.0, 4.0, 7.0, 8.0]);
-        input_pair(&input, 4, 0, 3, &mut out);
-        assert_eq!(out, [0.0; 4], "a pair cut by the channel count is silence");
     }
 }

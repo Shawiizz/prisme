@@ -226,7 +226,7 @@ fn send_deck(state: &AppState, deck: usize, settings: &DeckSettings) -> AppResul
 
 /// Whether the audio runs with nothing that comes into `deck`.
 fn takes_nothing_in(state: &AppState, deck: usize) -> bool {
-    lock(&state.session).as_ref().is_some_and(|s| s.resolved.deck_inputs[deck].is_none())
+    lock(&state.session).as_ref().is_some_and(|s| s.resolved.deck_inputs[deck].is_empty())
 }
 
 /// Before `deck` is put on its record or its input: something must come into it, if the audio runs.
@@ -789,7 +789,7 @@ mod tests {
     }
 
     fn unplug_decks(bench: &Bench) {
-        lock(&bench.state.session).as_mut().unwrap().resolved.deck_inputs = [None; prisme_engine::MAX_DECKS];
+        lock(&bench.state.session).as_mut().unwrap().resolved.deck_inputs = Default::default();
     }
 
     fn driving(bench: &Bench, deck: usize) -> (bool, bool, VinylMode) {
@@ -818,7 +818,8 @@ mod tests {
     fn a_deck_with_an_input_or_without_audio_is_put_on_its_record_at_once() {
         let bench = Bench::new();
         unplug_decks(&bench);
-        lock(&bench.state.session).as_mut().unwrap().resolved.deck_inputs[1] = Some(2);
+        lock(&bench.state.session).as_mut().unwrap().resolved.deck_inputs[1] =
+            prisme_engine::ChannelSet::pair(2);
         set_mode(&bench.state, 1, Drive::Relative).unwrap();
         *lock(&bench.state.session) = None;
         set_mode(&bench.state, 0, Drive::Thru).unwrap();

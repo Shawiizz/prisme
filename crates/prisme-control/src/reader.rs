@@ -4,6 +4,7 @@
 use crate::mapping::{Encoding, Mapping, Mappings, Modes, ProfileControl, Shifts};
 use crate::message::{Control, Event};
 use crate::target::Target;
+use crate::wires::Wires;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::LazyLock;
 
@@ -78,13 +79,15 @@ impl Reader {
     }
 
     /// Where the controls of `device` stand, as they last told it, for the targets `wanted` that
-    /// `mappings` has them drive by their place: a fader's position, 1 for a switch in its own. Read
+    /// `mappings` has them drive by their place, and those `wires` drives along: a fader's position, 1
+    /// for a switch in its own. Read
     /// with no shift held, in the modes the device begins in: a control does several things by
     /// turns, and only the first of them is where it stands.
     pub fn standing(
         &self,
         mappings: &Mappings,
         device: &str,
+        wires: &Wires,
         wanted: impl Fn(&Target) -> bool,
     ) -> Vec<(Target, f32)> {
         let Some(reader) = self.devices.get(device) else { return Vec::new() };
@@ -96,7 +99,8 @@ impl Reader {
             if read.is_some_and(|m| std::ptr::eq(m, mapping)) {
                 let targets =
                     std::iter::once(&mapping.target).chain(&mapping.also).filter_map(|t| t.target());
-                standing.extend(targets.filter(|t| wanted(t)).map(|target| (target.clone(), place)));
+                let all = targets.flat_map(|t| std::iter::once(t.clone()).chain(wires.along(t)));
+                standing.extend(all.filter(|t| wanted(t)).map(|target| (target, place)));
             }
         }
         standing

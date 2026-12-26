@@ -17,7 +17,6 @@ fn refused(refusal: Refusal) -> AppError {
         match refusal {
             Refusal::Incompatible => "these two cannot be joined",
             Refusal::NoDeck => "there is no such deck",
-            Refusal::NeedsAPair => "a pair of channels is needed, not one",
         }
         .into(),
     )

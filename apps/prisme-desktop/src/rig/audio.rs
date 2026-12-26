@@ -95,17 +95,21 @@ impl AppState {
             session.plan = plan;
             (session.resolved, session.layout())
         };
-        let mut commands = vec![Command::SetRouting { routing: resolved.routing }];
+        let mut commands = vec![
+            Command::SetRouting { routing: resolved.routing },
+            Command::SetThroughs { throughs: resolved.through },
+        ];
         commands.extend(
-            (0..MAX_DECKS).map(|deck| Command::SetDeckInput { deck, first: resolved.deck_inputs[deck] }),
+            (0..MAX_DECKS).map(|deck| Command::SetDeckInput { deck, inputs: resolved.deck_inputs[deck] }),
         );
         for source in LiveSource::ALL {
-            let channels = match source {
+            let inputs = match source {
                 LiveSource::Mic => resolved.mic,
                 LiveSource::Aux => resolved.aux,
             };
-            commands.push(Command::SetLiveInput { source: prisme_actions::engine_live(source), channels });
+            commands.push(Command::SetLiveInput { source: prisme_actions::engine_live(source), inputs });
         }
+        commands.push(Command::SetRecordInputs { inputs: resolved.record });
         for command in commands {
             if let Err(e) = self.send_if_running(command) {
                 warn!("the engine was not told its cables: {e}");

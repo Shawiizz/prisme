@@ -363,6 +363,8 @@ pub struct Controllers {
     held: Mutex<BTreeSet<String>>,
     /// What each controller is wired to, by the name its cables have for it.
     wires: Mutex<HashMap<DeviceKey, Wires>>,
+    /// The controllers in use with a deck of their own that drives several, and their wires.
+    spread: Mutex<HashMap<String, Wires>>,
     /// Every controller is wired straight, whatever its cables.
     #[cfg(test)]
     straight: bool,

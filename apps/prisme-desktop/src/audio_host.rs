@@ -9,7 +9,7 @@ use prisme_audio_io::{
     is_available, plain_device_name, start_multi, AudioCallback, DeviceKind, DeviceRef, Endpoint,
     MultiFormat, MultiSettings, StreamSettings, StreamStats,
 };
-use prisme_engine::{Engine, EngineConfig, EngineController, MAX_DECKS};
+use prisme_engine::{ChannelSet, Engine, EngineConfig, EngineController, MAX_DECKS};
 use prisme_rig::{Plan, Resolved};
 use prisme_timecode::testing::{Pattern, SimulatedTurntable};
 use prisme_timecode::TimecodeFormat;
@@ -17,19 +17,20 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
 use std::thread::JoinHandle;
 
-/// How many decks there are, and the input each reads (its first channel): what tells the decks
+/// How many decks there are, and the inputs each reads: what tells the decks
 /// layered on one turntable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Layout {
     pub decks: usize,
-    pub inputs: [Option<usize>; MAX_DECKS],
+    pub inputs: [ChannelSet; MAX_DECKS],
 }
 
 /// The deck layered with `deck`, if another reads the same turntable: C over A and D over B, as
 /// the layers of a controller with two jogs.
 pub fn layer_partner(deck: usize, layout: &Layout) -> Option<usize> {
-    let input = layout.inputs[deck]?;
-    (0..layout.decks.min(MAX_DECKS)).find(|&other| other != deck && layout.inputs[other] == Some(input))
+    let input = layout.inputs[deck];
+    let same = |&other: &usize| other != deck && layout.inputs[other] == input;
+    (0..layout.decks.min(MAX_DECKS)).find(same).filter(|_| !input.is_empty())
 }
 
 /// Connects the engine to the sound card; optionally replaces deck 1's turntable input
@@ -265,7 +266,10 @@ mod tests {
 
     #[test]
     fn decks_on_the_same_turntable_are_layered() {
-        let layout = |decks, inputs| Layout { decks, inputs };
+        let layout = |decks, inputs: [Option<usize>; MAX_DECKS]| Layout {
+            decks,
+            inputs: inputs.map(ChannelSet::pairs),
+        };
         let layered = layout(4, [Some(0), Some(2), Some(0), Some(2)]);
         assert_eq!([0, 1, 2, 3].map(|d| layer_partner(d, &layered)), [Some(2), Some(3), Some(0), Some(1)]);
         assert_eq!(layer_partner(0, &Layout { decks: 2, ..layered }), None, "deck C is not in use");

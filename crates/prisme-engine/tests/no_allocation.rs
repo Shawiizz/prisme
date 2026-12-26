@@ -4,7 +4,7 @@
 mod common;
 
 use common::{constant_track, Rig};
-use prisme_engine::{Command, InputChannels, LiveSource, OutputRouting, PadEffect, PadKind, Pairs};
+use prisme_engine::{ChannelSet, Channels, Command, LiveSource, OutputRouting, PadEffect, PadKind};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
@@ -45,17 +45,17 @@ fn the_live_mixer_allocates_nothing_on_the_audio_thread() {
     rig.set_input_level(0, 0.3);
     rig.set_input_level(4, 0.2);
     rig.set_input_level(6, 0.1);
-    let routing = OutputRouting { booth: Pairs::one(4), ..OutputRouting::default() };
-    let mic = Some(InputChannels { first: 4, stereo: false });
-    let aux = Some(InputChannels { first: 6, stereo: true });
+    let routing = OutputRouting { booth: ChannelSet::pair(4), ..OutputRouting::default() };
+    let mic = ChannelSet::of([Channels { first: 4, stereo: false }]);
+    let aux = ChannelSet::of([Channels { first: 6, stereo: true }]);
     let commands = [
         Command::SetRouting { routing },
         Command::LoadTrack { deck: 0, track: constant_track(10.0, 0.5) },
         Command::LoadTrack { deck: 1, track: constant_track(10.0, 0.25) },
         Command::SetPlaying { deck: 0, playing: true },
         Command::SetPlaying { deck: 1, playing: true },
-        Command::SetLiveInput { source: LiveSource::Mic, channels: mic },
-        Command::SetLiveInput { source: LiveSource::Aux, channels: aux },
+        Command::SetLiveInput { source: LiveSource::Mic, inputs: mic },
+        Command::SetLiveInput { source: LiveSource::Aux, inputs: aux },
         Command::SetLiveOn { source: LiveSource::Mic, on: true },
         Command::SetLiveOn { source: LiveSource::Aux, on: true },
         Command::SetLiveCue { source: LiveSource::Mic, cue: true },
