@@ -91,8 +91,4 @@
     STEM
   </button>
 }
-<div class="pr-meter pr-meter--vertical level" aria-hidden="true">
-  @for (segment of level(); track $index) {
-    <i [class]="segment"></i>
-  }
-</div>
+<app-channel-level class="level" [deck]="deck()" />

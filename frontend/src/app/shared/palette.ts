@@ -23,6 +23,10 @@ export interface Palette {
   text: string;
   text2: string;
   text3: string;
+  /** The segments of a level: off, lit, near the top (red at it, as `bar`). */
+  raise2: string;
+  ok: string;
+  warn: string;
   /** The first beat of a bar on the beat grid. */
   bar: string;
   mono: string;
@@ -61,6 +65,9 @@ export function palette(): Palette {
     text: token('--pr-text'),
     text2: token('--pr-text-2'),
     text3: token('--pr-text-3'),
+    raise2: token('--pr-raise-2'),
+    ok: token('--pr-ok'),
+    warn: token('--pr-warn'),
     bar: token('--pr-alert'),
     mono: token('--pr-font-mono'),
     onTag: token('--pr-on-tag'),

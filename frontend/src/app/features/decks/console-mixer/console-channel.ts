@@ -8,10 +8,10 @@ import { MixerService } from '../../../core/services/mixer.service';
 import { AssignTarget, deckAction } from '../../../shared/assign/assign';
 import { Fader } from '../../../shared/fader/fader';
 import { Knob } from '../../../shared/knob/knob';
-import { meterSegments } from '../../../shared/meter';
 import { ViewService } from '../../../core/services/view.service';
 import { percent } from '../../../shared/readout';
 import { deckLetter } from '../../../shared/time';
+import { ChannelLevel } from '../channel-level/channel-level';
 import type { Band, KnobState } from '../../../core/models/backend';
 
 /** The EQ bands from the top down, each named on the channel and with what clicking its name does. */
@@ -20,9 +20,6 @@ const EQ: { band: Band; label: string; killTitle: Text }[] = [
   { band: 'mid', label: 'MID', killTitle: () => t('Click to kill the mids') },
   { band: 'low', label: 'LOW', killTitle: () => t('Click to kill the bass') },
 ];
-
-/** Segments of the channel's level. */
-const LEVEL_SEGMENTS = 28;
 
 /** How each stem is named on its knob. */
 const STEM_LABELS = {
@@ -45,7 +42,7 @@ const STEM_LABELS = {
   host: { '[class.mirrored]': 'mirrored()' },
   templateUrl: './console-channel.html',
   styleUrl: './console-channel.scss',
-  imports: [Knob, Fader, TPipe, AssignTarget],
+  imports: [ChannelLevel, Knob, Fader, TPipe, AssignTarget],
 })
 export class ConsoleChannel {
   readonly deck = input.required<number>();
@@ -68,10 +65,6 @@ export class ConsoleChannel {
   protected readonly volume = computed(() => this.engine.decks()[this.deck()].volume);
   protected readonly cued = computed(() => this.engine.decks()[this.deck()].cue);
   protected readonly letter = computed(() => deckLetter(this.deck()));
-  protected readonly level = meterSegments(
-    () => this.engine.status()?.meters.decks[this.deck()],
-    LEVEL_SEGMENTS,
-  );
 
   /** The action `name` of this deck, for the assigning mode. */
   protected action(name: string): string {

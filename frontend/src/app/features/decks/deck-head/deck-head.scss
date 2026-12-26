@@ -115,10 +115,12 @@ app-deck-drop {
 }
 
 // as wide as its characters are many, and shut off from the page: its tenths, ten times a second on
-// each deck, had the whole page laid out again, longer than a frame lasts on a fast screen
+// each deck, had the whole page laid out again, then a wide piece of it painted, longer than a frame
+// lasts on a fast screen
 .time {
   --gap: 8px;
   contain: strict;
+  will-change: transform;
   display: flex;
   align-items: baseline;
   gap: var(--gap);

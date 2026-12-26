@@ -4,8 +4,11 @@
 const sizes = new WeakMap<Element, { width: number; height: number }>();
 /** What draws each canvas fitted. */
 const redraws = new WeakMap<Element, () => void>();
-const observer = new ResizeObserver((entries) => {
-  const resized = new Set<() => void>();
+let observer: ResizeObserver | null = null;
+const observing = () => (observer ??= new ResizeObserver(resized));
+
+function resized(entries: ResizeObserverEntry[]) {
+  const due = new Set<() => void>();
   for (const entry of entries) {
     const box = entry.devicePixelContentBoxSize?.[0];
     sizes.set(
@@ -13,12 +16,12 @@ const observer = new ResizeObserver((entries) => {
       box ? { width: box.inlineSize, height: box.blockSize } : estimated(entry.target),
     );
     const redraw = redraws.get(entry.target);
-    if (redraw) resized.add(redraw);
+    if (redraw) due.add(redraw);
   }
   // told between the layout and the paint: drawn again now, a canvas that grows or shrinks
   // never shows its last drawing stretched, nor a blank
-  for (const redraw of resized) redraw();
-});
+  for (const redraw of due) redraw();
+}
 
 /** The size of `element` in device pixels as its CSS size gives it: what a browser that
  * does not tell the exact one (Safari's engine) is asked. */
@@ -41,10 +44,10 @@ export function fitToDevicePixels(
   let size = sizes.get(canvas);
   if (!size) {
     try {
-      observer.observe(canvas, { box: 'device-pixel-content-box' });
+      observing().observe(canvas, { box: 'device-pixel-content-box' });
     } catch {
       // a browser without that box: its changes of size are followed all the same
-      observer.observe(canvas);
+      observing().observe(canvas);
     }
     size = estimated(canvas);
     sizes.set(canvas, size);
@@ -59,7 +62,7 @@ export function fitToDevicePixels(
 
 /** Stops following `canvas`, gone from the page. */
 export function forgetCanvas(canvas: HTMLCanvasElement) {
-  observer.unobserve(canvas);
+  observer?.unobserve(canvas);
   sizes.delete(canvas);
   redraws.delete(canvas);
 }

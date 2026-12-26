@@ -93,8 +93,4 @@ app-fader {
   grid-area: level;
   align-self: stretch;
   width: 6px;
-  // green up to the top eighth, amber, then red: the levels of a mixer
-  > .is-lit {
-    background: var(--pr-ok);
-  }
 }
