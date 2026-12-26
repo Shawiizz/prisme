@@ -1,6 +1,7 @@
 :host {
   display: grid;
-  gap: var(--pr-space-5);
+  // between the groups, as on the other pages
+  gap: calc(var(--pr-space-2) + var(--pr-space-3));
 }
 .pr-select {
   width: 260px;

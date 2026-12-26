@@ -3,6 +3,7 @@ import { StemsService } from '../../core/services/stems.service';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { megabytes, percent } from '../../shared/readout';
 import { Dismiss, overlay } from '../../shared/overlay';
+import { CloseMark } from '../../shared/close-mark';
 
 /**
  * Offered when a track is to be separated and no model is there: what the models do, the
@@ -13,7 +14,7 @@ import { Dismiss, overlay } from '../../shared/overlay';
   selector: 'app-models-dialog',
   templateUrl: './models-dialog.html',
   styleUrl: './models-dialog.scss',
-  imports: [TPipe, Dismiss],
+  imports: [CloseMark, TPipe, Dismiss],
 })
 export class ModelsDialog {
   protected readonly stems = inject(StemsService);

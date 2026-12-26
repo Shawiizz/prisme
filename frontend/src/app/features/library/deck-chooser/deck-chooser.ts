@@ -15,6 +15,7 @@ import { NavigationService } from '../../../core/services/navigation.service';
 import { Cover } from '../../../shared/cover/cover';
 import { Dismiss, overlay } from '../../../shared/overlay';
 import { deckLetter } from '../../../shared/time';
+import { CloseMark } from '../../../shared/close-mark';
 
 /**
  * Which deck the track double-clicked goes on, when more than one could take it: a tile per
@@ -25,7 +26,7 @@ import { deckLetter } from '../../../shared/time';
   selector: 'app-deck-chooser',
   templateUrl: './deck-chooser.html',
   styleUrl: './deck-chooser.scss',
-  imports: [TPipe, Dismiss, Cover],
+  imports: [CloseMark, TPipe, Dismiss, Cover],
 })
 export class DeckChooser {
   protected readonly holds = inject(EngineService).holds;

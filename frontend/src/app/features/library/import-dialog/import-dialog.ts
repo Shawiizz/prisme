@@ -6,13 +6,14 @@ import { PHONE } from '../../../core/platform';
 import { PhoneFolderPicker } from '../../phone/phone-folder-picker';
 import { Dismiss, overlay } from '../../../shared/overlay';
 import type { ImportSummary } from '../../../core/models/backend';
+import { CloseMark } from '../../../shared/close-mark';
 
 /** Import from Serato or rekordbox, with what it brought. */
 @Component({
   selector: 'app-import-dialog',
   templateUrl: './import-dialog.html',
   styleUrl: './import-dialog.scss',
-  imports: [TPipe, Dismiss, PhoneFolderPicker],
+  imports: [CloseMark, TPipe, Dismiss, PhoneFolderPicker],
 })
 export class ImportDialog {
   readonly closed = output();

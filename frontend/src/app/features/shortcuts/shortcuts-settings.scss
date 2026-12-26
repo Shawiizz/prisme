@@ -1,6 +1,7 @@
 :host {
   display: grid;
-  gap: var(--pr-space-5);
+  // between the groups, as on the other pages
+  gap: calc(var(--pr-space-2) + var(--pr-space-3));
 }
 // its words read whole, in French too
 .find {
@@ -17,11 +18,11 @@
 }
 .line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 240px) var(--pr-h-sm) var(--pr-h-sm);
+  grid-template-columns: minmax(0, 1fr) var(--pr-h-sm) var(--pr-h-sm) minmax(0, auto);
   align-items: center;
   gap: var(--pr-space-2);
   min-height: 38px;
-  padding: 0 var(--pr-space-2) 0 var(--pr-space-4);
+  padding: 0 10px 0 var(--pr-space-4);
   color: var(--pr-text-2);
   &.capturing {
     color: var(--pr-text);
@@ -38,10 +39,14 @@
 }
 // the keys of an action: clicked, the next key pressed becomes its key
 .keys {
+  // at the end of the line, as every setting
+  order: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
+  max-width: 240px;
   min-height: 30px;
   padding: 3px 6px;
   border: 1px solid transparent;

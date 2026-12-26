@@ -6,6 +6,7 @@ import { TPipe } from '../../../core/i18n/t.pipe';
 import { errorText } from '../../../core/errors';
 import { Dismiss, overlay } from '../../../shared/overlay';
 import type { ExportSummary } from '../../../core/models/backend';
+import { CloseMark } from '../../../shared/close-mark';
 
 /** A list the export can carry, as the dialog shows it. */
 interface Choice {
@@ -26,7 +27,7 @@ interface Section {
   selector: 'app-export-dialog',
   templateUrl: './export-dialog.html',
   styleUrl: './export-dialog.scss',
-  imports: [TPipe, Dismiss],
+  imports: [CloseMark, TPipe, Dismiss],
 })
 export class ExportDialog {
   readonly closed = output();

@@ -13,7 +13,6 @@ export type IconName =
   | 'tune'
   | 'plus'
   | 'back'
-  | 'close'
   | 'check';
 
 /** The sign of a node, of an item of the menu that adds, or of a key of the screen. */
@@ -78,9 +77,6 @@ export type IconName =
         }
         @case ('back') {
           <path d="M12 4l-6 6 6 6" />
-        }
-        @case ('close') {
-          <path d="M5 5l10 10M15 5L5 15" />
         }
         @case ('check') {
           <path d="M4 10.5l4 4 8-9" />

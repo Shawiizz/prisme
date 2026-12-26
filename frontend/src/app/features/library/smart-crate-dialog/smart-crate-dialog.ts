@@ -5,6 +5,7 @@ import { Text, t } from '../../../core/i18n/i18n';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { Dismiss, overlay } from '../../../shared/overlay';
 import type { Crate, Rule, SmartRules, TextField } from '../../../core/models/backend';
+import { CloseMark } from '../../../shared/close-mark';
 
 type Choice = TextField | 'bpm' | 'year' | 'key';
 
@@ -61,7 +62,7 @@ function newRule(choice: Choice): Rule {
   selector: 'app-smart-crate-dialog',
   templateUrl: './smart-crate-dialog.html',
   styleUrl: './smart-crate-dialog.scss',
-  imports: [TPipe, Dismiss],
+  imports: [CloseMark, TPipe, Dismiss],
 })
 export class SmartCrateDialog {
   /** The crate to change; `null` to create one. */

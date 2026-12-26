@@ -117,7 +117,7 @@
   max-width: 100%;
 }
 // the settings of a page by kind, each kind named over its card
-.category {
+.pr-group > .category {
   margin: var(--pr-space-3) 0 0;
   &:first-child {
     margin-top: 0;

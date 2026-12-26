@@ -38,6 +38,7 @@ import type {
   QuantizeStep,
   Theme,
 } from '../../core/models/backend';
+import { CloseMark } from '../../shared/close-mark';
 
 /**
  * The settings: a sidebar of pages with a search over every setting, the page or the
@@ -50,6 +51,7 @@ import type {
   templateUrl: './settings-dialog.html',
   styleUrls: ['./settings-dialog.scss', './settings-dialog.phone.scss'],
   imports: [
+    CloseMark,
     TPipe,
     ControllersSettings,
     SettingsIcon,

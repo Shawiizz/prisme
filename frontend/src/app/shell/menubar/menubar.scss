@@ -27,6 +27,7 @@
   top: calc(100% + 4px);
   left: 0;
   display: grid;
+  width: max-content;
   min-width: 232px;
   max-height: calc(100vh - var(--pr-titlebar) - var(--pr-space-3));
   overflow-y: auto;
@@ -35,7 +36,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto;
+  grid-template-columns: 16px 1fr auto;
   align-items: center;
   gap: var(--pr-space-2);
   height: 28px;
@@ -78,6 +79,7 @@
 }
 
 .keys {
+  margin-left: var(--pr-space-3);
   font: 400 11px / 1 var(--pr-font-mono);
   color: var(--pr-text-3);
 }

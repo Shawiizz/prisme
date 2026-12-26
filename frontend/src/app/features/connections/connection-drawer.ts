@@ -2,13 +2,13 @@ import { Component, ElementRef, afterNextRender, computed, inject, input } from 
 import { t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { deckLetter } from '../../shared/time';
-import { ConnectionIcon } from './connection-icon';
 import { PatchBoard } from './patch-board';
 import { DeckDrawer } from './deck-drawer';
 import { DeviceDrawer } from './device-drawer';
 import { LiveDrawer } from './live-drawer';
 import { MixerDrawer } from './mixer-drawer';
 import type { Drawer } from './patch';
+import { CloseMark } from '../../shared/close-mark';
 
 /**
  * The settings of what was pressed, in a drawer at the right of the schematic: a card, the
@@ -16,7 +16,7 @@ import type { Drawer } from './patch';
  */
 @Component({
   selector: 'app-connection-drawer',
-  imports: [ConnectionIcon, DeckDrawer, DeviceDrawer, LiveDrawer, MixerDrawer, TPipe],
+  imports: [CloseMark, DeckDrawer, DeviceDrawer, LiveDrawer, MixerDrawer, TPipe],
   templateUrl: './connection-drawer.html',
   styleUrl: './connection-drawer.scss',
   host: { role: 'dialog', '[attr.aria-label]': 'titles().title' },

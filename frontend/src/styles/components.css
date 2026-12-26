@@ -473,6 +473,9 @@
   display: grid;
   gap: var(--pr-space-2);
 }
+.pr-group > .pr-label {
+  margin: 0;
+}
 .pr-card {
   background: var(--pr-base);
   border: 1px solid var(--pr-line);

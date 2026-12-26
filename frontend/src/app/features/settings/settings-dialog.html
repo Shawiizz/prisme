@@ -63,9 +63,11 @@
           [attr.aria-label]="PHONE ? ('Back' | t) : ('Close' | t)"
           (click)="close()"
         >
-          <svg viewBox="0 0 10 10" aria-hidden="true">
-            <path [attr.d]="PHONE ? 'M6.5 1L2.5 5l4 4' : 'M1.5 1.5l7 7M8.5 1.5l-7 7'" />
-          </svg>
+          @if (PHONE) {
+            <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 1L2.5 5l4 4" /></svg>
+          } @else {
+            <app-close-mark />
+          }
         </button>
       </header>
 
@@ -361,6 +363,9 @@
             @if (search.found()) {
               <h3 class="pr-label">{{ pageLabel('interface') }}</h3>
             }
+            @if (!search.found()) {
+              <h4 class="pr-label category">{{ 'General' | t }}</h4>
+            }
             <div class="pr-card">
               <app-setting-row id="interface.language">
                 <div class="pr-seg pr-seg--lg" role="radiogroup" settingControl>
@@ -388,12 +393,6 @@
                   }
                 </div>
               </app-setting-row>
-              <app-setting-row id="interface.waveStyle">
-                <app-wave-style-picker settingControl />
-              </app-setting-row>
-              <app-setting-row id="interface.waveColours">
-                <app-wave-colours settingControl />
-              </app-setting-row>
               @if (!PHONE) {
                 <app-setting-row id="interface.startFullscreen">
                   <button
@@ -406,6 +405,24 @@
                     <span></span>
                   </button>
                 </app-setting-row>
+              }
+            </div>
+            @if (!search.found()) {
+              <h4 class="pr-label category">{{ 'Waveforms' | t }}</h4>
+            }
+            <div class="pr-card">
+              <app-setting-row id="interface.waveStyle">
+                <app-wave-style-picker settingControl />
+              </app-setting-row>
+              <app-setting-row id="interface.waveColours">
+                <app-wave-colours settingControl />
+              </app-setting-row>
+            </div>
+            @if (!PHONE) {
+              @if (!search.found()) {
+                <h4 class="pr-label category">{{ 'Second screen' | t }}</h4>
+              }
+              <div class="pr-card">
                 <app-setting-row
                   id="interface.decksScreen"
                   [help]="
@@ -430,8 +447,8 @@
                     }
                   </div>
                 </app-setting-row>
-              }
-            </div>
+              </div>
+            }
           </section>
         }
 
@@ -480,7 +497,7 @@
                   @switch (state.stage) {
                     @case ('ready') {
                       <button
-                        class="pr-btn pr-btn--light"
+                        class="pr-btn pr-btn--sm pr-btn--light"
                         [disabled]="updates.decksPlaying()"
                         (click)="updates.restart()"
                       >
@@ -489,13 +506,16 @@
                     }
                     @case ('available') {
                       @if (state.installsItself) {
-                        <button class="pr-btn pr-btn--light" (click)="updates.download()">
+                        <button
+                          class="pr-btn pr-btn--sm pr-btn--light"
+                          (click)="updates.download()"
+                        >
                           {{ 'Download' | t }}
                         </button>
                       }
                     }
                     @case ('downloading') {
-                      <button class="pr-btn" disabled>
+                      <button class="pr-btn pr-btn--sm" disabled>
                         <span class="pr-num">{{ percent(state.progress) }}</span>
                       </button>
                     }
@@ -506,7 +526,7 @@
                     }
                     @default {
                       <button
-                        class="pr-btn"
+                        class="pr-btn pr-btn--sm"
                         [class.is-busy]="state.stage === 'looking'"
                         [class.pr-btn--danger]="state.stage === 'unreachable'"
                         [disabled]="state.stage === 'looking'"
@@ -557,12 +577,12 @@
                   "
                 >
                   @if (update && updates.needsLeave()) {
-                    <button class="pr-btn pr-btn--light" (click)="updates.allow()">
+                    <button class="pr-btn pr-btn--sm pr-btn--light" (click)="updates.allow()">
                       {{ 'Allow…' | t }}
                     </button>
                   } @else if (update) {
                     <button
-                      class="pr-btn pr-btn--light"
+                      class="pr-btn pr-btn--sm pr-btn--light"
                       [disabled]="updates.waitsForDecks() || updates.installing()"
                       (click)="updates.install()"
                     >
@@ -574,7 +594,7 @@
                     </button>
                   } @else {
                     <button
-                      class="pr-btn"
+                      class="pr-btn pr-btn--sm"
                       [class.is-busy]="updates.looked() === 'looking'"
                       [class.pr-btn--danger]="updates.looked() === 'unreachable'"
                       [disabled]="updates.looked() === 'looking'"
@@ -597,7 +617,7 @@
             }
             <div class="pr-card">
               <app-setting-row id="about.diagnostics">
-                <button class="pr-btn" (click)="saveDiagnostics()">
+                <button class="pr-btn pr-btn--sm" (click)="saveDiagnostics()">
                   {{
                     diagnosticsSaved() ? ('Report saved' | t) : ('Save a diagnostic report…' | t)
                   }}
