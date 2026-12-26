@@ -3,13 +3,13 @@
 }
 
 // the waves: the zoom of each deck one against the other, between the whole tracks of the two decks
-// shown; they take half of what the console leaves, the library the other
+// shown; they take over a third of what the console leaves, the library the rest
 .waves {
   --over: 28px;
   --least: 158px;
-  --most: 480px;
+  --most: 340px;
   position: relative;
-  flex: 1 1 0;
+  flex: 0.62 1 0;
   min-height: var(--least);
   max-height: var(--most);
   display: grid;
@@ -18,17 +18,17 @@
   // the whole tracks put away: the zooms take their room
   &.flat {
     --least: 102px;
-    --most: 424px;
+    --most: 284px;
     grid-template-rows: repeat(var(--zooms), minmax(0, 1fr));
   }
   // four decks: more than half of it
   &.stacked {
     --least: 216px;
-    --most: 600px;
-    flex-grow: 1.5;
+    --most: 432px;
+    flex-grow: 1.2;
     &.flat {
       --least: 160px;
-      --most: 544px;
+      --most: 376px;
     }
   }
 }
@@ -186,7 +186,10 @@
 // a laptop's screen: the console as low as its keys allow, and more of the rest to the waves
 @media (max-height: 820px) {
   :host(:not(.apart)) .waves:not(.stacked) {
-    flex-grow: 1.4;
+    flex-grow: 1.1;
+  }
+  :host(:not(.apart)) .waves.stacked {
+    flex-grow: 1.5;
   }
   .console:not(.four) .hands:not(.no-pads) {
     min-height: 164px;
