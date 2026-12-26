@@ -870,6 +870,8 @@ fn a_flx4_asked_where_its_controls_stand_takes_every_setting_there() {
         assert!(deck.strip.eq.iter().all(|gain| (gain - 1.0).abs() < 0.02), "{:?}", deck.strip.eq);
     }
     assert_eq!(*lock(&bench.state.crossfader), -1.0);
+    let unit = *lock(&bench.state.unit);
+    assert_eq!((&unit.decks[..2], unit.master), (&[true, false][..], false), "CH SELECT on 1");
     assert!(bench.view().decks[..2].iter().all(|deck| (deck.pitch - 1.0).abs() < 1e-3));
     assert_eq!(told(bench), Vec::<String>::new(), "no knob was turned");
 
