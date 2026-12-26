@@ -44,6 +44,7 @@
       (focus)="typing()"
       (blur)="library.endTyping()"
     />
+    <app-search-clear [field]="search" [typed]="library.filter()" />
   </label>
   <label class="pr-btn pr-btn--icon sort">
     <svg viewBox="0 0 16 16" aria-hidden="true">

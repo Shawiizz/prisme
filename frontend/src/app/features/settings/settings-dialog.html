@@ -14,6 +14,7 @@
           <path d="M11 11l4 4" />
         </svg>
         <input
+          #field
           class="pr-input"
           type="search"
           [placeholder]="'Search the settings' | t"
@@ -22,6 +23,7 @@
           (keydown.escape)="clearSearch($event)"
           [attr.aria-label]="'Search the settings' | t"
         />
+        <app-search-clear [field]="field" [typed]="search.query()" />
       </label>
       <nav>
         @for (p of pages; track p.id) {

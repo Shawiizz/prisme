@@ -27,6 +27,7 @@ import { sessionLabel } from '../library/list-labels';
 import { PreviewKey } from '../library/preview-key/preview-key';
 import type { QuickAddRow, TrackSource } from '../../core/models/backend';
 import { CloseMark } from '../../shared/close-mark';
+import { SearchClear } from '../../shared/search-clear';
 
 /** The height of a row, in CSS pixels. */
 export const ROW = 33;
@@ -46,7 +47,7 @@ const EXPANDED_KEY = 'prisme.quickAdd.expanded';
   selector: 'app-quick-add',
   templateUrl: './quick-add.html',
   styleUrl: './quick-add.scss',
-  imports: [CloseMark, TPipe, Dismiss, KeyChip, Cover, PreviewKey],
+  imports: [CloseMark, SearchClear, TPipe, Dismiss, KeyChip, Cover, PreviewKey],
 })
 export class QuickAdd {
   protected readonly quick = inject(QuickAddService);

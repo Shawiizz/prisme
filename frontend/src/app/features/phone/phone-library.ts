@@ -35,6 +35,7 @@ import { COLUMNS } from '../library/track-table/columns';
 import { lastName, parentOf, shortPath } from '../../core/folders';
 import type { LibraryRow, LibraryView, SortColumn } from '../../core/models/backend';
 import { CloseMark } from '../../shared/close-mark';
+import { SearchClear } from '../../shared/search-clear';
 
 /** Height of a row: a finger's, and room for a cover. */
 const ROW_PX = 48;
@@ -101,6 +102,7 @@ interface Slide {
     LibrarySidebar,
     PhoneFolderPicker,
     PreviewStrip,
+    SearchClear,
     Sheet,
     TPipe,
     TrackMenu,

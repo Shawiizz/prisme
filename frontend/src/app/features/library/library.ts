@@ -28,6 +28,7 @@ import { ViewService } from '../../core/services/view.service';
 import { LIST_LABEL, SEARCH_PLACEHOLDER } from './list-labels';
 import { PathStep, folderName, lastName, stepsFrom } from '../../core/folders';
 import { Dismiss, overlay } from '../../shared/overlay';
+import { SearchClear } from '../../shared/search-clear';
 
 /** How long "up to date" stays once a rescan asked for has ended (ms). */
 const RESCANNED_MS = 3000;
@@ -43,7 +44,16 @@ const SIDE_WIDTH_KEY = 'prisme.library.sideWidth';
   selector: 'app-library',
   templateUrl: './library.html',
   styleUrl: './library.scss',
-  imports: [AnalysisStatus, AutoDjBar, LibrarySidebar, PreviewStrip, TrackTable, TPipe, Dismiss],
+  imports: [
+    AnalysisStatus,
+    AutoDjBar,
+    LibrarySidebar,
+    PreviewStrip,
+    SearchClear,
+    TrackTable,
+    TPipe,
+    Dismiss,
+  ],
 })
 export class Library {
   /** Enlarged: the decks are one line each above it, and the list shows more of each track. */

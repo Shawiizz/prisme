@@ -39,6 +39,7 @@ import type {
   Theme,
 } from '../../core/models/backend';
 import { CloseMark } from '../../shared/close-mark';
+import { SearchClear } from '../../shared/search-clear';
 
 /**
  * The settings: a sidebar of pages with a search over every setting, the page or the
@@ -52,6 +53,7 @@ import { CloseMark } from '../../shared/close-mark';
   styleUrls: ['./settings-dialog.scss', './settings-dialog.phone.scss'],
   imports: [
     CloseMark,
+    SearchClear,
     TPipe,
     ControllersSettings,
     SettingsIcon,

@@ -45,9 +45,12 @@
           (blur)="library.endTyping()"
           (keydown.escape)="search.blur()"
         />
-        @if (keyboard.firstKey('library.search'); as key) {
-          <span class="pr-kbd">{{ key }}</span>
+        @if (!library.filter()) {
+          @if (keyboard.firstKey('library.search'); as key) {
+            <span class="pr-kbd">{{ key }}</span>
+          }
         }
+        <app-search-clear [field]="search" [typed]="library.filter()" />
       </label>
       @if (library.scope() === 'list' && library.filter().trim()) {
         <button

@@ -15,13 +15,16 @@ const EMPTY_LIST: Record<TrackSource['kind'], (key: string | null) => string> = 
   elsewhere: () => t('Every track is in your folders'),
 };
 
-/** What the list `view` says when it shows no track, searched for `filter`: why the music
- * folder could not be read, else what its kind of list says (`prepareKey`, the key adding to
- * the prepare list). */
+/** What the list `view` says when it shows no track: that the search for `filter` found none, or,
+ * without one, what its kind of list says (`prepareKey`, the key adding to the prepare list). */
 export function emptyText(view: LibraryView | null, filter: string, prepareKey: string | null) {
-  if ((view?.scope ?? 'list') === 'list')
-    return EMPTY_LIST[view?.source.kind ?? 'folder'](prepareKey);
-  return filter.trim() ? t('No analysed track matches') : t('Type to search every analysed track');
+  const searched = filter.trim() !== '';
+  if ((view?.scope ?? 'list') === 'list') {
+    return searched
+      ? t('No track here matches')
+      : EMPTY_LIST[view?.source.kind ?? 'folder'](prepareKey);
+  }
+  return searched ? t('No analysed track matches') : t('Type to search every analysed track');
 }
 
 /** What each kind of list is called. */

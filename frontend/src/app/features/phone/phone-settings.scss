@@ -18,6 +18,7 @@ h2 {
   font-stretch: var(--pr-narrow);
 }
 .search {
+  position: relative;
   flex: none;
   display: flex;
   align-items: center;
@@ -44,6 +45,8 @@ h2 {
   input {
     flex: 1;
     min-width: 0;
+    // the cross that empties it
+    padding-right: 28px;
     border: 0;
     outline: 0;
     background: none;

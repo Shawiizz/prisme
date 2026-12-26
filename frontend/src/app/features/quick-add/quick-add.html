@@ -21,6 +21,7 @@
           [value]="query()"
           (input)="type($any($event.target).value)"
         />
+        <app-search-clear [field]="input" [typed]="query()" />
       </label>
       <button
         class="pr-btn pr-btn--ghost pr-btn--icon"

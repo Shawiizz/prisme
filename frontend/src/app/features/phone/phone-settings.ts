@@ -16,6 +16,7 @@ import { statusOf } from '../connections/patch';
 import { SettingsDialog } from '../settings/settings-dialog';
 import { SettingsIcon } from '../settings/settings-icon';
 import type { QuantizeStep } from '../../core/models/backend';
+import { SearchClear } from '../../shared/search-clear';
 
 /** The last part of a folder's path, its name. */
 function folderName(path: string): string {
@@ -55,12 +56,14 @@ const GROUPS: { label: (() => string) | null; pages: readonly SettingsCategory[]
           <path d="M11 11l4 4" />
         </svg>
         <input
+          #search
           type="search"
           [placeholder]="'Search the settings' | t"
           [value]="query()"
           (input)="query.set($any($event.target).value)"
           [attr.aria-label]="'Search the settings' | t"
         />
+        <app-search-clear [field]="search" [typed]="query()" />
       </label>
       @if (found(); as settings) {
         @if (settings.length) {
@@ -115,7 +118,7 @@ const GROUPS: { label: (() => string) | null; pages: readonly SettingsCategory[]
     }
   `,
   styleUrl: './phone-settings.scss',
-  imports: [SettingsDialog, SettingsIcon, TPipe],
+  imports: [SearchClear, SettingsDialog, SettingsIcon, TPipe],
 })
 export class PhoneSettings {
   protected readonly navigation = inject(NavigationService);

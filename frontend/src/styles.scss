@@ -67,6 +67,11 @@ select {
   }
 }
 
+// a cross of its own empties it
+input[type='search']:has(~ app-search-clear)::-webkit-search-cancel-button {
+  display: none;
+}
+
 input[type='range'] {
   appearance: none;
   background: transparent;
