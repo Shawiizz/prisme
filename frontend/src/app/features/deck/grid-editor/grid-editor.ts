@@ -8,6 +8,7 @@ import { Dismiss, overlay } from '../../../shared/overlay';
 import { PHONE } from '../../../core/platform';
 import { Sheet } from '../../../shared/sheet';
 import type { DeckActionId, GridChange } from '../../../core/models/backend';
+import { decimal } from '../../../shared/time';
 
 /** How far the fine and the coarse arrows move the grid (s): finer than a controller's steps. */
 const FINE_SHIFT_S = 0.002;
@@ -39,7 +40,7 @@ export class GridEditor {
   private readonly tapped = signal<number | null>(null);
   protected readonly bpmText = computed(() => {
     const bpm = this.tapped() ?? this.track()?.tempo?.bpm;
-    return bpm === undefined ? '' : bpm.toFixed(2);
+    return bpm === undefined ? '' : decimal(bpm, 2);
   });
   /** The pins of a grid whose tempo changes. */
   protected readonly pins = computed(() => this.track()?.tempo?.anchors.length ?? 0);

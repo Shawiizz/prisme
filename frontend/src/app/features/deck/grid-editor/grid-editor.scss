@@ -59,13 +59,10 @@ header {
   }
 }
 // a semitone at a time: square keys a finger finds, their signs large enough to be read
-.transpose .pr-btn {
-  height: var(--pr-h);
-}
 .transpose .step {
-  min-width: var(--pr-h);
+  min-width: 32px;
   padding: 0;
-  font-size: 17px;
+  font-size: 15px;
 }
 
 // on a phone: risen from the bottom, over the panel of its deck; the semitones as large as a
