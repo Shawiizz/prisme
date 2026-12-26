@@ -20,14 +20,14 @@ export interface View {
 export const HEADROOM = 0.88;
 /** Opacity of a beat's line through the waveform, of its ticks at the edges, and of a bar's
  * line. */
-const GRID_BEAT = 0.14;
-const GRID_TICK = 0.6;
-const GRID_BAR = 0.5;
+const GRID_BEAT = 0.3;
+const GRID_TICK = 0.85;
+const GRID_BAR = 0.85;
 /** Bars numbered every 1, 2, 4… bars, as many as the numbers leave room for: from 4 bars on,
  * the numbers fall on the phrases' first bars. */
 const NUMBERED_EVERY = [1, 2, 4, 8, 16, 32, 64];
 /** The least room a bar number takes, in CSS pixels. */
-const NUMBER_ROOM = 30;
+const NUMBER_ROOM = 36;
 /** Height of the band along the foot that spans an intro or an outro, and along the top that
  * spans a saved loop (CSS px). */
 const BAND = 3;
@@ -82,20 +82,21 @@ export class OverlayPainter {
     ctx.globalAlpha = 1;
   }
 
-  /** As on a CDJ's screen, discreet so that the music reads first: on each beat a tick at the
-   * top and bottom edges, in the room the waveform leaves there, joined by a faint line; on the
-   * first beat of each bar a thin line in the bar colour, pointed at from both edges, and its
-   * number beside the top one. Only along the track, once its length is known. */
+  /** As on a CDJ's screen, read at a glance on a small screen too: on each beat a tick at the top
+   * and bottom edges, joined by a faint line half as wide; on the first beat of each bar a line as
+   * wide as the ticks in the bar colour, pointed at from both edges, and its number beside the top
+   * one. Only along the track, once its length is known. */
   drawBeatGrid(ctx: CanvasRenderingContext2D, tempo: Tempo, durationS: number | null, view: View) {
     const first = Math.ceil(beatsAt(tempo, Math.max(view.fromS, 0)));
     const toS = Math.min(view.fromS + view.spanS, durationS ?? Infinity);
     const last = Math.floor(beatsAt(tempo, toS));
     if (last < first) return;
     const r = view.ratio;
-    const line = Math.max(Math.round(r), 1);
-    const left = (n: number) => Math.round(xOf(timeOf(tempo, n), view) - line / 2);
+    const thin = Math.max(Math.round(r), 1);
+    const line = 2 * thin;
+    const left = (n: number, wide = line) => Math.round(xOf(timeOf(tempo, n), view) - wide / 2);
     const h = view.height;
-    const tall = Math.min(5 * r, ((1 - HEADROOM) / 2) * h);
+    const tall = Math.min(7 * r, (1 - HEADROOM) * h);
     ctx.fillStyle = this.palette.text;
     const bar = tempo.beatsPerBar;
     const onBar = (n: number) => ((n % bar) + bar) % bar === 0;
@@ -104,7 +105,7 @@ export class OverlayPainter {
       if (onBar(n)) continue;
       const x = left(n);
       ctx.globalAlpha = GRID_BEAT;
-      ctx.fillRect(x, tall, line, h - 2 * tall);
+      ctx.fillRect(left(n, thin), tall, thin, h - 2 * tall);
       ctx.globalAlpha = GRID_TICK;
       ctx.fillRect(x, 0, line, tall);
       ctx.fillRect(x, h - tall, line, tall);
@@ -163,7 +164,7 @@ export class OverlayPainter {
     const barPx = (bar * 60 * view.width) / bpm / view.spanS;
     const every = NUMBERED_EVERY.find((e) => e * barPx >= NUMBER_ROOM * r);
     if (every === undefined) return;
-    ctx.font = `600 ${9 * r}px ${this.palette.mono}`;
+    ctx.font = `600 ${11 * r}px ${this.palette.mono}`;
     ctx.textBaseline = 'top';
     ctx.fillStyle = this.palette.bar;
     for (let n = firstBar; n <= last; n += bar) {
@@ -172,7 +173,7 @@ export class OverlayPainter {
       const at = number > 0 ? number - 1 : -number;
       if (at % every !== 0) continue;
       // clear of the bar's pointer
-      ctx.fillText(`${number}`, left(n) + 7 * r, 2 * r);
+      ctx.fillText(`${number}`, left(n) + 9 * r, 2 * r);
     }
   }
 
