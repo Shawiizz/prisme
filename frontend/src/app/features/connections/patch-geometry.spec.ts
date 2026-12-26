@@ -31,6 +31,10 @@ describe('the geometry of the connections', () => {
     expect(places['flx4:outputs'].x - places['prisme'].x - m.hub).toBe(gap);
     const below = places['flx4:outputs'].y + sizeOf(speakers, m).height + m.stack;
     expect(places['computer:outputs']).toEqual({ x: places['flx4:outputs'].x, y: below });
+    // the columns from one line: a cable between two first ports runs straight
+    expect(new Set(['flx4:inputs', 'prisme', 'flx4:outputs'].map((id) => places[id].y)).size).toBe(
+      1,
+    );
   });
 
   it('keeps the columns apart on a window too small, which then scrolls', () => {

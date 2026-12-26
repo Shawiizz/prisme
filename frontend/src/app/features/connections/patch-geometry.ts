@@ -82,7 +82,8 @@ export function cablePath(from: Point, to: Point): string {
 }
 
 /** Where each node lies when the DJ has not put it elsewhere: Prisme in the middle, what comes in
- * on its left, what plays on its right, each column in the middle of the height there is. */
+ * on its left, what plays on its right, the tallest column in the middle of the height there is and
+ * the others from its top: the first ports face each other. */
 export function placeNodes(
   nodes: readonly NodeView[],
   viewport: Size,
@@ -94,16 +95,21 @@ export function placeNodes(
   const width = 2 * m.card + m.hub + 2 * gap;
   const left = Math.max(m.margin, Math.round((viewport.width - width) / 2));
   const x = { left, center: left + m.card + gap, right: left + m.card + m.hub + 2 * gap };
+  const stacked = (own: readonly NodeView[]) =>
+    own.reduce((sum, n) => sum + sizeOf(n, m).height + m.stack, -m.stack);
+  const columns = Object.keys(x) as (keyof typeof x)[];
+  const tallest = Math.max(
+    ...columns.map((column) => stacked(nodes.filter((n) => n.column === column))),
+  );
+  const top = Math.max(m.margin, Math.round((viewport.height - tallest) / 2));
   const places: Record<string, Point> = {};
-  for (const column of ['left', 'center', 'right'] as const) {
+  for (const column of columns) {
     const own = nodes.filter((n) => n.column === column);
-    const heights = own.map((n) => sizeOf(n, m).height);
-    const height = heights.reduce((sum, h) => sum + h + m.stack, -m.stack);
-    let y = Math.max(m.margin, Math.round((viewport.height - height) / 2));
-    own.forEach((node, at) => {
+    let y = top;
+    for (const node of own) {
       places[node.id] = node.position ?? { x: Math.round(x[column]), y };
-      y += heights[at] + m.stack;
-    });
+      y += sizeOf(node, m).height + m.stack;
+    }
   }
   return places;
 }
