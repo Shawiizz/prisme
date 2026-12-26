@@ -9,6 +9,10 @@ use prisme_control::hid::{self, Field, HidDevice, HidInfo, Outputs, Read, Report
 use std::collections::BTreeMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(desktop)]
+use std::sync::mpsc::{channel, Sender};
+#[cfg(desktop)]
+use std::sync::LazyLock;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -113,18 +117,46 @@ fn no_controller(info: &HidInfo) -> bool {
     desktop || [CONSUMER, DIGITIZER, FIDO].contains(&info.usage_page) || APPLE.contains(&info.vendor_id)
 }
 
-/// Runs `f` with hidapi's context, the devices listed again if `list`: one context is kept,
-/// as hidapi allows one at a time.
+/// Runs `f` with hidapi's context, the devices listed again if `list`. One context is kept, as
+/// hidapi allows one at a time, and on a thread of its own: macOS ties it to the run loop of the
+/// thread that made it, which is gone once that thread ends.
 #[cfg(desktop)]
-fn with_api<T>(list: bool, f: impl FnOnce(&hidapi::HidApi) -> T) -> Result<T, String> {
-    static API: Mutex<Option<hidapi::HidApi>> = Mutex::new(None);
-    let mut api = lock(&API);
-    match api.as_mut() {
+fn with_api<T: Send + 'static>(
+    list: bool,
+    f: impl FnOnce(&hidapi::HidApi) -> T + Send + 'static,
+) -> Result<T, String> {
+    type Asked = Box<dyn FnOnce(&mut Option<hidapi::HidApi>) + Send>;
+    static ASK: LazyLock<Sender<Asked>> = LazyLock::new(|| {
+        let (ask, asked) = channel::<Asked>();
+        let thread = std::thread::Builder::new().name("prisme-hidapi".into()).spawn(move || {
+            let mut api = None;
+            for f in asked {
+                f(&mut api);
+            }
+        });
+        if let Err(e) = thread {
+            error!("no thread for the HID devices: {e}");
+        }
+        ask
+    });
+    let (answer, answered) = channel();
+    let asked = move |api: &mut Option<hidapi::HidApi>| {
+        // nobody waits for it any more: nothing to do
+        let _ = answer.send(listed_by(api, list).map(f));
+    };
+    ASK.send(Box::new(asked)).map_err(|e| e.to_string())?;
+    answered.recv().map_err(|e| e.to_string())?
+}
+
+/// The context `api`, made if there is none, its devices listed again if `list`.
+#[cfg(desktop)]
+fn listed_by(api: &mut Option<hidapi::HidApi>, list: bool) -> Result<&hidapi::HidApi, String> {
+    match api {
         Some(api) if list => api.refresh_devices().map_err(|e| e.to_string())?,
         Some(_) => {}
         None => *api = Some(hidapi::HidApi::new().map_err(|e| e.to_string())?),
     }
-    Ok(f(api.as_ref().expect("made above")))
+    Ok(api.as_ref().expect("made above"))
 }
 
 /// The system's HID devices.
@@ -355,7 +387,8 @@ fn open_port(path: &Path) -> Result<(Box<dyn Port>, Option<bool>), String> {
     match *path {
         #[cfg(desktop)]
         Path::System(ref path) => {
-            let device = with_api(false, |api| api.open_path(path))?.map_err(|e| e.to_string())?;
+            let path = path.clone();
+            let device = with_api(false, move |api| api.open_path(&path))?.map_err(|e| e.to_string())?;
             let mut descriptor = [0; hidapi::MAX_REPORT_DESCRIPTOR_SIZE];
             let numbered = device
                 .get_report_descriptor(&mut descriptor)
@@ -639,6 +672,17 @@ mod tests {
         assert!(no_controller(&HidInfo { vendor_id: 0x05ac, ..info(0xff00, 1) }));
         assert!(!no_controller(&info(0xff01, 0x01)));
         assert!(!no_controller(&info(0x01, 0x05)), "a game pad may be");
+    }
+
+    #[test]
+    fn the_devices_are_listed_from_threads_that_come_and_go() {
+        for _ in 0..10 {
+            std::thread::scope(|threads| {
+                for _ in 0..4 {
+                    threads.spawn(system);
+                }
+            });
+        }
     }
 
     /// Waits for what `got` gives that is not `None`, a second at most.
