@@ -1020,7 +1020,9 @@
   padding: 0 12px;
   font-size: 13px;
 }
-.phone :is(app-phone-settings, app-connection-drawer, .pr-sheet, .pr-dialog) :is(.pr-input, .pr-select) {
+.phone
+  :is(app-phone-settings, app-connection-drawer, .pr-sheet, .pr-dialog)
+  :is(.pr-input, .pr-select) {
   min-height: 44px;
   font-size: 15px;
 }
