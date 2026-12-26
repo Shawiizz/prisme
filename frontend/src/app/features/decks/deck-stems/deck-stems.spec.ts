@@ -58,7 +58,7 @@ describe('DeckStems', () => {
     const bar = element.querySelector<HTMLButtonElement>('.separate')!;
     expect(bar.textContent).toContain('Separate this track into stems');
     expect(element.querySelector('.lanes')).toBeNull();
-    expect(element.querySelector('.mute')).toBeNull();
+    expect(element.querySelector('.parts')).toBeNull();
     bar.click();
     expect(separate).toHaveBeenCalledWith(['/a.mp3']);
   });
@@ -87,7 +87,7 @@ describe('DeckStems', () => {
     expect(element.querySelector('.progress')).toBeNull();
   });
 
-  it('gives a key per part to mute it, filled while it is muted', async () => {
+  it('gives a key per part to mute it, lit while it is heard', async () => {
     const { engine, element } = await shown('full', [
       knob('vocals'),
       knob('drums', false),
@@ -95,13 +95,13 @@ describe('DeckStems', () => {
       knob('melody'),
     ]);
     expect(element.querySelector('.lanes')).not.toBeNull();
-    const keys = [...element.querySelectorAll<HTMLButtonElement>('.mute button')];
+    const keys = [...element.querySelectorAll<HTMLButtonElement>('.parts button')];
     expect(keys.map((k) => k.textContent?.trim())).toEqual(['VOCAL', 'DRUMS', 'BASS', 'MELO']);
     expect(keys.map((k) => k.getAttribute('aria-pressed'))).toEqual([
-      'false',
       'true',
       'false',
-      'false',
+      'true',
+      'true',
     ]);
     const press = vi.spyOn(engine, 'press').mockResolvedValue(true);
     keys[1].click();
@@ -110,7 +110,7 @@ describe('DeckStems', () => {
 
   it('names the two parts of a track separated into vocals alone', async () => {
     const { element } = await shown('vocals', [knob('vocals'), knob('instrumental')]);
-    const keys = [...element.querySelectorAll('.mute button')];
+    const keys = [...element.querySelectorAll('.parts button')];
     expect(keys.map((k) => k.textContent?.trim())).toEqual(['VOCAL', 'INST']);
   });
 });

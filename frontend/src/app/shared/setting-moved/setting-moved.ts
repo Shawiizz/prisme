@@ -270,7 +270,7 @@ export class SettingMoved {
       case 'stem': {
         const part = this.stems.knobs().find((k) => k.part === setting.part);
         if (!part) return null;
-        return { ...level(letter, 'Stems', part.label, part.level), lit: !part.on, off: !part.on };
+        return { ...level(letter, 'Stems', part.label, part.level), lit: part.on, off: !part.on };
       }
       case 'fx': {
         const slot = settings.fx.slots[setting.slot ?? 0];

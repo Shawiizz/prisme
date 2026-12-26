@@ -34,7 +34,7 @@ const LABELS: Record<StemPart, string> = {
 
 /**
  * The second band of a deck, what is in it: where each part of its separated track plays, and
- * a key per part to mute it. A track not separated has a key to separate it in place of the
+ * a key per part to mute it, lit while it is heard. A track not separated has a key to separate it in place of the
  * lanes.
  */
 @Component({

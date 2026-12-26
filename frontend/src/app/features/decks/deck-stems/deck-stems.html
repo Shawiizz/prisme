@@ -19,15 +19,15 @@
 }
 
 @if (parts().length) {
-  <div class="mute" role="group" aria-label="MUTE">
-    <span aria-hidden="true">MUTE</span>
+  <div class="parts" role="group" aria-label="STEMS">
+    <span aria-hidden="true">STEMS</span>
     @for (p of parts(); track p.part) {
       <button
         [appAssign]="action(p.part)"
-        [class.is-muted]="!p.on"
+        [class.is-on]="p.on"
         [class.waiting]="p.waiting"
         [style.--c]="colour(p.part)"
-        [attr.aria-pressed]="!p.on"
+        [attr.aria-pressed]="p.on"
         [disabled]="!p.ready"
         [title]="p.title"
         (click)="toggle(p.part)"

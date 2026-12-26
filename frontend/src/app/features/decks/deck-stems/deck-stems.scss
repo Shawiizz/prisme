@@ -60,7 +60,8 @@
   text-align: right;
 }
 
-.mute {
+// a key a part: lit in its colour while it is heard, bare once muted, as on the waveforms
+.parts {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -70,10 +71,10 @@
   button {
     height: 22px;
     padding: 0 8px;
-    border: 1px solid var(--c);
+    border: 1px solid var(--pr-line-2);
     border-radius: var(--pr-radius-sm);
     background: transparent;
-    color: var(--c);
+    color: var(--pr-text-2);
     font: inherit;
     letter-spacing: inherit;
     cursor: pointer;
@@ -81,7 +82,8 @@
       outline: 2px solid var(--pr-light);
       outline-offset: 2px;
     }
-    &.is-muted {
+    &.is-on {
+      border-color: var(--c);
       background: var(--c);
       color: var(--pr-on-light);
     }
