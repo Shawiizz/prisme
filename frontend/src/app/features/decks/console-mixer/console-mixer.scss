@@ -17,9 +17,29 @@
 
 .channels {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
   min-height: 0;
+}
+// a channel, under its letter where there are four
+.channel {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+  gap: 4px;
+  min-height: 0;
+  &:has(.pr-tile) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .pr-tile {
+    width: 16px;
+    height: 16px;
+    font-size: 11px;
+  }
+  app-console-channel {
+    justify-self: stretch;
+  }
 }
 
 .crossfader {

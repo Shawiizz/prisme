@@ -42,17 +42,30 @@ class StemsStub {
 class PadsStub {
   readonly deck = input.required<number>();
   readonly mirror = input(false, { transform: booleanAttribute });
+  readonly compact = input(false, { transform: booleanAttribute });
 }
 
 @Component({ selector: 'app-deck-play', template: '' })
 class PlayStub {
   readonly deck = input.required<number>();
   readonly mirror = input(false, { transform: booleanAttribute });
+  readonly compact = input(false, { transform: booleanAttribute });
 }
+
+/** A window with room for the controls of four decks, or not. */
+function sized(room: boolean) {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: room,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+}
+const small = () => sized(false);
 
 describe('DecksScreen', () => {
   beforeEach(() => {
     localStorage.clear();
+    small();
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -143,6 +156,17 @@ describe('DecksScreen', () => {
     expect(count('app-deck-head')).toBe(2);
     element.querySelector<HTMLButtonElement>('.lane:not(.over) .pr-tile--outline')!.click();
     expect(show).toHaveBeenCalledWith(2);
+  });
+
+  it('shows the controls of the four decks where there is room, in two rows', async () => {
+    sized(true);
+    const { element, count } = await shown(null, undefined, [0, 1, 2, 3]);
+    expect(count('app-deck-play')).toBe(4);
+    expect(count('.deck.right')).toBe(2);
+    expect(count('.deck.second')).toBe(2);
+    expect(count('app-console-mixer')).toBe(1);
+    expect(count('.lane .pr-tile--outline')).toBe(0);
+    expect(element.querySelector('.console')?.classList).toContain('four');
   });
 
   it('puts the stems and the pads away without touching the platters', async () => {

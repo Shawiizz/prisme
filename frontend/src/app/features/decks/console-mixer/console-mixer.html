@@ -1,22 +1,22 @@
 @if (mixer.internal()) {
   <div class="mixer">
     <div class="channels">
-      @let first = decks()[0];
-      @let second = decks()[1];
-      <app-console-channel
-        [deck]="first"
-        [stem]="stemmed().has(first)"
-        (stemChange)="setStemmed(first, $event)"
-      />
-      <app-console-channel
-        mirrored
-        [deck]="second"
-        [stem]="stemmed().has(second)"
-        (stemChange)="setStemmed(second, $event)"
-      />
+      @for (deck of channels(); track deck) {
+        <div class="channel">
+          @if (channels().length > 2) {
+            <span class="pr-tile">{{ letter(deck) }}</span>
+          }
+          <app-console-channel
+            [mirrored]="$index >= channels().length / 2"
+            [deck]="deck"
+            [stem]="stemmed().has(deck)"
+            (stemChange)="setStemmed(deck, $event)"
+          />
+        </div>
+      }
     </div>
     <div class="crossfader">
-      @if (layers.count() > 1) {
+      @if (layered()) {
         <div class="layers">
           @for (tile of tiles(); track $index) {
             <button

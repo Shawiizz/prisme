@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
+import { mediaMatches } from '../../../core/orientation';
 import type { DecksContent } from '../../../core/models/backend';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { LayerService } from '../../../core/services/layer.service';
@@ -16,12 +17,16 @@ import { DeckPads } from '../deck-pads/deck-pads';
 import { DeckPlay } from '../deck-play/deck-play';
 import { DeckStems } from '../deck-stems/deck-stems';
 
+/** The least window that shows the controls of four decks and a library to choose from. */
+const ROOM_FOR_FOUR = '(min-width: 1400px) and (min-height: 900px)';
+
 /**
  * The decks as they are played, after rekordbox: the waves across the window (the zoom of the
  * two decks one against the other to line up their beats, each deck's whole track outside
  * them, A over and B under), then the console: a deck, the mixer, the same deck. With four
- * decks, the four zooms are stacked, whatever the two decks the console shows: the letter of
- * each brings its controls. A setting moved on a controller shows over the waves a moment.
+ * decks, the four zooms are stacked, and the console has two rows of decks, lower, around a
+ * mixer of four channels; on a small window it shows two decks at a time, the letter of each
+ * zoom bringing its controls. A setting moved on a controller shows over the waves a moment.
  *
  * In the decks' window on a screen of their own (`apart`) it is all there is: the waves take
  * what the console leaves, or the whole screen when it shows the waves alone. The main window
@@ -52,11 +57,11 @@ export class DecksScreen {
   protected readonly view = inject(ViewService);
   private readonly screens = inject(ScreensService);
   private readonly preferences = inject(PreferencesService);
-  protected readonly decks = this.layer.decks;
-  protected readonly first = computed(() => this.decks()[0]);
-  protected readonly second = computed(() => this.decks()[1]);
-  /** The waves of more decks than the console shows. */
+  /** More decks than two: their waves are stacked. */
   protected readonly stacked = computed(() => this.layer.count() > 1);
+  private readonly room = mediaMatches(ROOM_FOR_FOUR);
+  /** The decks whose controls are shown: all of them where there is room, else a layer. */
+  protected readonly shown = computed(() => (this.room() ? this.layer.all() : this.layer.decks()));
   /** The decks whose whole track is over the zooms, and under them. */
   protected readonly above = computed(() =>
     this.layer.all().slice(0, Math.ceil(this.layer.all().length / 2)),

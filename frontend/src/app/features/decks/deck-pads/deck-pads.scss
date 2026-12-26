@@ -201,6 +201,36 @@ button:focus-visible {
   }
 }
 
+// four decks: the modes in a row with the pages, two rows of pads under them
+:host(.compact) {
+  grid-template: 'modes bar' 20px 'pads pads' minmax(0, 1fr) / minmax(0, 1fr) auto;
+  gap: 4px 6px;
+  .modes {
+    grid-area: modes;
+    grid-template: none / repeat(8, 1fr);
+  }
+  .pads {
+    grid-area: pads;
+    grid-template: repeat(2, 1fr) / repeat(4, 1fr);
+  }
+  .bar {
+    grid-area: bar;
+    container-type: normal;
+    min-height: 0;
+  }
+  .mode,
+  .pages span {
+    display: none;
+  }
+  .pages {
+    gap: 2px;
+    button {
+      width: 20px;
+      height: 20px;
+    }
+  }
+}
+
 // the right deck: what is nearest the mixer on the left deck is nearest it here too
 :host(.mirror) {
   direction: rtl;

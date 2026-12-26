@@ -59,13 +59,19 @@ const clock = (seconds: number) =>
   selector: 'app-deck-pads',
   templateUrl: './deck-pads.html',
   styleUrl: './deck-pads.scss',
-  host: { '[attr.data-mode]': 'mode()', '[class.mirror]': 'mirror()' },
+  host: {
+    '[attr.data-mode]': 'mode()',
+    '[class.mirror]': 'mirror()',
+    '[class.compact]': 'compact()',
+  },
   imports: [AssignTarget, TPipe],
 })
 export class DeckPads {
   readonly deck = input.required<number>();
   /** The deck on the right of the mixer: its controls mirror the left one's, as on a booth. */
   readonly mirror = input(false, { transform: booleanAttribute });
+  /** Half as high, for four decks: the modes over two rows of pads. */
+  readonly compact = input(false, { transform: booleanAttribute });
 
   private readonly engine = inject(EngineService);
   private readonly keys = inject(PadKeysService);

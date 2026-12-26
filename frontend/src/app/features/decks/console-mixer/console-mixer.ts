@@ -12,9 +12,9 @@ import { BeatFx } from './beat-fx';
 import { ConsoleChannel } from './console-channel';
 
 /**
- * The mixer between the two decks of the console, as a mixer is laid out: the channels of the
- * software mixer, their levels between them, then the crossfader with the layers to choose from
- * when there are more than one, the effects of the mixer once a controller puts them on a deck,
+ * The mixer between the decks of the console, as a mixer is laid out: the channels of the
+ * software mixer, their levels on the inside, then the crossfader with the layers to choose from
+ * when some decks are not shown, the effects of the mixer once a controller puts them on a deck,
  * and the headphones' mix and level. With an external mixer there is nothing to play here: it
  * tells the level sent to each deck.
  */
@@ -25,7 +25,7 @@ import { ConsoleChannel } from './console-channel';
   imports: [BeatFx, ConsoleChannel, Fader, Knob, MiniMixer, TPipe, AssignTarget],
 })
 export class ConsoleMixer {
-  /** The two decks of the layer shown, left to right. */
+  /** The decks shown, two or four. */
   readonly decks = input.required<number[]>();
 
   private readonly engine = inject(EngineService);
@@ -33,6 +33,17 @@ export class ConsoleMixer {
   protected readonly mixer = inject(MixerService);
   /** The decks whose channel shows the levels of their stems, whatever the layer. */
   protected readonly stemmed = signal<ReadonlySet<number>>(new Set());
+  /** Their channels, left to right: of four decks those on the left of the crossfader, A and C,
+   * then B and D, the first two in the middle, as on a mixer built for four. */
+  protected readonly channels = computed(() => {
+    const [a, b, c, d] = this.decks();
+    return this.decks().length > 2 ? [c, a, b, d] : this.decks();
+  });
+  /** Some decks are in a layer not shown. */
+  protected readonly layered = computed(
+    () => this.decks().length < this.engine.deckIndexes().length,
+  );
+  protected readonly letter = deckLetter;
   /** What each layer's key tells: the letters of its decks. */
   protected readonly tiles = computed(() =>
     Array.from({ length: this.layers.count() }, (_, layer) =>

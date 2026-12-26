@@ -29,6 +29,7 @@ const BPM_FRACTION = 3;
   styleUrl: './deck-play.scss',
   host: {
     '[class.mirror]': 'mirror()',
+    '[class.compact]': 'compact()',
     '[class.no-pads]': '!view.pads()',
   },
   imports: [AssignTarget, DeckPitch, Platter, Press, PushKeys, TPipe],
@@ -37,6 +38,8 @@ export class DeckPlay {
   readonly deck = input.required<number>();
   /** The deck on the right of the mixer: its controls mirror the left one's, as on a booth. */
   readonly mirror = input(false, { transform: booleanAttribute });
+  /** Half as high, for four decks. */
+  readonly compact = input(false, { transform: booleanAttribute });
   protected readonly menus = inject(DeckMenuService);
   protected readonly view = inject(ViewService);
 

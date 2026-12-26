@@ -220,6 +220,39 @@ app-push-keys {
   }
 }
 
+// four decks: the same, half as high, its numbers still read
+:host(.compact:not(.no-pads)) {
+  --platter: 80px;
+  --gap: 3px;
+  grid-template-columns: 92px auto 36px;
+  gap: 6px;
+  .size {
+    font-size: 16px;
+  }
+  .transport {
+    font-size: 12px;
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+  .disc {
+    gap: 4px;
+  }
+  app-push-keys {
+    --push-height: 24px;
+  }
+  .bpm {
+    font-size: 17px;
+    small {
+      font-size: 11px;
+    }
+  }
+  .pitch {
+    font-size: 9px;
+  }
+}
+
 // the right deck: what is nearest the mixer on the left deck is nearest it here too
 :host(.mirror) {
   direction: rtl;

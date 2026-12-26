@@ -119,6 +119,29 @@
   &.no-mixer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  // two rows of decks, lower, the mixer between them over both
+  &.four {
+    grid-template-rows: repeat(2, auto);
+    &:not(.no-mixer) {
+      grid-template-columns: minmax(0, 1fr) 312px minmax(0, 1fr);
+    }
+    app-console-mixer {
+      grid-area: 1 / 2 / 3;
+    }
+    .deck {
+      grid-area: 1 / 1;
+      padding: 5px 8px 6px;
+      &.right {
+        grid-column: -2;
+      }
+      &.second {
+        grid-row: 2;
+      }
+    }
+    .hands {
+      min-height: 112px;
+    }
+  }
 }
 .deck {
   display: flex;

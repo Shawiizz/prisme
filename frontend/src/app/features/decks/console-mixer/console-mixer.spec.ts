@@ -147,11 +147,28 @@ describe('ConsoleMixer', () => {
     const [first, second] = all(fixture, 'app-console-channel');
     expect(first.classList.contains('mirrored')).toBe(false);
     expect(second.classList.contains('mirrored')).toBe(true);
-    expect(first.querySelectorAll('.level i').length).toBeGreaterThan(0);
+    expect(first.querySelector('.level canvas')).not.toBeNull();
   });
 
   it('offers no layer with two decks', () => {
     const { fixture } = shown(true);
+    expect(all(fixture, '.layers')).toHaveLength(0);
+  });
+
+  it('has a channel for each of four decks under its letter, A and B in the middle, and no layer', () => {
+    const { fixture } = shown(true, [], 4);
+    fixture.componentRef.setInput('decks', [0, 1, 2, 3]);
+    fixture.detectChanges();
+    expect(all(fixture, '.channel .pr-tile').map((tile) => tile.textContent)).toEqual([
+      'C',
+      'A',
+      'B',
+      'D',
+    ]);
+    const mirrored = all(fixture, 'app-console-channel').map((c) =>
+      c.classList.contains('mirrored'),
+    );
+    expect(mirrored).toEqual([false, false, true, true]);
     expect(all(fixture, '.layers')).toHaveLength(0);
   });
 

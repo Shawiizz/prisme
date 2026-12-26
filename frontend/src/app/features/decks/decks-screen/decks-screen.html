@@ -1,5 +1,3 @@
-@let a = first();
-@let b = second();
 @if (!wavesElsewhere()) {
   <section
     class="waves"
@@ -14,11 +12,11 @@
       <div class="lane" [appDeckDropTarget]="deck">
         <app-deck-waveform [deck]="deck" part="zoom" />
         @if (stacked()) {
-          @let shown = decks().includes(deck);
+          @let controls = shown().includes(deck);
           <button
             class="pr-tile"
-            [class.pr-tile--outline]="!shown"
-            [attr.aria-pressed]="shown"
+            [class.pr-tile--outline]="!controls"
+            [attr.aria-pressed]="controls"
             [title]="'Show the controls of deck {deck}' | t: { deck: letter(deck) }"
             [attr.aria-label]="'Show the controls of deck {deck}' | t: { deck: letter(deck) }"
             (click)="layer.show(deck)"
@@ -47,37 +45,24 @@
 </ng-template>
 
 @if (apart() !== 'waves') {
-  <section class="console" [class.no-mixer]="!view.mixer()">
-    @if (a !== undefined) {
-      <div class="deck">
-        <app-deck-head [deck]="a" />
+  <section class="console" [class.no-mixer]="!view.mixer()" [class.four]="shown().length > 2">
+    @for (deck of shown(); track deck) {
+      @let right = $index % 2 === 1;
+      <div class="deck" [class.right]="right" [class.second]="$index > 1">
+        <app-deck-head [deck]="deck" />
         @if (view.stems()) {
-          <app-deck-stems [deck]="a" />
+          <app-deck-stems [deck]="deck" [mirror]="right" />
         }
-        <div class="hands" [class.no-pads]="!view.pads()">
+        <div class="hands" [class.mirror]="right" [class.no-pads]="!view.pads()">
           @if (view.pads()) {
-            <app-deck-pads [deck]="a" />
+            <app-deck-pads [deck]="deck" [mirror]="right" [compact]="shown().length > 2" />
           }
-          <app-deck-play [deck]="a" />
+          <app-deck-play [deck]="deck" [mirror]="right" [compact]="shown().length > 2" />
         </div>
       </div>
-    }
-    @if (view.mixer()) {
-      <app-console-mixer [decks]="decks()" />
-    }
-    @if (b !== undefined) {
-      <div class="deck">
-        <app-deck-head [deck]="b" />
-        @if (view.stems()) {
-          <app-deck-stems [deck]="b" mirror />
-        }
-        <div class="hands mirror" [class.no-pads]="!view.pads()">
-          @if (view.pads()) {
-            <app-deck-pads [deck]="b" mirror />
-          }
-          <app-deck-play [deck]="b" mirror />
-        </div>
-      </div>
+      @if ($first && view.mixer()) {
+        <app-console-mixer [decks]="shown()" />
+      }
     }
   </section>
 }
