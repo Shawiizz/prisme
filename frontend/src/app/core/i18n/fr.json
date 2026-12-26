@@ -1081,7 +1081,7 @@
   "{node}: {port}, {state}": "{node} : {port}, {state}",
   "{name} is unplugged": "{name} : débranché",
   "{name} has fewer channels than its cables ask": "{name} n'a pas assez de canaux pour ses fils",
-  "{first} and {n} more": "{first} et {n} autres",
+  "{first} and {n} more": "{first}, et {n} de plus",
   "to try": "pour essayer",
   "Connections": "Branchements",
   "Tidy up": "Ranger",

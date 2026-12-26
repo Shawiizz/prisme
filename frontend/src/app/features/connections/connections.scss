@@ -9,6 +9,8 @@
   z-index: 10;
   inset: var(--pr-titlebar) 0 0;
   display: grid;
+  // no wider than the screen, however long what the bar says
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--patch-bar) auto minmax(0, 1fr) var(--patch-legend);
   background: var(--pr-void);
 }
@@ -72,6 +74,7 @@ h2 {
   }
 }
 .status {
+  flex: 0 1 auto;
   min-width: 0;
   // while a change is applied, a ring turns where the dot is
   &.is-busy {
