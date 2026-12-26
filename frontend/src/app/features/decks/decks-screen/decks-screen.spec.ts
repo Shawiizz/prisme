@@ -36,6 +36,7 @@ class HeadStub {
 class StemsStub {
   readonly deck = input.required<number>();
   readonly mirror = input(false, { transform: booleanAttribute });
+  readonly compact = input(false, { transform: booleanAttribute });
 }
 
 @Component({ selector: 'app-deck-pads', template: '' })
@@ -149,9 +150,7 @@ describe('DecksScreen', () => {
     const letters = (selector: string) =>
       [...element.querySelectorAll(selector)].map((e) => e.textContent?.trim()).join('');
     expect(letters('.lane:not(.over) .pr-tile')).toBe('ABCD');
-    expect(
-      [...element.querySelectorAll('.overs')].map((o) => o.textContent?.replace(/\s/g, '')),
-    ).toEqual(['AB', 'CD']);
+    expect(letters('.lane.over .pr-tile')).toBe('AB');
     expect(letters('.lane:not(.over) .pr-tile--outline')).toBe('CD');
     expect(count('app-deck-head')).toBe(2);
     element.querySelector<HTMLButtonElement>('.lane:not(.over) .pr-tile--outline')!.click();
@@ -166,7 +165,16 @@ describe('DecksScreen', () => {
     expect(count('.deck.second')).toBe(2);
     expect(count('app-console-mixer')).toBe(1);
     expect(count('.lane .pr-tile--outline')).toBe(0);
+    // each whole track on its deck
+    expect(count('.lane.over')).toBe(0);
+    expect(count('.deck .whole app-deck-waveform')).toBe(4);
     expect(element.querySelector('.console')?.classList).toContain('four');
+  });
+
+  it('puts the whole track of each of four decks under its zoom where the waves are alone', async () => {
+    const { count } = await shown('waves', undefined, [0, 1, 2, 3]);
+    expect(count('.lane.with-whole')).toBe(4);
+    expect(count('app-deck-waveform')).toBe(8);
   });
 
   it('puts the stems and the pads away without touching the platters', async () => {

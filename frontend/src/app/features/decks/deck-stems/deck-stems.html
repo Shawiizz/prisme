@@ -1,18 +1,32 @@
 @if (separable()) {
-  <button
-    class="separate"
-    [disabled]="!canSeparate()"
-    [title]="separateTitle()"
-    (click)="separate()"
-  >
-    <span>{{ 'Separate this track into stems' | t }}</span>
-  </button>
+  @if (compact()) {
+    <button
+      class="pr-btn pr-btn--sm"
+      [disabled]="!canSeparate()"
+      [title]="separateTitle()"
+      [attr.aria-label]="separateTitle()"
+      (click)="separate()"
+    >
+      STEMS
+    </button>
+  } @else {
+    <button
+      class="separate"
+      [disabled]="!canSeparate()"
+      [title]="separateTitle()"
+      (click)="separate()"
+    >
+      <span>{{ 'Separate this track into stems' | t }}</span>
+    </button>
+  }
 } @else {
-  <div class="lanes" role="img" [attr.aria-label]="lanesTitle()" [title]="lanesTitle()">
-    @if (activity()) {
-      <canvas #lanes></canvas>
-    }
-  </div>
+  @if (!compact()) {
+    <div class="lanes" role="img" [attr.aria-label]="lanesTitle()" [title]="lanesTitle()">
+      @if (activity()) {
+        <canvas #lanes></canvas>
+      }
+    </div>
+  }
   @if (separating(); as done) {
     <span class="pr-num progress">{{ percent(done) }}</span>
   }

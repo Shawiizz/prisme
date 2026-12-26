@@ -221,7 +221,8 @@ a hand does better elsewhere.
   controller shows over the waves a moment; the deck's menu (right-click on its panel) holds
   what is done now and then; the command palette (Ctrl + K) reaches the rest.
 - **Four decks** (a setting): the four waves stacked, the decks in two lower rows around a mixer
-  of four channels (C A | B D). A small window shows the controls of two at a time, the layer A B
+  of four channels (C A | B D), each whole track on its own deck: side by side over the waves,
+  they were read for one another. A small window shows the controls of two at a time, the layer A B
   or C D, which follows a track loaded on the other layer. On an interface for two decks, C is layered over
   A and D over B: they share the outputs and the turntable, which the deck put on REL or ABS
   takes.

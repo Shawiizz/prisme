@@ -41,13 +41,15 @@ const LABELS: Record<StemPart, string> = {
   selector: 'app-deck-stems',
   templateUrl: './deck-stems.html',
   styleUrl: './deck-stems.scss',
-  host: { '[class.mirror]': 'mirror()' },
+  host: { '[class.mirror]': 'mirror()', '[class.compact]': 'compact()' },
   imports: [AssignTarget, TPipe],
 })
 export class DeckStems {
   readonly deck = input.required<number>();
   /** The deck on the right of the mixer: its controls mirror the left one's, as on a booth. */
   readonly mirror = input(false, { transform: booleanAttribute });
+  /** The keys alone, beside the whole track: no lanes. */
+  readonly compact = input(false, { transform: booleanAttribute });
 
   private readonly engine = inject(EngineService);
   private readonly keys = inject(DeckKeysService);

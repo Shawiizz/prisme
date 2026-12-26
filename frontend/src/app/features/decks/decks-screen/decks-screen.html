@@ -1,16 +1,22 @@
 @if (!wavesElsewhere()) {
   <section
     class="waves"
-    [class.flat]="!view.overviews()"
+    [class.flat]="whole() !== 'around'"
     [class.stacked]="stacked()"
     [style.--zooms]="layer.all().length"
   >
-    @if (view.overviews()) {
-      <ng-container [ngTemplateOutlet]="overs" [ngTemplateOutletContext]="{ $implicit: above() }" />
+    @if (whole() === 'around') {
+      <ng-container
+        [ngTemplateOutlet]="over"
+        [ngTemplateOutletContext]="{ $implicit: shown()[0] }"
+      />
     }
     @for (deck of layer.all(); track deck) {
-      <div class="lane" [appDeckDropTarget]="deck">
+      <div class="lane" [class.with-whole]="whole() === 'under'" [appDeckDropTarget]="deck">
         <app-deck-waveform [deck]="deck" part="zoom" />
+        @if (whole() === 'under') {
+          <app-deck-waveform [deck]="deck" part="overview" />
+        }
         @if (stacked()) {
           @let controls = shown().includes(deck);
           <button
@@ -26,21 +32,20 @@
         }
       </div>
     }
-    @if (view.overviews()) {
-      <ng-container [ngTemplateOutlet]="overs" [ngTemplateOutletContext]="{ $implicit: below() }" />
+    @if (whole() === 'around') {
+      <ng-container
+        [ngTemplateOutlet]="over"
+        [ngTemplateOutletContext]="{ $implicit: shown()[1] }"
+      />
     }
     <div class="moved"><app-setting-moved /></div>
   </section>
 }
 
-<ng-template #overs let-decks>
-  <div class="overs">
-    @for (deck of decks; track deck) {
-      <div class="lane over" [appDeckDropTarget]="deck">
-        <span class="pr-tile">{{ letter(deck) }}</span>
-        <app-deck-waveform [deck]="deck" part="overview" />
-      </div>
-    }
+<ng-template #over let-deck>
+  <div class="lane over" [appDeckDropTarget]="deck">
+    <span class="pr-tile">{{ letter(deck) }}</span>
+    <app-deck-waveform [deck]="deck" part="overview" />
   </div>
 </ng-template>
 
@@ -50,7 +55,14 @@
       @let right = $index % 2 === 1;
       <div class="deck" [class.right]="right" [class.second]="$index > 1">
         <app-deck-head [deck]="deck" />
-        @if (view.stems()) {
+        @if (whole() === 'decks') {
+          <div class="whole" [class.mirror]="right">
+            <app-deck-waveform [deck]="deck" part="overview" />
+            @if (view.stems()) {
+              <app-deck-stems [deck]="deck" [mirror]="right" compact />
+            }
+          </div>
+        } @else if (view.stems()) {
           <app-deck-stems [deck]="deck" [mirror]="right" />
         }
         <div class="hands" [class.mirror]="right" [class.no-pads]="!view.pads()">

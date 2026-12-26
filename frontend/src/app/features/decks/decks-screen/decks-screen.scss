@@ -2,8 +2,8 @@
   display: contents;
 }
 
-// the waves: the whole tracks of the first decks, the zoom of each deck one against the other, the
-// whole tracks of the last; they take a third of what the console leaves, the library the rest
+// the waves: the zoom of each deck one against the other, between the whole tracks of the two decks
+// shown; they take a third of what the console leaves, the library the rest
 .waves {
   --over: 28px;
   --least: 158px;
@@ -23,9 +23,8 @@
   }
   // four decks: nearly half of what the console leaves
   &.stacked {
-    --over: 22px;
-    --least: 204px;
-    --most: 420px;
+    --least: 216px;
+    --most: 432px;
     flex-grow: 0.8;
     &.flat {
       --least: 160px;
@@ -33,21 +32,9 @@
     }
   }
 }
-.overs {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  min-height: 0;
-  .lane + .lane {
-    border-left: 1px solid var(--pr-line-2);
-  }
-}
 // on a screen of their own the waves take all the height there is
 :host(.apart) .waves {
   --over: clamp(40px, 6.5vh, 72px);
-  &.stacked {
-    --over: clamp(28px, 5vh, 56px);
-  }
   flex: 1 1 0;
   max-height: none;
 }
@@ -56,6 +43,11 @@
   min-height: 0;
   app-deck-waveform {
     height: 100%;
+  }
+  // the whole track under its zoom
+  &.with-whole {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) clamp(18px, 3.5vh, 40px);
   }
   & + .lane:not(.over) {
     border-top: 1px solid var(--pr-line-2);
@@ -155,9 +147,22 @@
     flex: none;
     height: 48px;
   }
-  app-deck-stems {
+  app-deck-stems,
+  .whole {
     flex: none;
     height: 26px;
+  }
+}
+// the whole track on its deck, then the keys of its stems
+.whole {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  app-deck-waveform {
+    flex: 1;
+  }
+  &.mirror {
+    flex-direction: row-reverse;
   }
 }
 // the pad rows and their rail, the platter's controls; the room of four rows of pads at least

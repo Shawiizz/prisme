@@ -98,6 +98,10 @@
   }
 }
 
+:host(.compact) .parts > span {
+  display: none;
+}
+
 // the right deck: what is nearest the mixer on the left deck is nearest it here too
 :host(.mirror) {
   direction: rtl;

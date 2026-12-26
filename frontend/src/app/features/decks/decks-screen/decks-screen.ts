@@ -62,11 +62,14 @@ export class DecksScreen {
   private readonly room = mediaMatches(ROOM_FOR_FOUR);
   /** The decks whose controls are shown: all of them where there is room, else a layer. */
   protected readonly shown = computed(() => (this.room() ? this.layer.all() : this.layer.decks()));
-  /** The decks whose whole track is over the zooms, and under them. */
-  protected readonly above = computed(() =>
-    this.layer.all().slice(0, Math.ceil(this.layer.all().length / 2)),
-  );
-  protected readonly below = computed(() => this.layer.all().slice(this.above().length));
+  /** Where the whole tracks are: over and under the zooms of two decks; of four, on the deck each
+   * is of, or under its zoom where no deck is shown: side by side they would be read for one
+   * another. */
+  protected readonly whole = computed<'around' | 'decks' | 'under' | null>(() => {
+    if (!this.view.overviews() || this.wavesElsewhere()) return null;
+    if (this.stacked() && this.apart() === 'waves') return 'under';
+    return this.shown().length > 2 ? 'decks' : 'around';
+  });
   protected readonly letter = deckLetter;
   /** The waves are on a screen of their own, alone: not shown twice. */
   protected readonly wavesElsewhere = computed(

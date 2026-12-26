@@ -40,6 +40,7 @@ describe('DeckStems', () => {
     stems: StemKnob[] = [],
     track: Partial<TrackInfo> | null = { path: '/a.mp3' },
     separating: number | null = null,
+    compact = false,
   ) {
     const { DeckStems } = await import('./deck-stems');
     const engine = TestBed.inject(EngineService);
@@ -47,6 +48,7 @@ describe('DeckStems', () => {
     engine.status.set({ decks: [{ stems, separating } as DeckStatus] } as EngineStatus);
     const fixture = TestBed.createComponent(DeckStems);
     fixture.componentRef.setInput('deck', 0);
+    fixture.componentRef.setInput('compact', compact);
     fixture.detectChanges();
     return { engine, element: fixture.nativeElement as HTMLElement };
   }
@@ -106,6 +108,17 @@ describe('DeckStems', () => {
     const press = vi.spyOn(engine, 'press').mockResolvedValue(true);
     keys[1].click();
     expect(press).toHaveBeenCalledWith(0, 'drums');
+  });
+
+  it('has no lanes beside the whole track, and a small key to separate it', async () => {
+    const { element } = await shown('full', [knob('vocals')], undefined, null, true);
+    expect(element.querySelector('.lanes')).toBeNull();
+    expect(element.querySelectorAll('.parts button').length).toBe(1);
+
+    TestBed.resetTestingModule();
+    const { element: whole } = await shown('none', [], undefined, null, true);
+    expect(whole.querySelector('.separate')).toBeNull();
+    expect(whole.querySelector('button')?.textContent?.trim()).toBe('STEMS');
   });
 
   it('names the two parts of a track separated into vocals alone', async () => {
