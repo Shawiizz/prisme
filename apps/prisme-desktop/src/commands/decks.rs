@@ -83,7 +83,7 @@ pub fn set_vinyl_swap(state: State<'_, AppState>, deck: usize, swap: bool) -> Ap
     AppState::deck_exists(deck)?;
     lock(&state.decks)[deck].swap_channels = swap;
     state.update_preferences(|p| p.decks[deck].swap_channels = swap);
-    replace_decoder(&state, deck)
+    state.replace_decoder(deck)
 }
 
 /// Who drives `deck`: itself, its record or its input (see `deck::set_mode`).
@@ -133,27 +133,11 @@ pub async fn set_timecode(app: AppHandle, deck: usize, format: String) -> AppRes
         });
         match simulated {
             Some(settings) if decks.contains(&0) => start_audio(&state, &settings).map(drop)?,
-            _ => decks.iter().try_for_each(|&d| replace_decoder(&state, d))?,
+            _ => decks.iter().try_for_each(|&d| state.replace_decoder(d))?,
         }
         Ok(decks)
     })
     .await
-}
-
-/// Gives the deck a decoder for its record and its channels.
-fn replace_decoder(state: &AppState, deck: usize) -> AppResult<()> {
-    let (record, swap) = {
-        let d = lock(&state.decks)[deck];
-        (d.timecode, d.swap_channels)
-    };
-    if let Some(session) = lock(&state.session).as_mut() {
-        let decoder = session.engine_config.decoder(record, swap);
-        session
-            .controller
-            .send(Command::ReplaceDecoder { deck, decoder })
-            .map_err(|_| AppError::EngineBusy)?;
-    }
-    Ok(())
 }
 
 /// The range of the tempo fader of `deck` (0.08 = ±8 %), or of every deck (`None`), which

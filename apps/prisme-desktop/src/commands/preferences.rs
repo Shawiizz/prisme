@@ -1,5 +1,4 @@
-use crate::audio_host;
-use crate::commands::audio::start_audio;
+use crate::commands::audio::apply_decks;
 use crate::commands::blocking;
 use crate::controllers::Controllers;
 use crate::dto::{PreferencesDto, TakenKeyDto, TargetDto};
@@ -154,7 +153,7 @@ impl Setting {
     }
 }
 
-/// Off the main thread: another number of decks restarts the audio.
+/// Off the main thread: another number of decks may open other devices.
 #[tauri::command]
 pub async fn set_preference(app: AppHandle, setting: Setting) -> AppResult<()> {
     blocking(move || {
@@ -164,17 +163,11 @@ pub async fn set_preference(app: AppHandle, setting: Setting) -> AppResult<()> {
             Then::Nothing => {}
             Then::Levels => state.apply_levels()?,
             Then::Decks => {
-                // the audio starts again with them, the tracks staying on the decks there still are
+                // the tracks stay on the decks there still are
                 let decks = state.decks_in_use();
                 lock(&state.tracks)[decks..].fill_with(|| None);
                 app.state::<Controllers>().follow_cables(&app, &state);
-                let running = lock(&state.session).as_ref().map(|s| s.settings.clone());
-                if let Some(running) = running {
-                    // the cables of the new decks may open more of the devices
-                    let wired = state.rig_settings();
-                    let settings = if audio_host::devices_available(&wired) { wired } else { running };
-                    start_audio(&state, &settings)?;
-                }
+                apply_decks(&state)?;
                 state.apply_levels()?;
             }
             Then::Rechoose => app.state::<StemsService>().rechosen(),

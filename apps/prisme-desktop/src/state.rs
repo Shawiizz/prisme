@@ -31,7 +31,7 @@ use prisme_media::{TrackAudio, TrackTags};
 use prisme_rig::{Cabled, Plan, Resolved};
 use prisme_session::JsonFile;
 use prisme_timecode::TimecodeFormat;
-use std::ops::{Deref, DerefMut};
+use std::ops::{Deref, DerefMut, Range};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -1123,19 +1123,62 @@ impl AppState {
     }
 
     /// Gives the decks layered on one turntable its one record (see [`share_records`]), kept for
-    /// the next start.
-    pub fn share_turntable_records(&self, layout: &Layout) {
+    /// the next start. The decks whose record changed.
+    pub fn share_turntable_records(&self, layout: &Layout) -> Vec<usize> {
         let mut decks = lock(&self.decks);
         let changed = share_records(&mut decks, layout);
         let records = decks.map(|d| d.timecode.id);
         drop(decks);
         if !changed.is_empty() {
             self.update_preferences(|p| {
-                for deck in changed {
+                for &deck in &changed {
                     p.decks[deck].timecode = Some(records[deck].into());
                 }
             });
         }
+        changed
+    }
+
+    /// Gives `deck` a decoder for its record and its channels.
+    pub fn replace_decoder(&self, deck: usize) -> AppResult<()> {
+        let DeckSettings { timecode, swap_channels, .. } = lock(&self.decks)[deck];
+        if let Some(session) = lock(&self.session).as_mut() {
+            let decoder = session.engine_config.decoder(timecode, swap_channels);
+            let command = Command::ReplaceDecoder { deck, decoder };
+            session.controller.send(command).map_err(|_| AppError::EngineBusy)?;
+        }
+        Ok(())
+    }
+
+    /// Puts the running audio, which opens the devices of `plan`, on the decks of `plan` and its
+    /// cables: the decks added or removed as it plays, those added as the DJ left them.
+    pub fn redeck(&self, plan: Plan) -> AppResult<()> {
+        let decks = plan.decks;
+        let added = {
+            let timecodes = lock(&self.decks).map(|d| d.timecode);
+            let mut session = lock(&self.session);
+            let session = session.as_mut().ok_or(AppError::AudioNotRunning)?;
+            let before = session.info.decks;
+            while session.info.decks != decks {
+                let at = session.info.decks;
+                if at < decks {
+                    let added = session.controller.add_deck(&session.engine_config, timecodes[at]);
+                    added.map_err(|_| AppError::EngineBusy)?;
+                    session.engine_config.timecodes[at] = timecodes[at];
+                    session.info.decks += 1;
+                } else {
+                    session.controller.remove_deck().map_err(|_| AppError::EngineBusy)?;
+                    session.info.decks -= 1;
+                }
+            }
+            before..decks
+        };
+        self.rewire(plan);
+        let running = lock(&self.session).as_ref().map(|s| (s.layout(), s.engine_config));
+        let (layout, config) = running.ok_or(AppError::AudioNotRunning)?;
+        // gathered outside the lock of the session: a track being put on a deck takes it after its own
+        let commands = self.decks_commands(added, &layout, &config);
+        commands.into_iter().try_for_each(|command| self.send_if_running(command))
     }
 
     /// The decks and the inputs of the running audio (see [`AudioSession::layout`]).
@@ -1196,26 +1239,8 @@ impl AppState {
         config: &EngineConfig,
         places: &[Option<Place>; MAX_DECKS],
     ) -> Vec<Command> {
-        let auto_gain = self.preferences.read(|p| p.dj.auto_gain);
         let layout = Layout { decks: info.decks, inputs: resolved.deck_inputs };
-        let decks = self.decks_laid_out(Some(layout));
-        let mut commands = Vec::new();
-        for (deck, (track, settings)) in lock(&self.tracks).iter().zip(&decks).enumerate().take(info.decks) {
-            commands.extend(track.iter().flat_map(|t| t.load_commands(deck, auto_gain)));
-            commands.extend(deck_commands(deck, settings));
-            // the record may have changed while the engine started
-            if settings.swap_channels || settings.timecode.id != config.timecodes[deck].id {
-                let decoder = config.decoder(settings.timecode, settings.swap_channels);
-                commands.push(Command::ReplaceDecoder { deck, decoder });
-            }
-        }
-        for (deck, slots) in lock(&self.samplers).iter().enumerate().take(info.decks) {
-            for (slot, loaded) in slots.iter().enumerate() {
-                if let Some(loaded) = loaded {
-                    commands.push(Command::SetSample { deck, slot, sample: Some(loaded.audio.clone()) });
-                }
-            }
-        }
+        let mut commands = self.decks_commands(0..info.decks, &layout, config);
         let preferences = self.preferences.get();
         commands.extend(unit_commands(&lock(&self.unit)));
         commands.extend([
@@ -1236,6 +1261,29 @@ impl AppState {
         commands.extend(self.live_commands(Some(resolved)));
         for (deck, place) in places.iter().enumerate().take(info.decks) {
             commands.extend(place.iter().flat_map(|place| place.commands(deck)));
+        }
+        commands
+    }
+
+    /// What puts the new `decks` of an engine as the DJ left them: their tracks, their settings, their
+    /// records and their samples.
+    fn decks_commands(&self, decks: Range<usize>, layout: &Layout, config: &EngineConfig) -> Vec<Command> {
+        let auto_gain = self.preferences.read(|p| p.dj.auto_gain);
+        let laid_out = self.decks_laid_out(Some(*layout));
+        let (tracks, samplers) = (lock(&self.tracks), lock(&self.samplers));
+        let mut commands = Vec::new();
+        for deck in decks {
+            let settings = &laid_out[deck];
+            commands.extend(tracks[deck].iter().flat_map(|t| t.load_commands(deck, auto_gain)));
+            commands.extend(deck_commands(deck, settings));
+            // the record may have changed since the deck was built
+            if settings.swap_channels || settings.timecode.id != config.timecodes[deck].id {
+                let decoder = config.decoder(settings.timecode, settings.swap_channels);
+                commands.push(Command::ReplaceDecoder { deck, decoder });
+            }
+            commands.extend(samplers[deck].iter().enumerate().filter_map(|(slot, loaded)| {
+                Some(Command::SetSample { deck, slot, sample: Some(loaded.as_ref()?.audio.clone()) })
+            }));
         }
         commands
     }

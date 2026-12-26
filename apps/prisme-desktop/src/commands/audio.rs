@@ -58,6 +58,22 @@ pub fn apply_rig(state: &AppState) -> AppResult<()> {
     Ok(())
 }
 
+/// Puts the running audio, if any, on the decks in use: they come and go as it plays, unless the rig
+/// asks for other devices, which open again.
+pub fn apply_decks(state: &AppState) -> AppResult<()> {
+    let _starting = lock(&state.audio_start);
+    let running = lock(&state.session).as_ref().map(|s| (s.plan.clone(), s.settings.clone(), s.is_down()));
+    let Some((running_plan, running, down)) = running else { return Ok(()) };
+    let wired = state.rig_settings();
+    let there = running.same_devices(&wired) || audio_host::devices_available(&wired);
+    let settings = if there { wired } else { running.clone() };
+    let plan = plan_for(state, &settings);
+    if !down && running.same_devices(&settings) && running_plan.same_devices(&plan) {
+        return state.redeck(plan);
+    }
+    start(state, &settings).map(drop)
+}
+
 /// Starts the audio again as the rig says, whatever became of it.
 #[tauri::command]
 pub async fn restart_audio(app: AppHandle) -> AppResult<()> {
@@ -237,4 +253,44 @@ fn restart<T>(
         }
     }
     Ok((info, between))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::actions::bench::Bench;
+    use crate::preferences::DeckCount;
+    use prisme_engine::Command;
+
+    #[test]
+    fn decks_come_and_go_with_the_audio_running() {
+        let bench = Bench::new();
+        let state = &bench.state;
+        if let Some(session) = lock(&state.session).as_mut() {
+            (session.settings, session.plan) = (state.rig_settings(), state.rig_plan());
+        }
+        bench.load(0, 60.0, None);
+        state.send(Command::SetPlaying { deck: 0, playing: true }).unwrap();
+        bench.run(1.0);
+        lock(&state.decks)[2].cue = true;
+        let ran = |state: &AppState| lock(&state.session).as_ref().map(|s| (s.id, s.info.decks));
+        let (id, _) = ran(state).unwrap();
+
+        state.update_preferences(|p| p.dj.deck_count = DeckCount::Four);
+        apply_decks(state).unwrap();
+        bench.run(1.0);
+        assert_eq!(ran(state), Some((id, 4)), "the same audio");
+        assert_eq!(state.engine_status().unwrap().deck_count, 4);
+        assert!(bench.status(2).cue, "as the DJ left it");
+        assert!((bench.status(0).position_s - 2.0).abs() < 0.1, "deck A plays on");
+        bench.load(2, 60.0, None);
+        assert!(bench.status(2).loaded);
+
+        state.update_preferences(|p| p.dj.deck_count = DeckCount::Two);
+        apply_decks(state).unwrap();
+        bench.run(1.0);
+        assert_eq!(ran(state), Some((id, 2)));
+        assert_eq!(state.engine_status().unwrap().deck_count, 2);
+        assert!((bench.status(0).position_s - 3.0).abs() < 0.1 && bench.status(0).playing);
+    }
 }

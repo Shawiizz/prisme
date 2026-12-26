@@ -116,7 +116,11 @@ impl AppState {
                 break;
             }
         }
-        self.share_turntable_records(&layout);
+        for deck in self.share_turntable_records(&layout) {
+            if let Err(e) = self.replace_decoder(deck) {
+                warn!("deck {} still reads its former record: {e}", deck + 1);
+            }
+        }
         for section in [Section::Routing, Section::Decks, Section::Audio, Section::Rig] {
             self.moved(section);
         }
