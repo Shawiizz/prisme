@@ -3,7 +3,8 @@
 //! The speed is the number of quadrants travelled divided by the time they took,
 //! measured from crossing to crossing (one full cycle when steady, half a cycle when
 //! scratching). A median rejects isolated outliers, and an adaptive smoothing is calm
-//! while steady and nearly instantaneous once a change is confirmed by 3 crossings.
+//! while steady and nearly instantaneous once a change is confirmed by 3 crossings in a row on the
+//! same side: a hand pushes one way, what the needle picks up beside the record goes both.
 
 const EVENTS: usize = 16;
 /// Smoothing time constants (s).
@@ -32,7 +33,9 @@ pub(crate) struct SpeedEstimator {
     raw: f64,
     speed: f64,
     fast_until: u64,
+    /// Crossings in a row that showed a change, and on which side.
     changes: u32,
+    faster: bool,
 }
 
 impl SpeedEstimator {
@@ -50,6 +53,7 @@ impl SpeedEstimator {
             speed: 0.0,
             fast_until: 0,
             changes: 0,
+            faster: false,
         }
     }
 
@@ -107,8 +111,11 @@ impl SpeedEstimator {
             window.sort_by(|a, b| a.total_cmp(b));
             self.raw = window[used / 2];
 
-            if (self.raw - self.speed).abs() > CHANGE_ABS + CHANGE_REL * self.speed.abs() {
-                self.changes += 1;
+            let change = self.raw - self.speed;
+            if change.abs() > CHANGE_ABS + CHANGE_REL * self.speed.abs() {
+                let faster = change > 0.0;
+                self.changes = if faster == self.faster { self.changes + 1 } else { 1 };
+                self.faster = faster;
                 if self.changes >= CHANGES_TO_CONFIRM {
                     self.enter_fast(n);
                 }

@@ -185,13 +185,16 @@ fn dust_dropouts_and_worn_records() {
 fn the_bass_of_the_loudspeakers_does_not_move_the_speed() {
     // a fifth of the carrier, as measured on a turntable beside loud speakers
     let bass = 0.08;
-    let playing = steady(|_| 1.01, 5_000.0, Degradation { bass, noise: 0.01, ..Default::default() });
-    assert!(playing.speed_rms < 0.008, "{playing:?}");
-    assert_eq!(playing.lost_ratio, 0.0, "{playing:?}");
+    for bass_hz in [40.0, 55.0, 69.0, 100.0, 130.0, 200.0] {
+        let playing =
+            steady(|_| 1.01, 5_000.0, Degradation { bass, bass_hz, noise: 0.01, ..Default::default() });
+        assert!(playing.speed_rms < 0.002, "{bass_hz} Hz: {playing:?}");
+        assert_eq!(playing.lost_ratio, 0.0, "{bass_hz} Hz: {playing:?}");
+    }
     let bouncing = steady(
         |_| 1.0,
         5_000.0,
-        Degradation { bass, dropouts_per_s: 4.0, dropout_ms: 15.0, ..Default::default() },
+        Degradation { bass, bass_hz: 69.0, dropouts_per_s: 4.0, dropout_ms: 15.0, ..Default::default() },
     );
     assert!(bouncing.speed_rms < 0.025 && bouncing.lost_ratio < 0.3, "{bouncing:?}");
     assert_eq!(bouncing.wrong_ratio, 0.0, "{bouncing:?}");
