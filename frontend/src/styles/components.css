@@ -1013,14 +1013,14 @@
   flex: 1;
 }
 /* in the settings, the sheets and the dialogs, every key is big enough for a finger */
-.phone :is(app-phone-settings, .pr-sheet, .pr-dialog) .pr-btn {
+.phone :is(app-phone-settings, app-connection-drawer, .pr-sheet, .pr-dialog) .pr-btn {
   min-height: 40px;
 }
-.phone :is(app-phone-settings, .pr-sheet, .pr-dialog) .pr-btn--sm {
+.phone :is(app-phone-settings, app-connection-drawer, .pr-sheet, .pr-dialog) .pr-btn--sm {
   padding: 0 12px;
   font-size: 13px;
 }
-.phone :is(app-phone-settings, .pr-sheet, .pr-dialog) :is(.pr-input, .pr-select) {
+.phone :is(app-phone-settings, app-connection-drawer, .pr-sheet, .pr-dialog) :is(.pr-input, .pr-select) {
   min-height: 44px;
   font-size: 15px;
 }
@@ -1028,6 +1028,41 @@
 .phone .pr-row {
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+}
+/* a switch, large, at the end of its row, the whole of which turns it */
+.phone .pr-row:has(> .pr-switch) {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+}
+.phone .pr-row > .pr-switch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.phone .pr-switch {
+  position: static;
+  display: grid;
+  align-items: center;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+}
+.phone .pr-switch > span {
+  position: relative;
+  top: 0;
+  left: 5px;
+  width: 16px;
+  height: 16px;
+}
+.phone .pr-switch[aria-checked='true'] > span {
+  left: 25px;
+}
+.phone .pr-row__name {
+  font-size: 16px;
+}
+.phone .pr-row__help {
+  font-size: 13px;
 }
 
 /* ---------- Assigning: what can take a key outlined, the rest asleep ---------- */

@@ -19,16 +19,6 @@ import { SettingsSearch } from './settings-search';
     </div>
     <ng-content />
   `,
-  styles: `
-    :host-context(.phone) {
-      .pr-row__name {
-        font-size: 16px;
-      }
-      .pr-row__help {
-        font-size: 13px;
-      }
-    }
-  `,
   host: {
     '[class.pr-row]': 'shown()',
     '[hidden]': '!shown()',

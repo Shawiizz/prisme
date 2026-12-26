@@ -78,6 +78,10 @@ function hex(colour: string): string {
     app-wave-sample {
       height: 34px;
     }
+    :host-context(.phone) .style {
+      flex: 1;
+      width: auto;
+    }
   `,
 })
 export class WaveStylePicker {
@@ -129,6 +133,19 @@ export class WaveStylePicker {
       border-radius: var(--pr-radius-sm, 4px);
       background: none;
       cursor: pointer;
+    }
+    :host-context(.phone) {
+      .colours {
+        justify-content: space-between;
+        gap: 8px;
+      }
+      label {
+        flex-direction: column;
+      }
+      input[type='color'] {
+        width: 56px;
+        height: 40px;
+      }
     }
   `,
 })
