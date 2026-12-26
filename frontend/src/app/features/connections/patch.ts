@@ -189,12 +189,22 @@ function channelCount(node: SchematicNode): number {
   return spans.reduce((sum, span) => sum + (span.stereo ? 2 : 1), 0);
 }
 
-/** What a node says under its name: what is wrong with it, else what it is. */
-function nodeNote(node: SchematicNode): { note: string | null; wrong: boolean } {
+/** Who mixes, as the cables say it, once something is heard. */
+function whoMixes({ heard, mixedOutside }: Schematic): string | null {
+  if (!heard) return null;
+  return mixedOutside ? t('Your mixer mixes') : t('Prisme mixes');
+}
+
+/** What a node of `schematic` says under its name: what is wrong with it, else what it is. */
+function nodeNote(
+  node: SchematicNode,
+  schematic: Schematic,
+): { note: string | null; wrong: boolean } {
   const wrong = (note: string) => ({ note, wrong: true });
   const is = (note: string | null) => ({ note, wrong: false });
   const inside = node.device ? node.device.side === 'inputs' : node.column === 'left';
   if (node.kind === 'computer') return is(inside ? t('Inputs') : t('Outputs'));
+  if (node.kind === 'prisme') return is(whoMixes(schematic));
   if (node.kind !== 'device') return is(null);
   if (!node.present) return wrong(t('Unplugged'));
   const controller = node.device?.controller;
@@ -319,7 +329,7 @@ export function viewOf(schematic: Schematic): {
         kind: node.kind,
         column: node.column,
         title,
-        ...nodeNote(node),
+        ...nodeNote(node, schematic),
         icon: PHONE && node.icon === 'computer' ? 'phone' : node.icon,
         ghost: !node.present,
         cables: node.device?.cables ?? false,

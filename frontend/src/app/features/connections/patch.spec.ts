@@ -1,4 +1,9 @@
-import type { ControllerAccess, RigProblem, SchematicNode } from '../../core/models/backend';
+import type {
+  ControllerAccess,
+  RigProblem,
+  Schematic,
+  SchematicNode,
+} from '../../core/models/backend';
 import { NodeView, statusOf, viewOf } from './patch';
 import {
   CABLED,
@@ -81,6 +86,13 @@ describe('the view of the connections', () => {
       ['Inputs 1-2', null],
       ['Input 3', null],
     ]);
+  });
+
+  it('says under Prisme who mixes, once something is heard', () => {
+    const note = (laid: Schematic) => nodeOf(viewOf(laid).nodes, 'prisme').note;
+    expect(note(schematic(PLUGGED))).toBeNull();
+    expect(note(schematic(PLUGGED, CABLED))).toBe('Prisme mixes');
+    expect(note(schematic(PLUGGED, CABLED, { mixedOutside: true }))).toBe('Your mixer mixes');
   });
 
   it('says what is wrong with a device under its name', () => {
