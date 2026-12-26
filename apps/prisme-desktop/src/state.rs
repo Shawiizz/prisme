@@ -376,6 +376,8 @@ pub struct AppState {
     pub rig_controllers: Mutex<Vec<crate::rig::discovery::Plugged>>,
     /// The devices plugged in, listed (see [`AppState::rig_devices`]).
     pub rig_listed: Mutex<crate::rig::Listed>,
+    /// The controllers plugged in were looked for once since Prisme started.
+    pub rig_looked: AtomicBool,
     /// The tracks loaded on a deck whose analysis is awaited (see [`AppState::awaits_analysis`]).
     awaited_analyses: AtomicUsize,
     /// Where the decks were as the audio last stopped to start again: kept for the start
@@ -658,6 +660,7 @@ impl AppState {
             refused: Mutex::default(),
             rig_controllers: Mutex::default(),
             rig_listed: Mutex::default(),
+            rig_looked: AtomicBool::new(false),
             awaited_analyses: AtomicUsize::new(0),
             carried: Mutex::default(),
             samplers: Mirrored::new(Samplers::default(), &revisions, Section::Decks),

@@ -5,7 +5,7 @@ use super::matching::{comes_with, controller_name, driver_of, natural, same_card
 use crate::{controller_profiles, dev_startup};
 use prisme_audio_io::{
     base_device_name, computer_devices, list_devices, names_told, periods_held_alone, plain_device_name,
-    Backend, CardKind, DeviceInfo, DeviceKind,
+    Backend, CardKind, DeviceInfo, DeviceKind, Present,
 };
 use prisme_control::Model;
 use prisme_rig::{Access, Controller, Device, DeviceKey, Driver, Handle, Rig, Stream};
@@ -134,6 +134,15 @@ fn listed(backend: Backend) -> Vec<DeviceInfo> {
     });
     cache.push((backend, Instant::now(), devices.clone()));
     devices
+}
+
+/// Whether each of the devices the system tells of, `present`, is among those listed: one missing could
+/// not be read.
+pub fn read_all(present: &[Present]) -> bool {
+    let cache = LISTED.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((_, _, listed)) = cache.iter().find(|(b, ..)| *b == Backend::SYSTEM) else { return true };
+    let read = |p: &Present| listed.iter().any(|d| d.id == p.device.id && d.kind == p.kind);
+    present.iter().all(read)
 }
 
 /// Forgets what was listed: the devices came or went.

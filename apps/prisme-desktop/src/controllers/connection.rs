@@ -20,6 +20,7 @@ use prisme_actions::input::Input;
 use prisme_control::hid::{self};
 use prisme_control::{Control, DeckAction, Event, Model, ShownRoom, Target, Wires, OFF};
 use prisme_rig::{Access, DeviceKey};
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self};
 use std::sync::Arc;
 use std::time::Instant;
@@ -44,6 +45,8 @@ impl Controllers {
     fn open_at_start(&self, app: &AppHandle) {
         let plugged = Self::plugged();
         lock(&self.plugged).clone_from(&plugged);
+        // before they are opened, which may take seconds
+        self.show(&app.state::<AppState>());
         for device in in_order(&self.setup.read(ControllerSetup::in_use), &plugged) {
             if let Err(e) = self.open(app, &device) {
                 warn!("controller {device} not opened: {e}");
@@ -65,6 +68,7 @@ impl Controllers {
     /// `midi`), which must not hold the start.
     pub fn watch(app: AppHandle) {
         if dev_startup::fake_devices().is_some() {
+            app.state::<AppState>().rig_looked.store(true, Ordering::Relaxed);
             return;
         }
         let spawned = std::thread::Builder::new().name("prisme-midi-watch".into()).spawn(move || {

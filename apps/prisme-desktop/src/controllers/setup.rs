@@ -18,6 +18,7 @@ use prisme_control::{
 use prisme_rig::Access;
 use prisme_session::JsonFile;
 use std::collections::{BTreeSet, HashMap};
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
@@ -229,6 +230,9 @@ impl Controllers {
         if *lock(&state.rig_controllers) != plugged {
             *lock(&state.rig_controllers) = plugged;
             state.rig_forget_devices();
+            state.moved(Section::Rig);
+        }
+        if !state.rig_looked.swap(true, Ordering::Relaxed) {
             state.moved(Section::Rig);
         }
     }
