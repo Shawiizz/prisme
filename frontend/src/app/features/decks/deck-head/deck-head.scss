@@ -141,7 +141,8 @@ app-deck-drop {
 // two rows of two: key sync and sync, the key shift and the lead
 .keys {
   display: grid;
-  grid-template-columns: auto auto;
+  // as wide whatever the key reads: the clocks of the decks stand in line
+  grid-template-columns: 90px 66px;
   grid-template-rows: 22px 22px;
   gap: 3px 4px;
   .pr-btn {
@@ -159,6 +160,7 @@ app-deck-drop {
 .shift {
   display: grid;
   grid-template-columns: auto auto auto;
+  justify-content: space-between;
   align-items: center;
   .pr-btn {
     padding: 0 5px;

@@ -5,7 +5,7 @@
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
   align-items: center;
-  min-height: 56px;
+  min-height: var(--line, 56px);
   padding-block: 5px;
 }
 .names {
@@ -27,31 +27,19 @@
 .empty {
   color: var(--pr-text-3);
 }
-// the waveform fills all the room between the names and the figures, fading out at both ends
+// the waveform fills all the room between the names and the figures
 .overview {
   align-self: stretch;
   height: auto;
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    rgb(0 0 0 / 0.08) 12px,
-    rgb(0 0 0 / 0.3) 24px,
-    rgb(0 0 0 / 0.62) 38px,
-    rgb(0 0 0 / 0.88) 52px,
-    #000 68px,
-    #000 calc(100% - 68px),
-    rgb(0 0 0 / 0.88) calc(100% - 52px),
-    rgb(0 0 0 / 0.62) calc(100% - 38px),
-    rgb(0 0 0 / 0.3) calc(100% - 24px),
-    rgb(0 0 0 / 0.08) calc(100% - 12px),
-    transparent
-  );
 }
 // the drop's veil lies over the whole line: not a cell of its own, which would add a row
 app-deck-drop {
   display: contents;
 }
+// the key, higher than the figures, on their line
 .pr-readout {
+  grid-template-rows: auto 22px;
+  align-items: center;
   justify-items: end;
 }
 :host(.dropping) {

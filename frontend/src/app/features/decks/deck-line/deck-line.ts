@@ -1,7 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { deckReadouts } from '../../../core/deck-readouts';
 import { TPipe } from '../../../core/i18n/t.pipe';
-import { EngineService } from '../../../core/services/engine.service';
 import { LayerService } from '../../../core/services/layer.service';
 import { KeyChip } from '../../../shared/key-chip/key-chip';
 import { deckLetter } from '../../../shared/time';
@@ -34,11 +33,12 @@ export class DeckLine {
   protected readonly letter = computed(() => deckLetter(this.deck()));
 }
 
-/** The decks of the layer shown, one line each. */
+/** The decks in use, one line each, lower when there are four. */
 @Component({
   selector: 'app-deck-lines',
+  host: { '[class.four]': 'layer.all().length > 2' },
   template: `
-    @for (deck of layer.decks(); track deck) {
+    @for (deck of layer.all(); track deck) {
       <app-deck-line [deck]="deck" />
     }
   `,
@@ -55,10 +55,12 @@ export class DeckLine {
       background: var(--pr-base);
       border-bottom: 1px solid var(--pr-line);
     }
+    :host(.four) {
+      --line: 44px;
+    }
   `,
   imports: [DeckLine],
 })
 export class DeckLines {
   protected readonly layer = inject(LayerService);
-  protected readonly engine = inject(EngineService);
 }

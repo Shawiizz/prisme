@@ -2,7 +2,7 @@
   <div class="mixer">
     <div class="channels">
       @for (deck of channels(); track deck) {
-        <div class="channel">
+        <div class="channel" [class.right]="$index >= channels().length / 2">
           @if (channels().length > 2) {
             <span class="pr-tile">{{ letter(deck) }}</span>
           }

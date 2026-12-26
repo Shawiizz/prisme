@@ -178,6 +178,10 @@ button:focus-visible {
 
 // a small window: the value under the name of an effect, and the pages without their word
 @container (max-width: 250px) {
+  .pad {
+    gap: 4px;
+    padding: 0 4px;
+  }
   :host([data-mode='fx']) .pad {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

@@ -35,7 +35,12 @@
   .pr-tile {
     width: 16px;
     height: 16px;
+    // over the knobs, the level apart
+    margin-right: 10px;
     font-size: 11px;
+  }
+  &.right .pr-tile {
+    margin: 0 0 0 10px;
   }
   app-console-channel {
     justify-self: stretch;
