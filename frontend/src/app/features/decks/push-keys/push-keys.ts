@@ -35,8 +35,9 @@ import { Press } from '../../../shared/press';
       gap: 4px;
     }
     .pr-btn {
-      width: 40px;
-      height: 26px;
+      flex: 1;
+      min-width: 40px;
+      height: 34px;
       padding: 0;
     }
     svg {

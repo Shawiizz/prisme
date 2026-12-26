@@ -1,60 +1,5 @@
 @let loop = looping();
-@if (view.loops()) {
-  <div class="loop">
-    <div
-      class="size pr-num"
-      [class.long]="size().length > 2"
-      [title]="'Size of the jumps and of the sized loop, in beats' | t"
-    >
-      {{ size() }}
-    </div>
-    <div class="halves">
-      <button
-        class="pr-btn"
-        [appAssign]="action('size.halve')"
-        [title]="'Halve the loop' | t"
-        [attr.aria-label]="'Halve the loop' | t"
-        (click)="resize(0.5)"
-      >
-        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 1.5 3 5l3.5 3.5" /></svg>
-      </button>
-      <button
-        class="pr-btn"
-        [appAssign]="action('size.double')"
-        [title]="'Double the loop' | t"
-        [attr.aria-label]="'Double the loop' | t"
-        (click)="resize(2)"
-      >
-        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 1.5 7 5 3.5 8.5" /></svg>
-      </button>
-    </div>
-    <div class="kinds">
-      <button
-        class="pr-btn"
-        [appAssign]="action('loop.size')"
-        [class.is-on]="loop?.active"
-        [attr.aria-pressed]="loop?.active ?? false"
-        [disabled]="!canMove()"
-        [title]="'Loop of the size / exit' | t"
-        (click)="autoLoop()"
-      >
-        AU
-      </button>
-      <button
-        class="pr-btn"
-        [appAssign]="action('loop.in')"
-        [class.waiting]="loop?.loopInS != null"
-        [disabled]="!canMove()"
-        [title]="'Loop in, then loop out; out of the loop while it plays' | t"
-        (click)="manualLoop()"
-      >
-        MA
-      </button>
-    </div>
-  </div>
-}
-
-<div class="drive">
+<div class="keys">
   <div class="mode">
     @if (vinylOffered()) {
       <span
@@ -79,9 +24,61 @@
       </select>
     }
   </div>
+  @if (view.loops()) {
+    <div class="row">
+      <button
+        class="pr-btn"
+        [appAssign]="action('size.halve')"
+        [title]="'Halve the loop' | t"
+        [attr.aria-label]="'Halve the loop' | t"
+        (click)="resize(0.5)"
+      >
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M6.5 1.5 3 5l3.5 3.5" /></svg>
+      </button>
+      <div
+        class="size pr-num"
+        [class.long]="size().length > 2"
+        [title]="'Size of the jumps and of the sized loop, in beats' | t"
+      >
+        {{ size() }}
+      </div>
+      <button
+        class="pr-btn"
+        [appAssign]="action('size.double')"
+        [title]="'Double the loop' | t"
+        [attr.aria-label]="'Double the loop' | t"
+        (click)="resize(2)"
+      >
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3.5 1.5 7 5 3.5 8.5" /></svg>
+      </button>
+    </div>
+    <div class="row">
+      <button
+        class="pr-btn"
+        [appAssign]="action('loop.size')"
+        [class.is-on]="loop?.active"
+        [attr.aria-pressed]="loop?.active ?? false"
+        [disabled]="!canMove()"
+        [title]="'Loop of the size / exit' | t"
+        (click)="autoLoop()"
+      >
+        AU
+      </button>
+      <button
+        class="pr-btn"
+        [appAssign]="action('loop.in')"
+        [class.waiting]="loop?.loopInS != null"
+        [disabled]="!canMove()"
+        [title]="'Loop in, then loop out; out of the loop while it plays' | t"
+        (click)="manualLoop()"
+      >
+        MA
+      </button>
+    </div>
+  }
   @if (!onRecord()) {
     <button
-      class="ring"
+      class="transport"
       [appAssign]="action('cue')"
       [class.is-on]="cue() !== 'off'"
       [class.paused]="cue() === 'paused'"
@@ -91,7 +88,7 @@
       CUE
     </button>
     <button
-      class="ring"
+      class="transport"
       [appAssign]="action('play')"
       [class.is-on]="playing()"
       [attr.aria-label]="playing() ? 'PAUSE' : 'PLAY'"
@@ -118,24 +115,7 @@
       role="img"
       [attr.aria-label]="'Platter, {bpm} BPM' | t: { bpm: bpm() ?? '—' }"
     >
-      <svg viewBox="0 0 124 124" aria-hidden="true">
-        <circle class="track" cx="62" cy="62" r="56" />
-        <circle
-          #arc
-          class="arc"
-          cx="62"
-          cy="62"
-          r="56"
-          pathLength="1"
-          transform="rotate(-90 62 62)"
-        />
-        <circle class="inner" cx="62" cy="62" r="46" />
-      </svg>
-      <svg #mark class="spin" viewBox="0 0 124 124" aria-hidden="true"><path d="M62 18.5v7" /></svg>
-      <svg #hand class="hand" viewBox="0 0 124 124" aria-hidden="true">
-        <circle cx="62" cy="6" r="4" />
-      </svg>
-      <span #sheen class="sheen" aria-hidden="true"></span>
+      <app-platter [deck]="deck()" />
       <div class="centre">
         <div class="bpm pr-num">
           {{ bpmParts().whole }}<small>{{ bpmParts().fraction }}</small>

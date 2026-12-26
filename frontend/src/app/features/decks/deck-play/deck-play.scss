@@ -1,15 +1,12 @@
 :host {
-  --platter: 112px;
+  // as large as the pads leave it room for
+  --platter: clamp(112px, 112px + (100vw - 1280px) * 0.09, 140px);
+  --gap: 4px;
   direction: ltr;
   display: grid;
-  grid-template-columns: 46px 58px auto 36px;
-  gap: 6px;
+  grid-template-columns: 104px auto 40px;
+  gap: 8px;
   align-items: stretch;
-}
-
-// without the loop, its column goes
-:host(.no-loop) {
-  grid-template-columns: 58px auto 36px;
 }
 
 // without the pads: the width of the deck, the height of the band, the platter as big as it lets
@@ -21,66 +18,58 @@
   max-width: 880px;
   height: var(--platter);
   justify-content: space-between;
-  .loop {
-    grid-template-rows: minmax(52px, 1fr) 28px 24px;
-  }
 }
 
-// the loop: its size, halved and doubled by the arrows, set by the key of the size or by hand
-.loop {
+// the loop (its size between the keys that halve and double it, then set by the size or by hand),
+// then the two keys that are hit: a row each, as high as the others
+.keys {
   display: grid;
-  grid-template-rows: 52px 28px 24px;
-  gap: 4px;
+  grid-auto-rows: 1fr;
+  gap: var(--gap);
+}
+.row {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--gap);
   .pr-btn {
     height: 100%;
     padding: 0;
-    font: 600 10px / 1 var(--pr-font);
+    font: 600 11px / 1 var(--pr-font);
     letter-spacing: 0.04em;
+    svg {
+      width: 10px;
+      height: 10px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
   }
 }
 .size {
   display: grid;
   place-items: center;
-  border-radius: var(--pr-radius-sm);
-  background: var(--pr-raise);
   font-size: 22px;
   font-weight: 500;
   &.long {
     font-size: 15px;
   }
 }
-.halves,
-.kinds {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-}
-.halves .pr-btn svg {
-  width: 10px;
-  height: 10px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 // the start marked, waiting for its end
 .waiting {
   animation: pr-blink 0.5s steps(1) infinite;
 }
 
-// who drives the deck, then the two keys that are hit
-.drive {
-  display: grid;
-  grid-template-rows: 24px 1fr 1fr;
-  gap: 6px;
-  justify-items: center;
-}
+// who drives the deck, where records are offered
 .mode {
   display: flex;
   align-items: center;
   gap: 3px;
-  width: 100%;
+  &:empty {
+    display: none;
+  }
   .pr-select {
     flex: 1;
     min-width: 0;
@@ -102,19 +91,21 @@
     border-width: 1.5px;
   }
 }
-.ring {
+.transport {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  align-self: center;
+  min-height: 0;
   padding: 0;
-  border: 2px solid var(--c);
-  border-radius: 50%;
+  border: 1px solid var(--c);
+  border-radius: var(--pr-radius-sm);
   background: transparent;
   color: var(--c);
-  font: 700 11px / 1 var(--pr-font);
+  font: 700 13px / 1 var(--pr-font);
+  letter-spacing: 0.04em;
   cursor: pointer;
+  &:hover {
+    background: color-mix(in srgb, var(--c) 12%, transparent);
+  }
   &:focus-visible {
     outline: 2px solid var(--pr-light);
     outline-offset: 2px;
@@ -128,8 +119,8 @@
     animation: pr-blink 1s steps(1) infinite;
   }
   svg {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
     fill: currentColor;
   }
   &:nth-of-type(1) {
@@ -144,89 +135,34 @@
 .turntable {
   display: grid;
   grid-auto-flow: column;
-  align-content: center;
-  align-items: start;
-  gap: 8px;
+  gap: 10px;
 }
 app-deck-pitch {
   width: 16px;
-  height: var(--platter);
 }
 
 // the platter over the keys that push it; beside them where it takes the height there is
 .disc {
   display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   justify-items: center;
   gap: 8px;
 }
+app-push-keys {
+  width: 100%;
+}
 :host(.no-pads) .disc {
+  grid-template-rows: none;
   grid-auto-flow: column;
   align-items: center;
 }
 
-// the platter: how much of the track has played around it, a dot at the position, its tempo
 .platter {
   position: relative;
   align-self: center;
   width: var(--platter);
   height: var(--platter);
   container-type: inline-size;
-  svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    fill: none;
-  }
-}
-.track,
-.arc,
-.inner {
-  stroke-width: 4;
-}
-.track {
-  stroke: var(--pr-line-2);
-}
-.arc {
-  stroke: var(--pr-text);
-  stroke-dasharray: 0 1;
-}
-.inner {
-  fill: var(--pr-raise);
-  stroke: var(--pr-line-2);
-  stroke-width: 2;
-}
-// what moves with every frame turns on a layer of its own: nothing else is painted again
-.spin,
-.hand,
-.sheen {
-  will-change: transform;
-}
-// the record's mark: one white line turning at the edge of the disc
-.spin {
-  path {
-    stroke: var(--pr-text);
-    stroke-width: 2.5;
-    stroke-linecap: round;
-  }
-}
-// the light on the vinyl: two soft glints, opposite, turning with the record
-.sheen {
-  position: absolute;
-  inset: 13.7%;
-  border-radius: 50%;
-  background: conic-gradient(
-    transparent 0 8%,
-    color-mix(in srgb, var(--pr-text) 14%, transparent) 14%,
-    transparent 22% 58%,
-    color-mix(in srgb, var(--pr-text) 14%, transparent) 64%,
-    transparent 72%
-  );
-}
-.hand {
-  circle {
-    fill: var(--pr-alert);
-  }
 }
 .centre {
   position: absolute;
@@ -253,24 +189,19 @@ app-deck-pitch {
 }
 
 .switches {
-  position: relative;
   display: grid;
-  grid-template-rows: repeat(3, 28px);
-  gap: 6px;
-  align-content: center;
+  grid-template-rows: repeat(4, 1fr);
+  gap: var(--gap);
   .pr-btn {
-    height: 28px;
+    height: 100%;
     padding: 0;
     font: 600 11px / 1 var(--pr-font);
     letter-spacing: 0.04em;
   }
   // the deck's menu, above its keys
   .more {
-    position: absolute;
-    inset: 0 0 auto;
     display: grid;
     place-items: center;
-    height: 18px;
     padding: 0;
     border: 0;
     border-radius: var(--pr-radius-sm);

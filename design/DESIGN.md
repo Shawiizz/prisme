@@ -244,9 +244,10 @@ control is placed by them before it is drawn.
 
 1. **Bands, and one focus.** A deck is three bands read top to bottom: who it is, what is in it,
    how it is played. One object draws the eye in each deck: the platter, with its BPM.
-2. **A button looks like what it does.** Filled when on, outlined when off; round for what is
-   hit (CUE, PLAY), square for what is switched (Q, MT, SLIP), a line for a pad. Never a bare word
-   in grey.
+2. **A button looks like what it does.** Filled when on, outlined when off; in the colour of
+   its family for what is hit (CUE, PLAY), white for what is switched (Q, MT, SLIP), a line for
+   a pad. The keys beside the platter stand on the rows of the pads, all of one shape. Never a
+   bare word in grey.
 3. **One colour per family**, the same everywhere: cue (yellow), play (green), a hue per stem, the
    colour of each hot cue. Meaning is read before the text.
 4. **A pad says what it does:** a named line with its value (`ECHO 1/2`), never a numbered
