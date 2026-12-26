@@ -265,7 +265,7 @@ app-key-chip {
     stroke: none;
   }
   &.is-on {
-    color: var(--pr-text);
+    color: var(--pr-on-light);
   }
   &.unheard:not(.is-on) {
     opacity: 0.5;
