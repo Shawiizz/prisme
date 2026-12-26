@@ -101,9 +101,11 @@ input[type='range'] {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--pr-line-2);
-  border-radius: var(--pr-radius-sm);
-  border: 3px solid var(--pr-void);
+  min-height: 36px;
+  // thinner than its track, whatever is behind it
+  border: 3px solid transparent;
+  border-radius: 5px;
+  background: var(--pr-line-2) padding-box;
 }
 ::-webkit-scrollbar-corner {
   background: transparent;
