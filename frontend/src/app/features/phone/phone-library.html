@@ -13,7 +13,7 @@
       (click)="closed.emit()"
       [attr.aria-label]="'Close' | t"
     >
-      ×
+      <app-close-mark />
     </button>
   </div>
 }
@@ -71,22 +71,24 @@
 @if (!peek()) {
   <div class="lists">
     <!-- the list browsed or the whole library -->
-    <div class="pr-seg pr-seg--lg scope" role="radiogroup" [attr.aria-label]="'Show' | t">
-      <button
-        role="radio"
-        [attr.aria-checked]="library.scope() === 'list'"
-        (click)="library.setScope('list')"
-      >
-        {{ kindName() }}
-      </button>
-      <button
-        role="radio"
-        [attr.aria-checked]="library.scope() === 'library'"
-        (click)="library.setScope('library')"
-      >
-        {{ 'Library' | t }}
-      </button>
-    </div>
+    @if (library.source()?.kind !== 'collection') {
+      <div class="pr-seg pr-seg--lg scope" role="radiogroup" [attr.aria-label]="'Show' | t">
+        <button
+          role="radio"
+          [attr.aria-checked]="library.scope() === 'list'"
+          (click)="library.setScope('list')"
+        >
+          {{ kindName() }}
+        </button>
+        <button
+          role="radio"
+          [attr.aria-checked]="library.scope() === 'library'"
+          (click)="library.setScope('library')"
+        >
+          {{ 'Library' | t }}
+        </button>
+      </div>
+    }
     @if (library.source()?.kind !== 'prepare' || library.scope() !== 'list') {
       <button class="pr-btn pr-btn--lg prepare" (click)="library.open({ kind: 'prepare' })">
         {{ 'Prepare' | t }} · {{ library.lists().prepare }}

@@ -7,40 +7,43 @@
       <span class="pr-sig pr-sig--weak"></span>
       <span class="pr-chip__text">{{ 'No output is cabled' | t }}</span>
     </button>
-  } @else if (audio(); as audio) {
-    @if (asked(); as asked) {
-      <span class="pr-sig pr-sig--weak"></span>
-      <span class="audio missing">{{ asked }} · {{ audio }}</span>
-    } @else if (missing() !== null) {
-      <span class="pr-sig pr-sig--weak"></span>
-      <span class="audio missing"
-        >{{
-          missing()
-            ? ('{device} not found' | t: { device: missing()! })
-            : ('Sound card not found' | t)
-        }}
-        · {{ audio }}</span
-      >
-    } @else {
-      <span class="pr-sig pr-sig--ok"></span>
-      <span class="audio">{{ audio }}</span>
-    }
-  } @else if (asked(); as asked) {
-    <span class="pr-sig pr-sig--none"></span>
-    <span class="audio missing">{{ asked }}</span>
   } @else {
-    <span class="pr-sig pr-sig--none"></span>
-    <span class="audio">{{
-      engine.status()?.health?.deviceLost
-        ? ('audio device lost, reconnecting…' | t)
-        : ('audio stopped' | t)
-    }}</span>
+    <button class="sound" (click)="navigation.openConnections()">
+      @if (audio(); as audio) {
+        @if (asked(); as asked) {
+          <span class="pr-sig pr-sig--weak"></span>
+          <span class="audio missing">{{ asked }} · {{ audio }}</span>
+        } @else if (missing() !== null) {
+          <span class="pr-sig pr-sig--weak"></span>
+          <span class="audio missing"
+            >{{
+              missing()
+                ? ('{device} not found' | t: { device: missing()! })
+                : ('Sound card not found' | t)
+            }}
+            · {{ audio }}</span
+          >
+        } @else {
+          <span class="pr-sig pr-sig--ok"></span>
+          <span class="audio">{{ audio }}</span>
+        }
+      } @else if (asked(); as asked) {
+        <span class="pr-sig pr-sig--none"></span>
+        <span class="audio missing">{{ asked }}</span>
+      } @else {
+        <span class="pr-sig pr-sig--none"></span>
+        <span class="audio">{{
+          engine.status()?.health?.deviceLost
+            ? ('audio device lost, reconnecting…' | t)
+            : ('audio stopped' | t)
+        }}</span>
+      }
+    </button>
   }
   @if (layers().length > 1) {
     <div class="pr-seg layers" role="radiogroup" [attr.aria-label]="'Decks' | t">
       @for (l of layers(); track l.index) {
         <button
-          class="pr-reach pr-reach--y"
           role="radio"
           [attr.aria-checked]="l.index === layer.layer()"
           [attr.aria-label]="l.label"
@@ -53,22 +56,19 @@
   }
   @if (recording.status(); as r) {
     <button
-      class="pr-btn pr-btn--sm pr-btn--rec pr-reach is-on"
+      class="pr-btn pr-btn--rec is-on"
       (click)="recording.stop()"
       [attr.aria-label]="'Stop recording' | t"
     >
       <span class="pr-btn__dot"></span><span class="pr-num">{{ clock(r.seconds) }}</span>
     </button>
   } @else if (recording.options().length) {
-    <button
-      class="pr-btn pr-btn--sm pr-btn--ghost pr-btn--rec pr-reach"
-      (click)="recordMenu.set(true)"
-    >
+    <button class="pr-btn pr-btn--ghost pr-btn--rec" (click)="recordMenu.set(true)">
       <span class="pr-btn__dot"></span>{{ 'Rec' | t }}
     </button>
   }
   <button
-    class="pr-btn pr-btn--sm pr-btn--ghost pr-btn--icon pr-reach menu"
+    class="pr-btn pr-btn--ghost pr-btn--icon menu"
     (click)="menu.set(true)"
     [attr.aria-label]="'Menu' | t"
   >

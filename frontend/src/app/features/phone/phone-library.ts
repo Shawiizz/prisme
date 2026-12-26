@@ -34,6 +34,7 @@ import { TrackMenu } from '../library/track-menu/track-menu';
 import { COLUMNS } from '../library/track-table/columns';
 import { lastName, parentOf, shortPath } from '../../core/folders';
 import type { LibraryRow, LibraryView, SortColumn } from '../../core/models/backend';
+import { CloseMark } from '../../shared/close-mark';
 
 /** Height of a row: a finger's, and room for a cover. */
 const ROW_PX = 48;
@@ -91,6 +92,7 @@ interface Slide {
     '(keydown)': 'browse?.keep()',
   },
   imports: [
+    CloseMark,
     AutoDjBar,
     Cover,
     Dismiss,

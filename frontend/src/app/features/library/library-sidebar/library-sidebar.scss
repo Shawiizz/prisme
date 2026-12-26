@@ -368,6 +368,18 @@ section > .pr-resize {
     font-size: 14px;
   }
 
+  header {
+    height: 48px;
+  }
+  .fold {
+    flex: 1;
+    height: 48px;
+    font-size: 12px;
+  }
+  .pr-btn--icon {
+    min-width: 44px;
+  }
+
   // no pointer to show it: always there, as large as a finger
   .more {
     display: grid;

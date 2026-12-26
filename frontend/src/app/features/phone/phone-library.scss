@@ -29,7 +29,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
+  height: 44px;
   padding: 0 12px;
   border: 1px solid var(--pr-line-2);
   border-radius: var(--pr-radius);
@@ -47,6 +47,7 @@ svg {
     font: inherit;
     font-size: 14px;
     color: var(--pr-text);
+    text-overflow: ellipsis;
     &::placeholder {
       color: var(--pr-text-3);
     }
@@ -56,8 +57,8 @@ svg {
 .sort {
   position: relative;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   color: var(--pr-text-2);
   select {
     position: absolute;
@@ -300,26 +301,22 @@ app-preview-strip {
   .head {
     align-items: center;
     gap: var(--pr-space-2);
-    height: var(--pr-h-touch);
+    height: 56px;
     padding: 0 var(--pr-space-2);
     border-bottom: 1px solid var(--pr-line);
   }
   .where {
     flex: none;
     max-width: 40%;
-    height: var(--pr-h);
+    height: var(--pr-h-touch);
     padding: 0 var(--pr-space-3);
     border: 1px solid var(--pr-line-2);
     border-radius: var(--pr-radius);
-    font-size: var(--pr-size-small);
+    font-size: var(--pr-size);
     svg {
       width: 12px;
       height: 12px;
     }
-  }
-  .search,
-  .sort {
-    height: var(--pr-h);
   }
   .search input {
     font-size: var(--pr-size);

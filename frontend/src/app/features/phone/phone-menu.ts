@@ -51,7 +51,7 @@ export type PhoneMenuEntry = 'library' | 'settings' | 'search';
     .grip {
       display: block;
       width: 100%;
-      height: 20px;
+      height: 28px;
       padding: 0;
       border: 0;
       background: none;
