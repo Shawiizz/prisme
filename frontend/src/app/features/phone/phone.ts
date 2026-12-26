@@ -68,6 +68,10 @@ export class Phone {
   /** The choice of what to record is open. */
   protected readonly recordMenu = signal(false);
 
+  protected pressRecord() {
+    if (!this.recording.startCabled()) this.recordMenu.set(true);
+  }
+
   /** The sound card and how long it waits: `AAudio · DDJ-FLX2 · 5.3 ms`. */
   protected readonly audio = computed(() => {
     const info = this.settings.info();

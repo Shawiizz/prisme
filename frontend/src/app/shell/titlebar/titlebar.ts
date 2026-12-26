@@ -80,6 +80,10 @@ export class Titlebar {
     overlay(this.recordMenu, () => this.recordMenu.set(false));
   }
 
+  protected pressRecord() {
+    if (this.recordMenu() || !this.recording.startCabled()) this.recordMenu.set(!this.recordMenu());
+  }
+
   record(option: RecordOption) {
     this.recordMenu.set(false);
     this.recording.start(option.source);

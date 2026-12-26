@@ -63,7 +63,7 @@
       <span class="pr-btn__dot"></span><span class="pr-num">{{ clock(r.seconds) }}</span>
     </button>
   } @else if (recording.options().length) {
-    <button class="pr-btn pr-btn--ghost pr-btn--rec" (click)="recordMenu.set(true)">
+    <button class="pr-btn pr-btn--ghost pr-btn--rec" (click)="pressRecord()">
       <span class="pr-btn__dot"></span>{{ 'Rec' | t }}
     </button>
   }

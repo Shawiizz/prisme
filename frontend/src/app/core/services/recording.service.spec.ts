@@ -30,4 +30,20 @@ describe('RecordingService', () => {
     ]);
     expect(offered.map((o) => o.source)).toEqual(recordOptions.map((o) => o.source));
   });
+
+  it('records what is cabled to the recording, and leaves the choice with nothing cabled', () => {
+    const engine = TestBed.inject(EngineService);
+    const call = vi.spyOn(engine, 'call').mockImplementation(async () => true);
+    const recording = TestBed.inject(RecordingService);
+    const cabled = (recordCabled: boolean) =>
+      engine.controls.set({
+        routing: { recordCabled, recordOptions: [] },
+      } as unknown as ControlState);
+    cabled(false);
+    expect(recording.startCabled()).toBe(false);
+    expect(call).not.toHaveBeenCalled();
+    cabled(true);
+    expect(recording.startCabled()).toBe(true);
+    expect(call).toHaveBeenCalledWith('start_recording', { source: { kind: 'cabled' } });
+  });
 });

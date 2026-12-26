@@ -120,6 +120,7 @@ impl Performing<'_> {
 mod tests {
     use super::*;
     use crate::actions::bench::Bench;
+    use crate::dto::RoutingStateDto;
     use prisme_audio_io::Side;
     use prisme_engine::{ChannelSet, OutputRouting};
     use prisme_rig::{DeviceKey, Endpoint};
@@ -183,8 +184,10 @@ mod tests {
     fn the_record_key_takes_the_inputs_cabled_to_it_else_the_master() {
         let bench = Bench::new();
         assert_eq!(unasked_source(&bench.state), Some(RecordSource::Master));
+        assert!(!RoutingStateDto::of(&bench.state).record_cabled);
         lock(&bench.state.session).as_mut().unwrap().resolved.record = ChannelSet::pair(4);
         assert_eq!(unasked_source(&bench.state), Some(RecordSource::Cabled));
+        assert!(RoutingStateDto::of(&bench.state).record_cabled, "the page asks nothing either");
     }
 
     #[test]

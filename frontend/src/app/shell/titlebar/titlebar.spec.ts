@@ -57,6 +57,25 @@ describe('Titlebar', () => {
     expect(asks()).toBe(false);
   });
 
+  it('records what is cabled to the recording at once, and offers a choice with nothing cabled', () => {
+    show(schematic());
+    const engine = TestBed.inject(EngineService);
+    const call = vi.spyOn(engine, 'call').mockImplementation(async () => true);
+    const press = (recordCabled: boolean) => {
+      const controls = engine.controls()!;
+      engine.controls.set({ ...controls, routing: { ...controls.routing, recordCabled } });
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('.rec button').click();
+      fixture.detectChanges();
+    };
+    press(true);
+    expect(call).toHaveBeenCalledWith('start_recording', { source: { kind: 'cabled' } });
+    expect(fixture.nativeElement.querySelector('.rec .menu')).toBeNull();
+    press(false);
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.querySelector('.rec .menu')).not.toBeNull();
+  });
+
   it('is still once the sound goes somewhere', () => {
     show(schematic([], [], { heard: true }));
     expect(asks()).toBe(false);

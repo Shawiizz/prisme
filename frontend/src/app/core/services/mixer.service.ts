@@ -50,6 +50,8 @@ export class MixerService {
   readonly talkoverDepthDb = computed(() => this.told().talkoverDepthDb);
   /** The software mixer is in use for some deck. */
   readonly internal = computed(() => this.routed().internal);
+  /** Something is cabled to the recording. */
+  readonly recordCabled = computed(() => this.routed().recordCabled);
   /** What the Rec menu offers. */
   readonly recordOptions = computed<RoutingState['recordOptions']>(
     () => this.routed().recordOptions,

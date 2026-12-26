@@ -192,7 +192,7 @@
           class="pr-btn pr-btn--ghost pr-btn--rec"
           appAssign="general.record"
           [class.pr-over-veil]="recordMenu()"
-          (click)="recordMenu.set(!recordMenu())"
+          (click)="pressRecord()"
           [title]="lastTitle()"
           [attr.aria-label]="'Rec' | t"
           [disabled]="!engine.audioRunning()"

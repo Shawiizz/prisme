@@ -22,9 +22,9 @@ export interface RecordOption {
 
 /**
  * Recording the mix to a FLAC or WAV file in Documents/Prisme Recordings, with its tracklist
- * (text and CUE) from the history of the set. The Rec menu offers what can be recorded; what
- * is started without asking (`general.record`) takes the inputs cabled to the recording, else the
- * master.
+ * (text and CUE) from the history of the set. It takes what is cabled to the recording; with
+ * nothing cabled there, the Rec menu offers what can be recorded, and what is started without asking
+ * (`general.record`) takes the master.
  */
 @Injectable({ providedIn: 'root' })
 export class RecordingService {
@@ -63,6 +63,14 @@ export class RecordingService {
       };
     }),
   );
+
+  /** Records what is cabled to the recording; false with nothing cabled there: the DJ is to
+   * choose. */
+  startCabled(): boolean {
+    if (!this.mixer.recordCabled()) return false;
+    this.start({ kind: 'cabled' });
+    return true;
+  }
 
   start(source: RecordSource) {
     return this.engine.call('start_recording', { source });

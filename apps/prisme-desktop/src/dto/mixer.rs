@@ -145,6 +145,8 @@ pub struct RoutingStateDto {
     pub mixed: [bool; MAX_DECKS],
     pub mic: LiveStateDto,
     pub aux: LiveStateDto,
+    /// Something is cabled to the recording: it is what is recorded, and nothing is asked.
+    pub record_cabled: bool,
     /// What can be recorded on the running audio.
     pub record_options: Vec<RecordOptionDto>,
 }
@@ -168,6 +170,7 @@ impl RoutingStateDto {
             mixed: std::array::from_fn(|deck| routing.decks[deck].mixer),
             mic: live(LiveSource::Mic),
             aux: live(LiveSource::Aux),
+            record_cabled: resolved.is_some_and(|r| !r.record.is_empty()),
             record_options: general::record_options(state),
         }
     }

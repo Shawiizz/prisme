@@ -2262,6 +2262,10 @@ export type RoutingState = {
   mic: LiveState;
   aux: LiveState;
   /**
+   * Something is cabled to the recording: it is what is recorded, and nothing is asked.
+   */
+  recordCabled: boolean;
+  /**
    * What can be recorded on the running audio.
    */
   recordOptions: Array<RecordOption>;
