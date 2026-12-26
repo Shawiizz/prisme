@@ -116,7 +116,7 @@ export const COLUMNS: readonly Column[] = [
     id: 'key',
     name: () => t('Key'),
     header: () => t('Key'),
-    width: '52px',
+    width: '66px',
     sort: 'key',
   },
   {
