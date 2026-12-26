@@ -20,6 +20,7 @@ import { Dismiss, overlay } from '../../shared/overlay';
 import { ConnectionDrawer } from './connection-drawer';
 import { ConnectionIcon } from './connection-icon';
 import { PatchBoard } from './patch-board';
+import { DESKTOP, Half, TOUCH } from './patch-geometry';
 import { PatchNode } from './patch-node';
 import type { Status } from './patch';
 import type { CableKind, DriverDevice } from '../../core/models/backend';
@@ -34,6 +35,9 @@ const LEGEND: { kind: CableKind; label: () => string }[] = [
   { kind: 'live', label: () => t('Microphone, aux') },
   { kind: 'record', label: () => t('Recording') },
 ];
+
+/** The heights of the cards, the same however wide the screen. */
+const METRICS = PHONE ? TOUCH : DESKTOP;
 
 /** The systems with drivers that reach sound cards on their own: ASIO, JACK. */
 const OTHER_DRIVERS = !PHONE && !/Mac/.test(navigator.platform);
@@ -50,6 +54,7 @@ const OTHER_DRIVERS = !PHONE && !/Mac/.test(navigator.platform);
   styleUrl: './connections.scss',
   host: {
     '[class.phone]': 'PHONE',
+    '[class.halved]': 'board.half() !== null',
     '[style]': 'sizes',
     role: 'dialog',
     '[attr.aria-label]': 'label()',
@@ -68,6 +73,11 @@ export class Connections {
   private readonly settings = inject(SettingsService);
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
 
+  /** The pages of a screen too narrow for the three columns. */
+  protected readonly halves: { id: Half; label: () => string }[] = [
+    { id: 'in', label: () => t('Inputs') },
+    { id: 'out', label: () => t('Outputs') },
+  ];
   protected readonly menu = signal(false);
   /** The devices only their driver knows, once they are asked for. */
   protected readonly drivers = signal<'looking' | readonly DriverDevice[] | null>(null);
@@ -81,10 +91,10 @@ export class Connections {
   protected readonly label = computed(() => t('Connections'));
   /** The sizes the styles take from the metrics of the board. */
   protected readonly sizes = {
-    '--patch-head': `${this.board.metrics.head}px`,
-    '--patch-row': `${this.board.metrics.row}px`,
-    '--patch-port': `${this.board.metrics.port}px`,
-    '--patch-foot': `${this.board.metrics.foot}px`,
+    '--patch-head': `${METRICS.head}px`,
+    '--patch-row': `${METRICS.row}px`,
+    '--patch-port': `${METRICS.port}px`,
+    '--patch-foot': `${METRICS.foot}px`,
   };
 
   /** The colours there are on the page. */

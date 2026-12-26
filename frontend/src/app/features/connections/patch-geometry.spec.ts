@@ -1,4 +1,14 @@
-import { DESKTOP, TOUCH, cablePath, dotOf, placeNodes, sizeOf, worldOf } from './patch-geometry';
+import {
+  DESKTOP,
+  TOUCH,
+  cablePath,
+  dotOf,
+  halfOf,
+  halved,
+  placeNodes,
+  sizeOf,
+  worldOf,
+} from './patch-geometry';
 import { viewOf } from './patch';
 import { PLUGGED, schematic } from './patch-fixtures';
 
@@ -54,6 +64,23 @@ describe('the geometry of the connections', () => {
     const viewport = { width: 904, height: 360 };
     const world = worldOf(nodes, placeNodes(nodes, viewport, TOUCH), viewport, TOUCH);
     expect(world.width).toBe(viewport.width);
+  });
+
+  it('has each half of the columns within a phone upright, cables between them', () => {
+    for (const width of [360, 412]) {
+      const [viewport, narrow] = [{ width, height: 760 }, halved(TOUCH, width)];
+      for (const half of ['in', 'out'] as const) {
+        const own = halfOf(nodes, half);
+        const places = placeNodes(own, viewport, narrow, half);
+        expect(worldOf(own, places, viewport, narrow).width).toBe(width);
+        const hub = own.find((n) => n.kind === 'prisme')!;
+        expect(half === 'in' ? hub.sources : hub.sinks).toEqual([]);
+        const card = half === 'in' ? 'flx4:inputs' : 'flx4:outputs';
+        const [left, right] = half === 'in' ? [card, 'prisme'] : ['prisme', card];
+        const end = places[left].x + (half === 'in' ? narrow.card : narrow.hub);
+        expect(places[right].x - end).toBeGreaterThanOrEqual(narrow.gap[0]);
+      }
+    }
   });
 
   it('leaves a node where the DJ put it', () => {

@@ -90,3 +90,8 @@ small {
   height: var(--patch-foot);
   padding: 0 var(--pr-space-3);
 }
+
+// Prisme on a page of half the columns: the names take its width
+:host-context(.halved) app-connection-meter {
+  display: none;
+}

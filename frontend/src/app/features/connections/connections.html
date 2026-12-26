@@ -55,6 +55,23 @@
   </button>
 </header>
 
+@if (board.half(); as half) {
+  <div class="halves">
+    <div class="pr-seg pr-seg--lg" role="radiogroup" [attr.aria-label]="'Show' | t">
+      @for (page of halves; track page.id) {
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="half === page.id"
+          (click)="board.show(page.id)"
+        >
+          {{ page.label() }}
+        </button>
+      }
+    </div>
+  </div>
+}
+
 <div class="stage">
   <div class="canvas" #canvas>
     @if (board.world(); as world) {

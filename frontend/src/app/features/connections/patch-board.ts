@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal, untracked } from '@angular/core';
 import { t } from '../../core/i18n/i18n';
 import { PHONE } from '../../core/platform';
 import { RigService } from '../../core/services/rig.service';
@@ -7,12 +7,16 @@ import { NoticeService } from '../../shared/notice/notice';
 import type { ChannelSpan, DeviceKey, LiveSource } from '../../core/models/backend';
 import {
   DESKTOP,
+  HALVES_UNDER,
+  Half,
   Metrics,
   Point,
   Size,
   TOUCH,
   cablePath,
   dotOf,
+  halfOf,
+  halved,
   placeNodes,
   sizeOf,
   worldOf,
@@ -68,16 +72,30 @@ export class PatchBoard {
   private readonly notices = inject(NoticeService);
   private readonly confirm = inject(ConfirmService);
 
-  readonly metrics: Metrics = PHONE ? TOUCH : DESKTOP;
   /** The room the canvas has, once it is known. */
   readonly viewport = signal<Size | null>(null);
+  /** The half of the columns chosen, on a screen too narrow for the three; what plays first while
+   * nothing goes there. */
+  private readonly chosen = signal<Half | null>(null);
+  readonly half = computed<Half | null>(() => {
+    const viewport = this.viewport();
+    if (!PHONE || !viewport || viewport.width >= HALVES_UNDER) return null;
+    return this.chosen() ?? (untracked(this.status).ok ? 'in' : 'out');
+  });
+  readonly metrics = computed<Metrics>(() => {
+    const m = PHONE ? TOUCH : DESKTOP;
+    return this.half() === null ? m : halved(m, this.viewport()!.width);
+  });
   readonly busy = this.rig.busy;
   readonly status = computed(() => statusOf(this.rig.schematic()));
   readonly mixedOutside = computed(() => this.rig.schematic().mixedOutside);
-  readonly simulated = computed(() => this.nodes().some((n) => n.kind === 'simulated'));
+  readonly simulated = computed(() => this.view().nodes.some((n) => n.kind === 'simulated'));
 
   private readonly view = computed(() => viewOf(this.rig.schematic()));
-  readonly nodes = computed(() => this.view().nodes);
+  readonly nodes = computed(() => {
+    const half = this.half();
+    return half === null ? this.view().nodes : halfOf(this.view().nodes, half);
+  });
   private readonly ports = computed(
     () =>
       new Map(
@@ -97,15 +115,20 @@ export class PatchBoard {
 
   readonly places = computed<Readonly<Record<string, Point>>>(() => {
     const viewport = this.viewport();
-    return viewport ? { ...placeNodes(this.nodes(), viewport, this.metrics), ...this.put() } : {};
+    if (!viewport) return {};
+    const half = this.half();
+    const placed = placeNodes(this.nodes(), viewport, this.metrics(), half);
+    return half === null ? { ...placed, ...this.put() } : placed;
   });
   readonly world = computed(() => {
     const viewport = this.viewport();
-    return viewport ? worldOf(this.nodes(), this.places(), viewport, this.metrics) : null;
+    return viewport ? worldOf(this.nodes(), this.places(), viewport, this.metrics()) : null;
   });
   /** Some node is elsewhere than in its column. */
   readonly untidy = computed(
-    () => Object.keys(this.put()).length > 0 || this.nodes().some((n) => n.position !== null),
+    () =>
+      this.half() === null &&
+      (Object.keys(this.put()).length > 0 || this.nodes().some((n) => n.position !== null)),
   );
 
   readonly holding = computed(() => this.held() !== null);
@@ -170,21 +193,22 @@ export class PatchBoard {
   });
 
   size(node: NodeView): Size {
-    return sizeOf(node, this.metrics);
+    return sizeOf(node, this.metrics());
   }
 
   private dot(port: string): Point | null {
     const found = this.ports().get(port);
     const at = found && this.places()[found.node.id];
-    const dot = found && dotOf(found.node, port, this.metrics);
+    const dot = found && dotOf(found.node, port, this.metrics());
     return at && dot ? { x: at.x + dot.x, y: at.y + dot.y } : null;
   }
 
   /** What `device` is called on the page, with its card or what it is; `null` if it is not there. */
   titleOf(device: DeviceKey): { title: string; note: string | null } | null {
-    const node = this.nodes().find((n) => n.device === device);
+    const { nodes } = this.view();
+    const node = nodes.find((n) => n.device === device);
     if (node) return { title: node.title, note: null };
-    for (const { port } of this.ports().values()) {
+    for (const port of nodes.flatMap((n) => [...n.sinks, ...n.sources])) {
       const { opens } = port;
       if (opens?.kind === 'device' && opens.device === device) {
         return { title: port.title, note: port.note };
@@ -202,6 +226,12 @@ export class PatchBoard {
     const port = end?.flow === 'source' && end.source.kind === 'input' ? end.source : null;
     const taken = cable?.cable.from.kind === 'input' ? cable.cable.from : null;
     return port && taken ? { device: port.device, port: port.span, taken: taken.span } : null;
+  }
+
+  /** The half of the columns shown on a narrow screen. */
+  show(half: Half) {
+    this.drop();
+    this.chosen.set(half);
   }
 
   open(drawer: Drawer) {
@@ -250,7 +280,7 @@ export class PatchBoard {
       this.held.set(taken);
       this.gesture = { kind: 'cable', start, moved: false };
       event.preventDefault();
-    } else if (node && !(event.target as Element).closest('button')) {
+    } else if (node && this.half() === null && !(event.target as Element).closest('button')) {
       this.gesture = { kind: 'node', node, at: this.places()[node.id], start, moved: false };
     } else {
       // on a cable, or on what cuts it, which a press must find there still as it ends

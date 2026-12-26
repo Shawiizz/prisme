@@ -56,6 +56,36 @@ export const TOUCH: Metrics = {
   stack: 18,
 };
 
+/** The least width that shows the three columns at once: under it, two pages, each a half of them. */
+export const HALVES_UNDER = 600;
+/** The width of Prisme on a page of half the columns: its ports on one edge alone. */
+const HALF_HUB = 132;
+
+/** `m` on a page `width` wide of half the columns: the cards take what Prisme and the cables
+ * leave. */
+export function halved(m: Metrics, width: number): Metrics {
+  const least = 40;
+  const card = Math.min(m.card, width - 2 * m.margin - HALF_HUB - least);
+  return { ...m, card, hub: HALF_HUB, gap: [least, m.gap[1]] };
+}
+
+/** What a page of half the columns shows of `nodes`: what comes in and where Prisme takes it, or
+ * what Prisme gives and what plays it. A card stays in its column, wherever it was put on a wide
+ * screen. */
+export function halfOf(nodes: readonly NodeView[], half: Half): NodeView[] {
+  const column = half === 'in' ? 'left' : 'right';
+  return nodes
+    .filter((n) => n.column === 'center' || n.column === column)
+    .map((n) => ({
+      ...n,
+      position: null,
+      sinks: n.kind === 'prisme' && half === 'out' ? [] : n.sinks,
+      sources: n.kind === 'prisme' && half === 'in' ? [] : n.sources,
+    }));
+}
+
+export type Half = 'in' | 'out';
+
 export function sizeOf(node: NodeView, m: Metrics): Size {
   const rows = Math.max(node.sinks.length, node.sources.length) * m.row;
   return {
@@ -83,11 +113,13 @@ export function cablePath(from: Point, to: Point): string {
 
 /** Where each node lies when the DJ has not put it elsewhere: Prisme in the middle, what comes in
  * on its left, what plays on its right, the tallest column in the middle of the height there is and
- * the others from its top: the first ports face each other. */
+ * the others from its top: the first ports face each other. On a page of half of them (`half`),
+ * the two columns there are. */
 export function placeNodes(
   nodes: readonly NodeView[],
   viewport: Size,
   m: Metrics,
+  half: Half | null = null,
 ): Record<string, Point> {
   const [least, most] = m.gap;
   const room = viewport.width - 2 * m.margin - 2 * m.card - m.hub;
@@ -97,6 +129,15 @@ export function placeNodes(
   const x = { left, center: left + m.card + gap, right: left + m.card + m.hub + 2 * gap };
   const stacked = (own: readonly NodeView[]) =>
     own.reduce((sum, n) => sum + sizeOf(n, m).height + m.stack, -m.stack);
+  if (half !== null) {
+    const first = half === 'in' ? m.card : m.hub;
+    const apart = viewport.width - 2 * m.margin - m.card - m.hub;
+    const second = m.margin + first + Math.max(least, apart);
+    Object.assign(
+      x,
+      half === 'in' ? { left: m.margin, center: second } : { center: m.margin, right: second },
+    );
+  }
   const columns = Object.keys(x) as (keyof typeof x)[];
   const tallest = Math.max(
     ...columns.map((column) => stacked(nodes.filter((n) => n.column === column))),

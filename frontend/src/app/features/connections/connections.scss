@@ -9,7 +9,7 @@
   z-index: 10;
   inset: var(--pr-titlebar) 0 0;
   display: grid;
-  grid-template-rows: var(--patch-bar) minmax(0, 1fr) var(--patch-legend);
+  grid-template-rows: var(--patch-bar) auto minmax(0, 1fr) var(--patch-legend);
   background: var(--pr-void);
 }
 :host(.phone) {
@@ -55,6 +55,22 @@ h2 {
     display: none;
   }
 }
+// upright, what comes in or what plays: the settings of a card take the whole width
+:host(.halved) {
+  --bx-drawer: 100%;
+}
+.halves {
+  padding: var(--pr-space-2) var(--pr-space-3);
+  border-bottom: 1px solid var(--pr-line);
+  background: var(--pr-base);
+  .pr-seg {
+    display: flex;
+    > button {
+      flex: 1;
+      height: 40px;
+    }
+  }
+}
 .status {
   min-width: 0;
   // while a change is applied, a ring turns where the dot is
@@ -77,6 +93,7 @@ h2 {
 
 // what each colour of cable carries, and how the audio runs
 .foot {
+  grid-row: 4;
   gap: var(--pr-space-4);
   border-top: 1px solid var(--pr-line);
   font-size: var(--pr-size-small);
@@ -104,6 +121,7 @@ h2 {
 }
 
 .stage {
+  grid-row: 3;
   position: relative;
   min-height: 0;
 }
