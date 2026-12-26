@@ -182,6 +182,22 @@ fn dust_dropouts_and_worn_records() {
 }
 
 #[test]
+fn the_bass_of_the_loudspeakers_does_not_move_the_speed() {
+    // a fifth of the carrier, as measured on a turntable beside loud speakers
+    let bass = 0.08;
+    let playing = steady(|_| 1.01, 5_000.0, Degradation { bass, noise: 0.01, ..Default::default() });
+    assert!(playing.speed_rms < 0.008, "{playing:?}");
+    assert_eq!(playing.lost_ratio, 0.0, "{playing:?}");
+    let bouncing = steady(
+        |_| 1.0,
+        5_000.0,
+        Degradation { bass, dropouts_per_s: 4.0, dropout_ms: 15.0, ..Default::default() },
+    );
+    assert!(bouncing.speed_rms < 0.025 && bouncing.lost_ratio < 0.3, "{bouncing:?}");
+    assert_eq!(bouncing.wrong_ratio, 0.0, "{bouncing:?}");
+}
+
+#[test]
 fn reacts_quickly() {
     let react = |target: f64, tol: f64, speed: fn(f64) -> f64| {
         run(Scenario {

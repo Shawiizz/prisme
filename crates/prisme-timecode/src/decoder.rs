@@ -178,7 +178,8 @@ impl TimecodeDecoder {
         let n = self.n;
         let t = n as f64;
 
-        let (p, s, amp_p, amp_s) = match self.conditioner.process(p_in, s_in) {
+        let carrier_hz = self.speed.speed().abs() * self.format.resolution;
+        let (p, s, whole, amp_p, amp_s) = match self.conditioner.process(p_in, s_in, carrier_hz) {
             Conditioned::Click => {
                 self.last_dirt = t;
                 self.untracked();
@@ -195,22 +196,25 @@ impl TimecodeDecoder {
                 }
                 return;
             }
-            Conditioned::Clean { p, s, amp_p, amp_s, suspicious } => {
+            Conditioned::Clean { p, s, whole, amp_p, amp_s, suspicious } => {
                 if suspicious {
                     self.last_dirt = t;
                 }
-                (p, s, amp_p, amp_s)
+                (p, s, whole, amp_p, amp_s)
             }
         };
         self.lost_samples = 0;
 
         let steady = !self.speed.is_fast(n);
         let magnitude = p.hypot(s);
-        let bouncing = self.level.update(magnitude, amp_s, self.speed.speed(), steady, t);
+        let bouncing = self.level.update(magnitude, whole, amp_s, self.speed.speed(), steady, t);
         if self.level.bounce_expired(t, BOUNCE_HOLD_S) {
             // too long for a bounce: the record stopped, and moves again from there
             self.speed.fade(self.stop_decay);
             self.level.release();
+        }
+        if bouncing {
+            self.conditioner.forget_bass();
         }
         self.signal = if bouncing { SignalState::Bounce } else { SignalState::Ok };
 

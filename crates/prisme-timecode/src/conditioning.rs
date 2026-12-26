@@ -1,4 +1,4 @@
-//! Input conditioning: DC / rumble removal, signal envelopes and click rejection.
+//! Input conditioning: DC, rumble and bass removal, signal envelopes and click rejection.
 
 /// Below this amplitude (about -50 dBFS) there is no usable signal.
 const MIN_AMPLITUDE: f64 = 0.003;
@@ -12,6 +12,10 @@ const MAX_CLICK_S: f64 = 0.0015;
 const ENVELOPE_TAU_S: f64 = 0.0015;
 /// DC / rumble high-pass corner (Hz).
 const DC_CORNER_HZ: f64 = 5.0;
+/// Corner of the high-pass that takes away what the needle picks up beside the record (the bass
+/// of the loudspeakers, the hum of the mains), relative to the carrier: it goes down with the
+/// record, so that a slow drag is still read.
+const BASS_CORNER: f64 = 0.2;
 
 /// Result of conditioning one stereo frame.
 #[derive(Debug, Clone, Copy)]
@@ -21,8 +25,8 @@ pub(crate) enum Conditioned {
     /// A click: ignore this frame entirely.
     Click,
     /// A usable frame. `suspicious` is set when the level just jumped (end of a click
-    /// burst treated as a level change).
-    Clean { p: f64, s: f64, amp_p: f64, amp_s: f64, suspicious: bool },
+    /// burst treated as a level change). `whole` is the instantaneous level with the bass.
+    Clean { p: f64, s: f64, whole: f64, amp_p: f64, amp_s: f64, suspicious: bool },
 }
 
 pub(crate) struct Conditioner {
@@ -31,6 +35,8 @@ pub(crate) struct Conditioner {
     env_alpha: f64,
     dc_p: f64,
     dc_s: f64,
+    bass_p: f64,
+    bass_s: f64,
     pow_p: f64,
     pow_s: f64,
     warm_samples: u64,
@@ -45,6 +51,8 @@ impl Conditioner {
             env_alpha: 1.0 - (-1.0 / (ENVELOPE_TAU_S * sample_rate)).exp(),
             dc_p: 0.0,
             dc_s: 0.0,
+            bass_p: 0.0,
+            bass_s: 0.0,
             pow_p: 0.0,
             pow_s: 0.0,
             warm_samples: 0,
@@ -52,16 +60,22 @@ impl Conditioner {
         }
     }
 
-    /// `p_in` / `s_in`: primary and secondary channel samples, full scale = 1.0. A sample
+    /// `p_in` / `s_in`: primary and secondary channel samples, full scale = 1.0, the carrier
+    /// being at `carrier_hz`. A sample
     /// that is not a number (a device in floating point can send one) counts as silence:
     /// kept, it would stay in the filters for good.
-    pub(crate) fn process(&mut self, p_in: f64, s_in: f64) -> Conditioned {
+    pub(crate) fn process(&mut self, p_in: f64, s_in: f64, carrier_hz: f64) -> Conditioned {
         let finite = |x: f64| if x.is_finite() { x } else { 0.0 };
         let (p_in, s_in) = (finite(p_in), finite(s_in));
         self.dc_p += self.dc_alpha * (p_in - self.dc_p);
         self.dc_s += self.dc_alpha * (s_in - self.dc_s);
-        let p = p_in - self.dc_p;
-        let s = s_in - self.dc_s;
+        let (p, s) = (p_in - self.dc_p, s_in - self.dc_s);
+        let whole = p.hypot(s);
+        // the same filter on both channels: they stay in quadrature
+        let alpha = 1.0 - (-std::f64::consts::TAU * BASS_CORNER * carrier_hz / self.sample_rate).exp();
+        self.bass_p += alpha * (p - self.bass_p);
+        self.bass_s += alpha * (s - self.bass_s);
+        let (p, s) = (p - self.bass_p, s - self.bass_s);
         // RMS * sqrt(2) = amplitude of a sine
         let amp_p = (2.0 * self.pow_p).sqrt();
         let amp_s = (2.0 * self.pow_s).sqrt();
@@ -94,6 +108,12 @@ impl Conditioner {
         if !present {
             return Conditioned::NoSignal;
         }
-        Conditioned::Clean { p, s, amp_p, amp_s, suspicious }
+        Conditioned::Clean { p, s, whole, amp_p, amp_s, suspicious }
+    }
+
+    /// The needle left the groove: what is left of the bass in the filter would be read as the
+    /// record slowing down.
+    pub(crate) fn forget_bass(&mut self) {
+        (self.bass_p, self.bass_s) = (0.0, 0.0);
     }
 }

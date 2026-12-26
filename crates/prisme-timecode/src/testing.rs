@@ -121,7 +121,12 @@ pub struct Degradation {
     /// Short dropouts (needle bounces) per second, each `dropout_ms` long.
     pub dropouts_per_s: f64,
     pub dropout_ms: f64,
+    /// Level of a bass note the needle picks up from the loudspeakers, relative to full scale.
+    pub bass: f64,
 }
+
+/// The bass note of [`Degradation::bass`] (Hz).
+const BASS_HZ: f64 = 69.0;
 
 /// Applies a [`Degradation`] to a stream of stereo frames.
 pub struct Degrader {
@@ -131,6 +136,7 @@ pub struct Degrader {
     crackle_left: usize,
     crackle_amplitude: f64,
     dropout_left: usize,
+    frames: u64,
 }
 
 impl Degrader {
@@ -142,6 +148,7 @@ impl Degrader {
             crackle_left: 0,
             crackle_amplitude: 0.0,
             dropout_left: 0,
+            frames: 0,
         }
     }
 
@@ -152,6 +159,12 @@ impl Degrader {
         for frame in stereo.chunks_exact_mut(2) {
             let mut l = frame[0] as f64 * gain;
             let mut r = frame[1] as f64 * gain * imbalance;
+            if c.bass > 0.0 {
+                let note = c.bass * (TAU * BASS_HZ * self.frames as f64 / self.sample_rate).sin();
+                l += note;
+                r += note;
+            }
+            self.frames += 1;
             if c.noise > 0.0 {
                 l += c.noise * self.rng.gauss() * 0.4;
                 r += c.noise * self.rng.gauss() * 0.4;

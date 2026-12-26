@@ -8,6 +8,9 @@
 
 /// A level below this fraction of the recent peak is a sudden collapse.
 const COLLAPSE_RATIO: f64 = 0.2;
+/// The level without the bass falls below this one with it: what the filter keeps of the bass
+/// dies away a moment after the signal. A loud bass alone, against the carrier, leaves it above.
+const FILTERED_COLLAPSE_RATIO: f64 = 0.5;
 /// The bounce ends when the level is back above this fraction of the level before it.
 const RECOVERY_RATIO: f64 = 0.5;
 /// Peak hold time constant (s).
@@ -27,6 +30,7 @@ pub(crate) struct LevelMonitor {
     peak_decay: f64,
     slow_alpha: f64,
     recent_peak: f64,
+    whole_peak: f64,
     slow_level: f64,
     /// Level before the collapse, or 0 when there is no ongoing bounce.
     bounce_ref: f64,
@@ -43,6 +47,7 @@ impl LevelMonitor {
             peak_decay: (-1.0 / (PEAK_TAU_S * sample_rate)).exp(),
             slow_alpha: 1.0 - (-1.0 / (SLOW_TAU_S * sample_rate)).exp(),
             recent_peak: 0.0,
+            whole_peak: 0.0,
             slow_level: 0.0,
             bounce_ref: 0.0,
             bounce_start: 0.0,
@@ -53,13 +58,23 @@ impl LevelMonitor {
     }
 
     /// Updates the monitor with one clean frame. `level` is the instantaneous level
-    /// (length of the stereo vector), `amp_s` the secondary envelope, `t` the sample
-    /// index. Returns true while a needle bounce is in progress.
-    pub(crate) fn update(&mut self, level: f64, amp_s: f64, speed: f64, steady: bool, t: f64) -> bool {
+    /// (length of the stereo vector), `whole` the same with the bass, `amp_s` the secondary
+    /// envelope, `t` the sample index. Returns true while a needle bounce is in progress.
+    pub(crate) fn update(
+        &mut self,
+        level: f64,
+        whole: f64,
+        amp_s: f64,
+        speed: f64,
+        steady: bool,
+        t: f64,
+    ) -> bool {
         self.recent_peak = (self.recent_peak * self.peak_decay).max(level);
+        self.whole_peak = (self.whole_peak * self.peak_decay).max(whole);
         if self.bounce_ref == 0.0 {
-            let abrupt =
-                level < COLLAPSE_RATIO * self.recent_peak && self.recent_peak > 0.6 * self.slow_level;
+            let abrupt = whole < COLLAPSE_RATIO * self.whole_peak
+                && level < FILTERED_COLLAPSE_RATIO * self.recent_peak
+                && self.recent_peak > 0.6 * self.slow_level;
             if abrupt && speed.abs() > 0.3 {
                 self.bounce_ref = self.slow_level;
                 self.bounce_start = t;
