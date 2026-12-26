@@ -362,12 +362,14 @@ impl Builder<'_> {
     }
 }
 
-/// The plan of `rig` on the devices plugged in, with `decks` decks.
+/// The plan of `rig` on the devices plugged in, with `decks` decks. The devices cabled to the other
+/// decks are opened too, after the rest: the decks come and go with the audio running.
 pub fn plan(rig: &Rig, devices: &[Device], decks: usize) -> Plan {
     let (mixed_outside, mixer_driven) = (rig.mixed_outside(decks), rig.mixer_driven(decks));
     let plan = Plan { decks, mixed_outside, mixer_driven, ..Plan::default() };
     let mut builder = Builder { rig, devices, plan };
-    let mut cables: Vec<_> = rig.cables.iter().filter(|c| c.is_valid(decks)).collect();
+    let possible = rig.cables.iter().filter(|c| c.is_valid(MAX_DECKS));
+    let (mut cables, spare): (Vec<_>, Vec<_>) = possible.partition(|c| c.is_valid(decks));
     cables.sort_by_key(|c| rank(&c.from));
     for cable in cables {
         match (&cable.from, &cable.to) {
@@ -401,6 +403,17 @@ pub fn plan(rig: &Rig, devices: &[Device], decks: usize) -> Plan {
             _ => {}
         }
     }
+    let told = builder.plan.problems.len();
+    for cable in spare {
+        if let Source::Input { device, span } = &cable.from {
+            builder.slot(device, *span, Side::Inputs);
+        }
+        if let Sink::Output { device, span } = &cable.to {
+            builder.slot(device, *span, Side::Outputs);
+        }
+    }
+    // what these wait for is told with their decks
+    builder.plan.problems.truncate(told);
     builder.plan.missing = builder.missing();
     builder.plan
 }
@@ -729,8 +742,23 @@ mod tests {
     fn cables_that_cannot_be_are_ignored() {
         let mut rig = Rig::default();
         rig.cables.push(Cable { from: Source::Master, to: Sink::Mic });
-        rig.cables.push(Cable { from: Source::Deck { deck: 3 }, to: out("Speakers", 0) });
+        rig.cables.push(Cable { from: Source::Deck { deck: 7 }, to: out("Speakers", 0) });
         assert_eq!(plan(&rig, &[card("Speakers", 2, 0)], 2), Plan { decks: 2, ..Plan::default() });
+    }
+
+    #[test]
+    fn two_decks_or_four_open_the_same_devices() {
+        let devices = [card("UMC", 4, 4), card("Xone", 2, 2)];
+        let rig = rig([
+            (input("Xone", Span::pair(0)), Sink::Deck { deck: 2 }),
+            (Source::Deck { deck: 3 }, out("Away", 0)),
+            (Source::Master, out("UMC", 0)),
+        ]);
+        let (two, four) = (plan(&rig, &devices, 2), plan(&rig, &devices, 4));
+        assert!(two.same_devices(&four), "{two:?}");
+        assert_eq!((names(&two.outputs), names(&two.inputs)), (vec!["UMC"], vec!["Xone"]));
+        assert!(resolved(&two).deck_inputs[2].is_empty() && !resolved(&four).deck_inputs[2].is_empty());
+        assert_eq!((two.problems.as_slice(), four.problems.as_slice()), (&[][..], &[absent("Away")][..]));
     }
 
     #[test]
