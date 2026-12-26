@@ -9,6 +9,7 @@ use crate::commands::preferences::Setting;
 use crate::controllers::PluggedIn;
 use crate::dto::*;
 use crate::error::AppError;
+use crate::playhead_stream::Playheads;
 use crate::preferences::KeyPreference;
 use prisme_actions::screen::Drive;
 use prisme_actions::switch::LiveSource;
@@ -116,6 +117,7 @@ fn the_page_has_the_types_the_backend_declares() {
     let mut types = Declarations::new(&folder);
     types
         .of::<StatusDto>()
+        .of::<Playheads>()
         .of::<ControlStateDto>()
         .of::<AppError>()
         // what the commands take and answer

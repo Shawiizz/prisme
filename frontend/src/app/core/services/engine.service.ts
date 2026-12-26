@@ -17,7 +17,7 @@ import {
   Waveform,
   decodeWaveform,
 } from '../models/engine';
-import { Playhead, followPlayhead } from '../playhead';
+import { PlayheadPath } from '../playhead';
 import { ConfirmService, Question } from '../../shared/confirm/confirm';
 import { DeckHold } from '../deck-choice';
 import { kept, sameItems } from '../same';
@@ -38,6 +38,7 @@ import type {
   LoopEdge,
   MixerState,
   Outcome,
+  Playheads,
   StemPart,
   TrackInfo,
   VinylChange,
@@ -155,8 +156,8 @@ export class EngineService {
     });
   }
 
-  /** Where each deck's playhead was when, and its speed: what it is drawn from. */
-  private playheads: (Playhead | null)[] = [];
+  /** Where the decks' playheads are, frame after frame. */
+  private playheads = new PlayheadPath();
   /** The channel the page listens on: the states of an older one are let go. */
   private channel?: Channel<StatusChanges>;
   /** Whether a state came since the page last looked, and how many looks in a row found none. */
@@ -194,7 +195,16 @@ export class EngineService {
         this.relisten(mirrored, error, RELISTEN_MS);
       }
     };
+    this.followPlayheads();
     return invoke('subscribe_status', { channel });
+  }
+
+  /** Follows the playheads on a channel of their own. */
+  private followPlayheads() {
+    const path = (this.playheads = new PlayheadPath());
+    const channel = new Channel<Playheads>();
+    channel.onmessage = (playheads) => path.tell(playheads);
+    invoke('subscribe_playheads', { channel }).catch((e) => this.errors.handleError(e));
   }
 
   /** Reports why the page listens anew, `afterMs` later, told all again: Tauri holds back every
@@ -209,7 +219,6 @@ export class EngineService {
     // nothing changed: the backend only says it still tells
     if (!controls && this.status() && Object.keys(changes).length === 0) return;
     const s = kept(this.status(), withChanges(this.status(), changes));
-    this.playheads = s.decks.map((d, i) => followPlayhead(this.playheads[i] ?? null, d));
     if (controls) {
       this.applyControls(controls);
       mirrored();
@@ -252,16 +261,13 @@ export class EngineService {
   }
 
   /**
-   * Position of a deck extrapolated to this instant, for smooth 60 fps drawing between
-   * two status updates; where a hand on the screen has it while it moves it.
+   * Where the playhead of `deck` is drawn at this instant (s); where a hand on the screen has it
+   * while it moves it.
    */
   livePosition(deck: number): number | null {
     const held = this.held[deck];
     if (held !== null && held !== undefined) return held;
-    const playhead = this.playheads[deck];
-    if (!playhead) return null;
-    const elapsed = Math.min((performance.now() - playhead.at) / 1000, 0.05);
-    return playhead.positionS + playhead.speed * elapsed;
+    return this.playheads.at(deck);
   }
 
   setKeyLock(deck: number, enabled: boolean) {

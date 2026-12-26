@@ -248,9 +248,10 @@ describe('EngineService', () => {
     reported.mockImplementation(() => {});
     void engine.connect();
     await vi.advanceTimersByTimeAsync(0);
-    // no decks: it cannot be taken
-    channels[0].onmessage({} as StatusChanges);
-    channels[0].onmessage({} as StatusChanges);
+    // tracks that are none: it cannot be taken
+    const broken = { controls: { tracks: 1 } } as unknown as StatusChanges;
+    channels[0].onmessage(broken);
+    channels[0].onmessage(broken);
     expect(reported).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(1000);
     expect(channels).toHaveLength(2);

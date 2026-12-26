@@ -1876,6 +1876,20 @@ export type PhysicalControl =
   | { "kind": "hid" } & HidField;
 
 /**
+ * Where the playheads are at an instant.
+ */
+export type Playheads = {
+  /**
+   * The instant, on a clock of its own (ms).
+   */
+  atMs: number;
+  /**
+   * Where each deck's playhead is (s) and its speed: none without a track.
+   */
+  decks: Array<[number, number] | null>;
+};
+
+/**
  * What the DJ is told of a controller plugged in while Prisme runs.
  */
 export type PluggedIn = { "kind": "opened"; device: string; model: string } | {

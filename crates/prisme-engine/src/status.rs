@@ -3,6 +3,7 @@
 use crate::command::VinylMode;
 use crate::looping::LoopRegion;
 use prisme_timecode::SignalState;
+use std::time::Instant;
 
 /// Maximum number of decks.
 pub const MAX_DECKS: usize = 4;
@@ -123,6 +124,9 @@ impl Default for DeckStatus {
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct EngineStatus {
+    /// When the decks are where it says, on an even clock: the end of the block rendered last.
+    /// None before the engine first runs.
+    pub at: Option<Instant>,
     pub deck_count: usize,
     pub decks: [DeckStatus; MAX_DECKS],
     /// Peak level of the main output since the previous snapshot.

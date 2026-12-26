@@ -1,51 +1,71 @@
-import type { DeckStatus } from './models/backend';
+import type { Playheads } from './models/backend';
 
-/** A playhead as drawn: at `positionS` at `at` (performance.now()), moving at `speed`. */
-export interface Playhead {
-  at: number;
-  positionS: number;
-  speed: number;
-  /** Stopped, how far past the position reported it is drawn (s): where it was seen stopping. */
-  ahead?: number;
-}
+/** The playheads are drawn where they were this long before the last instant told (ms), more
+ * than one instant is told after another: they are then drawn between two known instants, never
+ * ahead of a stop, a start or a scratch not told yet. */
+const MARGIN_MS = 8;
+/** Instants further apart than this (ms) are not of a deck moving all along. */
+const FURTHEST_MS = 60;
+/** How long a playhead moves on by itself once nothing more is told (ms). */
+const ALONE_MS = 100;
+/** How much later the instants may come each time (ms): the clocks of the page and of the backend
+ * are matched on the instants that came the soonest, forgotten at this pace. */
+const LATER_MS = 0.01;
+/** The clocks matched anew past this gap (ms): the computer slept. */
+const LOST_MS = 1000;
+/** Moved further than this between two instants (s), more than the fastest scratch does, a
+ * playhead jumped: it is not drawn going there. */
+const JUMP_S = 0.2;
+/** The instants kept: enough to draw between two of them. */
+const KEPT = 16;
 
-/** A status reports the position of its last audio block, a few milliseconds old by a
- * varying amount: drawn as reported, the waveform would shake, even step back. The drawn
- * playhead moves on at its speed and closes this share of its gap at each status... */
-const PLAYHEAD_PULL = 0.1;
-/** ...unless the gap is larger (s), or the speed changed by more: a jump, a scratch, a stop. */
-const PLAYHEAD_JUMP_S = 0.015;
-const PLAYHEAD_SPEED_CHANGE = 0.02;
-/** A stop is told a status late, the playhead drawn on past it meanwhile: one this short of
- * where it was drawn (s) stays there, rather than be seen stepping back. */
-const STOP_HOLD_S = 0.06;
+/** What of `behind` is taken each time the instants come further apart, and closer. */
+const WIDENS = 0.2;
+const NARROWS = 0.01;
 
-/** The playhead to draw after `status`, from the one drawn before. */
-export function followPlayhead(
-  before: Playhead | null,
-  status: DeckStatus,
-  at = performance.now(),
-): Playhead | null {
-  if (!status.loaded) return null;
-  const reported: Playhead = { at, positionS: status.positionS, speed: status.speed };
-  if (!before) return reported;
-  const predicted = before.positionS + before.speed * ((at - before.at) / 1000);
-  if (status.speed === 0) return stopped(before, reported, predicted);
-  const gap = status.positionS - predicted;
-  // set off from where it was seen stopping, the gap closing as it plays
-  const starting = before.speed === 0 && Math.abs(gap) < STOP_HOLD_S;
-  const steady =
-    starting ||
-    (Math.abs(gap) < PLAYHEAD_JUMP_S &&
-      Math.abs(status.speed - before.speed) < PLAYHEAD_SPEED_CHANGE);
-  return steady ? { ...reported, positionS: predicted + gap * PLAYHEAD_PULL } : reported;
-}
+/**
+ * Where the playheads are, frame after frame, from the instants the backend tells. They are drawn
+ * a little late, on the path they did take, and as evenly as the audio plays: neither how late an
+ * instant came nor how busy the page was shows.
+ */
+export class PlayheadPath {
+  private readonly told: Playheads[] = [];
+  /** What the page's clock reads at an instant of the backend's, less that instant. */
+  private ahead: number | null = null;
+  /** How far apart the instants are told (ms). */
+  private apart = MARGIN_MS;
 
-/** The playhead of a track `reported` stopped, drawn at `drawn` when told: kept where it was
- * seen stopping, and moved from there as the stopped track is moved, until it jumps. */
-function stopped(before: Playhead, reported: Playhead, drawn: number): Playhead {
-  const ahead = before.speed === 0 ? (before.ahead ?? 0) : drawn - reported.positionS;
-  const moved = Math.abs(reported.positionS + ahead - drawn);
-  const kept = ahead > 0 && ahead < STOP_HOLD_S && (before.speed !== 0 || moved < PLAYHEAD_JUMP_S);
-  return kept ? { ...reported, positionS: reported.positionS + ahead, ahead } : reported;
+  /** `playheads`, told at `now` (performance.now()). */
+  tell(playheads: Playheads, now = performance.now()) {
+    const before = this.told.at(-1);
+    if (before && playheads.atMs <= before.atMs) this.told.length = 0;
+    const ahead = now - playheads.atMs;
+    const known = this.ahead !== null && Math.abs(ahead - this.ahead) < LOST_MS;
+    this.ahead = known ? Math.min(this.ahead! + LATER_MS, ahead) : ahead;
+    const apart = before ? playheads.atMs - before.atMs : 0;
+    if (apart > 0 && apart < FURTHEST_MS) {
+      this.apart += (apart - this.apart) * (apart > this.apart ? WIDENS : NARROWS);
+    }
+    this.told.push(playheads);
+    if (this.told.length > KEPT) this.told.shift();
+  }
+
+  /** Where the playhead of `deck` is drawn at `now` (s), none without a track. */
+  at(deck: number, now = performance.now()): number | null {
+    const last = this.told.length - 1;
+    if (last < 0) return null;
+    const drawnMs = now - this.ahead! - this.apart - MARGIN_MS;
+    let i = last;
+    while (i > 0 && this.told[i].atMs > drawnMs) i--;
+    const from = this.told[i].decks[deck];
+    if (!from) return this.told[last].decks[deck]?.[0] ?? null;
+    const [positionS, speed] = from;
+    const elapsedS = Math.min(Math.max(drawnMs - this.told[i].atMs, 0), ALONE_MS) / 1000;
+    const to = i < last ? this.told[i + 1].decks[deck] : null;
+    if (!to) return positionS + speed * elapsedS;
+    const spanS = (this.told[i + 1].atMs - this.told[i].atMs) / 1000;
+    const moved = to[0] - positionS;
+    if (Math.abs(moved) > JUMP_S) return positionS + speed * elapsedS;
+    return positionS + moved * (elapsedS / spanS);
+  }
 }

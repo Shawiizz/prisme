@@ -17,7 +17,7 @@
 //! * `preferences`: what is kept from one start to the next;
 //! * `commands`: what the frontend can ask, by domain;
 //! * `clock`: the view built and followed about 60 times a second; `status_stream`: what
-//!   changed of it told to the frontend;
+//!   changed of it told to the frontend; `playhead_stream`: where the decks play, block by block;
 //! * `scope_stream`: a turntable's signal pushed while its oscilloscope is shown;
 //! * `track_loading`: putting a track on a deck, playable before it is fully decoded;
 //! * `preview`: a track of the library heard in the headphones before it goes on a deck;
@@ -65,6 +65,7 @@ mod midi_clock;
 mod music_access;
 mod overviews;
 mod picked;
+mod playhead_stream;
 mod preferences;
 mod preview;
 mod recording;
@@ -284,6 +285,7 @@ fn manage_states(app: &tauri::App, data_dir: Option<&Path>) -> Arc<LibraryServic
     #[cfg(desktop)]
     app.manage(decks_window::DecksWindow::default());
     app.manage(status_stream::StatusStream::default());
+    app.manage(playhead_stream::PlayheadStream::default());
     if let Some(data_dir) = data_dir {
         controller_profiles::install(data_dir);
     }
@@ -367,6 +369,7 @@ fn start_services(app: &tauri::App, library: &Arc<LibraryService>) {
     MidiClock::start(app.handle().clone());
     Controllers::watch(app.handle().clone());
     clock::start(app.handle().clone());
+    playhead_stream::start(app.handle().clone());
     #[cfg(target_os = "android")]
     android_jni::install(app.handle());
     library.show_folders();
@@ -529,6 +532,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         scope_stream::subscribe_scope,
         scope_stream::unsubscribe_scope,
         status_stream::subscribe_status,
+        playhead_stream::subscribe_playheads,
         #[cfg(debug_assertions)]
         commands::round_trip::ping,
         #[cfg(debug_assertions)]

@@ -21,6 +21,7 @@ use crate::status::{EngineStatus, RecordingStatus, MAX_DECKS};
 use crate::sync::{LeaderClock, LEADER_RESUME_S};
 use prisme_dsp::{db_to_gain, Beat, DenormalGuard, FxChain, FxSlot};
 use prisme_timecode::{DecoderConfig, TimecodeDecoder, TimecodeFormat};
+use std::time::{Duration, Instant};
 
 /// Room for a whole session restored at once when the audio starts again, before the engine
 /// takes any: some 300 commands with four decks and all their pads.
@@ -94,6 +95,7 @@ pub fn create(config: EngineConfig) -> (Engine, EngineController) {
         leader: None,
         resumed_leader_s: 0.0,
         leader_clock: LeaderClock::default(),
+        clock: BlockClock::default(),
         frames_since_status: 0,
         status_interval: (config.sample_rate as f64 / config.status_rate_hz) as usize,
         applied: 0,
@@ -131,6 +133,7 @@ pub struct Engine {
     /// Seconds the leader resumed after a restart is still waited for, though it cannot lead.
     resumed_leader_s: f64,
     leader_clock: LeaderClock,
+    clock: BlockClock,
     frames_since_status: usize,
     status_interval: usize,
     /// Commands applied so far.
@@ -157,9 +160,10 @@ impl Engine {
         output_channels: usize,
     ) {
         let _denormals = DenormalGuard::new();
-        self.apply_commands();
         let out_channels = output_channels.max(1);
         let frames = output.len() / out_channels;
+        self.clock.block(frames as f64 / self.config.sample_rate as f64, Instant::now());
+        self.apply_commands();
         let mut done = 0;
         while done < frames {
             let n = (frames - done).min(self.config.max_block_frames);
@@ -538,6 +542,7 @@ impl Engine {
         let held = &mut self.held;
         let master = std::mem::take(&mut self.master_peaks);
         let mut status = EngineStatus {
+            at: self.clock.at,
             deck_count: self.decks.len(),
             main_peak: held.main.hold(self.peak),
             master_peaks: [held.master[0].hold(master[0]), held.master[1].hold(master[1])],
@@ -555,6 +560,34 @@ impl Engine {
         }
         self.peak = 0.0;
         self.status.write(status);
+    }
+}
+
+/// When the blocks end, evened out: the sound card asks for each a little early or late, and a
+/// playhead drawn from those times would shake.
+#[derive(Debug, Default)]
+struct BlockClock {
+    /// The end of the block rendered last.
+    at: Option<Instant>,
+}
+
+impl BlockClock {
+    /// The share of what a block comes early or late by that the clock takes in.
+    const PULL: f64 = 0.05;
+    /// Further off than this, the clock starts again: blocks were missed.
+    const LOST: Duration = Duration::from_millis(30);
+
+    /// A block of `seconds` is asked for at `now`.
+    fn block(&mut self, seconds: f64, now: Instant) {
+        let block = Duration::from_secs_f64(seconds);
+        let told = now + block;
+        self.at = Some(match self.at.map(|at| at + block) {
+            Some(even) if told >= even && told - even < Self::LOST => {
+                even + (told - even).mul_f64(Self::PULL)
+            }
+            Some(even) if told < even && even - told < Self::LOST => even - (even - told).mul_f64(Self::PULL),
+            _ => told,
+        });
     }
 }
 
@@ -666,6 +699,24 @@ impl EngineController {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_clock_of_the_blocks_is_even_where_the_card_is_not_and_starts_again_once_lost() {
+        let start = Instant::now();
+        let ms = |ms: f64| Duration::from_secs_f64(ms / 1000.0);
+        let mut clock = BlockClock::default();
+        let ends: Vec<f64> = (0..200)
+            .map(|i| {
+                let late = if i % 2 == 0 { 0.0 } else { 3.0 };
+                clock.block(0.01, start + ms(10.0 * f64::from(i) + late));
+                (clock.at.unwrap() - start).as_secs_f64() * 1000.0
+            })
+            .collect();
+        let steps = ends[100..].windows(2).map(|w| w[1] - w[0]);
+        assert!(steps.into_iter().all(|step| (step - 10.0).abs() < 0.1), "{:?}", &ends[190..]);
+        clock.block(0.01, start + ms(2100.0));
+        assert_eq!(clock.at, Some(start + ms(2100.0) + ms(10.0)));
+    }
 
     #[test]
     fn a_peak_stays_published_for_the_periods_held_then_goes() {
