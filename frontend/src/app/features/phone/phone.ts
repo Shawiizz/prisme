@@ -113,6 +113,7 @@ export class Phone {
       () => this.navigation.palette(),
       () => this.navigation.palette.set(false),
     );
+    closedByBack(this.browse.open, () => this.browse.hide());
     overlay(this.library, () => this.leaveLibrary());
     overlay(this.settingsOpen, () => this.leaveSettings());
   }

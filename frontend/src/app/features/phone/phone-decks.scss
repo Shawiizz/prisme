@@ -1,30 +1,21 @@
 // upright: the waves, the two decks side by side, the handle, then the tracks
 :host {
   --phone-time: 40px;
+  // a whole track, then what stays of the decks with the list up: the two of them, and a line
+  --whole: 22px;
+  --line: 40px;
+  --kept: calc(2 * var(--whole) + var(--line));
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-areas:
-    'stage stage'
-    'first second'
-    'handle handle'
-    'list list';
+    'stage'
+    'decks'
+    'tracks';
   min-height: 0;
+  overflow: hidden;
   background: var(--pr-void);
-}
-app-phone-deck {
-  border-block: 1px solid var(--pr-line);
-  &.first {
-    grid-area: first;
-  }
-  &.second {
-    grid-area: second;
-    border-left: 1px solid var(--pr-line-soft);
-  }
-}
-app-phone-library {
-  grid-area: list;
-  border-top: 1px solid var(--pr-line);
 }
 
 // the waves: A's whole track, the two decks' zoom one against the other, B's whole track
@@ -36,10 +27,18 @@ app-phone-library {
 }
 .waves {
   display: grid;
-  grid-template-rows: 22px minmax(0, 1fr) minmax(0, 1fr) 22px;
+  grid-template-rows: var(--whole) minmax(0, 1fr) var(--whole);
   height: 100%;
   // read, not touched: a finger over them scrubs nothing
   pointer-events: none;
+}
+.zooms {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+  .lane + .lane {
+    border-top: 1px solid var(--pr-line-2);
+  }
 }
 .lane {
   position: relative;
@@ -48,11 +47,9 @@ app-phone-library {
   app-deck-waveform {
     height: 100%;
   }
-  & + .lane:not(.over) {
-    border-top: 1px solid var(--pr-line-2);
-  }
   &.over {
     border-block: 1px solid var(--pr-line-soft);
+    background: var(--pr-void);
     .pr-tile {
       position: absolute;
       top: 50%;
@@ -77,21 +74,57 @@ app-phone-library {
   pointer-events: none;
 }
 
+.decks {
+  grid-area: decks;
+  position: relative;
+  border-block: 1px solid var(--pr-line);
+  background: var(--pr-base);
+}
+.full,
+.lines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  > app-phone-deck + app-phone-deck {
+    border-left: 1px solid var(--pr-line-soft);
+  }
+}
+.lines {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--line);
+  visibility: hidden;
+  > app-phone-deck {
+    padding-block: 0;
+  }
+}
+
+.tracks {
+  grid-area: tracks;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--pr-void);
+}
+app-phone-library {
+  flex: 1;
+  border-top: 1px solid var(--pr-line);
+}
 .handle {
-  grid-area: handle;
+  flex: none;
   position: relative;
   display: grid;
   place-items: center;
   height: 22px;
   padding: 0;
   border: 0;
-  background: var(--pr-void);
+  background: none;
   touch-action: none;
-  // a finger's height around it, without looking larger
+  // a finger's height, more of it over the figures, which take no touch
   &::after {
     content: '';
     position: absolute;
-    inset: calc((var(--pr-h-touch) - 22px) / -2) 0;
+    inset: -20px 0 -6px;
   }
   i {
     display: block;
@@ -100,56 +133,86 @@ app-phone-library {
     border-radius: 2px;
     background: var(--pr-line-2);
   }
+  &:active i {
+    background: var(--pr-text-3);
+  }
   &:focus-visible {
     outline: 2px solid var(--pr-light);
     outline-offset: -2px;
   }
 }
 
-// the tracks are up: the waves leave the two whole tracks, one over the other, and the decks (upright) a line each
-:host(.browsing) {
-  .stage {
-    height: auto;
+// the list on its way, or up: as tall as it is up there, and pushed down by what it has left
+// to rise. Only what is drawn moves, the waves keeping the size they are drawn at
+:host(.raised) {
+  .tracks {
+    position: absolute;
+    inset: var(--kept) 0 0;
+    grid-area: 1 / 1 / -1 / -1;
+    transform: translateY(calc((1 - var(--pulled)) * var(--fall)));
+    will-change: transform;
   }
-  .waves {
-    grid-template-rows: 22px 22px 0 0;
+  .zooms {
+    transform: scaleY(calc(1 - var(--pulled)));
+    transform-origin: top;
+    opacity: calc(2 - 2 * var(--pulled));
+    will-change: transform, opacity;
   }
-  .lane.zoom {
-    order: 2;
-    border: 0;
+  .over.second,
+  .decks {
+    transform: translateY(calc(var(--pulled) * var(--shrink) * -1));
+    will-change: transform;
   }
-  .lane.over.second {
-    order: 1;
+  .full {
+    opacity: calc(1.4 - 2 * var(--pulled));
+    will-change: opacity;
   }
-  app-phone-deck {
-    border-block: 0;
+  .lines {
+    visibility: visible;
+    opacity: calc(2 * var(--pulled) - 1);
+    will-change: opacity;
+  }
+  .moved {
+    top: var(--whole);
   }
 }
+// up for good: the scrolling views, unseen, are drawn no more
+:host(.up) .zooms app-deck-waveform {
+  height: 0;
+}
 
-// sideways: a deck on each side, the waves between them as high as the screen allows
+// sideways: a deck on each side, the waves between them as high as the screen allows, the handle
+// under them, and the list only once it rises over them
 @media (orientation: landscape) {
   :host {
     --phone-time: 38px;
+    --kept: calc(2 * var(--whole));
     grid-template-columns: minmax(148px, 164px) minmax(0, 1fr) minmax(148px, 164px);
-    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-rows: minmax(0, 1fr) 22px;
     grid-template-areas:
       'first stage second'
-      'first handle second'
-      'first list second';
-  }
-  app-phone-deck {
-    border-block: 0;
-    &.first {
-      border-right: 1px solid var(--pr-line-soft);
-    }
+      'first tracks second';
   }
   .stage {
     height: auto;
   }
-  :host(.browsing) {
-    grid-template-rows: auto auto minmax(0, 1fr);
-    .handle {
-      display: none;
+  .decks,
+  .full {
+    display: contents;
+  }
+  .lines {
+    display: none;
+  }
+  .full > app-phone-deck {
+    &.first {
+      grid-area: first;
+      border-right: 1px solid var(--pr-line-soft);
     }
+    &.second {
+      grid-area: second;
+    }
+  }
+  :host(.raised) .tracks {
+    grid-area: 1 / 2 / -1 / 3;
   }
 }

@@ -38,6 +38,19 @@ describe('PhoneBrowse', () => {
     expect(browse.open()).toBe(false);
   });
 
+  it('stays once brought up by hand, until it is sent away', () => {
+    browse.show();
+    browse.toggle(true);
+    browse.toggle(true);
+    browse.show();
+    vi.advanceTimersByTime(IDLE_MS * 3);
+    expect(browse.open()).toBe(true);
+    browse.hide();
+    browse.show();
+    vi.advanceTimersByTime(IDLE_MS);
+    expect(browse.open()).toBe(false);
+  });
+
   it('is shown and hidden in turn, and a hidden one never comes back by itself', () => {
     browse.toggle();
     expect(browse.open()).toBe(true);

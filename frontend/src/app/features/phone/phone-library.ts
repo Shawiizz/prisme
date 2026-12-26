@@ -263,6 +263,11 @@ export class PhoneLibrary {
     destroyed.onDestroy(() => cancelAnimationFrame(frame));
   }
 
+  /** The keyboard of the phone comes over the lower half of the screen: the list rises. */
+  protected typing() {
+    if (this.peek()) this.browse?.show(true);
+  }
+
   protected scrolled() {
     this.scrollTop.set(this.list().nativeElement.scrollTop);
     this.browse?.keep();

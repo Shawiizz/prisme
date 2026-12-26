@@ -857,6 +857,13 @@
     transform: translateY(100%);
   }
 }
+/* how far up the list of a phone is pulled over its decks (phone-decks): on each part that moves
+   alone, so that nothing inside them is styled anew as it does */
+@property --pulled {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
 /* a panel springing up over what it belongs to, a touch past its size */
 @keyframes pr-pop-in {
   from {

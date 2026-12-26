@@ -6,7 +6,7 @@ export const IDLE_MS = 6000;
 /**
  * Whether the phone shows the tracks of the library: they come up when a controller's knob
  * browses them, and go once nothing has been done in them for a while (what holds them open,
- * a menu of a track, keeps them).
+ * a menu of a track, keeps them). Brought up by hand, they stay until they are sent away.
  */
 @Injectable()
 export class PhoneBrowse {
@@ -14,25 +14,28 @@ export class PhoneBrowse {
   readonly open = this.up.asReadonly();
   private timer: ReturnType<typeof setTimeout> | undefined;
   private holds = 0;
+  private byHand = false;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 
-  /** The list is up, for a while longer. */
-  show() {
+  /** The list is up, for a while longer, or for good if `byHand`. */
+  show(byHand = false) {
+    this.byHand ||= byHand;
     this.up.set(true);
     this.keep();
   }
 
   hide() {
     clearTimeout(this.timer);
+    this.byHand = false;
     this.up.set(false);
   }
 
-  toggle() {
+  toggle(byHand = false) {
     if (this.up()) this.hide();
-    else this.show();
+    else this.show(byHand);
   }
 
   /** Something was done in the list: its time starts anew. */
@@ -51,6 +54,6 @@ export class PhoneBrowse {
   }
 
   private idle() {
-    if (this.holds === 0) this.up.set(false);
+    if (this.holds === 0 && !this.byHand) this.up.set(false);
   }
 }

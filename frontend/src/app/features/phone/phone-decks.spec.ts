@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LayerService } from '../../core/services/layer.service';
-import { PhoneBrowse } from './phone-browse';
+import { IDLE_MS, PhoneBrowse } from './phone-browse';
 
 @Component({ selector: 'app-phone-deck', template: '', inputs: ['deck', 'right', 'compact'] })
 class Deck {}
@@ -21,7 +21,11 @@ describe('PhoneDecks', () => {
   const decks = signal([0, 1]);
   /** The phone is held sideways. */
   let sideways = false;
+  let resized = () => {};
+  let SLIDE_MS = 0;
   afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     sideways = false;
   });
@@ -31,6 +35,9 @@ describe('PhoneDecks', () => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
+        constructor(told: () => void) {
+          resized = told;
+        }
         observe() {}
         unobserve() {}
         disconnect() {}
@@ -41,7 +48,8 @@ describe('PhoneDecks', () => {
       addEventListener() {},
       removeEventListener() {},
     }));
-    const { PhoneDecks } = await import('./phone-decks');
+    const { PhoneDecks, SLIDE_MS: slide } = await import('./phone-decks');
+    SLIDE_MS = slide;
     const { PhoneDeck } = await import('./phone-deck');
     const { PhoneLibrary } = await import('./phone-library');
     const { DeckWaveform } = await import('../deck/deck-waveform/deck-waveform');
@@ -53,6 +61,7 @@ describe('PhoneDecks', () => {
     TestBed.configureTestingModule({
       providers: [PhoneBrowse, { provide: LayerService, useValue: { decks } }],
     });
+    HTMLElement.prototype.setPointerCapture ??= () => {};
     decks.set([0, 1]);
     fixture = TestBed.createComponent(PhoneDecks);
     browse = TestBed.inject(PhoneBrowse);
@@ -62,19 +71,37 @@ describe('PhoneDecks', () => {
 
   const element = () => fixture.nativeElement as HTMLElement;
   const handle = () => element().querySelector<HTMLButtonElement>('button.handle')!;
-  const pointer = (type: 'pointerdown' | 'pointerup', clientY: number) => {
-    handle().dispatchEvent(new MouseEvent(type, { clientY, bubbles: true }));
+  /** A finger on the handle at `y`, `at` ms after the page came. */
+  const pointer = (type: string, y: number, at: number) => {
+    const event = new MouseEvent(type, { clientY: y, bubbles: true });
+    Object.defineProperty(event, 'timeStamp', { value: at });
+    handle().dispatchEvent(event);
   };
-  /** A finger from `from` to `to` on the handle, then the click that follows it. */
-  const drag = (from: number, to: number) => {
-    pointer('pointerdown', from);
-    pointer('pointerup', to);
+  /** A finger that goes from the first of `path` to the last, `ms` between two, then lifts, and
+   * the click that follows it. */
+  const drag = (path: number[], ms = 100) => {
+    pointer('pointerdown', path[0], 0);
+    path.slice(1).forEach((y, i) => pointer('pointermove', y, (i + 1) * ms));
+    pointer('pointerup', path[path.length - 1], path.length * ms);
     handle().click();
     fixture.detectChanges();
   };
+  /** The list has 200 px to go. */
+  const measured = () => {
+    const heights: Record<string, number> = { stage: 244, lane: 22, decks: 40, lines: 40 };
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return heights[this.classList[0]] ?? 0;
+    });
+    resized();
+    fixture.detectChanges();
+  };
+  const far = () =>
+    element().querySelector<HTMLElement>('.tracks')!.style.getPropertyValue('--pulled');
 
   it('shows the decks side by side, the waves between them', () => {
-    expect(element().querySelectorAll('app-phone-deck').length).toBe(2);
+    expect(element().querySelectorAll('.full app-phone-deck').length).toBe(2);
     expect(element().querySelectorAll('.waves app-deck-waveform').length).toBe(4);
   });
 
@@ -85,22 +112,70 @@ describe('PhoneDecks', () => {
   });
 
   it('takes the list up and away with a touch on its handle', () => {
-    drag(100, 102);
+    drag([100, 102]);
     expect(browse.open()).toBe(true);
     expect(handle().getAttribute('aria-expanded')).toBe('true');
-    drag(100, 98);
+    expect(far()).toBe('1');
+    drag([100, 98]);
+    expect(browse.open()).toBe(false);
+    expect(far()).toBe('0');
+  });
+
+  it('follows the finger that pulls it', () => {
+    measured();
+    pointer('pointerdown', 300, 0);
+    pointer('pointermove', 294, 100);
+    pointer('pointermove', 244, 200);
+    expect(far()).toBe('0.25');
+    pointer('pointermove', 20, 300);
+    expect(far()).toBe('1');
+    pointer('pointermove', 194, 400);
+    expect(far()).toBe('0.5');
     expect(browse.open()).toBe(false);
   });
 
-  it('pulls the list up or down, a click after the pull changing nothing more', () => {
-    drag(200, 120);
-    expect(browse.open()).toBe(true);
-    drag(200, 120);
-    expect(browse.open()).toBe(true);
-    drag(120, 200);
+  it('goes to the nearest end once let go, a click after the pull changing nothing more', () => {
+    measured();
+    drag([300, 290, 200]);
     expect(browse.open()).toBe(false);
-    drag(120, 200);
+    expect(far()).toBe('0');
+    drag([300, 290, 180]);
+    expect(browse.open()).toBe(true);
+    expect(far()).toBe('1');
+    drag([100, 110, 200]);
+    expect(browse.open()).toBe(true);
+    drag([100, 110, 220]);
     expect(browse.open()).toBe(false);
+  });
+
+  it('goes the way it is thrown, however little it was pulled', () => {
+    measured();
+    drag([300, 290, 270], 10);
+    expect(browse.open()).toBe(true);
+    drag([100, 110, 130], 10);
+    expect(browse.open()).toBe(false);
+  });
+
+  it('stays up once pulled up, as long as the finger wants', () => {
+    vi.useFakeTimers();
+    measured();
+    drag([300, 290, 100]);
+    vi.advanceTimersByTime(IDLE_MS * 2);
+    expect(browse.open()).toBe(true);
+  });
+
+  it('is as tall as it can be from the moment it moves until it is down again', () => {
+    vi.useFakeTimers();
+    const raised = () => element().classList.contains('raised');
+    browse.show();
+    fixture.detectChanges();
+    expect(raised()).toBe(true);
+    browse.hide();
+    fixture.detectChanges();
+    expect(raised()).toBe(true);
+    vi.advanceTimersByTime(SLIDE_MS);
+    fixture.detectChanges();
+    expect(raised()).toBe(false);
   });
 
   it('keeps the list under the figures upright, for good', () => {

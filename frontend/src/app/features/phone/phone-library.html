@@ -41,6 +41,7 @@
       [attr.aria-label]="searchPlaceholder()"
       [value]="library.filter()"
       (input)="library.setFilter($any($event.target).value)"
+      (focus)="typing()"
       (blur)="library.endTyping()"
     />
   </label>
@@ -56,16 +57,6 @@
       }
     </select>
   </label>
-  @if (peek()) {
-    <button
-      class="pr-btn pr-btn--icon pr-btn--ghost hide"
-      (click)="browse?.hide()"
-      [attr.aria-label]="'Browse' | t"
-      aria-expanded="true"
-    >
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
-    </button>
-  }
 </div>
 
 @if (!peek()) {

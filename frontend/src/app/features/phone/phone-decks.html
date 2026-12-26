@@ -1,36 +1,46 @@
 @if (pair(); as decks) {
-  <app-phone-deck class="first" [deck]="decks.first" [compact]="browse.open() && !wide()" />
-  <section class="stage">
+  <section #stage class="stage">
     <div class="waves" aria-hidden="true">
-      <div class="lane over first">
+      <div class="lane over">
         <span class="pr-tile">{{ letter(decks.first) }}</span>
         <app-deck-waveform [deck]="decks.first" part="overview" />
       </div>
-      <div class="lane zoom first">
-        <app-deck-waveform [deck]="decks.first" part="zoom" />
+      <div #moving class="zooms">
+        <div class="lane"><app-deck-waveform [deck]="decks.first" part="zoom" /></div>
+        <div class="lane"><app-deck-waveform [deck]="decks.second" part="zoom" /></div>
       </div>
-      <div class="lane zoom second">
-        <app-deck-waveform [deck]="decks.second" part="zoom" />
-      </div>
-      <div class="lane over second">
+      <div #moving #whole class="lane over second">
         <span class="pr-tile">{{ letter(decks.second) }}</span>
         <app-deck-waveform [deck]="decks.second" part="overview" />
       </div>
     </div>
     <div class="moved"><app-setting-moved /></div>
   </section>
-  <button
-    class="handle"
-    (pointerdown)="press($event)"
-    (pointerup)="release($event)"
-    (click)="touch()"
-    [attr.aria-label]="'Browse' | t"
-    [attr.aria-expanded]="browse.open()"
-  >
-    <i></i>
-  </button>
-  @if (listUp()) {
-    <app-phone-library peek animate.enter="pr-rise-in" animate.leave="pr-rise-out" />
-  }
-  <app-phone-deck class="second" right [deck]="decks.second" [compact]="browse.open() && !wide()" />
+  <div #moving #figures class="decks">
+    <div #moving class="full">
+      <app-phone-deck class="first" [deck]="decks.first" />
+      <app-phone-deck class="second" right [deck]="decks.second" />
+    </div>
+    <div #moving #lines class="lines" aria-hidden="true">
+      <app-phone-deck compact [deck]="decks.first" />
+      <app-phone-deck compact [deck]="decks.second" />
+    </div>
+  </div>
+  <div #moving class="tracks">
+    <button
+      class="handle"
+      (pointerdown)="press($event)"
+      (pointermove)="move($event)"
+      (pointerup)="release($event)"
+      (pointercancel)="release($event)"
+      (click)="touch()"
+      [attr.aria-label]="'Browse' | t"
+      [attr.aria-expanded]="browse.open()"
+    >
+      <i></i>
+    </button>
+    @if (listUp()) {
+      <app-phone-library peek />
+    }
+  </div>
 }

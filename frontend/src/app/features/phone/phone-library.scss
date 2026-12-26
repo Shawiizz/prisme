@@ -321,13 +321,9 @@ app-preview-strip {
   .search input {
     font-size: var(--pr-size);
   }
-}
-.hide {
-  flex: none;
-  width: var(--pr-h-touch);
-  height: var(--pr-h-touch);
-  margin-right: calc(var(--pr-space-2) * -1);
-  color: var(--pr-text-3);
+  .list {
+    background: var(--pr-base);
+  }
 }
 .loadbar {
   flex: none;
@@ -340,10 +336,9 @@ app-preview-strip {
     flex: 1;
   }
 }
-// upright, the list is under the waves for good, and a handle takes it up or down: neither the
-// key hiding it nor those loading are wanted, a track is slid or touched there
+// upright, the list is under the waves for good: the keys loading a track are not wanted, it is
+// slid or touched there
 @media (orientation: portrait) {
-  .hide,
   .loadbar {
     display: none;
   }
