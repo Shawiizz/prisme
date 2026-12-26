@@ -267,7 +267,8 @@ control is placed by them before it is drawn.
    two gestures.
 4. **Every live number in mono**: time, BPM, pitch, latency. Nothing shakes while playing.
 5. **No interface animation during playback.** Openings in 120 ms at most (`--pr-fast`). Only the
-   last 10 seconds of a track blink.
+   last 10 seconds of a track blink. A load is seen on its deck: the waveform there drains, the
+   new one fills, in 400 ms.
 6. **An alert changes colour and shape** (hollow signal, amber then red time, dropout chip):
    seen in peripheral vision and without telling colours apart.
 7. **The keyboard does everything.** Every control has a shortcut, named in its tooltip. The

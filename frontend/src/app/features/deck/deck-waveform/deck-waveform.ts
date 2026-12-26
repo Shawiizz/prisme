@@ -25,10 +25,12 @@ import { StemFade } from '../../../shared/stem-fade';
 import { sameStemWave, type StemWave } from '../../../shared/wave-stems';
 import { WaveformOverlay, WaveformPainter } from './waveform-painter';
 import { Handle, handleAt } from './waveform-handles';
+import { WaveLoad, type Loaded } from './wave-load';
 import { sameSlot } from '../../../core/cues';
 import { sameItems } from '../../../core/same';
 import { TPipe } from '../../../core/i18n/t.pipe';
-import type { Cue, LoopStatus, QuantizeStep } from '../../../core/models/backend';
+import type { Waveform } from '../../../core/models/engine';
+import type { Cue, LoopStatus, QuantizeStep, TrackInfo } from '../../../core/models/backend';
 
 /** Seconds of real time shown in the scrolling view (and the phase strip) at the waveforms'
  * `zoom`: 10 at their own, √2 times fewer a step in. */
@@ -67,6 +69,19 @@ interface Moving {
   moved: boolean;
   /** Let go: what it was moved to is on its way to the backend. */
   letGo: boolean;
+}
+
+/** What the views show of the track on the deck. */
+interface Scene extends Loaded {
+  track: TrackInfo;
+  waveform: Waveform | null;
+  stems: StemWave | null;
+  heard: readonly number[];
+  overlay: WaveformOverlay;
+  position: number;
+  /** Seconds of the track across the scrolling view. */
+  span: number;
+  durationS: number;
 }
 
 /** A press on a waveform, from where it started. */
@@ -177,6 +192,7 @@ export class DeckWaveform {
   protected readonly overHandle = signal(false);
   /** A finger, until it has been still long enough to hold the record. */
   private holding: ReturnType<typeof setTimeout> | null = null;
+  private readonly load = new WaveLoad<Scene>();
   private readonly showing = new Showing();
   private readonly redraw = () => this.draw();
 
@@ -191,6 +207,7 @@ export class DeckWaveform {
     // another deck shown: the press on the one before ends
     effect(() => {
       this.deck();
+      this.load.settle();
       untracked(() => this.cancel());
     });
     // the lanes' canvas comes and goes with the stems
@@ -466,73 +483,92 @@ export class DeckWaveform {
     if ((wantsZoom && !zoom) || (wantsOverview && !overview)) {
       // hidden, its canvases emptied: drawn again once shown, however still the deck
       this.showing.forget();
+      this.load.settle();
       return;
     }
-    if (!track) {
+    const { scene, height } = this.load.follow(track && this.scene(track, stems, heard));
+    if (!scene) {
       if (zoom) zoom.ctx.clearRect(0, 0, zoom.size.width, zoom.size.height);
       if (overview) overview.ctx.clearRect(0, 0, overview.size.width, overview.size.height);
       this.showing.forget();
       return;
     }
-    const position = this.drag?.shownS ?? this.engine.livePosition(this.deck()) ?? 0;
-    const moved = this.moved(track.cues, this.engine.deckStatus(this.deck())?.looping ?? null);
-    const loop = moved.loop;
-    const span = this.zoomSpan();
-    const waveform = this.engine.waveforms()[this.deck()];
+    const { position, span, durationS, overlay } = scene;
+    const { loop } = overlay;
     this.showing
       .start()
       .with(palette())
-      .with(track)
-      .with(waveform)
+      .with(scene.track)
+      .with(scene.waveform)
+      .with(height)
       .with(zoom ? position : null)
       .with(zoom ? span : null)
-      .with(overview ? playedStep(position, track.durationS, overview.size.width) : null)
-      .with(lanes ? playedStep(position, track.durationS, lanes.size.width) : null)
+      .with(overview ? playedStep(position, durationS, overview.size.width) : null)
+      .with(lanes ? playedStep(position, durationS, lanes.size.width) : null)
       .with(loop?.active)
       .with(loop?.loopInS)
       .with(loop?.startS)
       .with(loop?.endS)
       .with(loop?.adjusted)
-      .with(moved.cues)
+      .with(overlay.cues)
       .with(zoom?.size.width)
       .with(zoom?.size.height)
       .with(overview?.size.width)
       .with(overview?.size.height)
       .with(activity)
-      .with(stems)
-      .with(heard)
+      .with(scene.stems)
+      .with(scene.heard)
       .with(lanes?.size.width)
       .with(lanes?.size.height);
     if (!this.showing.isNew()) return;
-    const overlay: WaveformOverlay = { tempo: track.tempo, cues: moved.cues, loop };
     if (zoom) {
       this.painter.drawZoomed(
         zoom.ctx,
-        waveform,
-        stems,
-        heard,
+        scene.waveform,
+        scene.stems,
+        scene.heard,
         overlay,
         position,
         span,
         this.realSpan(),
         zoom.size,
+        height,
       );
     }
     if (overview) {
       this.painter.drawOverview(
         overview.ctx,
-        waveform,
-        stems,
-        heard,
+        scene.waveform,
+        scene.stems,
+        scene.heard,
         overlay,
         position,
-        track.durationS,
+        durationS,
         overview.size,
+        height,
       );
     }
     if (lanes && activity) {
-      this.painter.drawStemLanes(lanes.ctx, activity, position, track.durationS, lanes.size);
+      this.painter.drawStemLanes(lanes.ctx, activity, position, durationS, lanes.size);
     }
+  }
+
+  /** `track` as the deck plays it now. */
+  private scene(track: TrackInfo, stems: StemWave | null, heard: readonly number[]): Scene {
+    const deck = this.deck();
+    const looping = this.engine.deckStatus(deck)?.looping ?? null;
+    const { cues, loop } = this.moved(track.cues, looping);
+    return {
+      loadId: track.loadId,
+      track,
+      waveform: this.engine.waveforms()[deck],
+      stems,
+      heard,
+      overlay: { tempo: track.tempo, cues, loop },
+      position: this.drag?.shownS ?? this.engine.livePosition(deck) ?? 0,
+      span: this.zoomSpan(),
+      durationS: track.durationS,
+    };
   }
 
   /** The canvas at its size in device pixels, and its context; nothing until it is laid out. */

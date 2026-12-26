@@ -135,8 +135,8 @@ export class WaveformPainter {
   }
 
   /** Scrolling view centred on `positionS`, `spanS` of the track wide (`ownSpanS` at its own
-   * tempo), of each part of `stems` its share `heard`; without a waveform yet, everything but
-   * the audio. */
+   * tempo), of each part of `stems` its share `heard`, the audio at the share `filled` of its
+   * height; without a waveform yet, everything but the audio. */
   drawZoomed(
     ctx: CanvasRenderingContext2D,
     w: Waveform | null,
@@ -147,12 +147,13 @@ export class WaveformPainter {
     spanS: number,
     ownSpanS: number,
     size: { width: number; height: number; ratio: number },
+    filled = 1,
   ) {
     this.followTheTheme();
     const view: View = { fromS: positionS - spanS / 2, spanS, ...size };
     ctx.clearRect(0, 0, view.width, view.height);
     this.overlay.drawLoop(ctx, overlay.loop, view);
-    if (w) this.drawZoomedAudio(ctx, w, stems, heard, view, view.width / ownSpanS);
+    if (w) this.drawZoomedAudio(ctx, w, stems, heard, view, view.width / ownSpanS, filled);
     const durationS = w && w.slices / w.slicesPerSecond;
     this.overlay.drawRolls(ctx, durationS, view);
     if (overlay.tempo) this.overlay.drawBeatGrid(ctx, overlay.tempo, durationS, view);
@@ -163,7 +164,7 @@ export class WaveformPainter {
   }
 
   /** Whole track, played part dimmed, with the loop, cue ticks and the position; of each part
-   * of `stems` its share `heard`. */
+   * of `stems` its share `heard`, the audio at the share `filled` of its height. */
   drawOverview(
     ctx: CanvasRenderingContext2D,
     w: Waveform | null,
@@ -173,6 +174,7 @@ export class WaveformPainter {
     positionS: number,
     durationS: number,
     size: { width: number; height: number; ratio: number },
+    filled = 1,
   ) {
     this.followTheTheme();
     const view: View = { fromS: 0, spanS: durationS, ...size };
@@ -182,10 +184,12 @@ export class WaveformPainter {
     if (w) {
       const { full, played } = this.overviewAudio(w, stems, heard, view);
       const split = Math.min(Math.max(Math.round(playedX), 0), view.width);
-      if (split > 0) ctx.drawImage(played, 0, 0, split, view.height, 0, 0, split, view.height);
+      const height = view.height * filled;
+      const top = view.height - height;
+      if (split > 0) ctx.drawImage(played, 0, 0, split, view.height, 0, top, split, height);
       if (split < view.width) {
         const rest = view.width - split;
-        ctx.drawImage(full, split, 0, rest, view.height, split, 0, rest, view.height);
+        ctx.drawImage(full, split, 0, rest, view.height, split, top, rest, height);
       }
     }
     this.overlay.drawMarks(ctx, overlay.cues, durationS, view, false);
@@ -203,6 +207,7 @@ export class WaveformPainter {
     heard: readonly number[],
     view: View,
     pxPerS: number,
+    filled: number,
   ) {
     const tileS = TILE_PX / pxPerS;
     const cached = this.tiles;
@@ -244,6 +249,8 @@ export class WaveformPainter {
     // whole columns copied, not blended across pixels as they scroll
     ctx.imageSmoothingEnabled = false;
     const playhead = Math.round(view.width / 2);
+    const height = view.height * filled;
+    const top = (view.height - height) / 2;
     // what has played (left of the playhead) dimmed, then what is to play
     for (let side = 0; side < 2; side++) {
       const from = side === 0 ? 0 : playhead;
@@ -257,7 +264,7 @@ export class WaveformPainter {
       for (let k = first; k <= last; k++) {
         const x0 = Math.round(xOf(k * tileS, view));
         const x1 = Math.round(xOf((k + 1) * tileS, view));
-        ctx.drawImage(tiles.images.get(k)!.image, x0, 0, x1 - x0, view.height);
+        ctx.drawImage(tiles.images.get(k)!.image, x0, top, x1 - x0, height);
       }
       ctx.restore();
     }
