@@ -165,12 +165,11 @@ A toggle is a button with `.is-on` when on. Radius 3 px, no shadow, no glow.
   stays crisp. It does not touch the overview.
 - **The playhead** is a 2 px line of the light, dispersed on its edges: 1 px of `--pr-wave-low`
   on the left, 1 px of `--pr-wave-high` on the right.
-- **Beat grid**, as on a CDJ's screen, over the waveform along the track only, discreet: the
-  grid is there when you look for it, the music is what you see first. On each beat a 1 px
-  tick of `--pr-text` at 60 % at the top and the bottom edges, in the room the envelope leaves
-  there, joined by a line at 14 %; on the first beat of each bar a 1 px line of the bar colour
-  (`--pr-alert`) at 50 % across the whole height, with a small triangle pointing in from the
-  top and the bottom edges.
+- **Beat grid**, as on a CDJ's screen, over the waveform along the track only, read at a glance on
+  a small screen too. On each beat a 2 px tick of `--pr-text` at 85 % at the top and the bottom
+  edges, joined by a 1 px line at 30 %; on the first beat of each bar a 2 px line of the bar colour
+  (`--pr-alert`) at 85 % across the whole height, with a small triangle pointing in from the top and
+  the bottom edges.
 - **Hot cues**: a line and a numbered flag in the cue's tag colour, as on its pad; the main
   cue in the light, flagged C. **Loop**: a band of `--pr-light-veil` between two lines in the
   light; a stored loop as two `--pr-text-3` lines.
