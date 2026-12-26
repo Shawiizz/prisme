@@ -105,7 +105,7 @@ fn a_bus_is_played_on_every_pair_it_is_cabled_to() {
 fn each_deck_chooses_the_software_mixer_or_a_pair_of_its_own() {
     let mut rig = Rig::with_outputs(6);
     let mut routing = OutputRouting { headphones: ChannelSet::NONE, ..OutputRouting::default() };
-    routing.decks[1] = DeckRoute { mixer: false, direct: ChannelSet::pair(4) };
+    routing.decks[1] = DeckRoute { mixer: false, direct: ChannelSet::pair(4), channel: false };
     rig.send(Command::SetRouting { routing });
     for (deck, level) in [(0, 0.5), (1, 0.25)] {
         rig.send(Command::LoadTrack { deck, track: constant_track(10.0, level) });
@@ -136,7 +136,7 @@ fn a_mute_glides_as_fast_on_two_pairs_as_on_one() {
     let run = |direct: ChannelSet| {
         let mut rig = Rig::with_outputs(4);
         let mut routing = OutputRouting::external([None; 4], ChannelSet::NONE);
-        routing.decks[0] = DeckRoute { mixer: false, direct };
+        routing.decks[0] = DeckRoute { mixer: false, direct, channel: false };
         rig.send(Command::SetRouting { routing });
         rig.send(Command::LoadTrack { deck: 0, track: constant_track(10.0, 0.5) });
         rig.send(Command::SetPlaying { deck: 0, playing: true });

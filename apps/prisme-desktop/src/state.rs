@@ -1030,6 +1030,18 @@ impl AppState {
         }
     }
 
+    /// Whether the trims, the EQ and the unit of effects act on the decks: the software mixer mixes, or
+    /// something drives it beside the DJ's own.
+    pub fn channels_act(&self) -> bool {
+        match lock(&self.session).as_ref() {
+            Some(session) => session.resolved.routing.any_channel(),
+            None => {
+                let (rig, decks) = (self.rig(), self.decks_in_use());
+                !rig.mixed_outside(decks) || rig.mixer_driven(decks)
+            }
+        }
+    }
+
     /// Where everything is played on the running audio.
     pub fn routing(&self) -> OutputRouting {
         lock(&self.session).as_ref().map_or_else(OutputRouting::default, |s| s.resolved.routing)

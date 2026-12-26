@@ -13,13 +13,15 @@ import type { CrossfaderCurve, EqCut, RecordFormat } from '../../core/models/bac
   selector: 'app-mixer-drawer',
   imports: [ConnectionChoice, ConnectionSwitch, TPipe],
   template: `
-    @if (software()) {
+    @if (mixer.channels()) {
       <app-connection-choice
         [name]="'EQ knobs, full left' | t"
         [choices]="cuts()"
         [value]="mixer.eqCut()"
         (chosen)="mixer.setEqCut($event)"
       />
+    }
+    @if (software()) {
       <app-connection-choice
         [name]="'Crossfader curve' | t"
         [choices]="curves()"
@@ -52,7 +54,7 @@ export class MixerDrawer {
   protected readonly preferences = inject(PreferencesService);
   private readonly board = inject(PatchBoard);
 
-  /** Prisme mixes: with a mixer of the DJ's, its settings do nothing. */
+  /** Prisme mixes: with a mixer of the DJ's, its settings do nothing but the EQ's, once driven. */
   protected readonly software = computed(() => !this.board.mixedOutside());
   protected readonly cuts = computed<Choice<EqCut>[]>(() => [
     { id: 'whole', label: t('Silence') },

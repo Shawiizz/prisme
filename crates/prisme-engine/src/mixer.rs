@@ -28,6 +28,9 @@ pub enum MixMode {
 pub struct DeckRoute {
     pub mixer: bool,
     pub direct: ChannelSet,
+    /// Its trim, its EQ and the unit of effects act on it, on its own pairs too: always through
+    /// the software mixer; with an external one, when something drives them.
+    pub channel: bool,
 }
 
 /// Where everything is played, on the output channels the engine is given (the stereo pairs
@@ -48,7 +51,7 @@ impl OutputRouting {
     /// Every deck through the software mixer.
     pub fn software(master: ChannelSet, headphones: ChannelSet, booth: ChannelSet) -> Self {
         Self {
-            decks: [DeckRoute { mixer: true, direct: ChannelSet::NONE }; MAX_DECKS],
+            decks: [DeckRoute { mixer: true, direct: ChannelSet::NONE, channel: true }; MAX_DECKS],
             master,
             headphones,
             booth,
@@ -62,6 +65,7 @@ impl OutputRouting {
             decks: deck_pairs.map(|pair| DeckRoute {
                 mixer: false,
                 direct: pair.map_or(ChannelSet::NONE, ChannelSet::pair),
+                channel: false,
             }),
             master: ChannelSet::NONE,
             headphones,
@@ -72,6 +76,11 @@ impl OutputRouting {
     /// Whether any deck goes through the software mixer.
     pub fn any_mixed(&self) -> bool {
         self.decks.iter().any(|d| d.mixer)
+    }
+
+    /// Whether the trim, the EQ and the unit of effects act on any deck.
+    pub fn any_channel(&self) -> bool {
+        self.decks.iter().any(|d| d.channel)
     }
 
     /// How the decks are mixed: by the software mixer if any goes through it.
@@ -178,13 +187,19 @@ pub(crate) struct Mixer {
     /// Each deck's channel fader times its side of the crossfader, over the block.
     faders: [Ramp; MAX_DECKS],
     /// The effects played on the decks and the aux line it is given, together.
-    pub(crate) unit: FxChain,
+    unit: FxChain,
     unit_to: UnitTo,
     /// How much of each deck, and of the aux line, goes through the unit rather than straight
     /// to the master: 0 or 1, gliding when what it is on changes.
     sent: [Smoothed; MAX_DECKS],
     aux_sent: Smoothed,
     unit_bus: Vec<f32>,
+    /// The unit's effects again, for each deck on the pairs of its own, and how much of it goes
+    /// through them.
+    own_units: [FxChain; MAX_DECKS],
+    own_sent: [Smoothed; MAX_DECKS],
+    own_bus: Vec<f32>,
+    own_unit_bus: Vec<f32>,
     master_bus: Vec<f32>,
     /// The master without the microphone, for the headphones: the DJ does not hear their own
     /// voice there, late, unless they cue it.
@@ -198,6 +213,8 @@ pub(crate) struct DeckMix<'a> {
     pub(crate) volume: f32,
     pub(crate) side: CrossfaderSide,
     pub(crate) cue: bool,
+    /// The beat its effects follow.
+    pub(crate) beat: Beat,
 }
 
 impl Mixer {
@@ -232,6 +249,10 @@ impl Mixer {
             sent: std::array::from_fn(|_| Smoothed::new(0.0, GLIDE_S, sample_rate)),
             aux_sent: Smoothed::new(0.0, GLIDE_S, sample_rate),
             unit_bus: vec![0.0; max_block_frames * 2],
+            own_units: std::array::from_fn(|_| FxChain::new(sample_rate, max_block_frames)),
+            own_sent: std::array::from_fn(|_| Smoothed::new(0.0, GLIDE_S, sample_rate)),
+            own_bus: vec![0.0; max_block_frames * 2],
+            own_unit_bus: vec![0.0; max_block_frames * 2],
             master_bus: vec![0.0; max_block_frames * 2],
             music_bus: vec![0.0; max_block_frames * 2],
             cue_bus: vec![0.0; max_block_frames * 2],
@@ -263,10 +284,17 @@ impl Mixer {
     pub(crate) fn set_unit_to(&mut self, to: UnitTo) {
         self.unit_to = to;
         let level = |on: bool| if on { 1.0 } else { 0.0 };
-        for (deck, sent) in self.sent.iter_mut().enumerate() {
-            sent.set(level(to.takes(deck)));
+        for sent in [&mut self.sent, &mut self.own_sent] {
+            for (deck, sent) in sent.iter_mut().enumerate() {
+                sent.set(level(to.takes(deck)));
+            }
         }
         self.aux_sent.set(level(to.master));
+    }
+
+    /// The unit's effects, wherever they are played: set alike.
+    pub(crate) fn units(&mut self) -> impl Iterator<Item = &mut FxChain> {
+        std::iter::once(&mut self.unit).chain(&mut self.own_units)
     }
 
     pub(crate) fn unit_to(&self) -> UnitTo {
@@ -313,11 +341,20 @@ impl Mixer {
         let mute = |i: usize| steady.unwrap_or(mutes[i]);
         if !route.direct.is_empty() {
             let gain = self.master;
+            let audio = if route.channel {
+                let (own, unit) = (&mut self.own_bus[..n], &mut self.own_unit_bus[..n]);
+                own.fill(0.0);
+                unit.fill(0.0);
+                split(deck.audio, own, unit, &mut self.own_sent[index], |_| 1.0);
+                self.own_units[index].process(unit, deck.beat);
+                accumulate(own, unit, 1.0);
+                &*own
+            } else {
+                deck.audio
+            };
             match steady.filter(|_| gain.is_steady()) {
-                Some(level) => route.direct.play(deck.audio, out, out_channels, |_| [gain.to * level; 2]),
-                None => {
-                    route.direct.play(deck.audio, out, out_channels, |i| [gain.at(i, frames) * mute(i); 2])
-                }
+                Some(level) => route.direct.play(audio, out, out_channels, |_| [gain.to * level; 2]),
+                None => route.direct.play(audio, out, out_channels, |i| [gain.at(i, frames) * mute(i); 2]),
             }
         }
         if route.mixer {
@@ -486,7 +523,7 @@ mod tests {
     use super::*;
 
     fn deck(audio: &[f32], side: CrossfaderSide, cue: bool) -> DeckMix<'_> {
-        DeckMix { audio, volume: 1.0, side, cue }
+        DeckMix { audio, volume: 1.0, side, cue, beat: Beat::DEFAULT }
     }
 
     #[test]
@@ -607,7 +644,8 @@ mod tests {
             let play = |m: &mut Mixer, volume: f32| -> Vec<f32> {
                 let mut out = vec![0.0f32; 64 * 4];
                 m.begin(64);
-                let deck = DeckMix { audio: &audio, volume, side: CrossfaderSide::Left, cue: false };
+                let side = CrossfaderSide::Left;
+                let deck = DeckMix { audio: &audio, volume, side, cue: false, beat: Beat::DEFAULT };
                 m.add_deck(0, deck, &mut out, 4);
                 m.finish(64, &mut out, 4, Beat::DEFAULT);
                 out.chunks_exact(4).map(|f| f[channel]).collect()
@@ -670,7 +708,7 @@ mod tests {
         let mut m = Mixer::new(1, 48_000.0);
         m.set_limiter(false);
         m.routing = OutputRouting::default();
-        m.routing.decks[1] = DeckRoute { mixer: false, direct: ChannelSet::pairs([4, 6]) };
+        m.routing.decks[1] = DeckRoute { mixer: false, direct: ChannelSet::pairs([4, 6]), channel: false };
         let mut out = [0.0f32; 8];
         m.begin(1);
         m.add_deck(0, deck(&[0.1, 0.1], CrossfaderSide::Center, false), &mut out, 8);

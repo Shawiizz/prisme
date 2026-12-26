@@ -189,6 +189,9 @@ pub const MARKS: usize = CueMark::NAMED.len();
 pub struct MixerView {
     /// The decks mixed by Prisme, else each sent to its outputs, an external mixer's.
     pub internal: bool,
+    /// The trims, the EQ and the unit of effects act on the decks: Prisme mixes, or something
+    /// drives its mixer beside an external one.
+    pub channels: bool,
     /// -1 full left, 1 full right.
     pub crossfader: f32,
     pub cue_mix: f32,
@@ -208,7 +211,7 @@ pub struct MixerView {
     pub unit: Unit,
 }
 
-/// The unit of effects of the software mixer.
+/// The unit of effects of the software mixer (each deck's own with an external one).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Unit {
     pub fx: FxChain,
@@ -354,6 +357,7 @@ pub(crate) mod fixtures {
             decks: [deck(); MAX_DECKS],
             mixer: MixerView {
                 internal: true,
+                channels: true,
                 crossfader: 0.0,
                 cue_mix: 0.0,
                 split_cue: false,

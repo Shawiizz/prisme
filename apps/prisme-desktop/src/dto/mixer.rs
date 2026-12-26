@@ -141,6 +141,9 @@ impl MixerStateDto {
 pub struct RoutingStateDto {
     /// The software mixer is in use for some deck (or would be, the audio off).
     pub internal: bool,
+    /// The trims, the EQ and the unit of effects act on the decks: it is, or something drives it
+    /// beside an external mixer.
+    pub channels: bool,
     /// Each deck goes through the software mixer: its channel is Prisme's.
     pub mixed: [bool; MAX_DECKS],
     pub mic: LiveStateDto,
@@ -167,6 +170,7 @@ impl RoutingStateDto {
         };
         Self {
             internal: state.software_mixer(),
+            channels: state.channels_act(),
             mixed: std::array::from_fn(|deck| routing.decks[deck].mixer),
             mic: live(LiveSource::Mic),
             aux: live(LiveSource::Aux),

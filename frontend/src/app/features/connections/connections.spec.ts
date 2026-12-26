@@ -93,6 +93,7 @@ describe('Connections', () => {
     });
     TestBed.inject(EngineService).controls.set({
       rig: found,
+      routing: { internal: true, channels: true },
       mixer: {
         knobs: { crossfader: { at: 0.5, home: 0.5 } },
         eqCut: 'whole',

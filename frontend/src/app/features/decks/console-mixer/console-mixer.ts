@@ -15,8 +15,8 @@ import { ConsoleChannel } from './console-channel';
  * The mixer between the decks of the console, as a mixer is laid out: the channels of the
  * software mixer, their levels on the inside, then the crossfader with the layers to choose from
  * when some decks are not shown, the effects of the mixer once a controller puts them on a deck,
- * and the headphones' mix and level. With an external mixer there is nothing to play here: it
- * tells the level sent to each deck.
+ * and the headphones' mix and level. An external mixer has the faders and the headphones: here are
+ * the knobs and the effects if a controller drives them, else the level sent to each deck alone.
  */
 @Component({
   selector: 'app-console-mixer',

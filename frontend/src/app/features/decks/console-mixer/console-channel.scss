@@ -18,6 +18,14 @@
     auto / 6px minmax(0, 1fr);
 }
 
+// beside an external mixer, which has the fader: the key of the stems follows the knobs
+:host(.faderless) {
+  grid-template: 'knobs level' auto 'stems level' auto '. level' 1fr / minmax(0, 1fr) 6px;
+}
+:host(.faderless.mirrored) {
+  grid-template: 'level knobs' auto 'level stems' auto 'level .' 1fr / 6px minmax(0, 1fr);
+}
+
 // five rows whatever the knobs are, so that both channels line up
 .knobs {
   grid-area: knobs;

@@ -51,7 +51,7 @@ pub fn view_with(
     let samples = lock(&state.samplers).each_ref().map(loaded);
     let mixer = mixer_view(
         &mixer,
-        state.software_mixer(),
+        (state.software_mixer(), state.channels_act()),
         *lock(&state.live),
         *lock(&state.crossfader),
         &lock(&state.unit),
@@ -98,7 +98,7 @@ impl Sees for Performing<'_> {
         let mixer = self.state.preferences.read(|p| p.mixer);
         mixer_view(
             &mixer,
-            self.state.software_mixer(),
+            (self.state.software_mixer(), self.state.channels_act()),
             *lock(&self.state.live),
             *lock(&self.state.crossfader),
             &lock(&self.state.unit),
@@ -157,7 +157,7 @@ fn deck_view(
 
 fn mixer_view(
     mixer: &MixerPreferences,
-    internal: bool,
+    (internal, channels): (bool, bool),
     switches: [LiveSwitches; 2],
     crossfader: f32,
     unit: &FxUnitDto,
@@ -168,6 +168,7 @@ fn mixer_view(
     };
     MixerView {
         internal,
+        channels,
         crossfader,
         cue_mix: mixer.cue_mix,
         split_cue: mixer.split_cue,

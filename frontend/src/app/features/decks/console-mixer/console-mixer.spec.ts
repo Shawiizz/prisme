@@ -45,11 +45,11 @@ describe('ConsoleMixer', () => {
   /** The mixer of decks 0 and 1, the software one or an external one, the backend asked for
    * what it performs, with `count` decks in use; the first deck's track is separated into
    * `stems`. */
-  function shown(internal: boolean, stems: StemKnob[] = [], count = 2) {
+  function shown(internal: boolean, stems: StemKnob[] = [], count = 2, channels = internal) {
     mockIPC(() => undefined);
     const engine = TestBed.inject(EngineService);
     engine.controls.set({
-      routing: { internal },
+      routing: { internal, channels },
       mixer: {
         knobs: { crossfader: { at: 0.2, home: 0.5 }, cueMix: KNOB, headphones: KNOB },
         unit: unit([false, false, false, false]),
@@ -79,6 +79,14 @@ describe('ConsoleMixer', () => {
     fixture.detectChanges();
     return { fixture, performed };
   }
+
+  it('shows the knobs a controller drives beside an external mixer, without its faders', () => {
+    const { fixture } = shown(false, [], 2, true);
+    expect(all(fixture, 'app-console-channel').length).toBe(2);
+    expect(all(fixture, 'app-console-channel app-knob').length).toBe(10);
+    expect(all(fixture, 'app-fader, .cue, .headphones').length).toBe(0);
+    expect(all(shown(false).fixture, 'app-mini-mixer').length).toBe(1);
+  });
 
   const all = (fixture: ComponentFixture<ConsoleMixer>, selector: string) =>
     Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(selector));

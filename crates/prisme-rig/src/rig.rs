@@ -95,6 +95,12 @@ impl Rig {
             && !played(|from| matches!(from, Source::Master | Source::Booth))
     }
 
+    /// Whether something drives Prisme's mixer: with the DJ's own, all of it but its faders then acts
+    /// on the decks.
+    pub fn mixer_driven(&self, decks: usize) -> bool {
+        self.cables.iter().any(|c| c.to == Sink::Mixer && c.is_valid(decks))
+    }
+
     pub fn setup_of(&self, device: &DeviceKey) -> Setup {
         self.setups.get(device).copied().unwrap_or_default()
     }
@@ -260,6 +266,13 @@ mod tests {
         assert!(rig(decks().into_iter().chain([(Source::Headphones, out("umc", 2))])).mixed_outside(2));
         assert!(!rig(decks().into_iter().chain([(Source::Master, out("umc", 0))])).mixed_outside(2));
         assert!(!rig([(Source::Deck { deck: 2 }, out("umc", 0))]).mixed_outside(2), "deck C is not in use");
+    }
+
+    #[test]
+    fn prismes_mixer_is_driven_by_the_mixer_part_of_a_controller_alone() {
+        let mixer = Source::Control { controller: DeviceKey::new("flx4"), part: ControlPart::Mixer };
+        assert!(!rig([(deck_of("flx4", 0), Sink::Deck { deck: 0 })]).mixer_driven(2));
+        assert!(rig([(mixer, Sink::Mixer)]).mixer_driven(2));
     }
 
     #[test]

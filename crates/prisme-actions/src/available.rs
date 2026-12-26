@@ -1,7 +1,8 @@
 //! Whether an action can do anything as its deck stands. One that cannot (a stem of a track not
 //! separated where the deck plays, the key of a deck without a track, its place in none, its
 //! tempo fader while a record gives the tempo, any action of a deck not in use, the
-//! trim, EQ, volume and crossfader of the software mixer while the decks go to an external one,
+//! volume and the crossfader while the decks go to an external mixer, whose faders they are, and the
+//! trim, the EQ and the unit of effects then, unless something drives Prisme's mixer,
 //! the mix of the headphones while a controller makes it)
 //! changes nothing when its control moves, says nothing either, and its light and its ring are
 //! off until it can again, on a controller as on the screen, where its control is disabled.
@@ -26,8 +27,10 @@ enum Needs {
     Part(StemPart),
     /// A tempo its fader moves: its own, or with the deck it follows by SYNC, not a record's.
     Tempo,
-    /// The software mixer: the decks not sent to an external one.
+    /// The faders of the software mixer: the decks not sent to an external one.
     Mixer,
+    /// The channels of the software mixer, which act beside an external one too once driven.
+    Channel,
 }
 
 /// Whether `target` can do anything as `seen` stands (see the module); the actions of the
@@ -51,17 +54,18 @@ pub fn available(seen: &impl Sees, target: &Target) -> bool {
         }
         Needs::Tempo => tempo_moved(seen, deck) != TempoMoved::Nothing,
         Needs::Mixer => seen.mixer().internal,
+        Needs::Channel => seen.mixer().channels,
     }
 }
 
-/// Whether `target`, none of a deck's, can do anything: the crossfader and the unit of effects
-/// only while Prisme mixes, the unit put on a deck in use.
+/// Whether `target`, none of a deck's, can do anything: the crossfader only while Prisme mixes, the
+/// unit of effects while the channels act, put on a deck in use.
 fn mixer_available(seen: &impl Sees, target: &Target) -> bool {
     match target {
         Target::Unit(UnitAction::On(UnitOn::Deck(deck), _)) => {
-            seen.mixer().internal && *deck < seen.decks_in_use()
+            seen.mixer().channels && *deck < seen.decks_in_use()
         }
-        Target::Unit(_) => seen.mixer().internal,
+        Target::Unit(_) => seen.mixer().channels,
         Target::Mixer(
             MixerAction::Crossfader
             | MixerAction::CrossfaderCurve
@@ -102,12 +106,10 @@ fn needs(action: DeckAction) -> Needs {
         | DeckAction::TempoUpCoarse
         | DeckAction::TempoDownCoarse
         | DeckAction::TempoReset => Needs::Tempo,
-        DeckAction::Volume
-        | DeckAction::Trim
-        | DeckAction::Eq(_)
-        | DeckAction::EqKill(_)
-        | DeckAction::EqKillToggle(_)
-        | DeckAction::CrossfaderSide(_) => Needs::Mixer,
+        DeckAction::Volume | DeckAction::CrossfaderSide(_) => Needs::Mixer,
+        DeckAction::Trim | DeckAction::Eq(_) | DeckAction::EqKill(_) | DeckAction::EqKillToggle(_) => {
+            Needs::Channel
+        }
         DeckAction::Play
         | DeckAction::Cue
         | DeckAction::CuePlay
@@ -292,13 +294,18 @@ mod tests {
     }
 
     #[test]
-    fn with_an_external_mixer_the_filter_and_the_effects_can_its_own_trim_eq_volume_and_crossfader_not() {
+    fn with_an_external_mixer_the_faders_are_its_own_and_the_channels_act_once_driven() {
         let mut v = view();
-        v.mixer.internal = false;
-        let its_own = ["deck1.volume", "deck1.trim", "deck1.eq.low", "deck1.eq.low.kill", "mixer.crossfader"];
-        assert!(its_own.iter().all(|id| !can(id, &v)), "the external mixer's");
+        (v.mixer.internal, v.mixer.channels) = (false, false);
+        let faders = ["deck1.volume", "deck1.crossfader.left", "mixer.crossfader"];
+        let channel =
+            ["deck1.trim", "deck1.eq.low", "deck1.eq.low.kill", "unit.fx2", "unit.deck2", "unit.master"];
+        assert!(faders.iter().chain(&channel).all(|id| !can(id, &v)), "the external mixer's");
         let prisme = ["deck1.filter", "deck1.filter.toggle", "deck1.fx.mix", "mixer.main", "mixer.cueMix"];
         assert!(prisme.iter().all(|id| can(id, &v)));
+        v.mixer.channels = true;
+        assert!(channel.iter().all(|id| can(id, &v)), "its mixer driven");
+        assert!(faders.iter().all(|id| !can(id, &v)), "but for its faders");
     }
 
     #[test]

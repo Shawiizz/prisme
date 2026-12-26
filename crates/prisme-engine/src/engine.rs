@@ -218,7 +218,7 @@ impl Engine {
             let beat = deck.effect_beat();
             deck.render(deck_in, deck_out, rate, target, beat);
             deck.sampler.render(deck_out, rate);
-            if self.mixer.routing.decks[d].mixer {
+            if self.mixer.routing.decks[d].channel {
                 deck.strip.process(deck_out);
             } else {
                 deck.strip.filter(deck_out);
@@ -226,7 +226,7 @@ impl Engine {
             deck.fx_on_deck(deck_out, beat);
             deck.cut.gate(deck_out);
             deck.peak = deck_out.iter().fold(deck.peak, |p, s| p.max(s.abs()));
-            let mix = DeckMix { audio: deck_out, volume: deck.volume, side: deck.side, cue: deck.cue };
+            let mix = DeckMix { audio: deck_out, volume: deck.volume, side: deck.side, cue: deck.cue, beat };
             self.mixer.add_deck(d, mix, out, out_ch);
         }
         self.mixer.read_live(input, in_ch, offset, frames);
@@ -473,9 +473,7 @@ impl Engine {
             SetFxParam2 { chain, slot, param2 } => self.fx_slot(chain, slot, |s| s.set_param2(param2)),
             SetFxBeats { chain, slot, beats } => self.fx_slot(chain, slot, |s| s.set_beats(beats)),
             SetFxChainEnabled { chain, enabled } => {
-                if let Some(chain) = self.chain(chain) {
-                    chain.set_enabled(enabled);
-                }
+                self.each_chain(chain, |c| c.set_enabled(enabled));
             }
             SetUnitTo { to } => self.mixer.set_unit_to(to),
             SetFxParts { deck, slot, parts } if valid(deck) => self.decks[deck].set_fx_parts(slot, parts),
@@ -514,19 +512,25 @@ impl Engine {
         }
     }
 
-    /// A deck's chain of effects if the deck exists, or the unit's.
-    fn chain(&mut self, chain: Chain) -> Option<&mut FxChain> {
+    /// Changes a deck's chain of effects, if the deck exists, or the unit's wherever it is played.
+    fn each_chain(&mut self, chain: Chain, change: impl Fn(&mut FxChain)) {
         match chain {
-            Chain::Deck(deck) => self.decks.get_mut(deck).map(|d| &mut d.fx),
-            Chain::Unit => Some(&mut self.mixer.unit),
+            Chain::Deck(deck) => {
+                if let Some(deck) = self.decks.get_mut(deck) {
+                    change(&mut deck.fx);
+                }
+            }
+            Chain::Unit => self.mixer.units().for_each(change),
         }
     }
 
     /// Changes a slot of a chain of effects, if both exist.
-    fn fx_slot(&mut self, chain: Chain, slot: usize, change: impl FnOnce(&mut FxSlot)) {
-        if let Some(slot) = self.chain(chain).and_then(|c| c.slot_mut(slot)) {
-            change(slot);
-        }
+    fn fx_slot(&mut self, chain: Chain, slot: usize, change: impl Fn(&mut FxSlot)) {
+        self.each_chain(chain, |c| {
+            if let Some(slot) = c.slot_mut(slot) {
+                change(slot);
+            }
+        });
     }
 
     /// Hands an object back to the control side. If the queue is full (the controller

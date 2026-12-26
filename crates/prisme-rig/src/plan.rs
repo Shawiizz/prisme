@@ -105,6 +105,8 @@ pub struct Plan {
     pub wiring: Wiring,
     /// The decks are mixed by the DJ's own mixer (see [`Rig::mixed_outside`]).
     pub mixed_outside: bool,
+    /// Something drives Prisme's mixer (see [`Rig::mixer_driven`]).
+    pub mixer_driven: bool,
     /// The record that drives deck A is the one Prisme plays itself.
     pub simulated: bool,
     pub problems: Vec<Problem>,
@@ -236,8 +238,11 @@ impl Plan {
         let wiring = &self.wiring;
         let through =
             |(from, to): &(Slot, Slot)| Some(Through { from: from.among(inputs)?, to: to.among(outputs)? });
-        let deck =
-            |d: usize| DeckRoute { mixer: !self.mixed_outside, direct: set(&wiring.decks[d], outputs) };
+        let deck = |d: usize| DeckRoute {
+            mixer: !self.mixed_outside,
+            direct: set(&wiring.decks[d], outputs),
+            channel: !self.mixed_outside || self.mixer_driven,
+        };
         let routing = OutputRouting {
             decks: std::array::from_fn(deck),
             master: set(&wiring.master, outputs),
@@ -359,7 +364,8 @@ impl Builder<'_> {
 
 /// The plan of `rig` on the devices plugged in, with `decks` decks.
 pub fn plan(rig: &Rig, devices: &[Device], decks: usize) -> Plan {
-    let plan = Plan { decks, mixed_outside: rig.mixed_outside(decks), ..Plan::default() };
+    let (mixed_outside, mixer_driven) = (rig.mixed_outside(decks), rig.mixer_driven(decks));
+    let plan = Plan { decks, mixed_outside, mixer_driven, ..Plan::default() };
     let mut builder = Builder { rig, devices, plan };
     let mut cables: Vec<_> = rig.cables.iter().filter(|c| c.is_valid(decks)).collect();
     cables.sort_by_key(|c| rank(&c.from));

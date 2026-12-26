@@ -55,26 +55,28 @@
     />
   </div>
 }
-<button
-  class="pr-btn pr-btn--sm key cue"
-  [class.is-on]="cued()"
-  [attr.aria-pressed]="cued()"
-  [appAssign]="action('headphones')"
-  [title]="'Hear this deck in the headphones · double-click: this deck alone' | t"
-  [attr.aria-label]="'Hear this deck in the headphones' | t"
-  (click)="mixer.setDeckCue(deck(), !cued())"
-  (dblclick)="mixer.soloCue(deck())"
->
-  CUE
-</button>
-<app-fader
-  orientation="vertical"
-  [appAssignControl]="action('volume')"
-  [value]="volume()"
-  [defaultValue]="1"
-  [label]="'Volume of deck {deck}' | t: { deck: letter() }"
-  (valueChange)="mixer.setVolume(deck(), $event)"
-/>
+@if (mixer.internal()) {
+  <button
+    class="pr-btn pr-btn--sm key cue"
+    [class.is-on]="cued()"
+    [attr.aria-pressed]="cued()"
+    [appAssign]="action('headphones')"
+    [title]="'Hear this deck in the headphones · double-click: this deck alone' | t"
+    [attr.aria-label]="'Hear this deck in the headphones' | t"
+    (click)="mixer.setDeckCue(deck(), !cued())"
+    (dblclick)="mixer.soloCue(deck())"
+  >
+    CUE
+  </button>
+  <app-fader
+    orientation="vertical"
+    [appAssignControl]="action('volume')"
+    [value]="volume()"
+    [defaultValue]="1"
+    [label]="'Volume of deck {deck}' | t: { deck: letter() }"
+    (valueChange)="mixer.setVolume(deck(), $event)"
+  />
+}
 @if (view.eq()) {
   <button
     class="pr-btn pr-btn--sm key stems"

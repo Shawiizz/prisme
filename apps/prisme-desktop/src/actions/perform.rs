@@ -816,11 +816,21 @@ mod faders {
     }
 
     #[test]
-    fn the_knobs_are_the_external_mixers_until_a_deck_goes_through_the_software_mixer() {
+    fn the_knobs_are_the_external_mixers_until_prismes_mixer_is_driven_or_mixes() {
         let bench = Bench::new();
         bench.route(OutputRouting::external([Some(0), Some(1), None, None], ChannelSet::pair(2)));
         set(&bench, "deck1.trim", 0.9);
         assert_eq!(lock(&bench.state.decks)[0].strip.trim, 1.0, "the external mixer's");
+        let mut driven = OutputRouting::external([Some(0), Some(1), None, None], ChannelSet::pair(2));
+        driven.decks.iter_mut().for_each(|deck| deck.channel = true);
+        bench.route(driven);
+        set(&bench, "deck1.trim", 0.2);
+        set(&bench, "deck1.volume", 0.2);
+        let (trim, volume) = {
+            let deck = &lock(&bench.state.decks)[0];
+            (deck.strip.trim, deck.volume)
+        };
+        assert!(trim < 1.0 && volume == 1.0, "Prisme's, but for the fader: {trim} {volume}");
         bench.route(OutputRouting::software(ChannelSet::pair(0), ChannelSet::pair(2), ChannelSet::NONE));
         set(&bench, "deck1.trim", 0.9);
         assert!(lock(&bench.state.decks)[0].strip.trim > 1.0, "the software mixer's, in its place");

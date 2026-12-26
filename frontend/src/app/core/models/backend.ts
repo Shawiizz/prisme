@@ -2256,6 +2256,11 @@ export type RoutingState = {
    */
   internal: boolean;
   /**
+   * The trims, the EQ and the unit of effects act on the decks: it is, or something drives it
+   * beside an external mixer.
+   */
+  channels: boolean;
+  /**
    * Each deck goes through the software mixer: its channel is Prisme's.
    */
   mixed: [boolean, boolean, boolean, boolean];

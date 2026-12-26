@@ -512,7 +512,7 @@ mod tests {
         assert_eq!(state("unit.deck3", &v), OFF, "a deck not in use");
         assert_eq!(state("unit.master.off", &v), ON);
         assert_eq!(state("unit.fx2.mix", &v), None);
-        v.mixer.internal = false;
+        v.mixer.channels = false;
         assert_eq!(state("unit.deck2", &v), OFF);
         assert_eq!(state("unit.fx2", &v), OFF);
     }

@@ -1,10 +1,10 @@
 //! The unit of effects of the software mixer: played on the master's music or on the decks
-//! chosen together, after their faders.
+//! chosen together, after their faders; on each deck's own outputs, alone, with an external mixer.
 
 mod common;
 
 use common::{constant_track, sine_track, Rig, BLOCK, SR};
-use prisme_engine::{Chain, Command, EffectKind, UnitTo};
+use prisme_engine::{Band, Chain, ChannelSet, Command, EffectKind, OutputRouting, UnitTo};
 
 /// Deck A at a steady 0.5, deck B at 0.25, both playing.
 fn two_decks() -> Rig {
@@ -83,6 +83,74 @@ fn the_unit_plays_on_the_decks_chosen_alone() {
     rig.run(0.5);
     let silent = share(&record(&mut rig, 2.0), 0.01);
     assert!((0.4..0.6).contains(&silent), "the whole master gated: {silent}");
+}
+
+/// Two decks on the pairs of their own of an external mixer, whose channels act or not.
+fn mixed_outside(channel: bool) -> Rig {
+    let mut rig = Rig::with_outputs(4);
+    let mut routing = OutputRouting::external([Some(0), Some(2), None, None], ChannelSet::NONE);
+    for deck in &mut routing.decks {
+        deck.channel = channel;
+    }
+    rig.send(Command::SetRouting { routing });
+    for (deck, level) in [(0, 0.5), (1, 0.25)] {
+        rig.send(Command::LoadTrack { deck, track: constant_track(20.0, level) });
+        rig.send(Command::SetPlaying { deck, playing: true });
+    }
+    rig
+}
+
+/// The left side of each deck's pair for about `seconds`.
+fn record_pairs(rig: &mut Rig, seconds: f64) -> [Vec<f32>; 2] {
+    let mut pairs = [Vec::new(), Vec::new()];
+    for _ in 0..(seconds * SR as f64 / BLOCK as f64) as usize {
+        rig.run(BLOCK as f64 / SR as f64);
+        for (pair, heard) in pairs.iter_mut().enumerate() {
+            heard.extend(rig.output().iter().skip(pair * 2).step_by(4));
+        }
+    }
+    pairs
+}
+
+#[test]
+fn with_an_external_mixer_the_unit_plays_on_each_deck_s_own_outputs() {
+    let mut rig = mixed_outside(true);
+    put(&mut rig, EffectKind::Gate, 1.0);
+    rig.send(to_decks([false, true, false, false]));
+    rig.run(0.5);
+    let [a, b] = record_pairs(&mut rig, 2.0);
+    assert!(a.iter().all(|v| (v - 0.5).abs() < 1e-5), "deck A whole");
+    assert!((0.4..0.6).contains(&share(&b, 0.01)), "deck B gated: {}", share(&b, 0.01));
+
+    rig.send(Command::SetUnitTo { to: UnitTo { master: true, decks: [false; 4] } });
+    rig.run(0.5);
+    for (deck, heard) in record_pairs(&mut rig, 2.0).iter().enumerate() {
+        assert!((0.4..0.6).contains(&share(heard, 0.01)), "deck {deck}, on the whole music");
+    }
+}
+
+#[test]
+fn with_an_external_mixer_the_trim_and_the_eq_act_and_the_faders_do_not() {
+    for channel in [true, false] {
+        let mut rig = mixed_outside(channel);
+        put(&mut rig, EffectKind::Gate, 1.0);
+        rig.send(Command::SetVolume { deck: 0, gain: 0.0 });
+        rig.send(Command::SetCrossfader { position: 1.0 });
+        rig.run(0.2);
+        assert!((rig.output_frame()[0] - 0.5).abs() < 1e-5, "{channel}: the external mixer's faders");
+        rig.send(Command::SetTrim { deck: 0, gain: 0.5 });
+        rig.send(Command::SetEqKill { deck: 1, band: Band::Low, kill: true });
+        rig.send(Command::SetUnitTo { to: UnitTo { master: true, decks: [false; 4] } });
+        rig.run(0.5);
+        let [a, b] = record_pairs(&mut rig, 1.0);
+        let most = |heard: &[f32]| heard.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        let (a, b, gated) = (most(&a), most(&b), share(&a, 0.01));
+        if channel {
+            assert!((a - 0.25).abs() < 1e-3 && b < 0.05 && gated > 0.3, "{a} {b} {gated}");
+        } else {
+            assert!((a - 0.5).abs() < 1e-5 && (b - 0.25).abs() < 1e-5 && gated == 0.0, "{a} {b} {gated}");
+        }
+    }
 }
 
 #[test]
