@@ -811,6 +811,75 @@ fn the_settings_go_where_the_knobs_of_a_controller_plugged_in_stand() {
     assert_eq!(told(bench), Vec::<String>::new());
 }
 
+/// What a DDJ-FLX4 answered when it was asked where its controls stand: both TRIM and both faders at
+/// their lowest, the crossfader to the left, the rest in the middle.
+const FLX4_ANSWER: [[u8; 3]; 40] = [
+    [0xb0, 4, 0],
+    [0xb0, 36, 0],
+    [0xb1, 4, 0],
+    [0xb1, 36, 0],
+    [0xb0, 7, 64],
+    [0xb0, 39, 0],
+    [0xb1, 7, 64],
+    [0xb1, 39, 0],
+    [0xb0, 11, 64],
+    [0xb0, 43, 0],
+    [0xb1, 11, 64],
+    [0xb1, 43, 0],
+    [0xb0, 15, 64],
+    [0xb0, 47, 0],
+    [0xb1, 15, 64],
+    [0xb1, 47, 0],
+    [0xb0, 19, 0],
+    [0xb0, 51, 0],
+    [0xb1, 19, 0],
+    [0xb1, 51, 0],
+    [0xb0, 0, 64],
+    [0xb0, 32, 0],
+    [0xb1, 0, 64],
+    [0xb1, 32, 0],
+    [0xb6, 23, 64],
+    [0xb6, 55, 0],
+    [0xb6, 24, 64],
+    [0xb6, 56, 0],
+    [0xb6, 31, 0],
+    [0xb6, 63, 0],
+    [0xb4, 2, 64],
+    [0xb4, 34, 0],
+    [0xb5, 2, 64],
+    [0xb5, 34, 0],
+    [0x90, 23, 127],
+    [0x91, 23, 127],
+    [0x94, 17, 0],
+    [0x95, 16, 0],
+    [0x95, 17, 0],
+    [0x94, 16, 127],
+];
+
+#[test]
+fn a_flx4_asked_where_its_controls_stand_takes_every_setting_there() {
+    let flx4 = Midi::plugged(FLX4);
+    let bench = &flx4.bench;
+    let middle = standing(bench).trim;
+    let answer = || FLX4_ANSWER.iter().for_each(|message| flx4.send(message));
+    answer();
+    flx4.catch_up();
+    let decks = || *lock(&bench.state.decks);
+    for deck in &decks()[..2] {
+        assert_eq!((deck.strip.trim, deck.volume), (0.0, 0.0));
+        assert!(deck.strip.eq.iter().all(|gain| (gain - 1.0).abs() < 0.02), "{:?}", deck.strip.eq);
+    }
+    assert_eq!(*lock(&bench.state.crossfader), -1.0);
+    assert!(bench.view().decks[..2].iter().all(|deck| (deck.pitch - 1.0).abs() < 1e-3));
+    assert_eq!(told(bench), Vec::<String>::new(), "no knob was turned");
+
+    // asked again: what was changed on the screen since is left as it is
+    lock(&bench.state.decks)[0].strip.trim = middle;
+    answer();
+    flx4.catch_up();
+    assert_eq!((decks()[0].strip.trim, decks()[1].strip.trim), (middle, 0.0));
+}
+
 /// Everything a FLX4 lays on a deck and the mixer, as [`standing`] reads it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Standing {

@@ -3,14 +3,21 @@
 use crate::driver::messages::Messages;
 use crate::driver::messages::Step::{Message, Sweep};
 
+/// Asks a DDJ where its knobs, its faders and its switches stand: each model answers its own request
+/// alone, by the two bytes that name it.
+macro_rules! positions {
+    ($family:literal, $model:literal) => {
+        &[0xf0, 0x00, 0x40, 0x05, 0x00, 0x00, $family, $model, 0x00, 0x03, 0x01, 0xf7]
+    };
+}
+
+pub(crate) const DDJ_FLX10_POSITIONS: &[u8] = positions!(0x04, 0x01);
+
 pub(crate) const MODELS: &[(&str, Messages)] = &[
     (
         "Pioneer DDJ-200",
         Messages {
-            open: &[
-                Message(&[0x96, 0x63, 0x00]),
-                Message(&[0xf0, 0x00, 0x40, 0x05, 0x00, 0x00, 0x02, 0x0a, 0x00, 0x03, 0x01, 0xf7]),
-            ],
+            open: &[Message(&[0x96, 0x63, 0x00]), Message(positions!(0x02, 0x0a))],
             close: &[Message(&[0x96, 0x63, 0x00])],
             palette: &[],
             later: &[],
@@ -23,7 +30,7 @@ pub(crate) const MODELS: &[(&str, Messages)] = &[
             open: &[
                 Message(&[0x9f, 0x00, 0x7f]),
                 Message(&[0x9f, 0x01, 0x7f]),
-                Message(&[0xf0, 0x00, 0x40, 0x05, 0x00, 0x00, 0x02, 0x06, 0x00, 0x03, 0x01, 0xf7]),
+                Message(positions!(0x02, 0x06)),
             ],
             close: &[
                 Message(&[0xb0, 0x02, 0x00]),
@@ -57,7 +64,7 @@ pub(crate) const MODELS: &[(&str, Messages)] = &[
                 Sweep { status: 0x9a, first: 48, last: 55, value: 0 },
                 Message(&[0x90, 0x17, 0x7f]),
                 Message(&[0x91, 0x17, 0x7f]),
-                Message(&[0xf0, 0x00, 0x40, 0x05, 0x00, 0x00, 0x02, 0x0a, 0x00, 0x03, 0x01, 0xf7]),
+                Message(positions!(0x02, 0x0a)),
             ],
             close: &[
                 Sweep { status: 0x98, first: 0, last: 7, value: 0 },
@@ -81,6 +88,7 @@ pub(crate) const MODELS: &[(&str, Messages)] = &[
                 Message(&[0x9f, 0x00, 0x7f]),
                 Message(&[0x9f, 0x01, 0x7f]),
                 Message(&[0xf0, 0x00, 0x40, 0x05, 0x00, 0x00, 0x04, 0x05, 0x00, 0x50, 0x02, 0xf7]),
+                Message(positions!(0x04, 0x05)),
             ],
             close: &[
                 Message(&[0xb0, 0x02, 0x00]),
@@ -101,7 +109,8 @@ pub(crate) const MODELS: &[(&str, Messages)] = &[
                 Message(&[0x94, 0x43, 0x00]),
             ],
             palette: &[],
-            later: &[],
+            // again, for one plugged in a moment ago that was not listening yet
+            later: &[(1500, positions!(0x04, 0x05))],
             keep_alive: Some((
                 200,
                 &[0xf0, 0x00, 0x40, 0x05, 0x00, 0x00, 0x04, 0x05, 0x00, 0x50, 0x02, 0xf7],

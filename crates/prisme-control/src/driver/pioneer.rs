@@ -1,6 +1,6 @@
 //! Pioneer DDJ controllers.
 
-use super::models::pioneer::MODELS;
+use super::models::pioneer::{DDJ_FLX10_POSITIONS, MODELS};
 use super::{messages, meter_scale, Driver, Level, Out, Shown, Shows};
 use crate::message::Control;
 use crate::source::Measure;
@@ -147,6 +147,7 @@ impl Driver for DdjFlx10 {
             // no cue point on the display: Prisme shows its cues on the waveform
             Self::wide(out, Self::CUE_POINT + deck, 0x3fff);
         }
+        out.send(DDJ_FLX10_POSITIONS);
     }
 
     fn close(&mut self, out: &mut dyn Out) {
@@ -206,6 +207,22 @@ mod tests {
         assert_eq!(answers(1, 0x6d), [[0x91, 0x6d, 0x7f]], "BEAT LOOP of deck 2");
         assert!(answers(0, 0x0b).is_empty(), "PLAY is lit by what it does");
         assert!(answers(7, 0x20).is_empty(), "a pad is not a mode");
+    }
+
+    #[test]
+    fn a_ddj_opened_is_asked_where_its_controls_stand() {
+        let asks = |model: &str| {
+            let mut sent = Sent::default();
+            driver(model).unwrap().open(&mut sent);
+            sent.messages
+                .into_iter()
+                .filter(|m| m[0] == 0xf0 && m[8..] == [0, 3, 1, 0xf7])
+                .collect::<Vec<_>>()
+        };
+        for (model, named) in [("Pioneer DDJ-FLX4", [4, 5]), ("Pioneer DDJ-FLX10", [4, 1])] {
+            let request = [&[0xf0, 0, 0x40, 5, 0, 0][..], &named, &[0, 3, 1, 0xf7]].concat();
+            assert_eq!(asks(model), [request], "{model}");
+        }
     }
 
     #[test]

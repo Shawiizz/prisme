@@ -39,7 +39,7 @@ use crate::library_service::LibraryService;
 use crate::state::{lock, AppState, MirroredGuard};
 use keys::{Keys, Press};
 use prisme_actions::available::available;
-use prisme_actions::input::{Given, Input, Inputs};
+use prisme_actions::input::{stays, Given, Input, Inputs};
 use prisme_actions::lane::{follows, lane, performed_aside, takes_selection, Lane};
 use prisme_actions::moves::sets;
 use prisme_actions::perform::{Memory, PerformState};
@@ -499,13 +499,13 @@ impl Actions {
             && lock(&self.memory).moves.tells(target, input, self.now_s())
     }
 
-    /// Whether `input` only tells where a controller's fader stands: the setting of `target` goes
+    /// Whether `input` only tells where a controller's fader or switch stands: the setting of `target` goes
     /// there if it can, and nothing else comes of it.
     fn only_stands(&self, source: &Source, target: &Target, input: Input) -> bool {
         match (source, input) {
             (Source::Controller(_), Input::Stands(_)) => true,
             (Source::Controller(by), Input::Value(_)) => {
-                target.kind() == Kind::Fader && lock(&self.inputs).waits(&by.device, target)
+                stays(target) && lock(&self.inputs).waits(&by.device, target)
             }
             _ => false,
         }
