@@ -44,7 +44,9 @@ export class MiniWave {
   /** Drawn again where the canvas changes its size. */
   private draw(canvas: HTMLCanvasElement, overview: Uint8Array | null) {
     const { width, height } = fitToDevicePixels(canvas, () => this.draw(canvas, overview));
-    const ctx = canvas.getContext('2d');
+    // drawn once: in the page's own picture, not a layer apart for the screen to put together with
+    // the others, one a row
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx || width === 0 || height === 0) return;
     ctx.clearRect(0, 0, width, height);
     if (!overview) return;

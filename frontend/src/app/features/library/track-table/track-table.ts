@@ -62,6 +62,10 @@ interface Marquee {
  */
 @Component({
   selector: 'app-track-table',
+  host: {
+    '[style.--track-columns]': 'template()',
+    '[style.--track-columns-narrow]': 'narrowTemplate()',
+  },
   templateUrl: './track-table.html',
   styleUrl: './track-table.scss',
   imports: [Cover, KeyChip, MiniWave, PreviewKey, PreviewMarker, TrackMenu, TPipe, Dismiss],
@@ -81,6 +85,8 @@ export class TrackTable {
   /** The frame that reads the scroll, asked for. */
   private scrollRead = 0;
   private readonly viewHeight = signal(0);
+  /** The width the scroll bar takes from the rows (px). */
+  protected readonly barWidth = signal(0);
   /** The rows in view. */
   private readonly inView = computed(() => ({
     first: Math.floor(this.scrollTop() / rowHeight()),
@@ -208,8 +214,12 @@ export class TrackTable {
     });
     afterNextRender(() => {
       const table = this.table().nativeElement;
-      this.viewHeight.set(table.clientHeight);
-      const resized = new ResizeObserver(() => this.viewHeight.set(table.clientHeight));
+      const measure = () => {
+        this.viewHeight.set(table.clientHeight);
+        this.barWidth.set(table.offsetWidth - table.clientWidth);
+      };
+      measure();
+      const resized = new ResizeObserver(measure);
       resized.observe(table);
       destroyRef.onDestroy(() => resized.disconnect());
     });
@@ -225,15 +235,14 @@ export class TrackTable {
     });
   }
 
-  /** Scrolls the least that shows the row at `index` whole, under the column headers. */
+  /** Scrolls the least that shows the row at `index` whole. */
   private scrollTo(index: number) {
     const table = this.table().nativeElement;
-    const head = table.querySelector<HTMLElement>('.head')?.offsetHeight ?? 0;
     const top = index * rowHeight();
     if (top < table.scrollTop) {
       table.scrollTop = top;
-    } else if (head + top + rowHeight() > table.scrollTop + table.clientHeight) {
-      table.scrollTop = head + top + rowHeight() - table.clientHeight;
+    } else if (top + rowHeight() > table.scrollTop + table.clientHeight) {
+      table.scrollTop = top + rowHeight() - table.clientHeight;
     }
   }
 
@@ -290,13 +299,12 @@ export class TrackTable {
     const table = this.table().nativeElement;
     const box = table.getBoundingClientRect();
     const count = this.library.count();
-    const head = table.querySelector<HTMLElement>('.head')?.offsetHeight ?? 0;
     const inContent = (x: number, y: number) => ({
       x: Math.min(Math.max(x - box.left, 0), table.clientWidth),
-      y: Math.min(Math.max(y - box.top, head) + table.scrollTop, table.scrollHeight),
+      y: Math.min(Math.max(y - box.top, 0) + table.scrollTop, table.scrollHeight),
     });
     const start = inContent(event.clientX, event.clientY);
-    const under = start.y >= head + count * rowHeight();
+    const under = start.y >= count * rowHeight();
     if (
       event.button !== 0 ||
       count === 0 ||
@@ -312,17 +320,14 @@ export class TrackTable {
     let picked: string | null = null;
     let frame = 0;
     const follow = () => {
-      const past =
-        pointer.y < box.top + head
-          ? pointer.y - box.top - head
-          : Math.max(0, pointer.y - box.bottom);
+      const past = pointer.y < box.top ? pointer.y - box.top : Math.max(0, pointer.y - box.bottom);
       if (past) table.scrollTop += past * SCROLL_RATE;
       const end = inContent(pointer.x, pointer.y);
       this.marquee.set({ x0: start.x, y0: start.y, x1: end.x, y1: end.y });
       // the rows the frame covers, the one nearest where it started first
-      const row = (y: number) => Math.min(Math.floor((y - head) / rowHeight()), count - 1);
+      const row = (y: number) => Math.min(Math.floor(y / rowHeight()), count - 1);
       const [from, to] = [row(start.y), row(end.y)];
-      const span = end.y < head + count * rowHeight() ? `${from}:${to}` : '';
+      const span = end.y < count * rowHeight() ? `${from}:${to}` : '';
       if (span !== picked) {
         picked = span;
         void (span ? this.library.selectSpan(from, to) : this.library.clearSelection());

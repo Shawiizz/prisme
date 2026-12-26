@@ -1,36 +1,35 @@
 <div
+  class="head"
+  [style.--bar.px]="barWidth()"
+  (contextmenu)="openColumnMenu($event)"
+  [title]="'Right-click to choose the columns' | t"
+>
+  @if (library.ordered()) {
+    <button class="order" (click)="library.sortBy('order')">#{{ sortMark('order') }}</button>
+  }
+  @for (c of columns(); track c.id) {
+    @if (c.sort; as sort) {
+      <button
+        [class]="c.id"
+        (click)="library.sortBy(sort)"
+        [title]="c.id === 'pitch' ? mixTitle() : ''"
+      >
+        {{ c.id === 'pitch' ? pitchHeader() : c.header?.() }} {{ sortMark(sort) }}
+      </button>
+    } @else {
+      <span [class]="c.id">{{ c.id === 'pitch' ? pitchHeader() : c.header?.() }}</span>
+    }
+  }
+</div>
+<div
   #table
   class="table"
-  [style.--track-columns]="template()"
-  [style.--track-columns-narrow]="narrowTemplate()"
   [class.drawing]="marquee() !== null"
   (scroll)="scrolled()"
   (pointerdown)="startMarquee($event)"
   (dragover)="listDragOver($event, null)"
   (drop)="listDrop($event, null)"
 >
-  <div
-    class="head"
-    (contextmenu)="openColumnMenu($event)"
-    [title]="'Right-click to choose the columns' | t"
-  >
-    @if (library.ordered()) {
-      <button class="order" (click)="library.sortBy('order')">#{{ sortMark('order') }}</button>
-    }
-    @for (c of columns(); track c.id) {
-      @if (c.sort; as sort) {
-        <button
-          [class]="c.id"
-          (click)="library.sortBy(sort)"
-          [title]="c.id === 'pitch' ? mixTitle() : ''"
-        >
-          {{ c.id === 'pitch' ? pitchHeader() : c.header?.() }} {{ sortMark(sort) }}
-        </button>
-      } @else {
-        <span [class]="c.id">{{ c.id === 'pitch' ? pitchHeader() : c.header?.() }}</span>
-      }
-    }
-  </div>
   <div [style.height.px]="shown().before"></div>
   @for (t of shown().rows; track rowKey(t); let i = $index) {
     <div

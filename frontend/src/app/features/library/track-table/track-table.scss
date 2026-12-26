@@ -1,14 +1,16 @@
 :host {
-  display: block;
+  container: tracks / inline-size;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
 }
 // the list scrolled by the compositor on its own layer, each row laid out and painted apart:
 // the page has nothing to lay out or paint again as the rows go by, and the list moves at the
 // screen's rate (at half of it before, on a 144 Hz screen)
 .table {
-  container: tracks / inline-size;
   position: relative;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   will-change: transform;
   &.drawing {
@@ -31,14 +33,12 @@
   gap: 10px;
   padding: 0 var(--pr-space-3);
 }
+// above the list, not over it: no row goes by under it. The scroll bar's room beside it, its
+// columns are those of the rows
 .head {
-  position: sticky;
-  top: 0;
-  z-index: var(--pr-z-sticky);
+  flex: none;
   height: 28px;
-  background: var(--pr-void);
-  // the row under a header on a fraction of a pixel does not show above it
-  box-shadow: 0 -2px 0 var(--pr-void);
+  padding-right: calc(var(--pr-space-3) + var(--bar, 0px));
   border-bottom: 1px solid var(--pr-line);
   font: 600 var(--pr-size-label) / 1 var(--pr-font);
   letter-spacing: 0.08em;
