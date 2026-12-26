@@ -60,6 +60,8 @@ export interface NodeView {
   icon: NodeIcon | 'phone';
   /** Unplugged, kept for its cables. */
   ghost: boolean;
+  /** The DJ added it: theirs to take off. */
+  added: boolean;
   /** A controller that has not all its usual cables, which can be laid at once. */
   cables: boolean;
   device: DeviceKey | null;
@@ -332,6 +334,7 @@ export function viewOf(schematic: Schematic): {
         ...nodeNote(node, schematic),
         icon: PHONE && node.icon === 'computer' ? 'phone' : node.icon,
         ghost: !node.present,
+        added: node.added,
         cables: node.device?.cables ?? false,
         device,
         opens: device && node.present ? { kind: 'device', device } : null,

@@ -1129,6 +1129,8 @@
   "{from} to {to}": "{from} vers {to}",
   "No output is cabled": "Aucune sortie reliée",
   "Cable cut: {name}": "Fil coupé : {name}",
+  "Remove {name}": "Retirer {name}",
+  "Removed: {name}": "Retiré : {name}",
   "Its cables and its settings are removed.": "Ses fils et ses réglages sont supprimés.",
   "Settings of {name}": "Réglages de {name}",
   "Microphone, aux": "Micro, aux",

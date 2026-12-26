@@ -20,6 +20,7 @@ import {
   PLUGGED,
   control,
   input,
+  node,
   output,
   schematic,
   side,
@@ -445,6 +446,32 @@ describe('Connections', () => {
     button('Simulated record').click();
     await tick();
     expect(calls).toEqual([['rig_simulate', { shown: true }]]);
+  });
+
+  it('takes off what was added there, the simulated record with a way back', async () => {
+    const disc = node('simulated', [source('disc', { kind: 'simulated' })], {
+      kind: 'simulated',
+      icon: 'record',
+      column: 'left',
+      added: true,
+    });
+    const big = side('big', 'outputs', [sink('big', output('big'))], { added: true });
+    const fed: [string, string][] = [['disc', 'deckA']];
+    await open(schematic([...PLUGGED, disc, big], fed));
+    const removes = [...element().querySelectorAll('.head button')]
+      .map((b) => b.getAttribute('aria-label')!)
+      .filter((label) => label.startsWith('Remove'));
+    expect(removes).toEqual(['Remove Simulated record', 'Remove big']);
+    element().querySelector<HTMLElement>('[aria-label="Remove Simulated record"]')!.click();
+    await tick();
+    expect(calls).toEqual([['rig_simulate', { shown: false }]]);
+    const { actions } = TestBed.inject(NoticeService).shown()!;
+    actions![0].run();
+    await tick();
+    expect(calls.slice(1)).toEqual([
+      ['rig_simulate', { shown: true }],
+      laid({ kind: 'simulated' }, { kind: 'deck', deck: 0 }),
+    ]);
   });
 
   it('asks the drivers for what no card stands for, only once told to', async () => {

@@ -17,6 +17,17 @@
       <app-connection-icon name="tune" />
     </button>
   }
+  @if (n.added) {
+    <button
+      type="button"
+      class="pr-btn pr-btn--ghost pr-btn--icon pr-reach"
+      [attr.aria-label]="'Remove {name}' | t: { name: n.title }"
+      [disabled]="board.busy()"
+      (click)="board.remove(n)"
+    >
+      <app-connection-icon name="cross" />
+    </button>
+  }
 </header>
 @for (row of rows(); track $index) {
   <div class="row">

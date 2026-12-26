@@ -8,7 +8,7 @@ use prisme_audio_io::{
     Backend, CardKind, DeviceInfo, DeviceKind, Present,
 };
 use prisme_control::Model;
-use prisme_rig::{Access, Controller, Device, DeviceKey, Driver, Handle, Rig, Stream};
+use prisme_rig::{Access, Controller, Device, DeviceKey, Driver, Handle, Known, Rig, Stream};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tracing::warn;
@@ -103,8 +103,7 @@ pub fn discover(controllers: &[Plugged], rig: &Rig) -> Vec<Device> {
             model.map(|model| Plugged::of(&model, card.key.clone(), None, Access::Unopened).controller);
     }
     for known in &rig.known {
-        let added = rig.setup_of(&known.key).driver.filter(|b| known.key == key_alone(*b, &known.name));
-        if let Some(backend) = added {
+        if let Some(backend) = added_by(rig, known) {
             devices.extend(alone(backend).into_iter().find(|d| d.key == known.key));
         }
     }
@@ -115,6 +114,11 @@ pub fn discover(controllers: &[Plugged], rig: &Rig) -> Vec<Device> {
         }
     }
     devices
+}
+
+/// The driver `known`, of no card of the system, was put on the schematic by, if the DJ added it.
+pub fn added_by(rig: &Rig, known: &Known) -> Option<Backend> {
+    rig.setup_of(&known.key).driver.filter(|b| known.key == key_alone(*b, &known.name))
 }
 
 /// What the cards of a backend are, listed a moment ago: a driver may take a while to list.

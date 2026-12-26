@@ -2,6 +2,7 @@
 //! there is, with all it has, whether a cable goes to it or not. What comes into Prisme is on its
 //! left, what it can play on, on its right.
 
+use super::discovery::added_by;
 use crate::dto::{
     CableDto, CableKindDto, ColumnDto, EndDto, IconDto, JackDto, MeterDto, NodeDeviceDto, NodeDto,
     NodeKindDto, PortDto, PortStateDto, SchematicDto,
@@ -137,6 +138,7 @@ impl Drawing<'_> {
             icon,
             device: None,
             present: true,
+            added: false,
             column,
             ports: Vec::new(),
         }
@@ -167,7 +169,7 @@ impl Drawing<'_> {
     fn simulated(&self) -> NodeDto {
         let ports = vec![self.source(format!("{SIMULATED}|disc"), Source::Simulated)];
         let node = self.node(SIMULATED.into(), NodeKindDto::Simulated, IconDto::Record, ColumnDto::Left);
-        NodeDto { ports, ..node }
+        NodeDto { ports, added: true, ..node }
     }
 
     /// The channels of a side of `device`, those of a card named by the numbers they have on it.
@@ -215,7 +217,9 @@ impl Drawing<'_> {
         let there = device.controller.as_ref().is_some_and(|c| c.port.is_some());
         let usual = || self.rig.usual_cables(device, self.devices, self.decks);
         let cables = there && side == Side::Inputs && usual().iter().any(|c| c.is_valid(self.decks));
+        let mut known = self.rig.known.iter().filter(|k| k.key == device.key);
         NodeDto {
+            added: known.any(|k| added_by(self.rig, k).is_some()),
             name: device.title().into(),
             device: Some(NodeDeviceDto {
                 key: device.key.clone(),
@@ -306,7 +310,11 @@ impl Drawing<'_> {
                 match computer.filter(|_| away.computer) {
                     Some(node) => node.ports.extend(ports),
                     None if away.computer => nodes.push(self.computer(side, ports)),
-                    None => nodes.push(NodeDto { present: false, ..self.device(&away, side, ports) }),
+                    None => nodes.push(NodeDto {
+                        present: false,
+                        added: false,
+                        ..self.device(&away, side, ports)
+                    }),
                 }
             }
         }
@@ -401,6 +409,7 @@ pub fn forget_places(rig: &mut Rig, device: &DeviceKey) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use prisme_audio_io::Backend;
     use prisme_rig::testing::{card, controller, of_the_computer, stream};
     use prisme_rig::{plan, Problem};
 
@@ -652,9 +661,27 @@ mod tests {
 
     #[test]
     fn the_simulated_record_is_there_once_asked_for_or_cabled() {
-        let shown = |rig: &Rig| drawn(rig, &[]).nodes.iter().any(|n| n.kind == NodeKindDto::Simulated);
+        let shown =
+            |rig: &Rig| drawn(rig, &[]).nodes.iter().any(|n| n.kind == NodeKindDto::Simulated && n.added);
         assert!(!shown(&Rig::default()));
         assert!(shown(&Rig { simulated: true, ..Rig::default() }));
         assert!(shown(&rig([(Source::Simulated, Sink::Deck { deck: 0 })])));
+    }
+
+    #[test]
+    fn a_driver_of_no_card_is_the_djs_to_take_off() {
+        let driver = Device { key: DeviceKey::new("asio:big"), ..card("Big", 2, 0) };
+        let devices = [card("umc", 2, 0), driver];
+        let mut rig = Rig::default();
+        rig.observe(&devices);
+        rig.set_driver(&devices[0].key, Some(Backend::Asio));
+        rig.set_driver(&devices[1].key, Some(Backend::Asio));
+        let added = |rig: &Rig| {
+            let nodes = drawn(rig, &devices).nodes;
+            nodes.into_iter().filter(|n| n.added).map(|n| n.name).collect::<Vec<_>>()
+        };
+        assert_eq!(added(&rig), ["Big"], "a card of the system stays, whatever its driver");
+        rig.forget(&devices[1].key);
+        assert!(added(&rig).is_empty());
     }
 }

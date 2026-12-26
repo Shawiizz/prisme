@@ -439,6 +439,23 @@ export class PatchBoard {
     return this.rig.cable(device);
   }
 
+  /** A card the DJ added, off the page: a device is forgotten, the simulated record goes with its
+   * cables, and a word that gives them back. */
+  async remove({ device, title, sources }: NodeView) {
+    if (device) return this.forget(device, title);
+    const own = new Set(sources.map((port) => port.id));
+    const cables = this.view().cables.filter((c) => own.has(c.from));
+    if (!(await this.rig.simulate(false))) return;
+    const back = async () => {
+      if (!(await this.rig.simulate(true))) return;
+      for (const { cable } of cables) await this.rig.connect(cable.from, cable.to);
+    };
+    this.notices.show({
+      text: t('Removed: {name}', { name: title }),
+      actions: [{ label: t('Undo'), run: () => void back() }],
+    });
+  }
+
   /** `device` forgotten once the DJ is sure: its cables and its settings go with it. */
   async forget(device: DeviceKey, name: string) {
     const sure = await this.confirm.ask({

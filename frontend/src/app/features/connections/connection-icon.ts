@@ -13,7 +13,8 @@ export type IconName =
   | 'tune'
   | 'plus'
   | 'back'
-  | 'check';
+  | 'check'
+  | 'cross';
 
 /** The sign of a node, of an item of the menu that adds, or of a key of the screen. */
 @Component({
@@ -80,6 +81,9 @@ export type IconName =
         }
         @case ('check') {
           <path d="M4 10.5l4 4 8-9" />
+        }
+        @case ('cross') {
+          <path d="M5 5l10 10M15 5L5 15" />
         }
       }
     </svg>

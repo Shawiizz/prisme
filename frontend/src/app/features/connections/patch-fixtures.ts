@@ -82,6 +82,7 @@ export function node(
     icon: 'card',
     device: null,
     present: true,
+    added: false,
     column: 'right',
     position: null,
     ports,

@@ -2356,6 +2356,10 @@ export type SchematicNode = {
    * Plugged in: else the node is a ghost, kept for its cables.
    */
   present: boolean;
+  /**
+   * The DJ added it: theirs to take off.
+   */
+  added: boolean;
   column: NodeColumn;
   /**
    * Where the DJ put it, if they did.

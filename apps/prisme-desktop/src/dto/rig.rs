@@ -133,6 +133,8 @@ pub struct NodeDto {
     pub device: Option<NodeDeviceDto>,
     /// Plugged in: else the node is a ghost, kept for its cables.
     pub present: bool,
+    /// The DJ added it: theirs to take off.
+    pub added: bool,
     pub column: ColumnDto,
     /// Where the DJ put it, if they did.
     pub position: Option<Position>,
