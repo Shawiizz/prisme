@@ -188,9 +188,10 @@ app-menubar {
       background: var(--pr-raise-2);
       color: var(--pr-text);
     }
+    // as on every window of Windows, in every theme
     &.close:hover {
-      background: var(--pr-alert);
-      color: var(--pr-on-light);
+      background: #c42b1c;
+      color: #fff;
     }
   }
 }
