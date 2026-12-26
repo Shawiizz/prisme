@@ -2,8 +2,8 @@
   display: contents;
 }
 
-// the waves: A's whole track, the two decks' zoom one against the other, B's whole track; they
-// take a third of what the console leaves, the library the rest
+// the waves: the whole tracks of the first decks, the zoom of each deck one against the other, the
+// whole tracks of the last; they take a third of what the console leaves, the library the rest
 .waves {
   --over: 28px;
   --least: 158px;
@@ -13,18 +13,41 @@
   min-height: var(--least);
   max-height: var(--most);
   display: grid;
-  grid-template-rows: var(--over) minmax(0, 1fr) minmax(0, 1fr) var(--over);
+  grid-template-rows: var(--over) repeat(var(--zooms), minmax(0, 1fr)) var(--over);
   background: var(--pr-void);
   // the whole tracks put away: the zooms take their room
   &.flat {
     --least: 102px;
     --most: 284px;
-    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--zooms), minmax(0, 1fr));
+  }
+  // four decks: nearly half of what the console leaves
+  &.stacked {
+    --over: 22px;
+    --least: 204px;
+    --most: 420px;
+    flex-grow: 0.8;
+    &.flat {
+      --least: 160px;
+      --most: 376px;
+    }
+  }
+}
+.overs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  min-height: 0;
+  .lane + .lane {
+    border-left: 1px solid var(--pr-line-2);
   }
 }
 // on a screen of their own the waves take all the height there is
 :host(.apart) .waves {
   --over: clamp(40px, 6.5vh, 72px);
+  &.stacked {
+    --over: clamp(28px, 5vh, 56px);
+  }
   flex: 1 1 0;
   max-height: none;
 }
@@ -39,15 +62,32 @@
   }
   &.over {
     border-block: 1px solid var(--pr-line-soft);
-    .pr-tile {
-      position: absolute;
-      top: 50%;
-      left: 5px;
-      z-index: 1;
-      width: 14px;
-      height: 14px;
-      font-size: 9px;
-      transform: translateY(-50%);
+  }
+  .pr-tile {
+    position: absolute;
+    top: 50%;
+    left: 5px;
+    z-index: 1;
+    width: 14px;
+    height: 14px;
+    font-size: 9px;
+    transform: translateY(-50%);
+  }
+  button.pr-tile {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    font-size: 12px;
+    cursor: pointer;
+    &:not(.pr-tile--outline) {
+      border: 0;
+    }
+    &.pr-tile--outline {
+      background: var(--pr-void);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--pr-light);
+      outline-offset: 2px;
     }
   }
   &.dropping {

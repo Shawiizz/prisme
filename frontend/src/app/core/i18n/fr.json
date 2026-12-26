@@ -1163,5 +1163,6 @@
   "trans {beats}": "trans {beats}",
   "vinyl brake {beats}": "frein vinyle {beats}",
   "{model} cabled": "{model} relié",
-  "Recommended cables": "Branchement recommandé"
+  "Recommended cables": "Branchement recommandé",
+  "Show the controls of deck {deck}": "Afficher les commandes du deck {deck}"
 }

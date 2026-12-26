@@ -1,32 +1,50 @@
 @let a = first();
 @let b = second();
 @if (!wavesElsewhere()) {
-  <section class="waves" [class.flat]="!view.overviews()">
-    @if (a !== undefined) {
-      @if (view.overviews()) {
-        <div class="lane over" [appDeckDropTarget]="a">
-          <span class="pr-tile">{{ letter(a) }}</span>
-          <app-deck-waveform [deck]="a" part="overview" />
-        </div>
-      }
-      <div class="lane" [appDeckDropTarget]="a">
-        <app-deck-waveform [deck]="a" part="zoom" />
+  <section
+    class="waves"
+    [class.flat]="!view.overviews()"
+    [class.stacked]="stacked()"
+    [style.--zooms]="layer.all().length"
+  >
+    @if (view.overviews()) {
+      <ng-container [ngTemplateOutlet]="overs" [ngTemplateOutletContext]="{ $implicit: above() }" />
+    }
+    @for (deck of layer.all(); track deck) {
+      <div class="lane" [appDeckDropTarget]="deck">
+        <app-deck-waveform [deck]="deck" part="zoom" />
+        @if (stacked()) {
+          @let shown = decks().includes(deck);
+          <button
+            class="pr-tile"
+            [class.pr-tile--outline]="!shown"
+            [attr.aria-pressed]="shown"
+            [title]="'Show the controls of deck {deck}' | t: { deck: letter(deck) }"
+            [attr.aria-label]="'Show the controls of deck {deck}' | t: { deck: letter(deck) }"
+            (click)="layer.show(deck)"
+          >
+            {{ letter(deck) }}
+          </button>
+        }
       </div>
     }
-    @if (b !== undefined) {
-      <div class="lane" [appDeckDropTarget]="b">
-        <app-deck-waveform [deck]="b" part="zoom" />
-      </div>
-      @if (view.overviews()) {
-        <div class="lane over" [appDeckDropTarget]="b">
-          <span class="pr-tile">{{ letter(b) }}</span>
-          <app-deck-waveform [deck]="b" part="overview" />
-        </div>
-      }
+    @if (view.overviews()) {
+      <ng-container [ngTemplateOutlet]="overs" [ngTemplateOutletContext]="{ $implicit: below() }" />
     }
     <div class="moved"><app-setting-moved /></div>
   </section>
 }
+
+<ng-template #overs let-decks>
+  <div class="overs">
+    @for (deck of decks; track deck) {
+      <div class="lane over" [appDeckDropTarget]="deck">
+        <span class="pr-tile">{{ letter(deck) }}</span>
+        <app-deck-waveform [deck]="deck" part="overview" />
+      </div>
+    }
+  </div>
+</ng-template>
 
 @if (apart() !== 'waves') {
   <section class="console" [class.no-mixer]="!view.mixer()">

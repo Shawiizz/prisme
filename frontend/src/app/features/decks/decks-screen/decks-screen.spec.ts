@@ -1,6 +1,8 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, Directive, booleanAttribute, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { DecksContent } from '../../../core/models/backend';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { LayerService } from '../../../core/services/layer.service';
 import { PreferencesService } from '../../../core/services/preferences.service';
 import { ScreensService } from '../../../core/services/screens.service';
@@ -68,12 +70,17 @@ describe('DecksScreen', () => {
   async function shown(
     apart: DecksContent | null = null,
     screen: { open: boolean; content: DecksContent } = { open: false, content: 'wavesAndDecks' },
+    all = [0, 1],
   ) {
+    const show = vi.fn();
+    const layer = { decks: signal([0, 1]), all: signal(all), count: signal(all.length / 2), show };
     const { DecksScreen } = await import('./decks-screen');
     TestBed.overrideComponent(DecksScreen, {
       set: {
         imports: [
           DropTargetStub,
+          NgTemplateOutlet,
+          TPipe,
           WaveformStub,
           MovedStub,
           MixerStub,
@@ -86,7 +93,7 @@ describe('DecksScreen', () => {
     });
     TestBed.configureTestingModule({
       providers: [
-        { provide: LayerService, useValue: { decks: signal([0, 1]) } },
+        { provide: LayerService, useValue: layer },
         { provide: ScreensService, useValue: { open: signal(screen.open) } },
         {
           provide: PreferencesService,
@@ -103,7 +110,7 @@ describe('DecksScreen', () => {
       TestBed.inject(ViewService).toggle(part);
       fixture.detectChanges();
     };
-    return { element, count, hide };
+    return { element, count, hide, show };
   }
 
   it('shows the two decks around the mixer, with the whole tracks, the stems and the pads', async () => {
@@ -122,6 +129,20 @@ describe('DecksScreen', () => {
     expect(count('.lane.over')).toBe(0);
     expect(count('.lane')).toBe(2);
     expect(element.querySelector('.waves')?.classList).toContain('flat');
+  });
+
+  it('stacks the waves of four decks, the letter of each bringing its controls', async () => {
+    const { element, count, show } = await shown(null, undefined, [0, 1, 2, 3]);
+    const letters = (selector: string) =>
+      [...element.querySelectorAll(selector)].map((e) => e.textContent?.trim()).join('');
+    expect(letters('.lane:not(.over) .pr-tile')).toBe('ABCD');
+    expect(
+      [...element.querySelectorAll('.overs')].map((o) => o.textContent?.replace(/\s/g, '')),
+    ).toEqual(['AB', 'CD']);
+    expect(letters('.lane:not(.over) .pr-tile--outline')).toBe('CD');
+    expect(count('app-deck-head')).toBe(2);
+    element.querySelector<HTMLButtonElement>('.lane:not(.over) .pr-tile--outline')!.click();
+    expect(show).toHaveBeenCalledWith(2);
   });
 
   it('puts the stems and the pads away without touching the platters', async () => {
