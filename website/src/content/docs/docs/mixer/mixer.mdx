@@ -18,7 +18,8 @@ all-in-one controller, a single sound card, or a phone.
 | --- | --- | --- |
 | Outputs | Deck A on 1-2, deck B on 3-4 (C and D on 5-6 and 7-8 if the device has them) | The master on 1-2, the headphones and the booth on pairs of their own |
 | On the screen | The column between the decks shows a meter per deck, the level sent to its outputs, and no control | The column holds a channel per deck, the crossfader and the headphones knobs |
-| EQ, trim, filter, faders | On your mixer | In Prisme |
+| Faders, crossfader | On your mixer | In Prisme |
+| Trim, EQ, unit of effects | On your mixer; in Prisme too once a controller [drives its mixer](#a-controller-beside-a-hardware-mixer) | In Prisme |
 | Effects, stems, sampler, auto gain | In Prisme, before the outputs | In Prisme |
 | Headphones | On your mixer; Prisme's own only for the [preview](/docs/mixer/headphones/#the-preview-player) | Prisme's [headphones](/docs/mixer/headphones/) |
 | Microphone, aux line, booth, Auto DJ, recording the master | No | Yes |
@@ -27,6 +28,13 @@ Your cables say which of the two it is (see [Outputs per deck or software mixer]
 
 - **Deck A alone**, **Deck B alone** cabled to outputs of their own, **Master** and **Booth** to nothing: a hardware mixer. Prisme's mixer leaves the screen.
 - **Master** cabled: Prisme mixes.
+
+### A controller beside a hardware mixer
+
+Cable the **Faders and knobs** of a controller to **Mixing** while your own mixer mixes: its trims,
+its EQ, its filters and its effects act on each deck, before the outputs, and Prisme's mixer shows
+them. The faders and the crossfader stay those of your mixer: the controller's do nothing. A trim or an
+EQ band turned down on the controller is turned down in what your mixer receives.
 
 An all-in-one controller with no mixer of its own (a DDJ-SB2, an Inpulse) only sends what its
 faders, crossfader and trims do: cable its **Faders and knobs** to **Mixing** for them to drive
