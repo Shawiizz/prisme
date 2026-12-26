@@ -59,11 +59,6 @@ impl Pairs {
     pub fn is_empty(self) -> bool {
         self.iter().next().is_none()
     }
-
-    /// Whether a pair shares a channel with the pair starting at `first`.
-    pub fn touches(self, first: usize) -> bool {
-        self.iter().any(|pair| pair < first + 2 && first < pair + 2)
-    }
 }
 
 impl Default for Pairs {
@@ -124,17 +119,6 @@ impl OutputRouting {
         } else {
             MixMode::External
         }
-    }
-
-    /// The pairs the preview is played on with `decks` decks: the headphones', but those that
-    /// share an output with what the audience hears (the master, or a deck to an external
-    /// mixer).
-    pub fn preview_outputs(&self, decks: usize) -> Pairs {
-        let heard = |first: usize| {
-            self.master.touches(first)
-                || self.decks[..decks.min(MAX_DECKS)].iter().any(|d| d.direct.touches(first))
-        };
-        Pairs::of(self.headphones.iter().filter(|&first| !heard(first)))
     }
 }
 
@@ -472,12 +456,10 @@ impl Mixer {
     }
 
     /// Adds the preview (stereo, interleaved) to the headphones, at their level, whether the
-    /// decks go through the software mixer or not; not on a pair that shares an output with what
-    /// the audience hears.
-    pub(crate) fn add_preview(&self, audio: &[f32], decks: usize, out: &mut [f32], out_channels: usize) {
-        let pairs = self.routing.preview_outputs(decks);
+    /// decks go through the software mixer or not.
+    pub(crate) fn add_preview(&self, audio: &[f32], out: &mut [f32], out_channels: usize) {
         let (headphones, frames) = (self.headphones, audio.len() / 2);
-        add_pairs_with(audio, out, out_channels, pairs, |i| [headphones.at(i, frames); 2]);
+        add_pairs_with(audio, out, out_channels, self.routing.headphones, |i| [headphones.at(i, frames); 2]);
     }
 
     /// The master of the software mixer for the block just finished (silence in
@@ -758,38 +740,11 @@ mod tests {
     }
 
     #[test]
-    fn the_preview_never_shares_an_output_with_what_the_audience_hears() {
-        let software = |headphones: Option<usize>| OutputRouting {
-            headphones: headphones.map_or(Pairs::NONE, Pairs::one),
-            ..OutputRouting::default()
-        };
-        let external = |headphones: usize| {
-            OutputRouting::external([Some(0), Some(2), Some(4), Some(6)], Pairs::one(headphones))
-        };
-        let preview =
-            |routing: OutputRouting, decks| routing.preview_outputs(decks).iter().collect::<Vec<_>>();
-        assert_eq!(preview(software(Some(2)), 2), [2]);
-        assert!(preview(software(Some(0)), 2).is_empty(), "on the master");
-        assert!(preview(software(Some(1)), 2).is_empty(), "half on it");
-        assert!(preview(software(None), 2).is_empty());
-        assert!(preview(external(2), 2).is_empty(), "deck B's pair");
-        assert_eq!(preview(external(4), 2), [4]);
-        assert!(preview(external(4), 4).is_empty(), "deck C's pair");
-        let both = OutputRouting { headphones: Pairs::of([2, 6]), ..OutputRouting::default() };
-        assert_eq!(preview(both, 2), [2, 6], "each pair of the headphones that is apart");
-        let shared = OutputRouting { master: Pairs::of([0, 6]), headphones: Pairs::of([2, 6]), ..both };
-        assert_eq!(preview(shared, 2), [2], "one of them is on the master");
-    }
-
-    #[test]
     fn pairs_keep_each_pair_once_and_the_first_few() {
         assert_eq!(Pairs::of([2, 2, 4]).iter().collect::<Vec<_>>(), [2, 4]);
         assert_eq!(Pairs::of((0..=FANOUT).map(|n| 2 * n)).iter().count(), FANOUT);
         assert!(Pairs::NONE.is_empty() && Pairs::of([]).is_empty());
         assert!(Pairs::of([usize::MAX, 70_000]).is_empty(), "channels out of any device's reach");
-        let pairs = Pairs::of([2, 6]);
-        assert!(pairs.touches(2) && pairs.touches(1) && pairs.touches(3) && pairs.touches(6));
-        assert!(!pairs.touches(0) && !pairs.touches(4) && !pairs.touches(8));
     }
 
     #[test]

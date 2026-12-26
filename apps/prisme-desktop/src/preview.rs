@@ -102,7 +102,7 @@ impl Previews {
     fn start(&self, app: &AppHandle, path: PathBuf) -> AppResult<()> {
         let id = self.asked.fetch_add(1, Ordering::SeqCst) + 1;
         let state = app.state::<AppState>();
-        state.preview_output()?;
+        state.check_headphones()?;
         lock(&state.preview).opening = Some(path.display().to_string());
         let resume = self.resumed(&path);
         let opened = self.open(app, &state, id, path, resume);

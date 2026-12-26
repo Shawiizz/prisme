@@ -1106,7 +1106,7 @@
   "Looking for the drivers…": "Recherche des pilotes…",
   "No other driver": "Aucun autre pilote",
   "Recording": "Enregistrement",
-  "No headphones of their own to preview in: cable them in the connections": "Pas de casque à part pour la pré-écoute : reliez-le dans les branchements",
+  "The headphones go to no output: cable them in the connections": "Le casque n'est relié à aucune sortie : reliez-le dans les branchements",
   "Slowest period: {us} µs. Choose a more stable setting for the card in the connections.": "Période la plus lente : {us} µs. Choisissez un réglage plus stable de la carte dans les branchements.",
   "The Auto DJ fades with the software mixer: choose it in the connections": "L'Auto DJ fond avec la table de mixage logicielle : choisissez-la dans les branchements",
   "The card {card} was not allowed: cable it again in the connections": "La carte {card} n'a pas été autorisée : câblez-la de nouveau dans les branchements",

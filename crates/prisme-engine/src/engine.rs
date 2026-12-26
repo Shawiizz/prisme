@@ -242,9 +242,9 @@ impl Engine {
             self.master_peaks[0] = self.master_peaks[0].max(frame[0].abs());
             self.master_peaks[1] = self.master_peaks[1].max(frame[1].abs());
         }
-        // after the recording and the meter: the audience never hears it
+        // after the recording and the meter: it is no part of the master
         let (preview, ended) = self.preview.render(frames, rate);
-        self.mixer.add_preview(preview, self.decks.len(), out, out_ch);
+        self.mixer.add_preview(preview, out, out_ch);
         if let Some(track) = ended {
             self.discard(Garbage::Track(track));
         }

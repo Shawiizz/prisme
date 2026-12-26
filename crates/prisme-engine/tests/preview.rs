@@ -1,4 +1,4 @@
-//! The preview: a track of the library heard in the headphones alone, never by the audience.
+//! The preview: a track of the library heard where the headphones go, never in the master.
 
 mod common;
 
@@ -64,11 +64,17 @@ fn with_an_external_mixer_it_takes_a_pair_no_deck_uses() {
 }
 
 #[test]
-fn on_a_deck_pair_of_an_external_mixer_it_is_heard_nowhere() {
-    let mut rig = rig(4, MixMode::External, Some(2));
-    preview(&mut rig, 1, 0.5, 0.0);
-    rig.run(0.05);
-    assert_frame(rig.output_frame(), &[0.0; 4]);
+fn headphones_on_the_output_of_the_master_or_of_a_deck_play_it_there() {
+    let mut software = rig(2, MixMode::Internal, Some(0));
+    preview(&mut software, 1, 0.5, 0.0);
+    software.run(0.05);
+    assert_frame(software.output_frame(), &[0.5, 0.5]);
+    assert_eq!(software.controller.status().main_peak, 0.0, "not on the main meter");
+
+    let mut external = rig(4, MixMode::External, Some(2));
+    preview(&mut external, 1, 0.5, 0.0);
+    external.run(0.05);
+    assert_frame(external.output_frame(), &[0.0, 0.0, 0.5, 0.5]);
 }
 
 #[test]

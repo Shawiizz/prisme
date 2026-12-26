@@ -53,7 +53,7 @@ pub enum AppError {
     AlreadyRecording,
     #[error("your own mixer mixes: the master of Prisme plays nothing to record")]
     SilentMaster,
-    #[error("no headphones of their own to preview in: choose their outputs in the settings")]
+    #[error("the headphones go to no output: cable them in the connections")]
     NoPreviewOutput,
     #[error("nothing to record without asking: choose the inputs of your mixer in the Rec menu")]
     NoRecordSource,

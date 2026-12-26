@@ -6,7 +6,7 @@ import { EngineService } from './engine.service';
 import { RigService } from './rig.service';
 
 /**
- * The preview: a track of the library heard in the headphones alone before it goes on a deck,
+ * The preview: a track of the library heard in the headphones before it goes on a deck,
  * from one of its key points. The backend previews the selected track (`library.preview`) or
  * one the screen names (a press again on it goes to its next key point), and tells what it previews with the engine's state; the engine stops it at the
  * end of the track, when the track is loaded on a deck, or when the audio restarts, and the
@@ -32,7 +32,7 @@ export class PreviewService {
     const status = this.status();
     return status ? shareOf(status.positionS, status.durationS) : null;
   });
-  /** The headphones are apart from what the audience hears: a preview can be heard. */
+  /** The headphones play somewhere: a preview can be heard. */
   readonly heard = computed(() => this.engine.audioRunning() && this.rig.headphones());
 
   constructor() {

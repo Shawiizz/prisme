@@ -1032,18 +1032,15 @@ impl AppState {
         lock(&self.session).as_ref().map_or_else(OutputRouting::default, |s| s.resolved.routing)
     }
 
-    /// The first output the preview is heard on: the headphones, on the running device, if
-    /// they are apart from what the audience hears.
-    pub fn preview_output(&self) -> AppResult<usize> {
+    /// Fails while a preview would be heard nowhere: the audio stopped, or the headphones on no
+    /// output of what it plays on.
+    pub fn check_headphones(&self) -> AppResult<()> {
         let session = lock(&self.session);
         let session = session.as_ref().ok_or(AppError::AudioNotRunning)?;
-        session
-            .resolved
-            .routing
-            .preview_outputs(session.info.decks)
-            .iter()
-            .next()
-            .ok_or(AppError::NoPreviewOutput)
+        if session.resolved.routing.headphones.is_empty() {
+            return Err(AppError::NoPreviewOutput);
+        }
+        Ok(())
     }
 
     /// Commands that put the master's balance, the booth and the live sources as the DJ left

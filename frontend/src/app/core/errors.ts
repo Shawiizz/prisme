@@ -34,8 +34,7 @@ const TEXTS: { [C in Code]: (e: Of<C>) => string } = {
   alreadyRecording: () => t('Already recording'),
   silentMaster: () =>
     t('Your own mixer mixes: the master of Prisme plays nothing. Record the inputs of your mixer'),
-  noPreviewOutput: () =>
-    t('No headphones of their own to preview in: cable them in the connections'),
+  noPreviewOutput: () => t('The headphones go to no output: cable them in the connections'),
   noRecordSource: () =>
     t('Nothing to record: in the connections, cable the output of your mixer to Recording'),
   deckPlays: (e) =>
