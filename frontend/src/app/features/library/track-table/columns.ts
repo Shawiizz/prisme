@@ -136,7 +136,7 @@ export const COLUMNS: readonly Column[] = [
     id: 'plays',
     name: () => t('Plays'),
     header: () => t('Plays'),
-    width: '52px',
+    width: '68px',
     sort: 'plays',
     wide: true,
     large: true,
@@ -151,7 +151,7 @@ export const COLUMNS: readonly Column[] = [
   },
   {
     id: 'wave',
-    name: () => t('Waveform'),
+    name: () => t('Overview'),
     header: () => t('Overview'),
     width: 'minmax(120px, 1fr)',
     wide: true,

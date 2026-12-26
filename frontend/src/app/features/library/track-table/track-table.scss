@@ -66,7 +66,7 @@
   > span {
     white-space: nowrap;
   }
-  :is(.year, .bpm, .pitch, .plays, .order) {
+  :is(.year, .bpm, .pitch, .duration, .plays, .order) {
     text-align: right;
   }
   // bars the analysis is unsure of
