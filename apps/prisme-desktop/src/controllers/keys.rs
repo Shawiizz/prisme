@@ -9,7 +9,7 @@ use crate::actions::{Gesture, Host, Moved, Source};
 use crate::dto::UiActionDto;
 use crate::state::lock;
 use prisme_actions::hold::{Pressed, Release, Timing};
-use prisme_actions::input::Input;
+use prisme_actions::input::{stays, Input};
 use prisme_control::hid::Read;
 use prisme_control::{Control, Event, FaderSet, Hold, Mapping, Owner, Reader, Target, TargetId};
 use std::time::{Duration, Instant};
@@ -124,6 +124,9 @@ impl Controllers {
         let mut reader = lock(&self.reader);
         let mappings = lock(&self.mappings);
         let (mapping, value) = reader.read(&mappings, device, event)?;
+        if mapping.target.target().is_some_and(stays) && reader.stands_still(device, mapping) {
+            return None;
+        }
         if let (Some(Target::Shift(_)), Some(alone)) = (mapping.target.target(), &mapping.alone) {
             // a shift let go alone
             return driven(vec![Action::press(alone, 1.0), Action::press(alone, 0.0)]);

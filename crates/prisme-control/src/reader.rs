@@ -5,7 +5,7 @@ use crate::mapping::{Encoding, Mapping, Mappings, Modes, ProfileControl, Shifts}
 use crate::message::{Control, Event};
 use crate::target::Target;
 use crate::wires::Wires;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::LazyLock;
 
 /// What an encoder's steps add up to short of a whole step, carried on to its next.
@@ -37,6 +37,8 @@ struct DeviceReader {
     /// What each control last sent, whatever it drove then: where the faders, the knobs and the
     /// switches stand.
     told: HashMap<Control, u16>,
+    /// The controls that last told the value they had told before.
+    still: HashSet<Control>,
     coarse: HashMap<Control, u16>,
     shifts: Shifts,
     /// The shift key held with an action for being let go alone, while no other control moved
@@ -75,7 +77,21 @@ impl Seen<'_> {
 impl Reader {
     /// Keeps what `event` of `device` tells: where its control stands, if it is one that stays.
     pub fn tell(&mut self, device: &str, event: Event) {
-        self.device(device).told.insert(event.control, event.raw);
+        let reader = self.device(device);
+        if reader.told.insert(event.control, event.raw) == Some(event.raw) {
+            reader.still.insert(event.control);
+        } else {
+            reader.still.remove(&event.control);
+        }
+    }
+
+    /// Whether `mapping`, a control of `device` that has a place, tells again the one it told last: it
+    /// was asked where it stands, or sends it now and then, and nobody moved it.
+    pub fn stands_still(&self, device: &str, mapping: &ProfileControl) -> bool {
+        let still = |control| self.devices.get(device).is_some_and(|d| d.still.contains(&control));
+        let has_a_place =
+            !mapping.encoding.is_relative() && (!mapping.control.is_key() || mapping.on_value.is_some());
+        has_a_place && still(mapping.control) && mapping.fine_control().is_none_or(still)
     }
 
     /// Where the controls of `device` stand, as they last told it, for the targets `wanted` that

@@ -880,6 +880,12 @@ fn a_flx4_asked_where_its_controls_stand_takes_every_setting_there() {
     answer();
     flx4.catch_up();
     assert_eq!((decks()[0].strip.trim, decks()[1].strip.trim), (middle, 0.0));
+    assert_eq!(told(bench), Vec::<String>::new(), "no knob was turned since either");
+    flx4.stands(FLX4_LOW, 20);
+    assert_eq!(told(bench), ["action-done"], "this one was");
+    let low = decks()[0].strip.eq[0];
+    flx4.send(&[FLX4_LOW[0], FLX4_LOW[1] + 32, 90]);
+    assert!(decks()[0].strip.eq[0] > low, "by its fine half alone");
 }
 
 /// Everything a FLX4 lays on a deck and the mixer, as [`standing`] reads it.
