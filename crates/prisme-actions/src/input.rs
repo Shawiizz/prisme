@@ -2,6 +2,7 @@
 //! encoder's steps below one add up, an encoder on a fader's action moves it from where it
 //! stands. Two controllers on one action each pick it up on their own.
 
+use crate::knobs::home;
 use crate::switch::Switch;
 use crate::view::band_index;
 use prisme_control::{
@@ -11,6 +12,8 @@ use std::collections::HashMap;
 
 /// How far a step of an encoder moves a fader's action when its profile does not say.
 const ENCODER_STEP: f32 = 1.0 / 64.0;
+/// A knob this close to where it rests is there.
+const AT_HOME: f32 = 1e-5;
 
 /// What a control gives its action.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -42,6 +45,20 @@ impl Input {
             Input::Value(value) | Input::Set(value) | Input::Stands(value) => value,
             Input::Steps { steps, .. } => steps,
         }
+    }
+}
+
+/// Where an encoder turned by `travel` takes a knob from `at`: within its travel, and stopped at
+/// `home` on its way past it, as by the notch of a knob that has one.
+fn turned(at: f32, travel: f32, home: Option<f32>) -> f32 {
+    let to = (at + travel).clamp(0.0, 1.0);
+    let Some(home) = home else { return to };
+    let (before, after) = (at - home, to - home);
+    let passes = before.abs() > AT_HOME && before * after < 0.0;
+    if passes || after.abs() <= AT_HOME {
+        home
+    } else {
+        to
     }
 }
 
@@ -105,9 +122,8 @@ impl Inputs {
         heard: bool,
     ) -> Option<Given> {
         match input {
-            Input::Steps { steps, step } if target.kind() != Kind::Encoder => {
-                position.map(|at| Given::Value((at + steps * step.unwrap_or(ENCODER_STEP)).clamp(0.0, 1.0)))
-            }
+            Input::Steps { steps, step } if target.kind() != Kind::Encoder => position
+                .map(|at| Given::Value(turned(at, steps * step.unwrap_or(ENCODER_STEP), home(target)))),
             Input::Steps { steps, .. } => {
                 let whole = self.memory(device, target).steps.whole(steps);
                 (whole != 0).then_some(Given::Steps(whole))
@@ -461,6 +477,34 @@ mod tests {
             "within its travel"
         );
         assert_eq!(turn("deck1.play", 1.0, None, None), None);
+    }
+
+    #[test]
+    fn an_encoder_stops_a_knob_at_its_centre_wherever_it_comes_from() {
+        let mut inputs = Inputs::default();
+        let mut turn = |id, at, steps: f32| {
+            let input = Input::Steps { steps, step: Some(0.04) };
+            match inputs.resolve("DDJ", &target(id), input, Some(at), true) {
+                Some(Given::Value(to)) => to,
+                given => panic!("{given:?}"),
+            }
+        };
+        for id in ["deck1.filter", "deck1.trim", "deck1.eq.low", "mixer.balance"] {
+            for way in [-1.0, 1.0] {
+                // to its end and past it, then back
+                let end = (0..14).fold(0.5, |at, _| turn(id, at, way));
+                assert_eq!(end, 0.5 + 0.5 * way);
+                let back: Vec<f32> = (0..14)
+                    .scan(end, |at, _| {
+                        *at = turn(id, *at, -way);
+                        Some(*at)
+                    })
+                    .collect();
+                assert_eq!(back[12], 0.5, "{id}: {back:?}");
+                assert!((back[13] - (0.5 - 0.04 * way)).abs() < 1e-6, "{id} goes on: {back:?}");
+            }
+        }
+        assert!((turn("deck1.volume", 0.52, -1.0) - 0.48).abs() < 1e-6, "a fader has no centre");
     }
 
     /// A controller's fader sending each of `values` in turn to the setting of `state`,

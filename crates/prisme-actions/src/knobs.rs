@@ -55,14 +55,33 @@ pub struct MixerKnobs {
 
 const CENTRE: f32 = 0.5;
 
-fn at(target: Target, view: &View) -> f32 {
-    position(&target, view).unwrap_or(CENTRE)
+/// Where the knob or the fader of `target` rests on the screen, from 0 to 1: where a double click
+/// puts it back, and where an encoder turning past it stops.
+pub fn home(target: &Target) -> Option<f32> {
+    match target {
+        Target::Deck(_, DeckAction::Trim | DeckAction::Eq(_) | DeckAction::Filter)
+        | Target::Mixer(MixerAction::Crossfader | MixerAction::Balance) => Some(CENTRE),
+        Target::Mixer(MixerAction::CueMix) => Some(0.0),
+        Target::Mixer(MixerAction::Headphones) => Some(headphone_knob(1.0)),
+        Target::Mixer(MixerAction::Main | MixerAction::Booth) => Some(1.0),
+        Target::Mixer(MixerAction::Mic | MixerAction::Aux) => Some(live_knob(1.0)),
+        _ => None,
+    }
+}
+
+/// The knob of `target` in `view`, which reads `reads`.
+fn knob(target: Target, view: &View, reads: Readout) -> Knob {
+    Knob { at: at(&target, view), reads, home: home(&target).unwrap_or(CENTRE) }
+}
+
+fn at(target: &Target, view: &View) -> f32 {
+    position(target, view).unwrap_or(CENTRE)
 }
 
 /// The knobs of `deck`'s channel in `view`.
 pub fn strip(view: &View, deck: usize) -> StripKnobs {
     let strip = view.decks[deck].strip;
-    let knob = |action, reads| Knob { at: at(Target::Deck(deck, action), view), reads, home: CENTRE };
+    let knob = |action, reads| knob(Target::Deck(deck, action), view, reads);
     StripKnobs {
         trim: knob(DeckAction::Trim, Readout::db(strip.trim)),
         eq: [Band::Low, Band::Mid, Band::High]
@@ -74,16 +93,16 @@ pub fn strip(view: &View, deck: usize) -> StripKnobs {
 /// The knobs of the mixer in `view`.
 pub fn mixer(view: &View) -> MixerKnobs {
     let mixer = &view.mixer;
-    let knob = |action, reads, home| Knob { at: at(Target::Mixer(action), view), reads, home };
+    let knob = |action, reads| knob(Target::Mixer(action), view, reads);
     MixerKnobs {
-        crossfader: Fader { at: at(Target::Mixer(MixerAction::Crossfader), view), home: CENTRE },
-        cue_mix: knob(MixerAction::CueMix, Readout::percent(mixer.cue_mix), 0.0),
-        headphones: knob(MixerAction::Headphones, Readout::db(mixer.headphone_gain), headphone_knob(1.0)),
-        main: knob(MixerAction::Main, Readout::db(mixer.main_gain), 1.0),
-        balance: knob(MixerAction::Balance, Readout::balance(mixer.balance), CENTRE),
-        booth: knob(MixerAction::Booth, Readout::db(mixer.booth_gain), 1.0),
-        mic: knob(MixerAction::Mic, Readout::db(mixer.mic.level), live_knob(1.0)),
-        aux: knob(MixerAction::Aux, Readout::db(mixer.aux.level), live_knob(1.0)),
+        crossfader: Fader { at: at(&Target::Mixer(MixerAction::Crossfader), view), home: CENTRE },
+        cue_mix: knob(MixerAction::CueMix, Readout::percent(mixer.cue_mix)),
+        headphones: knob(MixerAction::Headphones, Readout::db(mixer.headphone_gain)),
+        main: knob(MixerAction::Main, Readout::db(mixer.main_gain)),
+        balance: knob(MixerAction::Balance, Readout::balance(mixer.balance)),
+        booth: knob(MixerAction::Booth, Readout::db(mixer.booth_gain)),
+        mic: knob(MixerAction::Mic, Readout::db(mixer.mic.level)),
+        aux: knob(MixerAction::Aux, Readout::db(mixer.aux.level)),
     }
 }
 
