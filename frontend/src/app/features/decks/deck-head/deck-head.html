@@ -54,6 +54,8 @@
     class="time pr-readout"
     [class.pr-readout--warn]="ending() === 'warn'"
     [class.pr-readout--alert]="ending() === 'alert'"
+    [style.--left]="remaining().length"
+    [style.--gone]="elapsed().length"
   >
     <span class="pr-readout__value" [title]="'Remaining' | t">{{ remaining() }}</span>
     <small class="pr-num" [title]="'Elapsed' | t">{{ elapsed() }}</small>
