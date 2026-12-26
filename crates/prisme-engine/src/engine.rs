@@ -7,17 +7,17 @@
 //! * commands: controller -> engine;
 //! * status: engine -> controller, through a triple buffer (the controller always reads
 //!   the most recent snapshot, however rarely it looks);
-//! * garbage (replaced tracks and decoders): engine -> controller, freed there, so the
+//! * garbage (replaced tracks, decoders and decks): engine -> controller, freed there, so the
 //!   audio thread never frees memory.
 
 use crate::channels::{ChannelSet, Throughs};
-use crate::command::{Chain, Command, DeckId, Garbage, RecordSource};
+use crate::command::{BuiltDeck, Chain, Command, DeckId, Garbage, RecordSource};
 use crate::deck::Deck;
 use crate::grid::BeatGrid;
-use crate::mixer::{DeckMix, Mixer};
+use crate::mixer::{DeckMix, Mixer, Ramp};
 use crate::preview::Preview;
 use crate::recording::Recording;
-use crate::scope::{self, ScopeTap};
+use crate::scope::{self, Scope};
 use crate::status::{EngineStatus, RecordingStatus, MAX_DECKS};
 use crate::sync::{LeaderClock, LEADER_RESUME_S};
 use prisme_dsp::{db_to_gain, Beat, DenormalGuard, FxChain, FxSlot};
@@ -35,6 +35,7 @@ pub struct EngineConfig {
     pub sample_rate: u32,
     /// Largest block the engine processes at once (longer callbacks are split).
     pub max_block_frames: usize,
+    /// The decks it starts with.
     pub decks: usize,
     /// The record on each deck's turntable, which its decoder reads from the start.
     pub timecodes: [&'static TimecodeFormat; MAX_DECKS],
@@ -61,6 +62,14 @@ impl EngineConfig {
     pub fn decoder(&self, format: &'static TimecodeFormat, swap_channels: bool) -> Box<TimecodeDecoder> {
         Box::new(TimecodeDecoder::new(DecoderConfig { format, sample_rate: self.sample_rate, swap_channels }))
     }
+
+    /// Builds a deck reading a record of `format`, and what draws its turntable's signal
+    /// (allocates: control side only).
+    fn deck(&self, format: &'static TimecodeFormat) -> (Box<Deck>, Scope) {
+        let (tap, scope) = scope::scope();
+        let decoder = self.decoder(format, false);
+        (Box::new(Deck::new(decoder, tap, self.sample_rate, self.max_block_frames)), scope)
+    }
 }
 
 /// Creates an engine and its controller.
@@ -70,14 +79,15 @@ pub fn create(config: EngineConfig) -> (Engine, EngineController) {
     let (status_tx, status_rx) = triple_buffer::triple_buffer(&initial);
     let (garbage_tx, garbage_rx) = rtrb::RingBuffer::new(GARBAGE_QUEUE);
     let rate = config.sample_rate as f32;
-    let decks = (0..config.decks)
-        .map(|d| {
-            Deck::new(config.decoder(config.timecodes[d], false), config.sample_rate, config.max_block_frames)
-        })
-        .collect();
-    let (scope_taps, scopes) = (0..config.decks).map(|_| scope::scope()).unzip();
+    let (mut decks, mut scopes) = (Vec::with_capacity(MAX_DECKS), Vec::with_capacity(MAX_DECKS));
+    decks.extend(config.timecodes[..config.decks].iter().map(|format| {
+        let (deck, scope) = config.deck(format);
+        scopes.push(scope);
+        deck
+    }));
     let engine = Engine {
         config,
+        staying: decks.len(),
         decks,
         mixer: Mixer::new(config.max_block_frames, rate),
         commands: cmd_rx,
@@ -87,7 +97,6 @@ pub fn create(config: EngineConfig) -> (Engine, EngineController) {
         record_inputs: ChannelSet::NONE,
         throughs: Throughs::NONE,
         deck_in: vec![0.0; config.max_block_frames * 2],
-        scope_taps,
         deck_out: vec![0.0; config.max_block_frames * 2],
         peak: 0.0,
         master_peaks: [0.0; 2],
@@ -114,7 +123,10 @@ pub fn create(config: EngineConfig) -> (Engine, EngineController) {
 /// The audio-thread half. Real-time safe: no allocation, no lock, no free.
 pub struct Engine {
     config: EngineConfig,
-    decks: Vec<Deck>,
+    /// Room for them all: one is added without allocating.
+    decks: Vec<Box<Deck>>,
+    /// The decks that stay: those after them fade out over the next block, then go.
+    staying: usize,
     mixer: Mixer,
     commands: rtrb::Consumer<Command>,
     status: triple_buffer::Input<EngineStatus>,
@@ -124,7 +136,6 @@ pub struct Engine {
     record_inputs: ChannelSet,
     throughs: Throughs,
     deck_in: Vec<f32>,
-    scope_taps: Vec<ScopeTap>,
     deck_out: Vec<f32>,
     peak: f32,
     master_peaks: [f32; 2],
@@ -212,9 +223,9 @@ impl Engine {
             };
             let deck_in = &mut self.deck_in[..frames * 2];
             self.deck_inputs[d].read(input, in_ch, offset, deck_in, |_, heard| heard);
-            self.scope_taps[d].push(deck_in);
             let deck_out = &mut self.deck_out[..frames * 2];
             let deck = &mut self.decks[d];
+            deck.scope.push(deck_in);
             let beat = deck.effect_beat();
             deck.render(deck_in, deck_out, rate, target, beat);
             deck.sampler.render(deck_out, rate);
@@ -225,6 +236,9 @@ impl Engine {
             }
             deck.fx_on_deck(deck_out, beat);
             deck.cut.gate(deck_out);
+            if d >= self.staying {
+                Ramp::OUT.apply(deck_out);
+            }
             deck.peak = deck_out.iter().fold(deck.peak, |p, s| p.max(s.abs()));
             let mix = DeckMix { audio: deck_out, volume: deck.volume, side: deck.side, cue: deck.cue, beat };
             self.mixer.add_deck(d, mix, out, out_ch);
@@ -259,6 +273,15 @@ impl Engine {
         if let Some(track) = ended {
             self.discard(Garbage::Track(track));
         }
+        self.let_decks_go();
+    }
+
+    /// Hands back the decks that do not stay.
+    fn let_decks_go(&mut self) {
+        while self.decks.len() > self.staying {
+            let Some(deck) = self.decks.pop() else { break };
+            self.discard(Garbage::Deck(BuiltDeck(deck)));
+        }
     }
 
     /// The beat the unit's effects follow: the leader's if the unit is on it, else that of the
@@ -274,8 +297,10 @@ impl Engine {
     /// The chosen leader if it can lead, else the current one if it still can, or, resumed
     /// after a restart, while it is waited for; else the first deck that can.
     fn resolve_leader(&self) -> Option<DeckId> {
-        let can_lead = |d: &DeckId| self.decks.get(*d).is_some_and(Deck::can_lead);
-        let awaited = |d: &DeckId| self.resumed_leader_s > 0.0 && self.decks[*d].playhead.is_loaded();
+        let deck = |d: &DeckId| self.decks.get(*d);
+        let can_lead = |d: &DeckId| deck(d).is_some_and(|d| d.can_lead());
+        let awaited =
+            |d: &DeckId| self.resumed_leader_s > 0.0 && deck(d).is_some_and(|d| d.playhead.is_loaded());
         self.chosen_leader
             .filter(can_lead)
             .or(self.leader.filter(|d| can_lead(d) || awaited(d)))
@@ -291,9 +316,19 @@ impl Engine {
 
     fn apply(&mut self, command: Command) {
         use Command::*;
-        let deck_count = self.decks.len();
+        let deck_count = self.staying;
         let valid = |deck: usize| deck < deck_count;
         match command {
+            AddDeck { deck } => {
+                self.let_decks_go();
+                if self.decks.len() < MAX_DECKS {
+                    self.decks.push(deck.0);
+                    self.staying += 1;
+                } else {
+                    self.discard(Garbage::Deck(deck));
+                }
+            }
+            RemoveDeck => self.staying = (self.staying - 1).max(1),
             LoadTrack { deck, track } => {
                 if valid(deck) {
                     let d = &mut self.decks[deck];
@@ -651,7 +686,7 @@ pub struct EngineController {
     sent: u64,
     status: triple_buffer::Output<EngineStatus>,
     garbage: rtrb::Consumer<Garbage>,
-    scopes: Vec<rtrb::Consumer<[f32; 2]>>,
+    scopes: Vec<Scope>,
 }
 
 impl EngineController {
@@ -660,6 +695,26 @@ impl EngineController {
     pub fn send(&mut self, command: Command) -> Result<(), Command> {
         self.commands.push(command).map_err(|rtrb::PushError::Full(c)| c)?;
         self.sent += 1;
+        Ok(())
+    }
+
+    /// Gives the engine `config` was made for one deck more, reading a record of `format`, as it
+    /// plays. The deck comes as new: its settings are to be sent after it.
+    pub fn add_deck(
+        &mut self,
+        config: &EngineConfig,
+        format: &'static TimecodeFormat,
+    ) -> Result<(), Command> {
+        let (deck, scope) = config.deck(format);
+        self.send(Command::AddDeck { deck: BuiltDeck(deck) })?;
+        self.scopes.push(scope);
+        Ok(())
+    }
+
+    /// Takes the last deck out of the engine as it plays.
+    pub fn remove_deck(&mut self) -> Result<(), Command> {
+        self.send(Command::RemoveDeck)?;
+        self.scopes.truncate(self.scopes.len().saturating_sub(1).max(1));
         Ok(())
     }
 

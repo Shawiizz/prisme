@@ -128,6 +128,9 @@ pub(crate) struct Ramp {
 }
 
 impl Ramp {
+    /// Down to silence.
+    pub(crate) const OUT: Self = Self { from: 1.0, to: 0.0 };
+
     pub(crate) fn new(gain: f32) -> Self {
         Self { from: gain, to: gain }
     }
@@ -146,6 +149,16 @@ impl Ramp {
     #[inline]
     pub(crate) fn at(&self, i: usize, frames: usize) -> f32 {
         self.to + (self.from - self.to) * (frames - 1 - i) as f32 / frames as f32
+    }
+
+    /// Puts it on a block, interleaved stereo.
+    pub(crate) fn apply(&self, block: &mut [f32]) {
+        let frames = block.len() / 2;
+        for (i, frame) in block.chunks_exact_mut(2).enumerate() {
+            let gain = self.at(i, frames);
+            frame[0] *= gain;
+            frame[1] *= gain;
+        }
     }
 }
 

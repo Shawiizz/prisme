@@ -111,6 +111,17 @@ impl Rig {
         assert!(self.controller.send(c).is_ok());
     }
 
+    /// One deck more, as the engine plays.
+    pub fn add_deck(&mut self) {
+        let config = *self.engine.config();
+        assert!(self.controller.add_deck(&config, &SERATO_CV02_A).is_ok());
+    }
+
+    /// The last deck out, as the engine plays.
+    pub fn remove_deck(&mut self) {
+        assert!(self.controller.remove_deck().is_ok());
+    }
+
     /// Runs whole blocks for about `seconds`; returns the exact time run.
     pub fn run(&mut self, seconds: f64) -> f64 {
         let blocks = (seconds * SR as f64 / BLOCK as f64).round() as usize;

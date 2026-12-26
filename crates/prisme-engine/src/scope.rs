@@ -23,7 +23,10 @@ impl ScopeTap {
     }
 }
 
-pub(crate) fn scope() -> (ScopeTap, rtrb::Consumer<[f32; 2]>) {
+/// The points of a deck's signal, to be read on the control side.
+pub(crate) type Scope = rtrb::Consumer<[f32; 2]>;
+
+pub(crate) fn scope() -> (ScopeTap, Scope) {
     let (points, reader) = rtrb::RingBuffer::new(CAPACITY);
     (ScopeTap { points, phase: 0 }, reader)
 }

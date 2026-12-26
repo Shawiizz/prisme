@@ -83,6 +83,13 @@ fn the_live_mixer_allocates_nothing_on_the_audio_thread() {
         rig.send(Command::SetPadFx { deck: 0, pad: 0, effect: None });
     }
     rig.run(0.1);
+    for change in [Rig::add_deck, Rig::remove_deck] {
+        // the control side allocates
+        ARMED.store(false, Ordering::SeqCst);
+        change(&mut rig);
+        ARMED.store(true, Ordering::SeqCst);
+        rig.run(0.1);
+    }
     ARMED.store(false, Ordering::SeqCst);
     assert_eq!(ALLOCATIONS.load(Ordering::SeqCst), 0);
     assert!(rig.output_frame().iter().any(|s| s.abs() > 0.05), "it played");

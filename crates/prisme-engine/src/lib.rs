@@ -17,7 +17,7 @@
 //!   (`preview`).
 //!
 //! Real-time rules: the audio thread never allocates, locks or frees memory. Objects it
-//! replaces (tracks, decoders) are handed back to the controller to be freed there.
+//! replaces (tracks, decoders, decks) are handed back to the controller to be freed there.
 
 mod channels;
 mod command;
@@ -41,7 +41,9 @@ mod tempo;
 mod vinyl;
 
 pub use channels::{ChannelSet, Channels, Through, Throughs, FANOUT};
-pub use command::{Chain, Command, CrossfaderSide, DeckId, Garbage, RecordSource, Rpm, UnitTo, VinylMode};
+pub use command::{
+    BuiltDeck, Chain, Command, CrossfaderSide, DeckId, Garbage, RecordSource, Rpm, UnitTo, VinylMode,
+};
 pub use deck::JOG_TURN_S;
 pub use engine::{create, Engine, EngineConfig, EngineController};
 pub use grid::{Anchor, BeatGrid, BEATS_PER_BAR};

@@ -16,6 +16,7 @@ use crate::grid::BeatGrid;
 use crate::keylock::KeyLock;
 use crate::playhead::Playhead;
 use crate::sampler::Sampler;
+use crate::scope::ScopeTap;
 use crate::status::{DeckStatus, LoopStatus, SyncStatus};
 use crate::stems::{Parts, StemMix, APART_GROUPS};
 use crate::strip::ChannelStrip;
@@ -76,6 +77,8 @@ pub(crate) struct Deck {
     /// A cue played with quantize on, waiting for the next beat: where it goes, and that beat.
     pub(crate) queued_jump: Option<QueuedJump>,
     pub(crate) vinyl: VinylControl,
+    /// Where its turntable's signal goes to be drawn.
+    pub(crate) scope: ScopeTap,
     pub(crate) volume: f32,
     pub(crate) side: CrossfaderSide,
     /// Internal mixer: heard in the headphones.
@@ -122,7 +125,12 @@ pub(crate) struct Deck {
 }
 
 impl Deck {
-    pub(crate) fn new(decoder: Box<TimecodeDecoder>, sample_rate: u32, max_block_frames: usize) -> Self {
+    pub(crate) fn new(
+        decoder: Box<TimecodeDecoder>,
+        scope: ScopeTap,
+        sample_rate: u32,
+        max_block_frames: usize,
+    ) -> Self {
         Self {
             playhead: Playhead::new(),
             playing: false,
@@ -131,6 +139,7 @@ impl Deck {
             push: push::Push::default(),
             queued_jump: None,
             vinyl: VinylControl::new(decoder, sample_rate),
+            scope,
             volume: 1.0,
             side: CrossfaderSide::Center,
             cue: false,

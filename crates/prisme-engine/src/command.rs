@@ -1,6 +1,7 @@
 //! Messages between the control side (UI, controllers) and the audio thread.
 
 use crate::channels::{ChannelSet, Throughs};
+use crate::deck::Deck;
 use crate::grid::BeatGrid;
 use crate::live::LiveSource;
 use crate::looping::LoopRegion;
@@ -93,6 +94,12 @@ pub enum CrossfaderSide {
 
 /// Commands sent to the engine. Building them may allocate; executing them never does.
 pub enum Command {
+    /// One deck more, after the others (see [`crate::EngineController::add_deck`]).
+    AddDeck {
+        deck: BuiltDeck,
+    },
+    /// The last deck goes, faded out over a block. The first always stays.
+    RemoveDeck,
     LoadTrack {
         deck: DeckId,
         track: Arc<TrackAudio>,
@@ -580,8 +587,12 @@ pub enum RecordSource {
     Cabled,
 }
 
+/// A deck on its way to the engine, built on the control side, or back from it.
+pub struct BuiltDeck(pub(crate) Box<Deck>);
+
 /// Objects the audio thread hands back so that they are freed on the control side.
 pub enum Garbage {
+    Deck(BuiltDeck),
     Track(Arc<TrackAudio>),
     Grid(BeatGrid),
     Decoder(Box<TimecodeDecoder>),
