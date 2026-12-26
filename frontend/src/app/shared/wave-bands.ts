@@ -153,7 +153,8 @@ export class Envelopes {
   /** The layers stacked on the line `baseline`, the first at the bottom, `height` high for a
    * share of 1, `scale` times their shares: a column whose stack would pass the height is
    * brought to it, the layers in proportion. Every column with slices keeps a line, the first
-   * layer's. The first column of the envelopes at `x0 - pad`. */
+   * layer's. Of each layer, only its share `kept` is drawn, those over it lower by the rest. The
+   * first column of the envelopes at `x0 - pad`. */
   protected drawStacked(
     ctx: Pick<
       OffscreenCanvasRenderingContext2D,
@@ -164,6 +165,7 @@ export class Envelopes {
     baseline: number,
     height: number,
     scale: number,
+    kept?: readonly number[],
   ) {
     const count = this.layers.length;
     const size = this.counts.length;
@@ -176,18 +178,19 @@ export class Envelopes {
       const line = this.counts[i] > 0 ? 1 / height : 0;
       let top = 0;
       for (let k = 0; k < count; k++) {
-        top += parts[k] * fit;
+        top += parts[k] * fit * (kept?.[k] ?? 1);
         tops[k][i] = Math.max(top, line);
       }
     }
     for (let k = count - 1; k >= 0; k--) {
+      if (kept?.[k] === 0) continue;
       ctx.fillStyle = colours[k];
       stackShape(ctx, tops[k], x0 - this.pad, baseline, height);
     }
   }
 
-  /** The silhouettes, the first layer behind, `reach` high above and below `mid` for a share
-   * of 1, `scale` times their shares (no more than the reach); the first column of the
+  /** The silhouettes of `layers`, the first behind, `reach` high above and below `mid` for a
+   * share of 1, `scale` times their shares (no more than the reach); the first column of the
    * envelopes at `x0 - pad`. */
   protected drawLayers(
     ctx: Pick<
@@ -199,8 +202,9 @@ export class Envelopes {
     mid: number,
     reach: number,
     scale: number,
+    layers: readonly Float32Array[] = this.layers,
   ) {
-    this.layers.forEach((layer, b) => {
+    layers.forEach((layer, b) => {
       ctx.fillStyle = colours[b];
       silhouette(ctx, layer, x0 - this.pad, mid, reach, scale);
     });

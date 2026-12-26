@@ -23,6 +23,14 @@ const TILE_PX = 1024;
 /** The columns drawn beyond a tile's edges (CSS px), more than the envelopes are smoothed over. */
 const EDGE_PAD = 8;
 
+/** A tile of the scrolling view: its picture with the shares `heard` of the parts, made of its
+ * silhouettes. */
+interface Tile {
+  image: OffscreenCanvas;
+  silhouettes: Silhouettes;
+  heard: readonly number[];
+}
+
 /**
  * Draws the waveforms (design/DESIGN.md, Waveform): the envelope the backend made of each slice,
  * its bands in three layers (the bass in blue behind, the mids in orange over it, the highs and
@@ -34,10 +42,13 @@ const EDGE_PAD = 8;
 export class WaveformPainter {
   private palette = palette();
   private overlay = new OverlayPainter(this.palette);
-  /** The overview's audio as it plays and as played, drawn once per waveform and size. */
+  /** The overview's audio as it plays and as played, drawn once per waveform and size, and
+   * again from its silhouettes as parts are muted. */
   private overview: {
     w: Waveform;
     stems: StemWave | null;
+    heard: readonly number[];
+    silhouettes: Silhouettes;
     width: number;
     height: number;
     full: OffscreenCanvas;
@@ -45,13 +56,14 @@ export class WaveformPainter {
   } | null = null;
 
   /** The scrolling view's audio in tiles, at its scale with the track at its own tempo:
-   * drawn once each, then copied (stretched to the tempo) frame after frame. */
+   * drawn once each (again from their silhouettes as parts are muted), then copied (stretched
+   * to the tempo) frame after frame. */
   private tiles: {
     w: Waveform;
     stems: StemWave | null;
     pxPerS: number;
     height: number;
-    images: Map<number, OffscreenCanvas>;
+    images: Map<number, Tile>;
   } | null = null;
 
   /** The stem lanes, drawn again only for other levels or another size. */
@@ -123,11 +135,13 @@ export class WaveformPainter {
   }
 
   /** Scrolling view centred on `positionS`, `spanS` of the track wide (`ownSpanS` at its own
-   * tempo); without a waveform yet, everything but the audio. */
+   * tempo), of each part of `stems` its share `heard`; without a waveform yet, everything but
+   * the audio. */
   drawZoomed(
     ctx: CanvasRenderingContext2D,
     w: Waveform | null,
     stems: StemWave | null,
+    heard: readonly number[],
     overlay: WaveformOverlay,
     positionS: number,
     spanS: number,
@@ -138,7 +152,7 @@ export class WaveformPainter {
     const view: View = { fromS: positionS - spanS / 2, spanS, ...size };
     ctx.clearRect(0, 0, view.width, view.height);
     this.overlay.drawLoop(ctx, overlay.loop, view);
-    if (w) this.drawZoomedAudio(ctx, w, stems, view, view.width / ownSpanS);
+    if (w) this.drawZoomedAudio(ctx, w, stems, heard, view, view.width / ownSpanS);
     const durationS = w && w.slices / w.slicesPerSecond;
     this.overlay.drawRolls(ctx, durationS, view);
     if (overlay.tempo) this.overlay.drawBeatGrid(ctx, overlay.tempo, durationS, view);
@@ -148,11 +162,13 @@ export class WaveformPainter {
     this.overlay.drawPlayhead(ctx, Math.round(view.width / 2), view);
   }
 
-  /** Whole track in grey, played part dimmed, with the loop, cue ticks and the position. */
+  /** Whole track, played part dimmed, with the loop, cue ticks and the position; of each part
+   * of `stems` its share `heard`. */
   drawOverview(
     ctx: CanvasRenderingContext2D,
     w: Waveform | null,
     stems: StemWave | null,
+    heard: readonly number[],
     overlay: WaveformOverlay,
     positionS: number,
     durationS: number,
@@ -164,7 +180,7 @@ export class WaveformPainter {
     this.overlay.drawLoop(ctx, overlay.loop, view);
     const playedX = durationS > 0 ? (positionS / durationS) * view.width : 0;
     if (w) {
-      const { full, played } = this.overviewAudio(w, stems, view);
+      const { full, played } = this.overviewAudio(w, stems, heard, view);
       const split = Math.min(Math.max(Math.round(playedX), 0), view.width);
       if (split > 0) ctx.drawImage(played, 0, 0, split, view.height, 0, 0, split, view.height);
       if (split < view.width) {
@@ -184,6 +200,7 @@ export class WaveformPainter {
     ctx: CanvasRenderingContext2D,
     w: Waveform,
     stems: StemWave | null,
+    heard: readonly number[],
     view: View,
     pxPerS: number,
   ) {
@@ -210,11 +227,19 @@ export class WaveformPainter {
       if (k < first - 1 || k > last + 1) tiles.images.delete(k);
     }
     for (let k = first; k <= last; k++) {
-      if (tiles.images.has(k)) continue;
-      const image = new OffscreenCanvas(TILE_PX, view.height);
-      const tile = { ...view, fromS: k * tileS, spanS: tileS, width: TILE_PX };
-      this.drawColumns(image.getContext('2d')!, w, stems, tile, (view.height / 2) * HEADROOM);
-      tiles.images.set(k, image);
+      let tile = tiles.images.get(k);
+      if (tile?.heard === heard) continue;
+      if (!tile) {
+        const over = { ...view, fromS: k * tileS, spanS: tileS, width: TILE_PX };
+        const image = new OffscreenCanvas(TILE_PX, view.height);
+        tile = { image, silhouettes: this.silhouettes(w, stems, over), heard };
+        tiles.images.set(k, tile);
+      }
+      tile.heard = heard;
+      const drawn = tile.image.getContext('2d')!;
+      drawn.clearRect(0, 0, TILE_PX, view.height);
+      const mid = view.height / 2;
+      tile.silhouettes.draw(drawn, this.palette, mid, mid * HEADROOM, heard);
     }
     // whole columns copied, not blended across pixels as they scroll
     ctx.imageSmoothingEnabled = false;
@@ -232,22 +257,15 @@ export class WaveformPainter {
       for (let k = first; k <= last; k++) {
         const x0 = Math.round(xOf(k * tileS, view));
         const x1 = Math.round(xOf((k + 1) * tileS, view));
-        ctx.drawImage(tiles.images.get(k)!, x0, 0, x1 - x0, view.height);
+        ctx.drawImage(tiles.images.get(k)!.image, x0, 0, x1 - x0, view.height);
       }
       ctx.restore();
     }
   }
 
-  /** The bands of the slices under each column of `view` as silhouettes, the highest of the
-   * track `reach` high. A few columns more on each side come from the slices beyond, so that
-   * the tiles meet in one outline. */
-  private drawColumns(
-    ctx: OffscreenCanvasRenderingContext2D,
-    w: Waveform,
-    stems: StemWave | null,
-    view: View,
-    reach: number,
-  ) {
+  /** The bands of the slices under each column of `view` as silhouettes. A few columns more on
+   * each side come from the slices beyond, so that the tiles meet in one outline. */
+  private silhouettes(w: Waveform, stems: StemWave | null, view: View): Silhouettes {
     const sps = w.slicesPerSecond;
     const slicesPerPx = (view.spanS * sps) / view.width;
     const known = w.height.length;
@@ -268,40 +286,43 @@ export class WaveformPainter {
       }
     }
     envelopes.settle(view.ratio, 1 / slicesPerPx);
-    envelopes.draw(ctx, this.palette, view.height / 2, reach);
+    return envelopes;
   }
 
-  /** The overview's audio, drawn again only for another waveform or another size, on the
-   * canvases of before when they have its size. */
+  /** The overview's audio, drawn again only for another waveform, another size or a part muted,
+   * on the canvases of before when they have its size. */
   private overviewAudio(
     w: Waveform,
     stems: StemWave | null,
+    heard: readonly number[],
     view: View,
   ): { full: OffscreenCanvas; played: OffscreenCanvas } {
     const cached = this.overview;
     const sized = cached && cached.width === view.width && cached.height === view.height;
-    if (sized && cached.w === w && cached.stems === stems) return cached;
+    const same = sized && cached.w === w && cached.stems === stems;
+    if (same && cached.heard === heard) return cached;
+    const silhouettes = same ? cached.silhouettes : this.overviewSilhouettes(w, stems, view);
     const full = sized ? cached.full : new OffscreenCanvas(view.width, view.height);
     const played = sized ? cached.played : new OffscreenCanvas(view.width, view.height);
     const ctx = full.getContext('2d')!;
     ctx.clearRect(0, 0, view.width, view.height);
-    this.drawOverviewAudio(ctx, w, stems, view);
+    const loudest = silhouettes.stackedLevel();
+    if (loudest > 0) {
+      const { height } = view;
+      silhouettes.drawStack(ctx, this.palette, height, height - 1, 1 / loudest, heard);
+    }
     const dimmed = played.getContext('2d')!;
     dimmed.clearRect(0, 0, view.width, view.height);
     dimmed.globalAlpha = PLAYED_OVERVIEW;
     dimmed.drawImage(full, 0, 0);
-    this.overview = { w, stems, width: view.width, height: view.height, full, played };
+    const { width, height } = view;
+    this.overview = { w, stems, heard, silhouettes, width, height, full, played };
     return this.overview;
   }
 
   /** The bands (the parts of a separated track) stacked on the bottom edge, each column the
    * blend of its slices' highest and their mean, the loudest to the whole height. */
-  private drawOverviewAudio(
-    ctx: OffscreenCanvasRenderingContext2D,
-    w: Waveform,
-    stems: StemWave | null,
-    view: View,
-  ) {
+  private overviewSilhouettes(w: Waveform, stems: StemWave | null, view: View): Silhouettes {
     const n = w.slices;
     const known = w.height.length;
     const envelopes = new Silhouettes(view.width, 0, stems, this.palette.style);
@@ -319,9 +340,7 @@ export class WaveformPainter {
       Math.max(view.width / n, view.width / (2 * OVERVIEW_POINTS)),
       OVERVIEW_PEAK,
     );
-    const loudest = envelopes.stackedLevel();
-    if (loudest === 0) return;
-    envelopes.drawStack(ctx, this.palette, view.height, view.height - 1, 1 / loudest);
+    return envelopes;
   }
 
   /** Another theme shown: its palette taken, what was drawn in the one before drawn again. */

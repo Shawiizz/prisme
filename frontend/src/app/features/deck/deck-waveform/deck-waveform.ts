@@ -21,10 +21,12 @@ import { EngineService } from '../../../core/services/engine.service';
 import { StemActivityService } from '../../../core/services/stem-activity.service';
 import { StemWaveService } from '../../../core/services/stem-wave.service';
 import { partsOfLanes } from '../../../shared/stem-parts';
+import { StemFade } from '../../../shared/stem-fade';
 import { sameStemWave, type StemWave } from '../../../shared/wave-stems';
 import { WaveformOverlay, WaveformPainter } from './waveform-painter';
 import { Handle, handleAt } from './waveform-handles';
 import { sameSlot } from '../../../core/cues';
+import { sameItems } from '../../../core/same';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import type { Cue, LoopStatus, QuantizeStep } from '../../../core/models/backend';
 
@@ -144,21 +146,26 @@ export class DeckWaveform {
    * separated. */
   private readonly stemActivity = inject(StemActivityService);
   protected readonly activity = computed(() => this.stemActivity.of(this.deck()));
-  /** The parts of the separated track as the waveforms draw them: their levels, which are
-   * muted. */
+  /** The parts of the separated track as the waveforms draw them: their levels. */
   private readonly stemWaves = inject(StemWaveService);
   private readonly stemWave = computed<StemWave | null>(
     () => {
       const wave = this.stemWaves.of(this.deck());
-      if (!wave) return null;
-      const knobs = this.engine.deckStatus(this.deck())?.stems ?? [];
-      const muted = partsOfLanes(wave.parts.length).map(
-        (part) => knobs.find((knob) => knob.part === part)?.on === false,
-      );
-      return { rows: wave.parts, covered: wave.covered, revision: wave.revision, muted };
+      return wave && { rows: wave.parts, covered: wave.covered, revision: wave.revision };
     },
     { equal: sameStemWave },
   );
+  /** Which of its parts are heard, in the order of its rows. */
+  private readonly stemsHeard = computed(
+    () => {
+      const knobs = this.engine.deckStatus(this.deck())?.stems ?? [];
+      return partsOfLanes(this.stemWave()?.rows.length ?? 0).map(
+        (part) => knobs.find((knob) => knob.part === part)?.on !== false,
+      );
+    },
+    { equal: sameItems },
+  );
+  private readonly fade = new StemFade();
   protected readonly lanesTitle = computed(() =>
     this.activity()?.parts.length === 4
       ? t('Vocals, drums, bass and melody along the track')
@@ -454,6 +461,7 @@ export class DeckWaveform {
     const lanes = lanesCanvas ? this.fit(lanesCanvas) : null;
     const activity = this.activity();
     const stems = this.stemWave();
+    const heard = this.fade.follow(this.stemsHeard());
     const [wantsZoom, wantsOverview] = [this.part() !== 'overview', this.part() !== 'zoom'];
     if ((wantsZoom && !zoom) || (wantsOverview && !overview)) {
       // hidden, its canvases emptied: drawn again once shown, however still the deck
@@ -492,6 +500,7 @@ export class DeckWaveform {
       .with(overview?.size.height)
       .with(activity)
       .with(stems)
+      .with(heard)
       .with(lanes?.size.width)
       .with(lanes?.size.height);
     if (!this.showing.isNew()) return;
@@ -501,6 +510,7 @@ export class DeckWaveform {
         zoom.ctx,
         waveform,
         stems,
+        heard,
         overlay,
         position,
         span,
@@ -513,6 +523,7 @@ export class DeckWaveform {
         overview.ctx,
         waveform,
         stems,
+        heard,
         overlay,
         position,
         track.durationS,

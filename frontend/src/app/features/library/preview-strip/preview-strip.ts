@@ -108,6 +108,7 @@ export class PreviewStrip {
       ctx,
       waveform,
       null,
+      [],
       NOTHING_OVER,
       status.positionS,
       status.durationS,

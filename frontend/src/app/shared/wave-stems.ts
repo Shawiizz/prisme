@@ -6,23 +6,18 @@ import type { Waveform } from '../core/models/engine';
 
 /** What a waveform shows of a separated track: the levels of each part along it, a row per
  * part in the order of `partsOfLanes`, where they are read (`covered`, a byte per slice; none:
- * everywhere: the rest of the track keeps the bands), the revision of the rows, which are filled
- * in place as the track is separated, and which parts are muted. */
+ * everywhere: the rest of the track keeps the bands), and the revision of the rows, which are
+ * filled in place as the track is separated. */
 export interface StemWave {
   rows: readonly Uint8Array[];
   covered: Uint8Array | null;
   revision: number;
-  muted: readonly boolean[];
 }
 
-/** Whether `a` and `b` draw alike: the same levels, the same parts muted. */
+/** Whether `a` and `b` draw alike: the same levels. */
 export function sameStemWave(a: StemWave | null, b: StemWave | null): boolean {
   if (!a || !b) return a === b;
-  return (
-    a.rows === b.rows &&
-    a.revision === b.revision &&
-    a.muted.every((muted, i) => muted === b.muted[i])
-  );
+  return a.rows === b.rows && a.revision === b.revision;
 }
 
 /** The radius (px at the ratio of 1) each part's envelope is smoothed over: the bass a swell,
@@ -44,6 +39,8 @@ const LEVEL_CURVE = 0.6;
 /** How far a column is its slices' highest rather than their mean, for the parts: their
  * envelopes are smooth, the drums' hits would make a comb of a whole track's strip. */
 const PEAK = 0.3;
+/** The share of the height left of a separated track with every part muted: a line. */
+const SILENCE = 0.004;
 
 /** The shares (0 to 1) of the full height of the layers of a slice of `height` (0 to 255), from
  * the outermost, whose `levels` are those of the parts: the outermost holds them all, so it
@@ -70,8 +67,8 @@ export function stemShares(
 /**
  * The silhouettes of a separated track's parts: the track's own outline behind, each part
  * having its own ring of the power it adds to the layers inside it, the vocals at the core; or
- * the parts stacked on a line, each as high as its ring is wide. A muted part keeps its place
- * in `muted` grey.
+ * the parts stacked on a line, each as high as its ring is wide. Of each part only the share
+ * `heard` is drawn (0 once muted): the others close in on the place it leaves.
  */
 export class StemEnvelopes extends Envelopes {
   private readonly parts: readonly StemPart[];
@@ -142,12 +139,41 @@ export class StemEnvelopes extends Envelopes {
     x0: number,
     mid: number,
     reach: number,
+    heard: readonly number[],
     scale = 1,
   ) {
-    const layers = this.parts
-      .map((part, r) => (this.wave.muted[r] ? colours.line2 : colours.stems[part]))
-      .reverse();
-    this.drawLayers(ctx, layers, x0, mid, reach, scale);
+    if (!heard.some((share) => share > 0)) {
+      const line = this.layers[0].map((share) => (share > 0 ? SILENCE : 0));
+      this.drawLayers(ctx, [colours.line2], x0, mid, reach, scale, [line]);
+      return;
+    }
+    const layers = this.closedIn(heard);
+    const drawn = this.parts.map((_, r) => r).filter((r) => heard[r] > 0);
+    drawn.reverse();
+    this.drawLayers(
+      ctx,
+      drawn.map((r) => colours.stems[this.parts[r]]),
+      x0,
+      mid,
+      reach,
+      scale,
+      drawn.map((r) => layers[layers.length - 1 - r]),
+    );
+  }
+
+  /** The layers with only the share `heard` of each part's ring, those around it closer in. */
+  private closedIn(heard: readonly number[]): readonly Float32Array[] {
+    if (heard.every((share) => share === 1)) return this.layers;
+    const count = this.layers.length;
+    const closed: Float32Array[] = Array(count);
+    for (let layer = count - 1; layer >= 0; layer--) {
+      const share = heard[count - 1 - layer];
+      const [own, within, inside] = [this.layers[layer], this.layers[layer + 1], closed[layer + 1]];
+      closed[layer] = own.map((at, i) =>
+        within ? Math.max((at - within[i]) * share + inside[i], 0) : at * share,
+      );
+    }
+    return closed;
   }
 
   /** The parts stacked on the line `baseline`: the bass at the bottom, the vocals at the top. */
@@ -157,11 +183,16 @@ export class StemEnvelopes extends Envelopes {
     x0: number,
     baseline: number,
     height: number,
+    heard: readonly number[],
     scale = 1,
   ) {
-    const layers = this.stacked.map((part) =>
-      this.wave.muted[part] ? colours.line2 : colours.stems[this.parts[part]],
-    );
-    this.drawStacked(ctx, layers, x0, baseline, height, scale);
+    const kept = this.stacked.map((part) => heard[part]);
+    const layers = this.stacked.map((part) => colours.stems[this.parts[part]]);
+    if (kept.every((share) => share === 0)) {
+      // nothing heard: the line of the bottom
+      this.drawStacked(ctx, layers.fill(colours.line2), x0, baseline, height, 0);
+      return;
+    }
+    this.drawStacked(ctx, layers, x0, baseline, height, scale, kept);
   }
 }

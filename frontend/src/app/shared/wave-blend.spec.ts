@@ -61,8 +61,9 @@ const wave = (covered: Uint8Array | null): StemWave => ({
   rows,
   covered,
   revision: 1,
-  muted: [false, false, false, false],
 });
+
+const HEARD = [1, 1, 1, 1];
 
 describe('columnMask', () => {
   const ramp = (first: number, last: number) => {
@@ -127,14 +128,14 @@ describe('Silhouettes', () => {
 
   it('draws the bands of a track not separated', () => {
     const { ctx, fills } = recorder();
-    silhouettes(null).draw(ctx, COLOURS, 10, 10);
+    silhouettes(null).draw(ctx, COLOURS, 10, 10, HEARD);
     expect(fills).toEqual(['low', 'mid', 'high']);
     expect(layers).toBe(0);
   });
 
   it('draws the parts alone of a track separated all along', () => {
     const { ctx, fills } = recorder();
-    silhouettes(wave(null)).draw(ctx, COLOURS, 10, 10);
+    silhouettes(wave(null)).draw(ctx, COLOURS, 10, 10, HEARD);
     expect(fills).toEqual(['m', 'b', 'd', 'v']);
     expect(layers).toBe(0);
   });
@@ -156,7 +157,7 @@ describe('Silhouettes', () => {
   it('draws the stack of the parts on their line, the bands as the track alone does', () => {
     const { ctx, fills } = recorder();
     const all = silhouettes(wave(null));
-    all.drawStack(ctx, COLOURS, 20, 19, 1 / all.stackedLevel());
+    all.drawStack(ctx, COLOURS, 20, 19, 1 / all.stackedLevel(), HEARD);
     expect(fills).toEqual(['v', 'm', 'd', 'b']);
   });
 });

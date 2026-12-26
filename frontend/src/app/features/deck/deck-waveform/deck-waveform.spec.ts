@@ -15,6 +15,7 @@ describe('DeckWaveform', () => {
   let resized: (entries: unknown[]) => void = () => undefined;
 
   beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
     vi.stubGlobal(
       'ResizeObserver',
       class {

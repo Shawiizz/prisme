@@ -87,22 +87,30 @@ export class Silhouettes {
     return Math.max(this.bands?.stackedLevel() ?? 0, this.parts?.stackedLevel() ?? 0);
   }
 
-  /** The silhouettes mirrored about `mid`, `reach` high at most. */
-  draw(ctx: Context, colours: Colours, mid: number, reach: number) {
+  /** The silhouettes mirrored about `mid`, `reach` high at most, of each part of a separated
+   * track its share `heard`. */
+  draw(ctx: Context, colours: Colours, mid: number, reach: number, heard: readonly number[] = []) {
     this.render(
       ctx,
       (target) => this.bands?.draw(target, colours, 0, mid, reach),
-      (target) => this.parts?.draw(target, colours, 0, mid, reach),
+      (target) => this.parts?.draw(target, colours, 0, mid, reach, heard),
     );
   }
 
   /** The silhouettes stacked on the line `baseline`, `height` high for the highest, `scale`
-   * times their shares. */
-  drawStack(ctx: Context, colours: Colours, baseline: number, height: number, scale: number) {
+   * times their shares, of each part of a separated track its share `heard`. */
+  drawStack(
+    ctx: Context,
+    colours: Colours,
+    baseline: number,
+    height: number,
+    scale: number,
+    heard: readonly number[] = [],
+  ) {
     this.render(
       ctx,
       (target) => this.bands?.drawStack(target, colours, 0, baseline, height, scale),
-      (target) => this.parts?.drawStack(target, colours, 0, baseline, height, scale),
+      (target) => this.parts?.drawStack(target, colours, 0, baseline, height, heard, scale),
     );
   }
 
