@@ -94,3 +94,15 @@ app-fader {
   align-self: stretch;
   width: 6px;
 }
+
+// a laptop's screen: its height goes to the waves first
+@media (max-height: 820px) {
+  :host {
+    --fader-least: 50px;
+  }
+  .knobs {
+    grid-template-rows: repeat(5, 27px);
+    --knob-size: 18px;
+    --knob-label-lift: 4px;
+  }
+}
