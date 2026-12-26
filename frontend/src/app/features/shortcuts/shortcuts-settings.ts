@@ -9,6 +9,7 @@ import { errorText } from '../../core/errors';
 import { labelText, t } from '../../core/i18n/i18n';
 import { TPipe } from '../../core/i18n/t.pipe';
 import type { Key, TakenKey } from '../../core/models/backend';
+import { CloseMark } from '../../shared/close-mark';
 
 interface Line {
   control: Control;
@@ -36,7 +37,7 @@ interface Taking {
   selector: 'app-shortcuts-settings',
   templateUrl: './shortcuts-settings.html',
   styleUrl: './shortcuts-settings.scss',
-  imports: [TPipe],
+  imports: [CloseMark, TPipe],
 })
 export class ShortcutsSettings implements OnDestroy {
   private readonly keyboard = inject(KeyboardService);

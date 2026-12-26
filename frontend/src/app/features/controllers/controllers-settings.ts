@@ -10,6 +10,7 @@ import { PHONE } from '../../core/platform';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { matches, normalize } from '../settings/settings-catalog';
 import type { Controller, ControllerMapping } from '../../core/models/backend';
+import { CloseMark } from '../../shared/close-mark';
 
 /** Where a control is mapped on one controller. */
 interface Binding {
@@ -69,7 +70,7 @@ const LOOKING_MS = 600;
   selector: 'app-controllers-settings',
   templateUrl: './controllers-settings.html',
   styleUrl: './controllers-settings.scss',
-  imports: [TPipe, NgTemplateOutlet],
+  imports: [CloseMark, TPipe, NgTemplateOutlet],
   host: { '(keydown.escape)': 'service.cancelLearning()' },
 })
 export class ControllersSettings implements OnInit, OnDestroy {

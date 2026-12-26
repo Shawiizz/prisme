@@ -240,7 +240,7 @@
                       [attr.aria-label]="'Unmap from {device}' | t: { device: b.device }"
                       (click)="service.forget(b.device, row.control.id)"
                     >
-                      ×
+                      <app-close-mark />
                     </button>
                     @if (b.encoder; as encoder) {
                       <select
