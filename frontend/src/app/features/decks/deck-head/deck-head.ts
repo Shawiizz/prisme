@@ -10,15 +10,13 @@ import { KeyChip } from '../../../shared/key-chip/key-chip';
 import { musicalKeyName } from '../../../shared/musical-key';
 import { Press } from '../../../shared/press';
 import { deckLetter, formatTime } from '../../../shared/time';
-import { DeckDrop } from '../../deck/deck-drop/deck-drop';
-import { DeckDropTarget } from '../../deck/deck-drop/deck-drop-target';
 import { DeckMenu } from '../../deck/deck-menu/deck-menu';
 import { GridEditor } from '../../deck/grid-editor/grid-editor';
 
 /**
  * The first band of a deck, who it is: its letter, cover, title, artist, tempo and key (which
  * open the grid and key editor), the time left and elapsed, and its keys of sync and key. A
- * right click on it opens the deck's menu; a track dragged onto it is loaded.
+ * right click on it opens the deck's menu.
  */
 @Component({
   selector: 'app-deck-head',
@@ -29,8 +27,7 @@ import { GridEditor } from '../../deck/grid-editor/grid-editor';
     '[attr.aria-label]': 'label()',
     '(contextmenu)': 'menu().openAt($event)',
   },
-  hostDirectives: [{ directive: DeckDropTarget, inputs: ['appDeckDropTarget: deck'] }],
-  imports: [AssignTarget, Cover, DeckDrop, DeckMenu, GridEditor, KeyChip, Press, TPipe],
+  imports: [AssignTarget, Cover, DeckMenu, GridEditor, KeyChip, Press, TPipe],
 })
 export class DeckHead {
   readonly deck = input.required<number>();

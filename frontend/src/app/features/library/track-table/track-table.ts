@@ -18,7 +18,7 @@ import { musicalKeyName } from '../../../shared/musical-key';
 import { KeyChip } from '../../../shared/key-chip/key-chip';
 import { Cover } from '../../../shared/cover/cover';
 import { MiniWave } from '../../../shared/mini-wave/mini-wave';
-import { TRACKS_DRAG_TYPE } from '../../../shared/drag';
+import { showDragged, TRACKS_DRAG_TYPE } from '../../../shared/drag';
 import { rowHeight } from '../../../shared/row-height';
 import { decimal, deckLetter, formatPitch, formatTime } from '../../../shared/time';
 import { percent } from '../../../shared/readout';
@@ -371,7 +371,9 @@ export class TrackTable {
   /** Dragging a track drags the selection, the track in it: the one dragged onto a deck. */
   dragStart(event: DragEvent, row: LibraryRow) {
     this.library.select(row, 'context');
-    event.dataTransfer?.setData(TRACKS_DRAG_TYPE, row.path);
+    if (!event.dataTransfer) return;
+    event.dataTransfer.setData(TRACKS_DRAG_TYPE, row.path);
+    showDragged(event.dataTransfer, event.currentTarget as HTMLElement, row.title);
   }
 
   listDragOver(event: DragEvent, before: LibraryRow | null) {

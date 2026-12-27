@@ -20,6 +20,7 @@
         @if (whole() === 'under') {
           <app-deck-waveform [deck]="deck" part="overview" />
         }
+        <app-deck-drop [deck]="deck" wave />
         @if (stacked()) {
           @let controls = shown().includes(deck);
           <button
@@ -45,7 +46,7 @@
     @if (apart() === null) {
       <div
         class="pr-resize pr-resize--y"
-        [title]="'Drag to resize the waveforms; double-click for their size as it was' | t"
+        [title]="'Drag to resize · double-click: as it was' | t"
         (pointerdown)="resizeWaves($event, waves)"
         (dblclick)="view.resizeWaves(layer.all().length, null)"
       ></div>
@@ -57,6 +58,7 @@
   <div class="lane over" [appDeckDropTarget]="deck">
     <span class="pr-tile">{{ letter(deck) }}</span>
     <app-deck-waveform [deck]="deck" part="overview" />
+    <app-deck-drop [deck]="deck" wave />
   </div>
 </ng-template>
 
@@ -69,7 +71,12 @@
   >
     @for (deck of shown(); track deck) {
       @let right = $index % 2 === 1;
-      <div class="deck" [class.right]="right" [class.second]="$index > 1">
+      <div
+        class="deck"
+        [class.right]="right"
+        [class.second]="$index > 1"
+        [appDeckDropTarget]="deck"
+      >
         <app-deck-head [deck]="deck" />
         @if (whole() === 'decks') {
           <div class="whole" [class.mirror]="right">
@@ -87,6 +94,7 @@
           }
           <app-deck-play [deck]="deck" [mirror]="right" [compact]="shown().length > 2" />
         </div>
+        <app-deck-drop [deck]="deck" />
       </div>
       @if ($first && view.mixer()) {
         <app-console-mixer [decks]="shown()" />

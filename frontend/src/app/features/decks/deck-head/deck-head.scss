@@ -6,7 +6,8 @@
   gap: 9px;
   min-width: 0;
 }
-app-deck-drop {
+// over the page: not a cell of its own, which would add a row and push the others up
+app-grid-editor {
   display: contents;
 }
 

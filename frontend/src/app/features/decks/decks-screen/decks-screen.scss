@@ -84,10 +84,6 @@
       outline-offset: 2px;
     }
   }
-  &.dropping {
-    outline: 1px solid var(--pr-light);
-    outline-offset: -1px;
-  }
 }
 
 // a setting a controller moved, over the waves a moment
@@ -152,6 +148,7 @@
   }
 }
 .deck {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;

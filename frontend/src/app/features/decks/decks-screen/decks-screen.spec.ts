@@ -8,6 +8,11 @@ import { PreferencesService } from '../../../core/services/preferences.service';
 import { ScreensService } from '../../../core/services/screens.service';
 import { ViewPart, ViewService } from '../../../core/services/view.service';
 
+@Component({ selector: 'app-deck-drop', template: '' })
+class DropStub {
+  readonly deck = input.required<number>();
+  readonly wave = input();
+}
 @Directive({ selector: '[appDeckDropTarget]' })
 class DropTargetStub {
   readonly deck = input.required<number>({ alias: 'appDeckDropTarget' });
@@ -95,6 +100,7 @@ describe('DecksScreen', () => {
     TestBed.overrideComponent(DecksScreen, {
       set: {
         imports: [
+          DropStub,
           DropTargetStub,
           NgTemplateOutlet,
           TPipe,

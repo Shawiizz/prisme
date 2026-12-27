@@ -994,6 +994,31 @@
   user-select: none;
 }
 
+/* a track dragged, under the pointer (shared/drag.ts): out of sight on the page itself */
+.pr-dragged {
+  position: fixed;
+  top: -100px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 280px;
+  height: 36px;
+  padding: 0 12px 0 4px;
+  overflow: hidden;
+  border: 1px solid var(--pr-light);
+  border-radius: var(--pr-radius);
+  background: var(--pr-raise-2);
+  color: var(--pr-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pr-dragged > img {
+  width: 28px;
+  height: 28px;
+  border-radius: 2px;
+}
+
 /* ---------- On a phone ---------- */
 /* a dialog rises from the bottom as wide as the screen, its actions as wide as a thumb */
 .phone .pr-backdrop {

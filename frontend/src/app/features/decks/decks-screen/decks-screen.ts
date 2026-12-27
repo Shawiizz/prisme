@@ -9,6 +9,7 @@ import { ScreensService } from '../../../core/services/screens.service';
 import { ViewService } from '../../../core/services/view.service';
 import { dragSize } from '../../../shared/resize';
 import { deckLetter } from '../../../shared/time';
+import { DeckDrop } from '../../deck/deck-drop/deck-drop';
 import { DeckDropTarget } from '../../deck/deck-drop/deck-drop-target';
 import { DeckWaveform } from '../../deck/deck-waveform/deck-waveform';
 import { SettingMoved } from '../../../shared/setting-moved/setting-moved';
@@ -47,6 +48,7 @@ const LEAST_LIBRARY = 130;
   host: { '[class.apart]': 'apart() !== null' },
   imports: [
     ConsoleMixer,
+    DeckDrop,
     DeckDropTarget,
     DeckHead,
     DeckPads,
