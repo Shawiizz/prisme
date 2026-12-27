@@ -16,8 +16,10 @@ import { palette } from '../../../shared/palette';
 const TURNS_PER_S = 100 / 180;
 /** The steps of a turn: finer than a device pixel along the largest ring. */
 const STEPS = 2048;
-/** The width of the ring (CSS px) and its gap (a share of the turn). */
-const RING_PX = 5;
+/** The width of the ring, a share of the platter's, never under `LEAST_RING_PX` (CSS px), and its
+ * gap, a share of the turn. */
+const RING = 0.026;
+const LEAST_RING_PX = 2;
 const GAP = 0.07;
 
 /** Where the gap of the ring is with the track at `positionS`, in steps from the top. */
@@ -66,8 +68,9 @@ export class Platter {
     if (!this.showing.isNew()) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const line = RING_PX * (window.devicePixelRatio || 1);
-    const radius = Math.max((Math.min(width, height) - line) / 2 - 1, 0);
+    const across = Math.min(width, height);
+    const line = Math.max(RING * across, LEAST_RING_PX * (window.devicePixelRatio || 1));
+    const radius = Math.max((across - line) / 2 - 1, 0);
     const turn = 2 * Math.PI;
     const from = step === null ? 0 : turn * (step / STEPS - 0.25 + GAP / 2);
     ctx.clearRect(0, 0, width, height);
