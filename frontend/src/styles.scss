@@ -108,15 +108,20 @@ input[type='range'] {
 ::-webkit-scrollbar-thumb {
   min-height: 36px;
   // thinner than its track, whatever is behind it
-  border: 3px solid transparent;
+  border: 2px solid transparent;
   border-radius: 5px;
-  background: var(--pr-line-2) padding-box;
+  background: color-mix(in srgb, var(--pr-text-3) 75%, transparent) padding-box;
+  &:hover,
+  &:active {
+    background-color: var(--pr-text-2);
+  }
 }
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-/* the focus shown while the keyboard moves it only (shared/focus-ring.ts) */
+/* the focus shown while the keyboard moves it only (shared/focus-ring.ts), over the rings the
+   components give their own keys */
 html.pointing :focus-visible {
-  outline: none;
+  outline: none !important;
 }

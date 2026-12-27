@@ -1,23 +1,33 @@
-/** The keys that move the focus: once one is pressed, the focus shows again. */
+/** The keys that move the focus. */
 const MOVING = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 /**
- * The focus shown only while the keyboard moves it, as on the desktop: a press of the mouse or
- * of a finger hides its ring (`html.pointing`), a key that moves it shows it again. Left to
- * itself, the browser shows the ring after a press now and then: once the window was
- * maximized or came back to the front, or after a shortcut was pressed.
+ * The focus shown only once the keyboard moved it, as on the desktop (`html.pointing` hides its
+ * ring): a press of the mouse or of a finger hides it, a key held as the focus moves shows it
+ * again. A key alone does not: an arrow goes down the library, and what was last clicked keeps the
+ * focus meanwhile. Left to itself, the browser shows the ring there, and after a shortcut or once
+ * the window came back to the front too.
  */
 export function showFocusFromKeysOnly() {
   const root = document.documentElement;
-  document.addEventListener('pointerdown', () => root.classList.add('pointing'), {
-    capture: true,
-    passive: true,
-  });
+  const options = { capture: true, passive: true };
+  let moving = false;
+  root.classList.add('pointing');
   document.addEventListener(
-    'keydown',
-    (event) => {
-      if (MOVING.has(event.key)) root.classList.remove('pointing');
+    'pointerdown',
+    () => {
+      moving = false;
+      root.classList.add('pointing');
     },
-    { capture: true, passive: true },
+    options,
+  );
+  document.addEventListener('keydown', ({ key }) => (moving = MOVING.has(key)), options);
+  document.addEventListener('keyup', () => (moving = false), options);
+  document.addEventListener(
+    'focusin',
+    () => {
+      if (moving) root.classList.remove('pointing');
+    },
+    options,
   );
 }

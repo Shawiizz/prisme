@@ -73,6 +73,11 @@ struct Ranked {
 /// stopped a moment and started again leads on.
 const LEADERLESS: Duration = Duration::from_secs(2);
 
+/// How often the rows follow the tempo and the key of the deck they are compared with as they
+/// move: every row in view is drawn again each time, which a modest computer feels while a fader
+/// goes down.
+const COMPARED_EVERY: Duration = Duration::from_millis(200);
+
 #[derive(Default)]
 struct Clock {
     /// The revisions of what the interface mirrors when last looked at: none, all looked at first.
@@ -82,6 +87,8 @@ struct Clock {
     /// The deck the library's rows are compared with, and whether they are ranked by it.
     compared: (usize, bool),
     ranked: Option<Ranked>,
+    /// When what the rows are compared with last changed.
+    followed: Option<Instant>,
     stems: Shown,
     /// The separations of the library's rows are looked for on the library's lane.
     looking: Arc<AtomicBool>,
@@ -297,7 +304,17 @@ impl Clock {
             self.around.stems =
                 RowsStems { current: self.stems.current(), queued: self.stems.queued.clone(), reach, fast };
         }
+        let compare = self.around.compare;
         self.around.read(view, self.compared.0);
+        if self.around.compare != compare {
+            let at_once = moved(Section::Tracks) || moved(Section::Library);
+            if at_once || self.followed.is_none_or(|at| at.elapsed() >= COMPARED_EVERY) {
+                self.followed = Some(Instant::now());
+            } else {
+                // taken a tick later: they come to where the fader stops
+                self.around.compare = compare;
+            }
+        }
         // what the rows show of the decks, sent again only where it shows
         let mut library = lock(&state.library);
         library.around != self.around && library.look_around(&self.around)
@@ -333,6 +350,24 @@ impl Clock {
 mod tests {
     use super::*;
     use crate::actions::bench::Bench;
+
+    #[test]
+    fn the_rows_follow_a_tempo_that_moves_a_few_times_a_second_and_to_where_it_stops() {
+        let bench = Bench::new();
+        bench.load(0, 60.0, None);
+        let mut clock = Clock::default();
+        let nothing = |_: Section| false;
+        let mut view = bench.view();
+        let mut at = |clock: &mut Clock, bpm: f64| {
+            view.status.decks[0].bpm = Some(bpm);
+            clock.read_around(&bench.state, &view, &nothing);
+            clock.around.compare.bpm
+        };
+        assert_eq!(at(&mut clock, 120.0), Some(120.0));
+        assert_eq!(at(&mut clock, 121.0), Some(120.0), "too soon");
+        clock.followed = Instant::now().checked_sub(COMPARED_EVERY);
+        assert_eq!(at(&mut clock, 122.0), Some(122.0));
+    }
 
     #[test]
     fn the_rows_see_a_track_loaded_on_a_deck_they_are_not_compared_with() {
