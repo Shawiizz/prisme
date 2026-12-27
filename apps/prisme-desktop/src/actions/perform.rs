@@ -1190,10 +1190,10 @@ mod switches {
         assert_eq!(bench.state.tempo_range(1), 0.16);
         press(&bench, "deck2.tempoRange.previous");
         press(&bench, "deck2.tempoRange.previous");
-        assert_eq!(bench.state.tempo_range(1), 0.5);
+        assert_eq!(bench.state.tempo_range(1), 1.0);
         press(&bench, "general.tempoRange.previous");
-        assert_eq!(bench.state.preferences.read(|p| p.dj.pitch_range), 0.5);
-        assert_eq!(bench.state.tempo_range(1), 0.5, "every deck follows the general one again");
+        assert_eq!(bench.state.preferences.read(|p| p.dj.pitch_range), 1.0);
+        assert_eq!(bench.state.tempo_range(1), 1.0, "every deck follows the general one again");
     }
 
     #[test]

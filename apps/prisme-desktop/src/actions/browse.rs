@@ -229,7 +229,8 @@ impl Around {
         let status = &view.status.decks[reference];
         self.compare = Compare {
             key: prisme_actions::screen::heard_key(view, reference),
-            bpm: status.bpm.map(|bpm| (bpm * 10.0).round() / 10.0),
+            // none of a deck its fader stopped (WIDE): no pitch brings a track there
+            bpm: status.bpm.map(|bpm| (bpm * 10.0).round() / 10.0).filter(|bpm| *bpm > 0.0),
             range: view.decks[reference ^ 1].tempo_range,
         };
         self.playing = std::array::from_fn(|d| view.status.decks[d].playing);
@@ -895,7 +896,10 @@ pub fn go(state: &AppState) -> Option<LibraryAction> {
 pub fn mix_reference(view: &View, reference: usize, path: Option<&Path>) -> MixReference {
     let next = &view.decks[reference ^ 1];
     MixReference {
-        bpm: view.status.decks[reference].bpm.or(view.decks[reference].track.and_then(|t| t.bpm)),
+        bpm: view.status.decks[reference]
+            .bpm
+            .filter(|bpm| *bpm > 0.0)
+            .or(view.decks[reference].track.and_then(|t| t.bpm)),
         key: prisme_actions::screen::heard_key(view, reference),
         path: path.map(|path| path.display().to_string()),
         range: next.tempo_range,

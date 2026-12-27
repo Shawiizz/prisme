@@ -18,6 +18,11 @@ export function readout(reads: Readout): string {
 }
 
 /** `0.42` → `42 %` */
+/** The reach of a tempo fader as decks name it: ±8, ±16, ±50, then WIDE, all of the speed. */
+export function rangeName(range: number): string {
+  return range >= 1 ? 'WIDE' : `±${range * 100} %`;
+}
+
 export function percent(share: number): string {
   return `${Math.round(share * 100)} %`;
 }

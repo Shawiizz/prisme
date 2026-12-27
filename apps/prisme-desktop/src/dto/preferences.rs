@@ -45,7 +45,7 @@ pub struct ShortcutDto {
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(ts_rs::TS), ts(rename = "SettingChoices"))]
 pub struct SettingChoicesDto {
-    pub tempo_ranges: [f64; 3],
+    pub tempo_ranges: [f64; TEMPO_RANGES.len()],
     pub deck_counts: [usize; 2],
     pub talkover_depths: [f32; 4],
     /// The lengths the Auto DJ's mixes are offered at: in beats, and in seconds.

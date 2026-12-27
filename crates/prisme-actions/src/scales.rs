@@ -188,8 +188,8 @@ impl Tempo {
     }
 }
 
-/// The ranges a tempo fader goes through: ±8, ±16, ±50 %.
-pub const TEMPO_RANGES: [f64; 3] = [0.08, 0.16, 0.5];
+/// The ranges a tempo fader goes through: ±8, ±16, ±50 %, and WIDE, from stopped to twice as fast.
+pub const TEMPO_RANGES: [f64; 4] = [0.08, 0.16, 0.5, 1.0];
 
 /// The range `step` places after `range` among [`TEMPO_RANGES`] (before it, negative), round
 /// from the last to the first; the first for a range not among them.
@@ -220,8 +220,8 @@ mod tests {
     #[test]
     fn a_tempo_range_goes_round_either_way() {
         assert_eq!(next_tempo_range(0.08, 1), 0.16);
-        assert_eq!(next_tempo_range(0.5, 1), 0.08);
-        assert_eq!(next_tempo_range(0.08, -1), 0.5);
+        assert_eq!(next_tempo_range(1.0, 1), 0.08);
+        assert_eq!(next_tempo_range(0.08, -1), 1.0);
         assert_eq!(next_tempo_range(0.1, 1), 0.08, "one of none of them");
     }
 

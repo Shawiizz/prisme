@@ -1,4 +1,4 @@
-import { readout } from './readout';
+import { rangeName, readout } from './readout';
 
 describe('readout', () => {
   it('reads a gain in decibels with its sign, and silence as minus infinity', () => {
@@ -16,5 +16,11 @@ describe('readout', () => {
     expect(readout({ filter: 0 })).toBe('0');
     expect(readout({ filter: -35 })).toBe('LPF 35 %');
     expect(readout({ filter: 60 })).toBe('HPF 60 %');
+  });
+});
+
+describe('rangeName', () => {
+  it('names the reach of a tempo fader as decks do', () => {
+    expect([0.08, 0.16, 0.5, 1].map(rangeName)).toEqual(['±8 %', '±16 %', '±50 %', 'WIDE']);
   });
 });

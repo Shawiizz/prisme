@@ -2482,7 +2482,7 @@ export type Setting =
  * The values the settings offer where there are a few.
  */
 export type SettingChoices = {
-  tempoRanges: [number, number, number];
+  tempoRanges: [number, number, number, number];
   deckCounts: [number, number];
   talkoverDepths: [number, number, number, number];
   /**
