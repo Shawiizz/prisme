@@ -4,9 +4,10 @@ import { vi } from 'vitest';
 import { AssignService } from './assign.service';
 import { KeyboardService } from '../keyboard/keyboard.service';
 import { EngineService } from '../services/engine.service';
+import { PadKeysService } from '../services/pad-keys.service';
 import { tellPreferences } from '../services/preferences.service';
 import type { ControlState } from '../models/engine';
-import type { EngineStatus, Preferences, Target, TakenKey } from '../models/backend';
+import type { EngineStatus, PadPageNames, Preferences, Target, TakenKey } from '../models/backend';
 
 const TARGETS: Target[] = [
   {
@@ -71,6 +72,7 @@ describe('AssignService', () => {
       <button id="play" data-assign="deck1.play"></button>
       <div id="volume" data-assign="deck1.volume"></div>
       <button id="other"></button>
+      <button id="loops" data-assign-opens></button>
       <div data-assign-ui><button id="done"></button></div>`;
     // the actions listed
     TestBed.inject(AssignService);
@@ -117,6 +119,32 @@ describe('AssignService', () => {
     assign.stop();
     press('other');
     expect(clicked).toHaveBeenCalledTimes(2);
+  });
+
+  it('give a key to a pad measured in beats, named as its pad is', () => {
+    const assign = TestBed.inject(AssignService);
+    TestBed.inject(EngineService).status.set({ decks: [{}, {}] } as unknown as EngineStatus);
+    TestBed.inject(PadKeysService).pages.set([
+      {
+        page: 'loops',
+        pads: [{ action: 'loop.0.25', caption: '1/4', label: { key: 'Loop 1/4' }, effect: null }],
+      },
+    ] as unknown as PadPageNames[]);
+    assign.begin();
+    expect(assign.allows('deck1.loop.0.25')).toBe(true);
+    expect(assign.name('deck1.loop.0.25')).toEqual({ label: 'Loop 1/4', group: 'Deck A' });
+    expect(assign.allows('deck1.loop.7')).toBe(false);
+  });
+
+  it('let through a press that only shows other buttons, the bubble closed', () => {
+    const assign = TestBed.inject(AssignService);
+    const opened = vi.fn();
+    document.getElementById('loops')!.addEventListener('click', opened);
+    assign.begin();
+    press('play');
+    press('loops');
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(assign.chosen()).toBeNull();
   });
 
   it('give a key, and ask before taking one another action has', async () => {

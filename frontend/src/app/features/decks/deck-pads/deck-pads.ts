@@ -146,6 +146,10 @@ export class DeckPads {
     });
   }
 
+  protected action(name: string): string {
+    return deckAction(this.deck(), name);
+  }
+
   protected choose(mode: PadMode) {
     this.state.choose(this.deck(), mode);
   }

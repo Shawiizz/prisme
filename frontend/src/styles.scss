@@ -121,7 +121,7 @@ input[type='range'] {
 }
 
 /* the focus shown while the keyboard moves it only (shared/focus-ring.ts), over the rings the
-   components give their own keys */
-html.pointing :focus-visible {
+   components give their own keys; not over the frames of the assigning mode */
+html.pointing :focus-visible:not(.pr-assignable, .pr-assign-chosen, .pr-assign-pointed) {
   outline: none !important;
 }

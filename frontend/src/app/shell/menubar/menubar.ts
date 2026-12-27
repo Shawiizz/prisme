@@ -50,6 +50,9 @@ interface Menu {
   entries: Entry[];
 }
 
+/** How long the pointer may be off a menu it passed over, on its way from the title (ms). */
+const LEFT_MS = 250;
+
 const SEPARATOR: Entry = { kind: 'separator' };
 
 function item(label: string, run: () => void): Item {
@@ -60,9 +63,9 @@ function item(label: string, run: () => void): Item {
 const DOCS = { en: '/docs/', fr: '/fr/docs/' } as const;
 
 /**
- * The menus of the title bar, File, View and Help, as a program's menu bar: one opens on a click,
- * the pointer moving over another title then switches to it, and the arrows, Enter and Escape
- * work them. Their lines group what the screen has no room for in keys.
+ * The menus of the title bar, File, View and Help, as a program's menu bar: one opens on a click
+ * and stays until the next, the pointer moving over another title then switches to it for as long
+ * as it is on it, and the arrows, Enter and Escape work them. Their lines group what the screen has no room for in keys.
  */
 @Component({
   selector: 'app-menubar',
@@ -87,6 +90,9 @@ export class Menubar {
   private readonly version = signal('');
 
   protected readonly open = signal<MenuId | null>(null);
+  /** The menu open was pressed or reached by the keyboard, not only passed over. */
+  private pinned = false;
+  private leaving: ReturnType<typeof setTimeout> | undefined;
   /** The title the Tab key reaches. */
   protected readonly reached = signal<MenuId>('file');
 
@@ -118,13 +124,6 @@ export class Menubar {
       item(t('Import…'), () => this.navigation.importing.set(true)),
       item(t('Export…'), () => this.navigation.exporting.set(true)),
       { ...item(t('Rescan the library'), () => void this.library.rescan()), disabled: busy },
-      SEPARATOR,
-      {
-        ...item(t('Assign keys and controls'), () => this.assign.toggle()),
-        mark: 'check',
-        checked: this.assign.on(),
-        keys: this.key('general.assign'),
-      },
       SEPARATOR,
       {
         ...item(t('Settings…'), () => this.navigation.openSettings()),
@@ -209,6 +208,12 @@ export class Menubar {
         ...item(t('Keyboard shortcuts'), () => this.navigation.openSettings('shortcuts')),
         keys: this.key('general.help'),
       },
+      {
+        ...item(t('Assign keys and controls'), () => this.assign.toggle()),
+        mark: 'check',
+        checked: this.assign.on(),
+        keys: this.key('general.assign'),
+      },
       item(t('Look for updates'), () => {
         void this.updates.look();
         this.navigation.openSettings('about', 'about.updates');
@@ -232,11 +237,12 @@ export class Menubar {
   protected choose(entry: Item) {
     if (entry.disabled) return;
     if (!entry.stays) this.open.set(null);
+    this.pinned = true;
     entry.run();
   }
 
   protected toggle(id: MenuId, event: MouseEvent) {
-    if (this.open() === id) {
+    if (this.open() === id && this.pinned) {
       this.open.set(null);
       return;
     }
@@ -245,10 +251,26 @@ export class Menubar {
 
   /** The pointer reached a title while a menu is open: that one opens. */
   protected hover(id: MenuId) {
-    if (this.open() !== null && this.open() !== id) this.show(id, false);
+    this.back();
+    if (this.open() === null || this.open() === id) return;
+    this.show(id, false);
+    this.pinned = false;
+  }
+
+  /** The pointer left the menus: one it only passed over closes. */
+  protected left() {
+    clearTimeout(this.leaving);
+    if (!this.pinned) this.leaving = setTimeout(() => this.open.set(null), LEFT_MS);
+  }
+
+  /** The pointer is on the menus again. */
+  protected back() {
+    clearTimeout(this.leaving);
   }
 
   private show(id: MenuId, focusFirst: boolean) {
+    this.back();
+    this.pinned = true;
     this.open.set(id);
     this.reached.set(id);
     if (focusFirst) afterNextRender(() => this.items()[0]?.focus(), { injector: this.injector });

@@ -81,6 +81,7 @@
 @if (view.eq()) {
   <button
     class="pr-btn pr-btn--sm key stems"
+    data-assign-opens
     [class.is-on]="stemmed()"
     [attr.aria-pressed]="stemmed()"
     [disabled]="!stemmable()"

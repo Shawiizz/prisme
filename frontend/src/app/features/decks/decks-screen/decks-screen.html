@@ -25,6 +25,7 @@
           @let controls = shown().includes(deck);
           <button
             class="pr-tile"
+            data-assign-opens
             [class.pr-tile--outline]="!controls"
             [attr.aria-pressed]="controls"
             [title]="'Show the controls of deck {deck}' | t: { deck: letter(deck) }"

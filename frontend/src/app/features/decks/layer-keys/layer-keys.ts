@@ -10,6 +10,7 @@ import { deckLetter } from '../../../shared/time';
     @for (decks of keys(); track $index) {
       <button
         class="pr-btn"
+        data-assign-opens
         [class.is-on]="$index === layers.layer()"
         [attr.aria-pressed]="$index === layers.layer()"
         [attr.aria-label]="'Show decks {decks}' | t: { decks }"

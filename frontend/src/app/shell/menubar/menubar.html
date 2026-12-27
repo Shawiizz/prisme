@@ -15,9 +15,10 @@
         {{ menu.title }}
       </button>
       @if (open() === menu.id) {
-        <div class="pr-veil" (dismiss)="open.set(null)"></div>
+        <div class="pr-veil" (dismiss)="open.set(null)" (pointerenter)="left()"></div>
         <div
           class="drop pr-popover"
+          (pointerenter)="back()"
           role="menu"
           [attr.aria-label]="menu.title"
           animate.enter="pr-pop-in"

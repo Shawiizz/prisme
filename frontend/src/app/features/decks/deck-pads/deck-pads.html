@@ -6,6 +6,8 @@
       [attr.aria-pressed]="mode() === m.id"
       [attr.aria-label]="m.name()"
       [title]="m.name()"
+      [appAssign]="action('pads.' + m.id)"
+      [attr.data-assign-opens]="mode() === m.id ? null : ''"
       (click)="choose(m.id)"
     >
       {{ m.key }}
@@ -51,6 +53,7 @@
           [class.is-on]="page() === n"
           [attr.aria-pressed]="page() === n"
           [title]="'Page {n} of the pads' | t: { n: n + 1 }"
+          data-assign-opens
           (click)="turn(n)"
         >
           {{ n + 1 }}

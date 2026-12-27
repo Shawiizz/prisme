@@ -836,7 +836,7 @@
   "Remove": "Retirer",
   "Up to the folder above": "Remonter au dossier parent",
   "Load on {deck}": "Charger sur {deck}",
-  "replaces {title}": "remplace {title}",
+  "Replaces {title}": "Remplace {title}",
   "This folder cannot be found": "Ce dossier est introuvable",
   "Already among your folders, in {folder}": "Déjà parmi vos dossiers, dans {folder}",
   "It holds {folder}, already one of your folders": "Il contient {folder}, déjà l'un de vos dossiers",

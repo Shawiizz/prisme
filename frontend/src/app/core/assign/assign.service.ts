@@ -5,6 +5,7 @@ import { ControllerService } from '../control/controller.service';
 import { KeyboardService } from '../keyboard/keyboard.service';
 import { PreferencesService } from '../services/preferences.service';
 import { EngineService } from '../services/engine.service';
+import { PadKeysService } from '../services/pad-keys.service';
 import { labelText } from '../i18n/i18n';
 import { deckLetter } from '../../shared/time';
 import { errorText } from '../errors';
@@ -18,6 +19,9 @@ export type AssignWay = 'keys' | 'controller';
 const MODE_EVENT = 'assign-mode';
 /** What the mode lets through: its bar and its bubble. */
 const ITS_OWN = '[data-assign-ui]';
+/** What only shows other buttons (a tab of pads, their page, a deck's menu): pressed as ever, for
+ * those to be given keys next. */
+const OPENS = '[data-assign-opens]';
 /** What a press would start, held back while assigning: nothing plays. */
 const HELD_BACK = [
   'pointerdown',
@@ -49,7 +53,7 @@ export type Step =
  * The mode where the DJ gives an action its key, or its control on a controller, from the button
  * that does it on the screen: the buttons that can take one are outlined, their keys shown; one
  * pressed waits for a key, or for a control moved. Nothing plays while the mode is on: every
- * press but on the mode's own bar and bubble is held back. The windows are in it together.
+ * press is held back but on the mode's own bar and bubble, and on what shows other buttons. The windows are in it together.
  */
 @Injectable({ providedIn: 'root' })
 export class AssignService {
@@ -58,6 +62,7 @@ export class AssignService {
   private readonly controllers = inject(ControllerService);
   private readonly preferences = inject(PreferencesService);
   private readonly engine = inject(EngineService);
+  private readonly pads = inject(PadKeysService);
 
   readonly on = signal(false);
   readonly way = signal<AssignWay>('keys');
@@ -118,15 +123,31 @@ export class AssignService {
 
   /** `control` can take what the mode gives: a key only for a key's action. */
   allows(control: string): boolean {
-    const found = this.controls.find(control);
+    const found = this.controls.find(control) ?? this.pad(control);
     if (!found?.inUse) return false;
     return this.way() === 'controller' ? this.canLearn() : found.kind === 'button';
   }
 
   /** What names the action: "PLAY · Deck A". */
   name(control: string): { label: string; group: string } {
-    const found = this.controls.find(control);
+    const found = this.controls.find(control) ?? this.pad(control);
     return { label: found?.label ?? control, group: found?.group ?? '' };
+  }
+
+  /** A pad's action the actions listed leave out, measured in beats (`deck1.loop.0.25`): the pads
+   * tell what it is called. */
+  private pad(control: string) {
+    const [, number, action] = /^deck(\d)\.(.+)$/.exec(control) ?? [];
+    const deck = Number(number) - 1;
+    const pads = this.pads.pages().flatMap((page) => page.pads);
+    const pad = pads.find((pad) => pad.action === action);
+    if (!pad) return undefined;
+    return {
+      label: labelText(pad.label),
+      group: labelText({ key: 'Deck {deck}', params: { deck: deckLetter(deck) } }),
+      kind: 'button',
+      inUse: this.engine.deckIndexes().includes(deck),
+    };
   }
 
   /** The keys of `control`, as printed on the user's keyboard. */
@@ -258,6 +279,10 @@ export class AssignService {
   private readonly hold = (event: Event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest(ITS_OWN)) return;
+    if (target?.closest(OPENS)) {
+      if (event.type === 'pointerdown') this.drop();
+      return;
+    }
     const element = target?.closest<HTMLElement>('[data-assign]');
     event.preventDefault();
     event.stopImmediatePropagation();

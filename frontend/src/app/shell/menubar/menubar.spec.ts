@@ -74,6 +74,32 @@ describe('Menubar', () => {
     ]);
   });
 
+  it('closes a menu the pointer only passed over once it leaves, not one pressed', () => {
+    vi.useFakeTimers();
+    const fixture = shown();
+    const enter = (selector: string) => {
+      const reached = root(fixture).querySelector(selector)!;
+      reached.dispatchEvent(new PointerEvent('pointerenter'));
+      vi.advanceTimersByTime(300);
+      fixture.detectChanges();
+    };
+    const open = () => root(fixture).querySelector('[role="menu"]')?.getAttribute('aria-label');
+    titles(fixture)[0].click();
+    fixture.detectChanges();
+    enter('.pr-veil');
+    expect(open()).toBe('File');
+    enter('[data-menu="view"] > .title');
+    enter('.drop');
+    expect(open()).toBe('View');
+    titles(fixture)[1].click();
+    enter('.pr-veil');
+    expect(open()).toBe('View');
+    enter('[data-menu="help"] > .title');
+    enter('.pr-veil');
+    expect(open()).toBeUndefined();
+    vi.useRealTimers();
+  });
+
   it('ticks the parts of the screen and keeps the menu open to tick the next', () => {
     const fixture = shown();
     const view = TestBed.inject(ViewService);
