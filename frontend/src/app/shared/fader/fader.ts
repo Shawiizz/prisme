@@ -11,7 +11,6 @@ import { ownValue } from '../own-value';
 
 /** Size of the cap along the travel (pixels): the track runs between its two centres. */
 const CAP = { vertical: 10, horizontal: 16 };
-const SLOT_CAP = 16;
 /** Shift: a gesture moves the fader four times less. */
 const FINE = 0.25;
 /** Steps of the keyboard and the wheel, as a share of the travel. */
@@ -25,16 +24,12 @@ const MAGNET = 2;
  * when `centered`; a channel's rail is lit up to its cap, a centred one's from the middle. Drag it (Shift for fine moves), click the rail to jump, scroll, use the arrow
  * keys, double-click to go back to `defaultValue`. With `magnet`, a hand bringing the cap near
  * the middle leaves it there, unless Shift moves it finely. Vertical, it is a channel's fader
- * (a 24 px cap on a 2 px rail); horizontal, a crossfader (a 16 px square cap on a 2 px rail). A
- * `slot` is a turntable's pitch: a bed as wide as the fader, marked along its edges.
+ * (a 24 px cap on a 2 px rail); horizontal, a crossfader (a 16 px square cap on a 2 px rail).
  */
 @Component({
   selector: 'app-fader',
   template: `
     <div class="rail">
-      @if (slot()) {
-        <i class="marks"></i>
-      }
       @if (centered()) {
         <i class="detent"></i>
       }
@@ -78,15 +73,15 @@ const MAGNET = 2;
       top: calc(50% - 1px);
       height: 2px;
     }
+    // between the two centres of the cap, or longer (--over, each way), lit where it travels
     :host(.vertical) .rail {
-      top: calc(var(--cap) / 2);
-      bottom: calc(var(--cap) / 2);
-      left: calc(50% - 1px);
-      width: 2px;
+      --past: var(--over, 0px);
+      --travel: calc(100% - 2 * var(--past));
+      inset: calc(var(--cap) / 2 - var(--past)) calc(50% - var(--rail, 2px) / 2);
       background: linear-gradient(
         to top,
-        var(--pr-line-2) calc(var(--lit-from) * 100%),
-        var(--pr-light) 0 calc(var(--lit-to) * 100%),
+        var(--pr-line-2) calc(var(--past) + var(--lit-from) * var(--travel)),
+        var(--pr-light) 0 calc(var(--past) + var(--lit-to) * var(--travel)),
         var(--pr-line-2) 0
       );
     }
@@ -102,7 +97,7 @@ const MAGNET = 2;
     }
     :host(.vertical) .detent {
       top: calc(50% - 0.5px);
-      left: -3px;
+      left: calc(50% - 4px);
       height: 1px;
       width: 8px;
     }
@@ -141,52 +136,6 @@ const MAGNET = 2;
         width: 14px;
       }
     }
-    :host(.slot) {
-      width: 100%;
-      height: 100%;
-      box-sizing: border-box;
-      border: 1px solid var(--pr-line-2);
-      border-radius: var(--pr-radius);
-      background: var(--pr-void);
-      .rail {
-        inset: calc(var(--cap) / 2 + 2px) 0;
-        width: auto;
-        border-radius: 0;
-        background: linear-gradient(
-          to top,
-          transparent calc(var(--lit-from) * 100%),
-          color-mix(in srgb, var(--pr-light) 30%, transparent) 0 calc(var(--lit-to) * 100%),
-          transparent 0
-        );
-      }
-      // the marks of the travel on both edges: every eighth, the middle all across
-      .marks {
-        --mark: repeating-linear-gradient(
-            to bottom,
-            var(--pr-text-3) 0 1px,
-            transparent 0 calc((100% - 1px) / 8)
-          )
-          no-repeat;
-        position: absolute;
-        inset: 0;
-        background:
-          var(--mark) left / 5px 100%,
-          var(--mark) right / 5px 100%;
-      }
-      .detent {
-        left: 0;
-        width: 100%;
-        background: var(--pr-text-2);
-      }
-      .cap {
-        inset-inline: 2px;
-        bottom: calc(2px + var(--at) * (100% - var(--cap) - 4px));
-        box-shadow: 0 1px 4px var(--pr-shadow);
-        i {
-          width: 60%;
-        }
-      }
-    }
   `,
   host: {
     role: 'slider',
@@ -199,7 +148,6 @@ const MAGNET = 2;
     '[attr.aria-disabled]': 'disabled()',
     '[class.vertical]': "orientation() === 'vertical'",
     '[class.disabled]': 'disabled()',
-    '[class.slot]': 'slot()',
     '[style.--cap.px]': 'cap()',
     '[style.--at]': 'fraction()',
     '[style.--lit-from]': 'lit().from',
@@ -225,8 +173,8 @@ export class Fader {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Held at the middle near it (crossfader). */
   readonly magnet = input(false, { transform: booleanAttribute });
-  /** A bed as wide as it is, not a rail (the pitch). */
-  readonly slot = input(false, { transform: booleanAttribute });
+  /** Size of its cap along the travel (pixels), if not the usual. */
+  readonly capSize = input<number | null>(null);
   readonly label = input('');
   readonly valueChange = output<number>();
 
@@ -237,7 +185,7 @@ export class Fader {
   private readonly own = ownValue(this.value, () => this.grabbed !== null);
   protected readonly current = this.own.current;
   protected readonly fraction = computed(() => this.toFraction(this.current()));
-  protected readonly cap = computed(() => (this.slot() ? SLOT_CAP : CAP[this.orientation()]));
+  protected readonly cap = computed(() => this.capSize() ?? CAP[this.orientation()]);
   /** The stretch of the rail that is lit: up to the cap, or from the middle to it when `centered`. */
   protected readonly lit = computed(() => {
     const at = this.fraction();
