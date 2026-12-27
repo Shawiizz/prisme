@@ -16,6 +16,13 @@
 	--pr-f-low: #ff5442;
 	--pr-f-mid: #a6e25c;
 	--pr-f-high: #8f7bff;
+	--pr-wave-low: #2f6bff;
+	--pr-wave-mid: #ff9d2e;
+	--pr-wave-high: #ffffff;
+	--pr-stem-vocals: var(--pr-wave-high);
+	--pr-stem-drums: var(--pr-wave-low);
+	--pr-stem-bass: color-mix(in srgb, var(--pr-wave-low) 55%, white);
+	--pr-stem-melody: var(--pr-wave-mid);
 	--pr-font: 'Instrument Sans', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
 	--pr-font-mono: 'Martian Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace;
 	--spectrum: linear-gradient(90deg, #ff3d1f, #ff8a1c 20%, #ffd22a 34%, #52e85a 48%, #4fe3c8 60%, #2f8cff 74%, #6a5ff6 88%, #9d93f7);

@@ -36,14 +36,14 @@ const en = {
 	stems: {
 		kicker: 'Stems',
 		title: 'Four parts, cut on the bar.',
-		body: 'Vocals, drums, bass and melody, separated as soon as a track is loaded. Turn a knob to drop the vocals or the kick: it goes and comes back right on the bar. Lanes under the waveforms show where each part plays.',
-		lanes: ['VOX', 'DRUM', 'BASS', 'MELO'],
+		body: 'Vocals, drums, bass and melody, separated as soon as a track is loaded. Turn a knob to drop the vocals or the kick: it goes and comes back right on the bar. The waveforms show each part in its own colour.',
+		lanes: ['VOCAL', 'DRUMS', 'BASS', 'MELO'],
 	},
 	perf: {
 		kicker: 'Performance',
 		title: 'Everything at hand, nothing in the way.',
 		body: 'The pads, the loops and the effects a set calls for, every one of them on the keyboard, on a controller and in the command palette.',
-		deckAlt: 'A deck: its track, remaining time, tempo and key, SYNC, the pad modes and the hot cue pads, the loop keys, CUE, PLAY, the platter and its tempo fader',
+		deckAlt: 'Two decks around the mixer: on each, its track, remaining time, tempo and key, SYNC, the whole track beside the keys of its stems, the hot cue pads, the loop keys, CUE, PLAY, the platter and its tempo fader',
 		fxAlt: 'The effect pads of a deck: roll, sweep, flanger, vinyl brake, echoes, reverb and echo out, one of them held',
 		items: [
 			['16 hot cues', 'on two pages of pads, coloured'],
@@ -157,14 +157,14 @@ const fr: typeof en = {
 	stems: {
 		kicker: 'Stems',
 		title: 'Quatre parties, coupées sur la mesure.',
-		body: 'Voix, batterie, basse et mélodie, séparées dès qu’un morceau est chargé. Tournez un bouton pour couper la voix ou le kick : elle part et revient pile sur la mesure. Sous les formes d’onde, des pistes montrent où joue chaque partie.',
-		lanes: ['VOX', 'DRUM', 'BASS', 'MELO'],
+		body: 'Voix, batterie, basse et mélodie, séparées dès qu’un morceau est chargé. Tournez un bouton pour couper la voix ou le kick : elle part et revient pile sur la mesure. Les formes d’onde montrent chaque partie dans sa couleur.',
+		lanes: ['VOCAL', 'DRUMS', 'BASS', 'MELO'],
 	},
 	perf: {
 		kicker: 'Performance',
 		title: 'Tout sous la main, rien dans les pattes.',
 		body: 'Les pads, les boucles et les effets qu’un set demande, chacun au clavier, sur un contrôleur et dans la palette de commandes.',
-		deckAlt: 'Un deck : son morceau, le temps restant, le tempo et la tonalité, SYNC, les modes de pads et les pads de hot cues, les touches de boucle, CUE, PLAY, le plateau et son fader de tempo',
+		deckAlt: 'Deux decks autour de la table de mixage : sur chacun, son morceau, le temps restant, le tempo et la tonalité, SYNC, le morceau entier à côté des touches de ses stems, les pads de hot cues, les touches de boucle, CUE, PLAY, le plateau et son fader de tempo',
 		fxAlt: 'Les pads d’effets d’un deck : roll, sweep, flanger, frein vinyle, échos, réverb et sortie en écho, l’un d’eux tenu',
 		items: [
 			['16 hot cues', 'sur deux pages de pads, en couleur'],

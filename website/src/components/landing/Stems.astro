@@ -1,5 +1,5 @@
 ---
-/** Four lanes, lit where each part of the track plays, the playhead crossing them. */
+/** Four lanes in the colours of the app's stems, lit where each part of the track plays, the playhead crossing them. */
 interface Props {
 	labels: string[];
 }
@@ -7,10 +7,10 @@ const { labels } = Astro.props;
 
 // where each part plays, in eighths of the 32 bars shown
 const parts = [
-	{ color: 'var(--pr-f-high)', spans: [[2, 9], [12, 18], [22, 30]] },
-	{ color: 'var(--pr-light)', spans: [[0, 14], [16, 31]] },
-	{ color: 'var(--pr-f-low)', spans: [[4, 14], [16, 32]] },
-	{ color: 'var(--pr-f-mid)', spans: [[0, 6], [8, 27], [28, 32]] },
+	{ color: 'var(--pr-stem-vocals)', spans: [[2, 9], [12, 18], [22, 30]] },
+	{ color: 'var(--pr-stem-drums)', spans: [[0, 14], [16, 31]] },
+	{ color: 'var(--pr-stem-bass)', spans: [[4, 14], [16, 32]] },
+	{ color: 'var(--pr-stem-melody)', spans: [[0, 6], [8, 27], [28, 32]] },
 ];
 ---
 

@@ -1,7 +1,7 @@
 ---
 /**
- * A waveform scrolling past a playhead at 124 BPM, coloured by frequency as the app's are:
- * low red, mid green, high violet. Drawn once at build time; the scroll is CSS only.
+ * A waveform scrolling past a playhead at 124 BPM, in the app's three layers: the
+ * bass behind, the mids over it, the highs at the core. Drawn once at build time; the scroll is CSS only.
  */
 const BARS = 384; // 24 beats: the strip loops on a bar line
 const PER_BEAT = 16;
@@ -14,27 +14,29 @@ const noise = (i: number) => {
 	return x - Math.floor(x);
 };
 
-const low = [0xff, 0x54, 0x42];
-const mid = [0xa6, 0xe2, 0x5c];
-const high = [0x8f, 0x7b, 0xff];
-
-const bars = Array.from({ length: BARS }, (_, i) => {
+// the half height of each layer, bar by bar
+const layers = { low: [] as number[], mid: [] as number[], high: [] as number[] };
+for (let i = 0; i < BARS; i++) {
 	const inBeat = (i % PER_BEAT) / PER_BEAT;
-	const bar = Math.floor(i / (PER_BEAT * 4)) % 6;
-	const kick = Math.exp(-inBeat * 9);
-	const hat = (i % 8 === 4 ? 0.55 : 0) + noise(i) * 0.25;
-	const breakdown = bar === 3 ? 0.35 : 1;
-	const l = Math.min(1, kick * breakdown + 0.06);
-	const m = Math.min(1, 0.14 + 0.28 * Math.sin(i / 11) ** 2 + noise(i + 7) * 0.18);
-	const h = Math.min(1, hat * 1.15 * breakdown + 0.06);
-	// squared weights: the band that leads gives its colour, as on the app's waveforms
-	const weights = [l * l, m * m, h * h];
-	const total = weights[0] + weights[1] + weights[2];
-	const rgb = [0, 1, 2].map((c) => Math.round((low[c] * weights[0] + mid[c] * weights[1] + high[c] * weights[2]) / total));
-	const amplitude = Math.max(0.06, Math.min(1, (l * 0.9 + m * 0.6 + h * 0.4) * 0.85));
-	const height = Math.round(amplitude * (HEIGHT / 2 - 6));
-	return { x: i * STEP, height, color: `rgb(${rgb.join(' ')})` };
-});
+	const breakdown = Math.floor(i / (PER_BEAT * 4)) % 6 === 3 ? 0.35 : 1;
+	const kick = Math.exp(-inBeat * 2.6) * breakdown;
+	const hat = ((i % 8 === 4 ? 0.3 : 0) + noise(i) * 0.12) * breakdown;
+	const low = Math.min(1, 0.18 + kick * 0.78 + noise(i + 3) * 0.08);
+	const mid = Math.min(0.9, 0.08 + 0.12 * Math.sin(i / 11) ** 2 + kick * 0.34 + noise(i + 7) * 0.1);
+	const high = Math.min(0.6, 0.06 + hat + kick * 0.12);
+	layers.low.push(low);
+	layers.mid.push(mid);
+	layers.high.push(Math.min(high, mid * 0.8));
+}
+/** A layer as one path, a line per bar. */
+const path = (heights: number[]) =>
+	heights
+		.map((height, i) => {
+			const half = Math.round(height * (HEIGHT / 2 - 6));
+			return `M${i * STEP + 1.5} ${HEIGHT / 2 - half}v${half * 2}`;
+		})
+		.join('');
+const drawn = Object.entries(layers).map(([band, heights]) => ({ band, d: path(heights) }));
 const width = BARS * STEP;
 // copies side by side: one scrolls out as the next takes its place, past any screen width
 const COPIES = 4;
@@ -54,8 +56,8 @@ const COPIES = 4;
 							class={b % 4 === 0 ? 'downbeat' : 'beat'}
 						/>
 					))}
-					{bars.map((b) => (
-						<rect x={b.x} y={HEIGHT / 2 - b.height} width={STEP - 1} height={b.height * 2} rx="0.5" fill={b.color} />
+					{drawn.map(({ band, d }) => (
+						<path class={band} d={d} />
 					))}
 				</svg>
 			))
@@ -86,6 +88,19 @@ const COPIES = 4;
 	}
 	.downbeat {
 		fill: rgb(255 84 66 / 0.35);
+	}
+	path {
+		fill: none;
+		stroke-width: 3;
+	}
+	.low {
+		stroke: var(--pr-wave-low);
+	}
+	.mid {
+		stroke: var(--pr-wave-mid);
+	}
+	.high {
+		stroke: var(--pr-wave-high);
 	}
 	.playhead {
 		position: absolute;
