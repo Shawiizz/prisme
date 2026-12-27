@@ -178,7 +178,8 @@
 :host(.overview-only) .overview {
   height: 100%;
 }
+// on the panel it is on, as what is around it
 :host(.overview-only) .overview {
-  background: var(--pr-void);
+  background: transparent;
   border-radius: 0;
 }

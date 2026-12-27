@@ -115,7 +115,7 @@ A toggle is a button with `.is-on` when on. Radius 3 px, no shadow, no glow.
 | `.pr-switch` | A setting on or off: `<button role="switch" aria-checked>` with a `<span>`. |
 | `.pr-check` | A box in a list of options. |
 | `.pr-input`, `.pr-select`, `.pr-field` | Fields: 32 high, label above, help below. Native `<select>`. |
-| `app-fader` | Tempo, volumes, crossfader: a thin track filled from its start or from a centre detent, a cap with a line of light. Drag (Shift: fine), click the track, scroll, arrow keys, double-click to reset. |
+| `app-fader` | Tempo, volumes, crossfader: a thin track filled from its start or from a centre detent, a cap with a line of light. Drag (Shift: fine), click the track, scroll, arrow keys, double-click to reset. The tempo is a `slot`: a bed as high as the keys beside it, marked on both edges, lit from the middle to its cap. |
 | `app-knob` | Trim, EQ, filter, effects, headphones, stem levels: a cap with a line of light in a ring filled with the value, a detent when bipolar. Its label shows the value (dB, %) while touched. A stem's label mutes it at its level (`dimmed`), and blinks while the change waits for the bar. |
 | `.pr-group` > `.pr-card` > `.pr-row` | Settings: a row per setting, its name and a line of help on the left, its control on the right. A row pointed out from the palette lights up once (`.is-pointed`). |
 | `.pr-pad` (`--set`, `.is-hot`) | Hot cues and samples: empty dashed, set with its tag (`--tag`), in the light while held. |

@@ -1,32 +1,14 @@
 :host {
   position: relative;
-  display: flex;
-  justify-content: center;
+  display: block;
   min-height: 0;
 }
 
-app-fader {
-  width: 16px;
-}
-
-// the marks of the travel: its ends, its quarters and its middle
-.scale {
-  --mark: linear-gradient(var(--pr-line-2), var(--pr-line-2)) no-repeat;
-  position: absolute;
-  inset: 4px calc(50% - 6px);
-  background:
-    var(--mark) 0 0 / 100% 1px,
-    var(--mark) 0 25% / 100% 1px,
-    var(--mark) 0 50% / 100% 1px,
-    var(--mark) 0 75% / 100% 1px,
-    var(--mark) 0 100% / 100% 1px;
-}
-
-// the rate to reach on the turntable: two arrows, one each side of the rail, pointing at it
+// the rate to reach on the turntable: two arrows, one each side of the fader, pointing at it
 .notch {
-  --cap: 10px;
+  --cap: 16px;
   position: absolute;
-  inset-inline: -2px;
+  inset-inline: -6px;
   top: calc((100% - var(--cap)) * var(--at) + var(--cap) / 2 - 4px);
   height: 8px;
   pointer-events: none;

@@ -138,7 +138,7 @@
   gap: 10px;
 }
 app-deck-pitch {
-  width: 16px;
+  width: 26px;
 }
 
 // the platter over the keys that push it; beside them where it takes the height there is
@@ -238,6 +238,9 @@ app-push-keys {
   }
   .disc {
     gap: 4px;
+  }
+  app-deck-pitch {
+    width: 20px;
   }
   app-push-keys {
     --push-height: 24px;

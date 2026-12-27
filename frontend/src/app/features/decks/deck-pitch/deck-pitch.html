@@ -1,12 +1,17 @@
-<i class="scale"></i>
 <app-fader
   orientation="vertical"
   centered
+  slot
   [appAssignControl]="action('pitch')"
   [value]="value()"
   [defaultValue]="0.5"
   [disabled]="held()"
   [label]="'Tempo' | t"
+  [title]="
+    held()
+      ? ('Tempo played, held by SYNC or by the record' | t)
+      : ('Tempo: down is faster · double-click: that of the track' | t)
+  "
   (valueChange)="keys.moveTempo(deck(), 1 - $event)"
 />
 @if (targetAt() !== null) {
