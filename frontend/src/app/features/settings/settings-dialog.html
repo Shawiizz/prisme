@@ -419,6 +419,19 @@
               <app-setting-row id="interface.waveColours">
                 <app-wave-colours settingControl />
               </app-setting-row>
+              <app-setting-row id="interface.gridLines">
+                <div class="pr-seg pr-seg--lg" role="radiogroup" settingControl>
+                  @for (g of gridLines; track g.id) {
+                    <button
+                      role="radio"
+                      [attr.aria-checked]="preferences.ui().waveform.gridLines === g.id"
+                      (click)="set('gridLines', g.id)"
+                    >
+                      {{ g.label() }}
+                    </button>
+                  }
+                </div>
+              </app-setting-row>
             </div>
             @if (!PHONE) {
               @if (!search.found()) {

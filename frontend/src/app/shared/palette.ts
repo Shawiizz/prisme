@@ -1,6 +1,6 @@
 import { STEM_TOKENS } from './stem-parts';
 import { signal } from '@angular/core';
-import type { StemPart, WaveStyle } from '../core/models/backend';
+import type { GridLines, StemPart, WaveStyle } from '../core/models/backend';
 
 /** The tokens of the design system (tokens.css) a canvas paints with. */
 export interface Palette {
@@ -11,6 +11,8 @@ export interface Palette {
   /** How the waveforms are drawn, and the three colours of the spectrum of the Prisme style. */
   style: WaveStyle;
   spectrum: { low: string; mid: string; high: string };
+  /** How wide the lines of the beat grid are. */
+  gridLines: GridLines;
   /** The parts of a separated track, as the waveforms draw them. */
   stems: Record<StemPart, string>;
   light: string;
@@ -52,6 +54,7 @@ export function palette(): Palette {
       mid: token('--pr-spectrum-mid'),
       high: token('--pr-spectrum-high'),
     },
+    gridLines: (document.documentElement.dataset['gridLines'] as GridLines | undefined) ?? 'medium',
     stems: Object.fromEntries(
       Object.entries(STEM_TOKENS).map(([part, name]) => [part, token(name)]),
     ) as Record<StemPart, string>,

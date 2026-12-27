@@ -166,10 +166,12 @@ A toggle is a button with `.is-on` when on. Radius 3 px, no shadow, no glow.
 - **The playhead** is a 2 px line of the light, dispersed on its edges: 1 px of `--pr-wave-low`
   on the left, 1 px of `--pr-wave-high` on the right.
 - **Beat grid**, as on a CDJ's screen, over the waveform along the track only, read at a glance on
-  a small screen too. On each beat a 2 px tick of `--pr-text` at 85 % at the top and the bottom
-  edges, joined by a 1 px line at 30 %; on the first beat of each bar a 2 px line of the bar colour
-  (`--pr-alert`) at 85 % across the whole height, with a small triangle pointing in from the top and
-  the bottom edges.
+  a small screen too. On each beat a ¾ px tick (a device pixel at least) of `--pr-text` at 80 % at
+  the top and the bottom edges, joined by a line half as wide at 25 %; on the first beat of each
+  bar a line as wide as the ticks, of the bar colour (`--pr-alert`), at 75 % across the whole
+  height, with a small triangle pointing in from the top and the bottom edges. **Beat grid
+  lines**, in the settings, has them fainter (**Thin**), or the ticks and the bars twice as wide
+  and brighter (**Thick**), for a small screen.
 - **Hot cues**: a line and a numbered flag in the cue's tag colour, as on its pad; the main
   cue in the light, flagged C. **Loop**: a band of `--pr-light-veil` between two lines in the
   light; a stored loop as two `--pr-text-3` lines.
@@ -248,6 +250,7 @@ control is placed by them before it is drawn.
 
 1. **Bands, and one focus.** A deck is three bands read top to bottom: who it is, what is in it,
    how it is played. One object draws the eye in each deck: the platter, with its BPM.
+   Its ring is 2.6 % of its width, 2 px at least.
 2. **A button looks like what it does.** Filled when on, outlined when off; in the colour of
    its family for what is hit (CUE, PLAY), white for what is switched (Q, MT, SLIP), a line for
    a pad. The keys beside the platter stand on the rows of the pads, all of one shape. Never a

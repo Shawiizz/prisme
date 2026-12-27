@@ -1,6 +1,6 @@
 import { palette } from '../../../shared/palette';
 import { barNumber, OverlayPainter } from './waveform-overlay';
-import type { LoopStatus } from '../../../core/models/backend';
+import type { GridLines, LoopStatus, Tempo } from '../../../core/models/backend';
 
 describe('OverlayPainter', () => {
   it('draws the edge of the loop its jog wheel moves as a bar, the other as a tab', () => {
@@ -25,6 +25,29 @@ describe('OverlayPainter', () => {
       [394, 15, 6, 14],
       [394, 0, 6, 80],
     ]);
+  });
+
+  it('draws the lines of the bars as wide as the DJ chose', () => {
+    const barLine = (gridLines: GridLines, ratio: number) => {
+      const drawn: number[][] = [];
+      const ctx = new Proxy({} as CanvasRenderingContext2D, {
+        get: (_, name) =>
+          name === 'fillRect' ? (...rect: number[]) => drawn.push(rect) : () => {},
+        set: () => true,
+      });
+      const tempo: Tempo = {
+        anchors: [],
+        beatsPerBar: 4,
+        bpm: 120,
+        bpmAfter: 120,
+        firstBeatS: 0,
+      };
+      const view = { fromS: 0, spanS: 10, width: 1000, height: 80, ratio };
+      new OverlayPainter({ ...palette(), gridLines }).drawBeatGrid(ctx, tempo, 10, view);
+      return drawn.find(([, , , height]) => height === 80)?.[2];
+    };
+    expect([barLine('thin', 1), barLine('medium', 1), barLine('thick', 1)]).toEqual([1, 1, 2]);
+    expect([barLine('medium', 3), barLine('thick', 3)]).toEqual([2, 5]);
   });
 });
 

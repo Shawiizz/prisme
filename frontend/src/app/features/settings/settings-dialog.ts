@@ -33,6 +33,7 @@ import { Dismiss, overlay } from '../../shared/overlay';
 import { WaveColoursPicker, WaveStylePicker } from './wave-look/wave-look';
 import type {
   DecksContent,
+  GridLines,
   JogNudge,
   ModelId,
   QuantizeStep,
@@ -87,6 +88,11 @@ export class SettingsDialog implements OnInit {
     { id: 'light', label: () => t('Light') },
     { id: 'contrast', label: () => t('Contrast') },
     { id: 'system', label: () => t('System') },
+  ];
+  protected readonly gridLines: { id: GridLines; label: () => string }[] = [
+    { id: 'thin', label: () => t('Thin') },
+    { id: 'medium', label: () => t('Medium') },
+    { id: 'thick', label: () => t('Thick') },
   ];
   protected readonly decksContents: { id: DecksContent; label: () => string }[] = [
     { id: 'wavesAndDecks', label: () => t('Waves and decks') },

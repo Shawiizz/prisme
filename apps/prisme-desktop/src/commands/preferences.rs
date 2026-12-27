@@ -4,8 +4,8 @@ use crate::controllers::Controllers;
 use crate::dto::{PreferencesDto, TakenKeyDto, TargetDto};
 use crate::error::{AppError, AppResult};
 use crate::preferences::{
-    is_hex_colour, DeckCount, DecksContent, JogNudge, KeyPreference, Language, Preferences, QuantizeStep,
-    RecordFormat, Theme, VinylSync, WaveBand, WaveStyle,
+    is_hex_colour, DeckCount, DecksContent, GridLines, JogNudge, KeyPreference, Language, Preferences,
+    QuantizeStep, RecordFormat, Theme, VinylSync, WaveBand, WaveStyle,
 };
 use crate::shortcuts;
 use crate::state::{lock, AppState};
@@ -63,6 +63,8 @@ pub enum Setting {
         band: WaveBand,
         colour: Option<String>,
     },
+    /// How wide the lines of the beat grid are drawn.
+    GridLines(GridLines),
     /// New versions downloaded and put in place by themselves (a computer's).
     AutomaticUpdates(bool),
 }
@@ -134,6 +136,7 @@ impl Setting {
             Setting::StartFullscreen(on) => p.ui.start_fullscreen = on,
             Setting::DecksContent(content) => p.ui.decks_content = content,
             Setting::WaveStyle(style) => p.ui.waveform.style = style,
+            Setting::GridLines(lines) => p.ui.waveform.grid_lines = lines,
             Setting::WaveColour { style, band, colour } => {
                 if colour.as_deref().is_some_and(|c| !is_hex_colour(c)) {
                     return Err(AppError::Other("a colour is written #rrggbb".into()));
@@ -342,8 +345,9 @@ mod tests {
         assert_eq!(look().prisme.low, None);
         change(&state, colour(WaveStyle::Prisme, WaveBand::Mid, None)).unwrap();
         assert_eq!(look().prisme.mid, None);
+        change(&state, Setting::GridLines(GridLines::Thick)).unwrap();
         change(&state, Setting::WaveStyle(WaveStyle::Prisme)).unwrap();
-        assert_eq!(look().style, WaveStyle::Prisme);
+        assert_eq!((look().style, look().grid_lines), (WaveStyle::Prisme, GridLines::Thick));
     }
 
     #[test]

@@ -33,16 +33,17 @@ const WAVE_TOKENS = {
 
 let shownLook = '';
 
-/** Shows the waveforms in `look`: its style, and the colours chosen for the bands over the
- * theme's; the canvases at their next paint. A look already shown is left alone: the
- * preferences come back with every change of the decks, and the canvases would be drawn again
- * each time. */
+/** Shows the waveforms in `look`: its style, the width of its beat grid's lines, and the colours
+ * chosen for the bands over the theme's; the canvases at their next paint. A look already shown is
+ * left alone: the preferences come back with every change of the decks, and the canvases would be
+ * drawn again each time. */
 export function showWaveformLook(look: WaveformLook) {
   const key = JSON.stringify(look);
   if (key === shownLook) return;
   shownLook = key;
   const root = document.documentElement;
   root.dataset['waveStyle'] = look.style;
+  root.dataset['gridLines'] = look.gridLines;
   for (const style of ['rekordbox', 'prisme'] as const) {
     const chosen: WaveColours = look[style];
     [chosen.low, chosen.mid, chosen.high].forEach((colour, band) => {

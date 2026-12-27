@@ -1136,6 +1136,11 @@ export type GridChange =
   | { "kind": "reset" };
 
 /**
+ * How wide the lines of the beat grid are drawn.
+ */
+export type GridLines = "thin" | "medium" | "thick";
+
+/**
  * A value in a report: a key's bit, a fader's 12 bits, a counter's byte, a light's.
  */
 export type HidField = {
@@ -2470,6 +2475,7 @@ export type Setting =
     "setting": "waveColour";
     "value": { style: WaveStyle; band: WaveBand; colour: string | null };
   }
+  | { "setting": "gridLines"; "value": GridLines }
   | { "setting": "automaticUpdates"; "value": boolean };
 
 /**
@@ -2999,6 +3005,7 @@ export type WaveformLook = {
    * The colours of the spectrum of the `Prisme` style.
    */
   prisme: WaveColours;
+  gridLines: GridLines;
 };
 
 /**

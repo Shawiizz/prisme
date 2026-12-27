@@ -1,7 +1,7 @@
 import { Palette } from '../../../shared/palette';
 import { hexColor } from '../../../shared/track-colors';
 import { beatsAt, bpmAt, timeOf } from '../../../core/beat-grid';
-import type { Cue, LoopStatus, Mark, Tempo } from '../../../core/models/backend';
+import type { Cue, GridLines, LoopStatus, Mark, Tempo } from '../../../core/models/backend';
 import { hotOf, markOf, startsPart } from '../../../core/cues';
 import { FLAG, LOOP_TAB, MARK_FLAG } from './waveform-handles';
 
@@ -18,16 +18,30 @@ export interface View {
 /** Share of the half height the loudest slices reach in the scrolling view: the rest holds the
  * beat grid's ticks and markers. */
 export const HEADROOM = 0.88;
-/** Opacity of a beat's line through the waveform, of its ticks at the edges, and of a bar's
- * line. */
-const GRID_BEAT = 0.3;
-const GRID_TICK = 0.85;
-const GRID_BAR = 0.85;
+/** The beat grid in each width the DJ may choose. In CSS pixels: `line`, a bar's line and a beat's
+ * ticks at the edges (a device pixel at least), twice a beat's line through the waveform; `tall`
+ * those ticks (`edge` at most, a share of the room the waveform leaves them); `digits` a bar's
+ * number and `room` the least it takes. As opacities: `beat`, a beat's line, `tick` and `bar`. */
+const GRID: Record<
+  GridLines,
+  Record<'line' | 'tall' | 'edge' | 'digits' | 'room' | 'beat' | 'tick' | 'bar', number>
+> = {
+  thin: { line: 0.5, tall: 4, edge: 0.5, digits: 9, room: 30, beat: 0.14, tick: 0.6, bar: 0.5 },
+  medium: {
+    line: 0.75,
+    tall: 5,
+    edge: 0.75,
+    digits: 10,
+    room: 33,
+    beat: 0.25,
+    tick: 0.8,
+    bar: 0.75,
+  },
+  thick: { line: 1.8, tall: 7, edge: 1, digits: 11, room: 36, beat: 0.3, tick: 0.85, bar: 0.85 },
+};
 /** Bars numbered every 1, 2, 4… bars, as many as the numbers leave room for: from 4 bars on,
  * the numbers fall on the phrases' first bars. */
 const NUMBERED_EVERY = [1, 2, 4, 8, 16, 32, 64];
-/** The least room a bar number takes, in CSS pixels. */
-const NUMBER_ROOM = 36;
 /** Height of the band along the foot that spans an intro or an outro, and along the top that
  * spans a saved loop (CSS px). */
 const BAND = 3;
@@ -83,20 +97,21 @@ export class OverlayPainter {
   }
 
   /** As on a CDJ's screen, read at a glance on a small screen too: on each beat a tick at the top
-   * and bottom edges, joined by a faint line half as wide; on the first beat of each bar a line as
-   * wide as the ticks in the bar colour, pointed at from both edges, and its number beside the top
-   * one. Only along the track, once its length is known. */
+   * and bottom edges, joined by a thin faint line; on the first beat of each bar a line as wide as
+   * the ticks in the bar colour, pointed at from both edges, and its number beside the top one.
+   * Only along the track, once its length is known. */
   drawBeatGrid(ctx: CanvasRenderingContext2D, tempo: Tempo, durationS: number | null, view: View) {
     const first = Math.ceil(beatsAt(tempo, Math.max(view.fromS, 0)));
     const toS = Math.min(view.fromS + view.spanS, durationS ?? Infinity);
     const last = Math.floor(beatsAt(tempo, toS));
     if (last < first) return;
+    const grid = GRID[this.palette.gridLines];
     const r = view.ratio;
-    const thin = Math.max(Math.round(r), 1);
-    const line = 2 * thin;
+    const line = Math.max(Math.round(grid.line * r), 1);
+    const thin = Math.max(Math.round((grid.line * r) / 2), 1);
     const left = (n: number, wide = line) => Math.round(xOf(timeOf(tempo, n), view) - wide / 2);
     const h = view.height;
-    const tall = Math.min(7 * r, (1 - HEADROOM) * h);
+    const tall = Math.min(grid.tall * r, grid.edge * (1 - HEADROOM) * h);
     ctx.fillStyle = this.palette.text;
     const bar = tempo.beatsPerBar;
     const onBar = (n: number) => ((n % bar) + bar) % bar === 0;
@@ -104,14 +119,14 @@ export class OverlayPainter {
     for (let n = first; n <= last; n++) {
       if (onBar(n)) continue;
       const x = left(n);
-      ctx.globalAlpha = GRID_BEAT;
+      ctx.globalAlpha = grid.beat;
       ctx.fillRect(left(n, thin), tall, thin, h - 2 * tall);
-      ctx.globalAlpha = GRID_TICK;
+      ctx.globalAlpha = grid.tick;
       ctx.fillRect(x, 0, line, tall);
       ctx.fillRect(x, h - tall, line, tall);
     }
     ctx.fillStyle = this.palette.bar;
-    ctx.globalAlpha = GRID_BAR;
+    ctx.globalAlpha = grid.bar;
     for (let n = firstBar; n <= last; n += bar) ctx.fillRect(left(n), 0, line, h);
     ctx.globalAlpha = 1;
     const half = 0.8 * tall;
@@ -162,9 +177,10 @@ export class OverlayPainter {
     const bar = tempo.beatsPerBar;
     const bpm = bpmAt(tempo, view.fromS + view.spanS / 2);
     const barPx = (bar * 60 * view.width) / bpm / view.spanS;
-    const every = NUMBERED_EVERY.find((e) => e * barPx >= NUMBER_ROOM * r);
+    const { tall, digits, room } = GRID[this.palette.gridLines];
+    const every = NUMBERED_EVERY.find((e) => e * barPx >= room * r);
     if (every === undefined) return;
-    ctx.font = `600 ${11 * r}px ${this.palette.mono}`;
+    ctx.font = `600 ${digits * r}px ${this.palette.mono}`;
     ctx.textBaseline = 'top';
     ctx.fillStyle = this.palette.bar;
     for (let n = firstBar; n <= last; n += bar) {
@@ -173,7 +189,7 @@ export class OverlayPainter {
       const at = number > 0 ? number - 1 : -number;
       if (at % every !== 0) continue;
       // clear of the bar's pointer
-      ctx.fillText(`${number}`, left(n) + 9 * r, 2 * r);
+      ctx.fillText(`${number}`, left(n) + (tall + 2) * r, 2 * r);
     }
   }
 

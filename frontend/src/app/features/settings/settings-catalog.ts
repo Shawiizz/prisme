@@ -275,6 +275,12 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     description: () => t('One colour for the bass, the mids and the highs of the style shown.'),
   },
   {
+    id: 'interface.gridLines',
+    page: 'interface',
+    label: () => t('Beat grid lines'),
+    description: () => t('The width of the lines of the beats and the bars.'),
+  },
+  {
     id: 'interface.startFullscreen',
     page: 'interface',
     label: () => t('Start in full screen'),

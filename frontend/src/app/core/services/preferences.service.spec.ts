@@ -12,6 +12,7 @@ const preferences = (ui: Partial<Preferences['ui']>) =>
         style: 'rekordbox',
         rekordbox: { low: null, mid: null, high: null },
         prisme: { low: null, mid: null, high: null },
+        gridLines: 'medium',
       },
       ...ui,
     },

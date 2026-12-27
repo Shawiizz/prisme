@@ -81,6 +81,18 @@ pub struct WaveformLook {
     pub rekordbox: WaveColours,
     /// The colours of the spectrum of the `Prisme` style.
     pub prisme: WaveColours,
+    pub grid_lines: GridLines,
+}
+
+/// How wide the lines of the beat grid are drawn.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
+pub enum GridLines {
+    Thin,
+    #[default]
+    Medium,
+    Thick,
 }
 
 /// The way a waveform is drawn.
