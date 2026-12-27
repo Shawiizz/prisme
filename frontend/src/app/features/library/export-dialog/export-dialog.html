@@ -19,7 +19,7 @@
     <div class="pr-dialog__body">
       <p>
         {{
-          'An XML file rekordbox reads: each track with its tags, beat grid, key, colour, rating, main cue, hot cues and saved loops, and your lists as playlists. Hot cues past the eighth become memory cues.'
+          'An XML file rekordbox reads: the tracks with all that is set on them, your lists as playlists. Hot cues past the eighth become memory cues.'
             | t
         }}
       </p>
@@ -36,8 +36,7 @@
       @if (whole()) {
         <p class="note">
           {{
-            'Every analysed track, the crates (a smart crate with the tracks it picks now), the prepare list and the sets of the history.'
-              | t
+            'Every analysed track, the crates, the prepare list and the sets of the history.' | t
           }}
         </p>
       } @else {
@@ -71,10 +70,7 @@
         <p class="error">{{ e }}</p>
       }
       <p class="note">
-        {{
-          'One list alone as a playlist for any other software: the M3U button on that list, in the side panel.'
-            | t
-        }}
+        {{ 'For one list in any other software: its M3U button, in the side panel.' | t }}
       </p>
     </div>
     <footer class="pr-dialog__foot">

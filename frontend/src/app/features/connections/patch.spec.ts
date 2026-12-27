@@ -128,6 +128,13 @@ describe('the view of the connections', () => {
     expect(cables.at(-1)?.name).toBe('Headphones to CABLE Input');
   });
 
+  it('tells what each port of Prisme is for, not those of the devices', () => {
+    const { nodes } = viewOf(schematic(PLUGGED, CABLED));
+    const { sinks, sources } = nodeOf(nodes, 'prisme');
+    expect([...sinks, ...sources].filter((port) => !port.about)).toEqual([]);
+    expect(nodeOf(nodes, 'computer:outputs').sinks.map((port) => port.about)).toEqual([null, null]);
+  });
+
   it('opens the settings of the microphone once something is plugged into it', () => {
     const mic = (laid: readonly (readonly [string, string])[]) =>
       nodeOf(viewOf(schematic(PLUGGED, laid)).nodes, 'prisme').sinks[3].opens;

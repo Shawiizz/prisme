@@ -27,8 +27,15 @@
       [value]="bpmText()"
       (keydown.enter)="setBpm(bpm.value)"
       aria-label="BPM"
+      [title]="'Tempo of the track, in BPM' | t"
     />
-    <button class="pr-btn pr-btn--sm" (click)="setBpm(bpm.value)">{{ 'Apply' | t }}</button>
+    <button
+      class="pr-btn pr-btn--sm"
+      [title]="'Give the track the tempo typed' | t"
+      (click)="setBpm(bpm.value)"
+    >
+      {{ 'Apply' | t }}
+    </button>
     <button
       class="pr-btn pr-btn--sm"
       [title]="'Half time' | t"
@@ -102,9 +109,7 @@
     <button
       class="pr-btn pr-btn--sm wide"
       [disabled]="!alignable()"
-      [title]="
-        'Both decks playing, matched by ear: the grid moves onto the beats of the other deck' | t
-      "
+      [title]="'Move the grid onto the beats of the other deck, both playing in time' | t"
       (click)="alignToOther()"
     >
       {{ 'Grid onto the other deck' | t }}
@@ -160,7 +165,12 @@
     >
       ♭
     </button>
-    <span class="shift pr-num" [class.moved]="keyShift() !== 0">{{ shiftLabel() }}</span>
+    <span
+      class="shift pr-num"
+      [class.moved]="keyShift() !== 0"
+      [title]="'Key shift, in semitones' | t"
+      >{{ shiftLabel() }}</span
+    >
     <button class="pr-btn pr-btn--sm step" [title]="'Up a semitone' | t" (click)="press('key.up')">
       ♯
     </button>

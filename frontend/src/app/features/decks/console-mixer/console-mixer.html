@@ -28,6 +28,7 @@
             [value]="mixer.knobs().crossfader.at"
             [defaultValue]="mixer.knobs().crossfader.home"
             [label]="'Crossfader' | t"
+            [title]="'Crossfader · double-click: the middle' | t"
             (valueChange)="mixer.setCrossfader($event)"
           />
         }

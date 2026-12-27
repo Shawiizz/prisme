@@ -45,7 +45,7 @@
     <!-- loaded when first opened -->
     @if (navigation.connections()) {
       @defer (on immediate) {
-        <app-connections animate.leave="pr-fade-out" />
+        <app-connections animate.enter="pr-fade-in" animate.leave="pr-fade-out" />
       }
     }
 

@@ -24,7 +24,7 @@
         }}</span>
         @if (c.replaces; as replaced) {
           <span class="pr-row__help replaces">{{
-            'Your own profile takes the place of the one Prisme gives the {model}: the corrections published for it no longer reach this controller.'
+            'Your own profile is used for the {model}: the corrections published no longer reach it.'
               | t: { model: replaced }
           }}</span>
         } @else if (c.profileSource === 'own') {
@@ -61,10 +61,7 @@
       <button
         class="pr-btn pr-btn--sm"
         (click)="exportProfile(c)"
-        [title]="
-          'Write what it drives now as a profile file, to share or keep: what it drives does not change'
-            | t
-        "
+        [title]="'Write what it drives now as a profile file, to share or keep' | t"
       >
         {{ 'Export as a profile…' | t }}
       </button>
@@ -109,8 +106,7 @@
             <span>{{ 'Other HID devices ({n})' | t: { n: others().length } }}</span>
           </button>
           <span class="pr-row__help">{{
-            'Not models Prisme knows, and most are no controllers: turn one on to learn its controls.'
-              | t
+            'Most are no controllers: turn one on to learn its controls.' | t
           }}</span>
         </div>
       </div>
@@ -168,7 +164,7 @@
         <div>
           <span class="pr-row__name">{{ 'Your own profiles' | t }}</span>
           <span class="pr-row__help">{{
-            'A JSON file put in this folder adds a model, or replaces the profile Prisme has of the same name: the corrections published for that model then no longer reach you. What you learn applies over either. Its format is open: an editor checks and completes it from its schema.'
+            'A JSON file put in this folder adds a model, or replaces the profile of the same name.'
               | t
           }}</span>
           @for (p of replacing(); track p.file) {
@@ -247,10 +243,7 @@
                         class="pr-select steps"
                         [value]="encoder.encoding"
                         (change)="service.setEncoding(encoder, $any($event.target).value)"
-                        [title]="
-                          'How the controller sends its steps: change it if the control turns the wrong way or by leaps'
-                            | t
-                        "
+                        [title]="'To change if the control turns the wrong way or by leaps' | t"
                         [attr.aria-label]="'Steps' | t"
                       >
                         @for (e of stepEncodings; track e.value) {

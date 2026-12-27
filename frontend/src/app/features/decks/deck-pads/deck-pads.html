@@ -50,6 +50,7 @@
           type="button"
           [class.is-on]="page() === n"
           [attr.aria-pressed]="page() === n"
+          [title]="'Page {n} of the pads' | t: { n: n + 1 }"
           (click)="turn(n)"
         >
           {{ n + 1 }}

@@ -74,6 +74,7 @@
     [value]="volume()"
     [defaultValue]="1"
     [label]="'Volume of deck {deck}' | t: { deck: letter() }"
+    [title]="'Volume of deck {deck} · double-click: full' | t: { deck: letter() }"
     (valueChange)="mixer.setVolume(deck(), $event)"
   />
 }
@@ -93,4 +94,8 @@
     STEM
   </button>
 }
-<app-channel-level class="level" [deck]="deck()" />
+<app-channel-level
+  class="level"
+  [deck]="deck()"
+  [title]="'Level of deck {deck}: red where it clips' | t: { deck: letter() }"
+/>

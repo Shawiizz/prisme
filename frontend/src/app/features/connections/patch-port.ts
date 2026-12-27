@@ -13,6 +13,7 @@ import type { PortView } from './patch';
   host: {
     '[class]': 'look()',
     '[attr.data-row]': 'port().id',
+    '[attr.title]': 'port().about',
     '[class.is-target]': 'board.targets().has(port().id)',
     '[class.is-over]': 'board.over() === port().id',
     '[class.is-anchor]': 'anchor()',

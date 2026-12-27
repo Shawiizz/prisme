@@ -10,7 +10,8 @@ const GAP = 6;
  * near the bottom of the window) while the mouse rests on it. The title is held aside
  * meanwhile, so that the system never shows its own tip too: given again by the page, it is
  * held aside at once, and an element drawn anew under the mouse (a row of a list that
- * changed) is taken up in its place.
+ * changed) is taken up in its place. So is that of what has the focus: the system would show it
+ * for as long as it keeps it.
  */
 @Component({
   selector: 'app-tooltip',
@@ -49,13 +50,18 @@ export class Tooltip {
   private readonly tip = viewChild.required<ElementRef<HTMLElement>>('tip');
   /** The element the mouse rests on, its title held aside. */
   private over: HTMLElement | null = null;
-  private title = '';
+  /** The element that has the focus, its title held aside too. */
+  private focused: HTMLElement | null = null;
+  /** The titles held aside. */
+  private readonly titles = new WeakMap<HTMLElement, string>();
   private timer: ReturnType<typeof setTimeout> | undefined;
   /** Where the mouse is, to find the element drawn anew under it. */
   private at = { x: 0, y: 0 };
   /** Watches the page while the mouse rests on an element: its title given again, or it
    * drawn anew. */
   private readonly watch = new MutationObserver(() => this.follow());
+  /** Watches what has the focus: its title given again. */
+  private readonly watchFocused = new MutationObserver(() => this.hold(this.focused!));
 
   constructor() {
     const listeners: [string, (event: Event) => void][] = [
@@ -65,12 +71,15 @@ export class Tooltip {
       ['pointerdown', () => this.hide()],
       ['wheel', () => this.hide()],
       ['keydown', () => this.hide()],
+      ['focusin', (e) => this.focus(e.target as HTMLElement)],
+      ['focusout', () => this.focus(null)],
     ];
     for (const [type, listener] of listeners) {
       document.addEventListener(type, listener, { capture: true, passive: true });
     }
     inject(DestroyRef).onDestroy(() => {
       this.leave();
+      this.focus(null);
       for (const [type, listener] of listeners) {
         document.removeEventListener(type, listener, { capture: true });
       }
@@ -82,14 +91,47 @@ export class Tooltip {
     const target = event.target as Element;
     if (this.over?.contains(target)) return;
     this.leave();
-    const over = event.pointerType === 'mouse' ? target.closest<HTMLElement>('[title]') : null;
-    if (over?.title) this.rest(over);
+    const over = event.pointerType === 'mouse' ? this.titled(target) : null;
+    if (over) this.rest(over);
+  }
+
+  private focus(element: HTMLElement | null) {
+    const before = this.focused;
+    this.focused = element;
+    this.watchFocused.disconnect();
+    if (before) this.giveBack(before);
+    if (!element) return;
+    this.hold(element);
+    this.watchFocused.observe(element, { attributeFilter: ['title'] });
+  }
+
+  /** `element`, or the nearest around it, that has something to say. */
+  private titled(element: Element | null): HTMLElement | null {
+    for (let at = element; at instanceof HTMLElement; at = at.parentElement) {
+      if (at.title || this.titles.get(at)) return at;
+    }
+    return null;
+  }
+
+  private hold(element: HTMLElement) {
+    if (!element.hasAttribute('title')) return;
+    this.titles.set(element, element.title);
+    element.removeAttribute('title');
+  }
+
+  /** Its title given back to `element`, unless it is still held aside, or the page gave it one
+   * meanwhile. */
+  private giveBack(element: HTMLElement) {
+    if (element === this.over || element === this.focused) return;
+    const title = this.titles.get(element);
+    this.titles.delete(element);
+    if (title && !element.hasAttribute('title')) element.title = title;
   }
 
   /** The mouse resting on `over`: its title held aside, its tip shown in a moment. */
   private rest(over: HTMLElement) {
     this.over = over;
-    this.holdTitle();
+    this.hold(over);
     this.watch.observe(document.body, {
       subtree: true,
       childList: true,
@@ -116,32 +158,26 @@ export class Tooltip {
     if (!over) return;
     if (!over.isConnected) {
       const shown = !this.tip().nativeElement.hidden;
-      const under = document
-        .elementFromPoint(this.at.x, this.at.y)
-        ?.closest<HTMLElement>('[title]');
+      const under = this.titled(document.elementFromPoint(this.at.x, this.at.y));
       this.leave();
-      if (!under?.title) return;
+      if (!under) return;
       this.rest(under);
       if (shown) {
         clearTimeout(this.timer);
         this.show();
       }
     } else if (over.hasAttribute('title')) {
-      this.holdTitle();
+      this.hold(over);
       if (!this.tip().nativeElement.hidden) this.show();
     }
   }
 
-  private holdTitle() {
-    this.title = this.over!.title;
-    this.over!.removeAttribute('title');
-  }
-
   private show() {
     const over = this.over;
-    if (!over?.isConnected || !this.title) return;
+    const title = over && this.titles.get(over);
+    if (!over?.isConnected || !title) return;
     const tip = this.tip().nativeElement;
-    tip.textContent = this.title;
+    tip.textContent = title;
     tip.hidden = false;
     const at = over.getBoundingClientRect();
     const { width, height } = tip.getBoundingClientRect();
@@ -157,11 +193,11 @@ export class Tooltip {
     this.tip().nativeElement.hidden = true;
   }
 
-  /** The title given back, unless the page gave it again meanwhile. */
   private leave() {
     this.hide();
     this.watch.disconnect();
-    if (this.over && !this.over.hasAttribute('title')) this.over.title = this.title;
+    const over = this.over;
     this.over = null;
+    if (over) this.giveBack(over);
   }
 }

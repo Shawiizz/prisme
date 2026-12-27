@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { invoke } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { SettingsService } from '../../core/services/settings.service';
 import { EngineService } from '../../core/services/engine.service';
@@ -27,7 +28,7 @@ import { SettingsSearch } from './settings-search';
 import { SettingControl, SettingRow } from './setting-row';
 import { ScreensMap } from './screens-map';
 import { SettingsIcon } from './settings-icon';
-import { megabytes, percent } from '../../shared/readout';
+import { megabytes, percent, rangeName } from '../../shared/readout';
 import { errorText } from '../../core/errors';
 import { Dismiss, overlay } from '../../shared/overlay';
 import { WaveColoursPicker, WaveStylePicker } from './wave-look/wave-look';
@@ -99,6 +100,7 @@ export class SettingsDialog implements OnInit {
     { id: 'waves', label: () => t('Waves only') },
   ];
   protected readonly decks = this.engine.deckIndexes;
+  protected readonly rangeName = rangeName;
   /** What the settings offer where there are a few values. */
   protected readonly choices = this.preferences.choices;
 
@@ -223,5 +225,10 @@ export class SettingsDialog implements OnInit {
     } catch (e) {
       this.error.set(errorText(e));
     }
+  }
+
+  /** Prisme's sources, in the system's browser. */
+  protected openRepository() {
+    invoke('open_repository').catch((e) => this.engine.error.set(errorText(e)));
   }
 }

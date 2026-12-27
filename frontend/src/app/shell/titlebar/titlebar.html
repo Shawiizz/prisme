@@ -252,13 +252,28 @@
           </svg>
         }
       </button>
-      <button class="win" (click)="minimize()" [attr.aria-label]="'Minimize' | t">
+      <button
+        class="win"
+        (click)="minimize()"
+        [title]="'Minimize' | t"
+        [attr.aria-label]="'Minimize' | t"
+      >
         <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8" /></svg>
       </button>
-      <button class="win" (click)="toggleMaximize()" [attr.aria-label]="'Maximize' | t">
+      <button
+        class="win"
+        (click)="toggleMaximize()"
+        [title]="'Maximize' | t"
+        [attr.aria-label]="'Maximize' | t"
+      >
         <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5h7v7h-7z" /></svg>
       </button>
-      <button class="win close" (click)="close()" [attr.aria-label]="'Close' | t">
+      <button
+        class="win close"
+        (click)="close()"
+        [title]="'Close' | t"
+        [attr.aria-label]="'Close' | t"
+      >
         <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" /></svg>
       </button>
     </div>

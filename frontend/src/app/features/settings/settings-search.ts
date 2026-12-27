@@ -20,7 +20,9 @@ export class SettingsSearch {
     const pages = SETTINGS_PAGES.filter((p) =>
       matches(words, `${p.label()} ${p.description()} ${p.keywords}`),
     );
-    const settings = SETTINGS.filter((s) => matches(words, `${s.label()} ${s.description()}`));
+    const settings = SETTINGS.filter((s) =>
+      matches(words, `${s.label()} ${s.description?.() ?? ''}`),
+    );
     return {
       pages: new Set(pages.map((p) => p.id)),
       settings: new Set(settings.map((s) => s.id)),

@@ -1,9 +1,7 @@
 <button
   class="cover"
-  [title]="'Deck options: motor, reverse, mute, repeat, tempo range, fader start, eject' | t"
-  [attr.aria-label]="
-    'Deck options: motor, reverse, mute, repeat, tempo range, fader start, eject' | t
-  "
+  [title]="'Deck options' | t"
+  [attr.aria-label]="'Deck options' | t"
   (click)="menu().openAt($event)"
 >
   @if (track(); as t) {
@@ -127,8 +125,6 @@
     MASTER
   </button>
 </div>
-
-<app-deck-drop [deck]="deck()" />
 
 @if (editing() && track()) {
   <app-grid-editor [deck]="deck()" (closed)="editing.set(false)" />

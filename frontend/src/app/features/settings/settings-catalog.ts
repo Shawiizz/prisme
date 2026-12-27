@@ -16,7 +16,8 @@ export interface SettingEntry {
   id: string;
   page: SettingsCategory;
   label: Text;
-  description: Text;
+  /** What it does, where its name and its control do not say it. */
+  description?: Text;
 }
 
 const PAGES: readonly SettingsPage[] = [
@@ -79,24 +80,21 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     label: () => t('Sync on a record in relative mode'),
     description: () =>
       t(
-        'What SYNC does when a record drives the deck. One shot matches once, the pitch fader keeps working; locked follows the leader, the pitch fader ignored.',
+        'On a deck a record drives: match once, the pitch fader left free, or stay locked to the leader.',
       ),
   },
   {
     id: 'dj.pitchRange',
     page: 'dj',
     label: () => t('Tempo fader range'),
-    description: () =>
-      t(
-        'The travel of the tempo faders, as on your turntables: of them all, each deck can then have its own in its menu.',
-      ),
+    description: () => t('For every deck; each can have its own in its menu.'),
   },
   {
     id: 'dj.jogNudge',
     page: 'dj',
     label: () => t('Jog wheel edge'),
     description: () =>
-      t('How much turning the edge of a jog wheel pushes or holds back a track that plays.'),
+      t('How strongly the edge of a jog wheel pushes or holds back a track that plays.'),
   },
   {
     id: 'dj.quantize',
@@ -111,7 +109,7 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     label: () => t('Cue trigger resolution'),
     description: () =>
       t(
-        'When a cue pressed while the track plays starts: on the next beat, or the next half, quarter or eighth of it. Finer, cues pressed in a row follow each other faster. They are set on the beat whatever this is.',
+        'When a cue pressed while the track plays starts: on the next beat, or sooner, on a fraction of it.',
       ),
   },
   {
@@ -120,26 +118,21 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     label: () => t('Decks'),
     description: () =>
       t(
-        'With four decks on an interface for two, C shares the outputs and the turntable of A, D those of B: the deck put on REL or ABS takes the turntable, the other plays on by itself.',
+        'On an interface for two, C can share the outputs and the turntable of A, and D those of B.',
       ),
   },
   {
     id: 'dj.autoGain',
     page: 'dj',
     label: () => t('Auto gain'),
-    description: () =>
-      t(
-        'Every track plays at the same loudness, measured as it loads: no trim to touch between a quiet one and a loud one.',
-      ),
+    description: () => t('Every track plays at the same loudness.'),
   },
   {
     id: 'dj.knobMagnet',
     page: 'dj',
     label: () => t('Magnetic knobs'),
     description: () =>
-      t(
-        'The knobs with a mark at the top (EQ, filter, balance…) hold at their middle when turned through it, to find it again without looking.',
-      ),
+      t('The knobs with a mark at the top (EQ, filter, balance…) catch at their middle.'),
   },
   {
     id: 'dj.lockControls',
@@ -147,42 +140,32 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     label: () => t('Controls on the lock screen'),
     description: () =>
       t(
-        'Play and pause each deck from the player of the lock screen. Off for a gig: nothing a pocket can press.',
+        'Play and pause each deck from the lock screen. Off for a gig, against a press in the pocket.',
       ),
   },
   {
     id: 'dj.screenOn',
     page: 'dj',
     label: () => t('Screen always on'),
-    description: () =>
-      t(
-        'The screen stays on while Prisme is in sight; off, only while a deck plays, and a minute after.',
-      ),
+    description: () => t('Off, the screen stays on only while a deck plays.'),
   },
   {
     id: 'dj.cueOnLoad',
     page: 'dj',
     label: () => t('Headphones on the deck a track is loaded on'),
-    description: () =>
-      t('A track loaded on a deck puts that deck alone in the headphones, to cue it at once.'),
+    description: () => t('That deck alone in the headphones, to cue it at once.'),
   },
   {
     id: 'dj.protectPlaying',
     page: 'dj',
     label: () => t('Never replace a playing deck'),
-    description: () =>
-      t(
-        'A deck that plays keeps its track: a track loaded onto it, or its eject, is refused with a word rather than asked about.',
-      ),
+    description: () => t('Loading a track there, or ejecting it, is refused without asking.'),
   },
   {
     id: 'library.pauseWhilePlaying',
     page: 'library',
     label: () => t('Pause the analysis of the library while a deck plays'),
-    description: () =>
-      t(
-        'The processor and the disk stay with the sound during a set. A track copied meanwhile is analysed once the decks stop, or as it is loaded.',
-      ),
+    description: () => t('The processor and the disk stay with the sound during a set.'),
   },
   {
     id: 'library.stemsFast',
@@ -190,126 +173,97 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     label: () => t('Separation'),
     description: () =>
       t(
-        'Quality: the large models, the cleanest stems. Fast: one small model for every stem, several times faster, for a phone or a computer without a graphics card worth it.',
+        'Quality: the cleanest stems. Fast: several times faster, for a phone or a computer without a suitable graphics card.',
       ),
   },
   {
     id: 'library.stemsModel',
     page: 'library',
     label: () => t('Vocals separation'),
-    description: () =>
-      t(
-        'Downloaded once. A track takes a few seconds with a recent graphics card, a few minutes on the processor alone.',
-      ),
+    description: () => t('About a minute a track with a recent graphics card, far longer without.'),
   },
   {
     id: 'library.stemsFour',
     page: 'library',
     label: () => t('Separation into stems'),
-    description: () =>
-      t(
-        'Vocals, drums, bass and melody from one small model, downloaded once, to mute each on its own.',
-      ),
+    description: () => t('Vocals, drums, bass and melody from one small model.'),
   },
   {
     id: 'library.stemsDrumsBass',
     page: 'library',
     label: () => t('Drums and bass separation'),
     description: () =>
-      t(
-        'Splits the instrumental into drums, bass and melody, to mute each on its own. Needs the vocals separation, and takes two to three times as long.',
-      ),
+      t('Splits the instrumental into drums, bass and melody. Needs the vocals separation.'),
   },
   {
     id: 'library.stemsGpu',
     page: 'library',
     label: () => t('Hardware acceleration'),
     description: () =>
-      t(
-        'The graphics chip separates the tracks, many times faster than the processor alone. Off, a track takes minutes: none is separated as it loads unless asked.',
-      ),
+      t('The graphics chip separates the tracks, many times faster than the processor.'),
   },
   {
     id: 'library.stemsOnLoad',
     page: 'library',
     label: () => t('Separate the tracks as they are loaded or prepared'),
     description: () =>
-      t(
-        'A track loaded on a deck right away, from where it plays: its stems come within seconds. A track put in Prepare in the background, ready before the set. Off at first on a phone and on a computer without a graphics card for it: the processor alone takes minutes a track.',
-      ),
+      t('On a deck, from where it plays; in Prepare, in the background, ready before the set.'),
   },
   {
     id: 'library.stemsAll',
     page: 'library',
     label: () => t('Separate the whole library'),
-    description: () => t('The stems are stored in the data folder, never beside your music.'),
+    description: () => t("The stems are kept in Prisme's data folder, never beside your music."),
   },
   {
     id: 'interface.language',
     page: 'interface',
     label: () => t('Language'),
-    description: () => t('The whole interface changes at once.'),
   },
   {
     id: 'interface.theme',
     page: 'interface',
     label: () => t('Theme'),
-    description: () =>
-      t(
-        'Dark for a booth, light for daylight, contrast when the greys are hard to read; or as the system is.',
-      ),
+    description: () => t('Contrast: for when the greys are hard to read.'),
   },
   {
     id: 'interface.waveStyle',
     page: 'interface',
     label: () => t('Waveform style'),
-    description: () =>
-      t(
-        'Rekordbox nests the bass, the mids and the highs; Prisme draws one outline in the colour of what plays.',
-      ),
   },
   {
     id: 'interface.waveColours',
     page: 'interface',
     label: () => t('Waveform colours'),
-    description: () => t('One colour for the bass, the mids and the highs of the style shown.'),
   },
   {
     id: 'interface.gridLines',
     page: 'interface',
     label: () => t('Beat grid lines'),
-    description: () => t('The width of the lines of the beats and the bars.'),
+    description: () => t('The lines of the beats and the bars.'),
   },
   {
     id: 'interface.startFullscreen',
     page: 'interface',
     label: () => t('Start in full screen'),
-    description: () =>
-      t(
-        "Without the system's bars. Else Prisme opens filling its screen. F11 switches at any time.",
-      ),
+    description: () => t('F11 switches at any time.'),
   },
   {
     id: 'interface.decksScreen',
     page: 'interface',
     label: () => t('Decks on a second screen'),
-    description: () =>
-      t(
-        'A window without borders, full screen on the screen chosen. The library stays in the main window.',
-      ),
+    description: () => t('The library stays in the main window.'),
   },
   {
     id: 'interface.decksContent',
     page: 'interface',
     label: () => t('Second screen shows'),
-    description: () =>
-      t('The waveforms and the decks, or the waveforms alone, as large as the screen allows.'),
   },
   {
     id: 'about.version',
     page: 'about',
     label: () => t('Version'),
-    description: () => t('Prisme is free software, under the GNU GPL v3.'),
+    description: () => t('Free software, under the GNU GPL v3.'),
   },
   {
     id: 'about.updates',
@@ -321,10 +275,7 @@ const ALL_SETTINGS: readonly SettingEntry[] = [
     id: 'about.automaticUpdates',
     page: 'about',
     label: () => t('Automatic updates'),
-    description: () =>
-      t(
-        'New versions download in the background and open at the next start, without an installer.',
-      ),
+    description: () => t('New versions download in the background and open at the next start.'),
   },
   {
     id: 'about.diagnostics',

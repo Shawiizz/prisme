@@ -14,7 +14,9 @@ import { SettingsSearch } from './settings-search';
       <ng-content select=".pr-row__name">
         <span class="pr-row__name">{{ label() }}</span>
       </ng-content>
-      <span class="pr-row__help">{{ help() ?? entry().description() }}</span>
+      @if (help() ?? entry().description?.(); as text) {
+        <span class="pr-row__help">{{ text }}</span>
+      }
       <ng-content select=".pr-row__help" />
     </div>
     <ng-content />

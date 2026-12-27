@@ -82,6 +82,10 @@
       [appAssign]="action('cue')"
       [class.is-on]="cue() !== 'off'"
       [class.paused]="cue() === 'paused'"
+      [title]="
+        'Playing: back to the cue, stopped · stopped: set the cue here · held on the cue: play from it'
+          | t
+      "
       (press)="cueDown()"
       (release)="cueUp()"
     >
@@ -91,6 +95,7 @@
       class="transport"
       [appAssign]="action('play')"
       [class.is-on]="playing()"
+      [title]="'Play or pause' | t"
       [attr.aria-label]="playing() ? 'PAUSE' : 'PLAY'"
       (press)="engine.togglePlay(deck())"
     >
@@ -117,10 +122,13 @@
     >
       <app-platter [deck]="deck()" />
       <div class="centre">
-        <div class="bpm pr-num">
+        <div class="bpm pr-num" [title]="'Tempo played, in BPM' | t">
           {{ bpmParts().whole }}<small>{{ bpmParts().fraction }}</small>
         </div>
-        <div class="pitch pr-num">
+        <div
+          class="pitch pr-num"
+          [title]="'Change from the track\'s own tempo, and the range of the fader' | t"
+        >
           {{ pitch() }} <span>±{{ range() }}</span>
         </div>
       </div>
@@ -134,10 +142,8 @@
 <div class="switches">
   <button
     class="more"
-    [title]="'Deck options: motor, reverse, mute, repeat, tempo range, fader start, eject' | t"
-    [attr.aria-label]="
-      'Deck options: motor, reverse, mute, repeat, tempo range, fader start, eject' | t
-    "
+    [title]="'Deck options' | t"
+    [attr.aria-label]="'Deck options' | t"
     (click)="menus.open(deck(), $event)"
   >
     <svg viewBox="0 0 14 4" aria-hidden="true">

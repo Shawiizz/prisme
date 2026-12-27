@@ -160,7 +160,7 @@
   @if (!PHONE) {
     <div
       class="pr-resize pr-resize--y"
-      [title]="'Drag to share the height; double-click for the heights they take by themselves' | t"
+      [title]="'Drag to resize · double-click: as it was' | t"
       (pointerdown)="resize($event, 'folders')"
       (dblclick)="unsize()"
     ></div>
@@ -272,7 +272,7 @@
   @if (!PHONE) {
     <div
       class="pr-resize pr-resize--y"
-      [title]="'Drag to share the height; double-click for the heights they take by themselves' | t"
+      [title]="'Drag to resize · double-click: as it was' | t"
       (pointerdown)="resize($event, 'history')"
       (dblclick)="unsize()"
     ></div>

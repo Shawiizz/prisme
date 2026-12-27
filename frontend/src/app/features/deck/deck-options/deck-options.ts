@@ -21,6 +21,7 @@ import { TPipe } from '../../../core/i18n/t.pipe';
 import { Press } from '../../../shared/press';
 import type { DeckActionId, FxChainName, Mark } from '../../../core/models/backend';
 import { AssignTarget, deckAction } from '../../../shared/assign/assign';
+import { rangeName } from '../../../shared/readout';
 
 /** A mark of the intro or the outro, as its key in the options shows it. */
 interface MarkKey {
@@ -39,19 +40,13 @@ const PARTS: readonly { label: Text; keys: readonly MarkKey[] }[] = [
         mark: 'introStart',
         action: 'intro.start',
         key: () => t('START'),
-        title: () =>
-          t(
-            'Start of the intro: the next track comes in from there · Click: set where the track is, then go there · Right click: delete',
-          ),
+        title: () => t('Start of the intro · Click: set, then go there · Right click: delete'),
       },
       {
         mark: 'introEnd',
         action: 'intro.end',
         key: () => t('END'),
-        title: () =>
-          t(
-            'End of the intro · Click: set where the track is, then go there · Right click: delete',
-          ),
+        title: () => t('End of the intro · Click: set, then go there · Right click: delete'),
       },
     ],
   },
@@ -64,17 +59,14 @@ const PARTS: readonly { label: Text; keys: readonly MarkKey[] }[] = [
         key: () => t('START'),
         title: () =>
           t(
-            'Start of the outro: the Auto DJ mixes into the next track from there · Click: set where the track is, then go there · Right click: delete',
+            'Start of the outro, where the Auto DJ mixes · Click: set, then go there · Right click: delete',
           ),
       },
       {
         mark: 'outroEnd',
         action: 'outro.end',
         key: () => t('END'),
-        title: () =>
-          t(
-            'End of the outro: the mix ends there · Click: set where the track is, then go there · Right click: delete',
-          ),
+        title: () => t('End of the outro · Click: set, then go there · Right click: delete'),
       },
     ],
   },
@@ -212,9 +204,10 @@ const PARTS: readonly { label: Text; keys: readonly MarkKey[] }[] = [
             role="radio"
             [class.pr-reach]="PHONE"
             [attr.aria-checked]="range() === r"
+            [title]="'WIDE: ±100 %' | t"
             (click)="engine.setTempoRange(deck(), r)"
           >
-            ±{{ r * 100 }}
+            {{ rangeName(r) }}
           </button>
         }
       </div>
@@ -241,6 +234,7 @@ const PARTS: readonly { label: Text; keys: readonly MarkKey[] }[] = [
         class="pr-btn pr-btn--sm saved"
         [class.pr-reach]="PHONE"
         [attr.aria-expanded]="savedOpen()"
+        [title]="'Chains of effects saved' | t"
         (click)="savedOpen.set(!savedOpen())"
       >
         <span>{{ held()?.name ?? ('None' | t) }}</span>
@@ -412,6 +406,7 @@ export class DeckOptions {
   protected readonly chains = inject(FxChainsService);
   private readonly preferences = inject(PreferencesService);
   protected readonly PHONE = PHONE;
+  protected readonly rangeName = rangeName;
   protected readonly ranges = computed(() => this.preferences.choices().tempoRanges);
   protected readonly range = computed(() => this.engine.decks()[this.deck()].tempoRange);
   protected readonly settings = computed(() => this.engine.decks()[this.deck()]);

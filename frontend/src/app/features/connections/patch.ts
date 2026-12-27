@@ -46,6 +46,8 @@ export interface PortView {
   /** The deck of Prisme it is of. */
   deck: number | null;
   targets: readonly string[];
+  /** What it is for, where Prisme says it: a port of its own. */
+  about: string | null;
   description: string;
 }
 
@@ -163,6 +165,32 @@ function sinkName(sink: CableSink, port: SchematicPort): Named {
       return { title: t('Aux line') };
     case 'record':
       return { title: t('Recording') };
+  }
+}
+
+/** What a port of Prisme is for. */
+function about({ end }: SchematicPort): string | null {
+  switch (end.flow === 'source' ? end.source.kind : end.sink.kind) {
+    case 'deck':
+      return end.flow === 'source'
+        ? t('The deck alone, for a channel of your own mixer')
+        : t("What drives the deck: a side of a controller, or a turntable's input");
+    case 'master':
+      return t('What the audience hears: the speakers of the room');
+    case 'headphones':
+      return t('For your ears only: the decks on CUE and the tracks previewed');
+    case 'booth':
+      return t('The master at a volume of its own, for the speakers beside you');
+    case 'mixer':
+      return t("The faders and knobs that move Prisme's mixer");
+    case 'mic':
+      return t('Your microphone, in the mix');
+    case 'aux':
+      return t('Another source in the mix: a phone, a CD player');
+    case 'record':
+      return t('What is recorded: the master, or the input of your own mixer');
+    default:
+      return null;
   }
 }
 
@@ -318,6 +346,7 @@ export function viewOf(schematic: Schematic): {
           opens: opened(port, cable !== undefined),
           deck: deckOf(port),
           targets: port.targets,
+          about: about(port),
           description: t('{node}: {port}, {state}', {
             node: title,
             port: named.title,

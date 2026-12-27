@@ -184,7 +184,7 @@ export class PhoneSettings {
     return SETTINGS.flatMap((s) => {
       const page = this.pages.find((p) => p.id === s.page);
       if (!page) return [];
-      const text = `${s.label()} ${s.description()} ${page.label()} ${page.keywords}`;
+      const text = `${s.label()} ${s.description?.() ?? ''} ${page.label()} ${page.keywords}`;
       return matches(words, text) ? [{ ...s, pageLabel: page.label() }] : [];
     });
   });

@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { TPipe } from '../../../core/i18n/t.pipe';
 import { EngineService } from '../../../core/services/engine.service';
 import { MixerService } from '../../../core/services/mixer.service';
 import { deckLetter } from '../../../shared/time';
@@ -14,12 +15,16 @@ const LEVEL_SEGMENTS = 16;
  */
 @Component({
   selector: 'app-mini-mixer',
+  imports: [TPipe],
   template: `
     <div class="channels">
       @for (deck of decks(); track deck) {
         <div class="channel">
           <span class="pr-label">{{ letter(deck) }}</span>
-          <div class="pr-meter pr-meter--vertical">
+          <div
+            class="pr-meter pr-meter--vertical"
+            [title]="'Level of deck {deck}: red where it clips' | t: { deck: letter(deck) }"
+          >
             @for (segment of levels()[$index]; track $index) {
               <i [class]="segment"></i>
             }
