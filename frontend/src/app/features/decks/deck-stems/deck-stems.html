@@ -41,6 +41,7 @@
         [class.is-on]="p.on"
         [class.waiting]="p.waiting"
         [style.--c]="colour(p.part)"
+        [attr.data-stem]="p.part"
         [attr.aria-pressed]="p.on"
         [disabled]="!p.ready"
         [title]="p.title"

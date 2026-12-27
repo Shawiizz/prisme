@@ -82,8 +82,14 @@
       outline: 2px solid var(--pr-light);
       outline-offset: 2px;
     }
+    // its colour a little deeper, for the white to read on it
     &.is-on {
-      border-color: var(--c);
+      border-color: transparent;
+      background: color-mix(in srgb, var(--c) 85%, black);
+      color: white;
+    }
+    // the vocals' own colour is the white
+    &.is-on[data-stem='vocals'] {
       background: var(--c);
       color: var(--pr-on-light);
     }
