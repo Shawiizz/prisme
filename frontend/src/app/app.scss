@@ -11,5 +11,6 @@
 }
 .library {
   flex: 1;
-  min-height: 0;
+  // its toolbar and a track or two, however high the waves were dragged
+  min-height: 130px;
 }

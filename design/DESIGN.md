@@ -205,12 +205,14 @@ a hand does better elsewhere.
   the DECKS / LIBRARY switch, the command palette, Rec, Assign and Settings (the turntables,
   MIDI and shortcuts are pages of the settings).
 - **Decks**:
-  - the waves across the window: A's whole track, the zoom of A, the zoom of B against it so
-    that their beats are lined up by eye, B's whole track (the two zooms touch);
+  - the waves across the window: the zoom of A, the zoom of B against it so that their beats are
+    lined up by eye; the line under them drags them all lower or higher, the console as it is and
+    the library taking the rest;
   - under them each deck's panel, A on the left and B on the right, with the little mixer
     between them (the level of each deck, and where the crossfader stands): the record turning
     with the track's cover and a ring for how much has played, the title, the remaining time,
-    BPM and key, CUE / PLAY / SYNC and a strip of the track's eight first hot cues. On a record
+    BPM and key, the whole track with the keys of its stems beside it, CUE / PLAY / SYNC and a
+    strip of the track's eight first hot cues. On a record
     the three keys give way to INT / REL / ABS;
   - the library below.
 - **Library**: each deck is one line (whether it plays, its title, its whole track, remaining,
@@ -220,9 +222,10 @@ a hand does better elsewhere.
   controller shows over the waves a moment; the deck's menu (right-click on its panel) holds
   what is done now and then; the command palette (Ctrl + K) reaches the rest.
 - **Four decks** (a setting): the four waves stacked, the decks in two lower rows around a mixer
-  of four channels (C A | B D), each whole track on its own deck: side by side over the waves,
-  they were read for one another. A small window shows the controls of two at a time, the layer A B
-  or C D, which follows a track loaded on the other layer. On an interface for two decks, C is layered over
+  of four channels (C A | B D). Each whole track is on its own deck, as with two decks: over and
+  under the waves, they were read for those of the zooms beside them. A small window shows the
+  controls of two at a time, the layer A B or C D, which follows a track loaded on the other
+  layer; its keys are in the mixer, or between the decks where the mixer is put away. On an interface for two decks, C is layered over
   A and D over B: they share the outputs and the turntable, which the deck put on REL or ABS
   takes.
 - The library: sidebar (230), a toolbar (search, the list or the whole library, the reference

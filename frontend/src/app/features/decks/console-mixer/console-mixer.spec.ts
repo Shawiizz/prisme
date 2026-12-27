@@ -160,7 +160,7 @@ describe('ConsoleMixer', () => {
 
   it('offers no layer with two decks', () => {
     const { fixture } = shown(true);
-    expect(all(fixture, '.layers')).toHaveLength(0);
+    expect(all(fixture, 'app-layer-keys')).toHaveLength(0);
   });
 
   it('has a channel for each of four decks under its letter, A and B in the middle, and no layer', () => {
@@ -177,20 +177,20 @@ describe('ConsoleMixer', () => {
       c.classList.contains('mirrored'),
     );
     expect(mirrored).toEqual([false, false, true, true]);
-    expect(all(fixture, '.layers')).toHaveLength(0);
+    expect(all(fixture, 'app-layer-keys')).toHaveLength(0);
   });
 
   it('names the layers by their decks, and chooses the one pressed', () => {
     const { fixture } = shown(true, [], 4);
-    const tiles = all(fixture, '.layers button');
+    const tiles = all(fixture, 'app-layer-keys button');
     expect(tiles.map((tile) => tile.textContent?.trim())).toEqual(['A B', 'C D']);
     expect(tiles.map((tile) => tile.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
     tiles[1].click();
     fixture.detectChanges();
     expect(TestBed.inject(LayerService).layer()).toBe(1);
-    expect(all(fixture, '.layers button').map((tile) => tile.getAttribute('aria-pressed'))).toEqual(
-      ['false', 'true'],
-    );
+    expect(
+      all(fixture, 'app-layer-keys button').map((tile) => tile.getAttribute('aria-pressed')),
+    ).toEqual(['false', 'true']);
   });
 
   it("shows the mixer's effects once a controller puts them on a deck, their key on them", () => {

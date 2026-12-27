@@ -56,30 +56,6 @@
   }
 }
 
-// the layers on the left of the crossfader: the one shown is lit
-.layers {
-  display: flex;
-  gap: 2px;
-}
-.tile {
-  height: 16px;
-  padding: 0 5px;
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--pr-text-3);
-  &:not(.is-on) {
-    border-color: transparent;
-    background: var(--pr-raise);
-    &:hover {
-      background: var(--pr-raise-2);
-    }
-  }
-  &.is-on {
-    color: var(--pr-on-light);
-  }
-}
-
 .headphones {
   display: flex;
   align-items: center;

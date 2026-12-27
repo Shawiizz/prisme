@@ -51,6 +51,21 @@ describe('ViewService', () => {
     });
   });
 
+  it('keeps the height of the waves for each number of decks, until the reset', () => {
+    const view = service();
+    view.resizeWaves(2, 60);
+    view.resizeWaves(4, 40);
+    expect(view.whole()).toBe(false);
+    TestBed.tick();
+    TestBed.resetTestingModule();
+    const next = service();
+    expect([next.waveHeight(2), next.waveHeight(4)]).toEqual([60, 40]);
+    next.resizeWaves(4, null);
+    expect([next.waveHeight(2), next.waveHeight(4)]).toEqual([60, null]);
+    next.reset();
+    expect([next.waveHeight(2), next.whole()]).toEqual([null, true]);
+  });
+
   it('shows a part it knows nothing of', () => {
     localStorage.setItem('prisme.view', JSON.stringify({ pads: 'no', stems: false }));
     const view = service();

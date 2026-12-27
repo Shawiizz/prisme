@@ -2,39 +2,41 @@
   display: contents;
 }
 
-// the waves: the zoom of each deck one against the other, between the whole tracks of the two decks
-// shown; they take over a third of what the console leaves, the library the rest
+// the waves: the zoom of each deck one against the other; they take under a third of what the
+// console leaves, the library the rest
 .waves {
-  --over: 28px;
-  --least: 158px;
-  --most: 340px;
+  --least: 102px;
+  --most: 284px;
   position: relative;
-  flex: 0.62 1 0;
+  flex: 0.4 1 0;
   min-height: var(--least);
   max-height: var(--most);
   display: grid;
-  grid-template-rows: var(--over) repeat(var(--zooms), minmax(0, 1fr)) var(--over);
+  grid-template-rows: repeat(var(--zooms), minmax(0, 1fr));
   background: var(--pr-void);
-  // the whole tracks put away: the zooms take their room
-  &.flat {
-    --least: 102px;
-    --most: 284px;
-    grid-template-rows: repeat(var(--zooms), minmax(0, 1fr));
-  }
   // four decks: more than half of it
   &.stacked {
-    --least: 216px;
-    --most: 432px;
+    --least: 160px;
+    --most: 376px;
     flex-grow: 1.2;
-    &.flat {
-      --least: 160px;
-      --most: 376px;
-    }
+  }
+  // as high as the DJ dragged them, lower in a window without that room
+  &.sized {
+    flex: 0 1 calc(var(--zoom) * var(--zooms));
+    min-height: 0;
+    max-height: none;
+  }
+  // the whole tracks outside the zooms
+  &.around {
+    --over: clamp(40px, 6.5vh, 72px);
+    grid-template-rows: var(--over) repeat(var(--zooms), minmax(0, 1fr)) var(--over);
+  }
+  .pr-resize {
+    bottom: -4px;
   }
 }
 // on a screen of their own the waves take all the height there is
 :host(.apart) .waves {
-  --over: clamp(40px, 6.5vh, 72px);
   flex: 1 1 0;
   max-height: none;
 }
@@ -110,6 +112,20 @@
   background: var(--pr-void);
   &.no-mixer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    // the keys of the layers where the mixer was, one over the other
+    &.layered {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+  }
+  app-layer-keys {
+    --layer-key-height: 28px;
+    --layer-key-font: 11px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 4px;
+    border-radius: var(--pr-radius);
+    background: var(--pr-base);
   }
   // two rows of decks, lower, the mixer between them over both
   &.four {
@@ -185,11 +201,11 @@
 
 // a laptop's screen: the console as low as its keys allow, and more of the rest to the waves
 @media (max-height: 820px) {
-  :host(:not(.apart)) .waves:not(.stacked) {
-    flex-grow: 1.1;
+  :host(:not(.apart)) .waves:not(.stacked, .sized) {
+    flex-grow: 0.64;
   }
-  :host(:not(.apart)) .waves.stacked {
-    flex-grow: 1.5;
+  :host(:not(.apart)) .waves.stacked:not(.sized) {
+    flex-grow: 1;
   }
   .console:not(.four) .hands:not(.no-pads) {
     min-height: 164px;

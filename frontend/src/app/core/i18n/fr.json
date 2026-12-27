@@ -783,6 +783,7 @@
   "Set up": "Configurer",
   "Ignore": "Ignorer",
   "Drag to widen the side panel; double-click for its width as it was": "Glissez pour élargir le panneau ; double-clic pour sa largeur d'origine",
+  "Drag to resize the waveforms; double-click for their size as it was": "Glissez pour changer la taille des waveforms ; double-clic pour leur taille d'origine",
   "Drag to share the height; double-click for the heights they take by themselves": "Glissez pour répartir la hauteur ; double-clic pour revenir aux hauteurs d'origine",
   "In beats": "En temps",
   "Without a grid": "Sans grille",

@@ -18,19 +18,7 @@
     @if (mixer.internal() || layered()) {
       <div class="crossfader">
         @if (layered()) {
-          <div class="layers">
-            @for (tile of tiles(); track $index) {
-              <button
-                class="pr-btn tile"
-                [class.is-on]="$index === layers.layer()"
-                [attr.aria-pressed]="$index === layers.layer()"
-                [attr.aria-label]="'Show decks {decks}' | t: { decks: tile }"
-                (click)="layers.choose($index)"
-              >
-                {{ tile }}
-              </button>
-            }
-          </div>
+          <app-layer-keys />
         }
         @if (mixer.internal()) {
           <app-fader

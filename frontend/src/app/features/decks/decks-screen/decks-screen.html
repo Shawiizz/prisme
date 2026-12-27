@@ -1,9 +1,12 @@
 @if (!wavesElsewhere()) {
   <section
+    #waves
     class="waves"
-    [class.flat]="whole() !== 'around'"
+    [class.around]="whole() === 'around'"
     [class.stacked]="stacked()"
+    [class.sized]="zoom() !== null"
     [style.--zooms]="layer.all().length"
+    [style.--zoom.px]="zoom()"
   >
     @if (whole() === 'around') {
       <ng-container
@@ -39,6 +42,14 @@
       />
     }
     <div class="moved"><app-setting-moved /></div>
+    @if (apart() === null) {
+      <div
+        class="pr-resize pr-resize--y"
+        [title]="'Drag to resize the waveforms; double-click for their size as it was' | t"
+        (pointerdown)="resizeWaves($event, waves)"
+        (dblclick)="view.resizeWaves(layer.all().length, null)"
+      ></div>
+    }
   </section>
 }
 
@@ -50,7 +61,12 @@
 </ng-template>
 
 @if (apart() !== 'waves') {
-  <section class="console" [class.no-mixer]="!view.mixer()" [class.four]="shown().length > 2">
+  <section
+    class="console"
+    [class.no-mixer]="!view.mixer()"
+    [class.layered]="layered()"
+    [class.four]="shown().length > 2"
+  >
     @for (deck of shown(); track deck) {
       @let right = $index % 2 === 1;
       <div class="deck" [class.right]="right" [class.second]="$index > 1">
@@ -74,6 +90,8 @@
       </div>
       @if ($first && view.mixer()) {
         <app-console-mixer [decks]="shown()" />
+      } @else if ($first && layered()) {
+        <app-layer-keys />
       }
     }
   </section>

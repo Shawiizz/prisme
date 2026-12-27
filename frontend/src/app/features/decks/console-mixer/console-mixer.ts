@@ -1,12 +1,12 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { TPipe } from '../../../core/i18n/t.pipe';
-import { EngineService } from '../../../core/services/engine.service';
-import { LayerService, PER_LAYER } from '../../../core/services/layer.service';
+import { LayerService } from '../../../core/services/layer.service';
 import { MixerService } from '../../../core/services/mixer.service';
 import { AssignTarget } from '../../../shared/assign/assign';
 import { Fader } from '../../../shared/fader/fader';
 import { Knob } from '../../../shared/knob/knob';
 import { deckLetter } from '../../../shared/time';
+import { LayerKeys } from '../layer-keys/layer-keys';
 import { MiniMixer } from '../mini-mixer/mini-mixer';
 import { BeatFx } from './beat-fx';
 import { ConsoleChannel } from './console-channel';
@@ -22,14 +22,13 @@ import { ConsoleChannel } from './console-channel';
   selector: 'app-console-mixer',
   templateUrl: './console-mixer.html',
   styleUrl: './console-mixer.scss',
-  imports: [BeatFx, ConsoleChannel, Fader, Knob, MiniMixer, TPipe, AssignTarget],
+  imports: [BeatFx, ConsoleChannel, Fader, Knob, LayerKeys, MiniMixer, TPipe, AssignTarget],
 })
 export class ConsoleMixer {
   /** The decks shown, two or four. */
   readonly decks = input.required<number[]>();
 
-  private readonly engine = inject(EngineService);
-  protected readonly layers = inject(LayerService);
+  private readonly layers = inject(LayerService);
   protected readonly mixer = inject(MixerService);
   /** The decks whose channel shows the levels of their stems, whatever the layer. */
   protected readonly stemmed = signal<ReadonlySet<number>>(new Set());
@@ -40,20 +39,8 @@ export class ConsoleMixer {
     return this.decks().length > 2 ? [c, a, b, d] : this.decks();
   });
   /** Some decks are in a layer not shown. */
-  protected readonly layered = computed(
-    () => this.decks().length < this.engine.deckIndexes().length,
-  );
+  protected readonly layered = computed(() => this.decks().length < this.layers.all().length);
   protected readonly letter = deckLetter;
-  /** What each layer's key tells: the letters of its decks. */
-  protected readonly tiles = computed(() =>
-    Array.from({ length: this.layers.count() }, (_, layer) =>
-      this.engine
-        .deckIndexes()
-        .slice(layer * PER_LAYER, (layer + 1) * PER_LAYER)
-        .map(deckLetter)
-        .join(' '),
-    ),
-  );
 
   protected setStemmed(deck: number, on: boolean) {
     this.stemmed.update((set) => {

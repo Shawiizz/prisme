@@ -27,6 +27,9 @@ class MixerStub {
   readonly decks = input.required<number[]>();
 }
 
+@Component({ selector: 'app-layer-keys', template: '' })
+class LayerKeysStub {}
+
 @Component({ selector: 'app-deck-head', template: '' })
 class HeadStub {
   readonly deck = input.required<number>();
@@ -98,6 +101,7 @@ describe('DecksScreen', () => {
           WaveformStub,
           MovedStub,
           MixerStub,
+          LayerKeysStub,
           HeadStub,
           StemsStub,
           PadsStub,
@@ -130,19 +134,61 @@ describe('DecksScreen', () => {
   it('shows the two decks around the mixer, with the whole tracks, the stems and the pads', async () => {
     const { count } = await shown();
     expect(count('app-deck-head')).toBe(2);
-    expect(count('.lane.over')).toBe(2);
-    expect(count('app-deck-stems')).toBe(2);
+    expect(count('.lane.over')).toBe(0);
+    expect(count('.deck .whole app-deck-waveform')).toBe(2);
+    expect(count('.deck .whole app-deck-stems')).toBe(2);
     expect(count('app-deck-pads')).toBe(2);
     expect(count('app-deck-play')).toBe(2);
     expect(count('app-console-mixer')).toBe(1);
   });
 
-  it('puts the whole tracks away, and the zooms take their room', async () => {
-    const { element, count, hide } = await shown();
+  it('puts the whole tracks away, and the stems take their room', async () => {
+    const { count, hide } = await shown();
     hide('overviews');
-    expect(count('.lane.over')).toBe(0);
+    expect(count('.whole')).toBe(0);
     expect(count('.lane')).toBe(2);
-    expect(element.querySelector('.waves')?.classList).toContain('flat');
+    expect(count('.deck > app-deck-stems')).toBe(2);
+  });
+
+  it('puts the whole tracks over and under the zooms of two decks where the waves are alone', async () => {
+    const { count } = await shown('waves');
+    expect(count('.waves.around')).toBe(1);
+    expect(count('.lane.over')).toBe(2);
+  });
+
+  it('makes the waves lower or higher by the line under them, and as they were', async () => {
+    const { element, hide } = await shown();
+    const waves = element.querySelector<HTMLElement>('.waves')!;
+    Object.defineProperty(waves, 'offsetHeight', { value: 160 });
+    const library = document.body.appendChild(document.createElement('div'));
+    library.className = 'library';
+    Object.defineProperty(library, 'offsetHeight', { value: 330 });
+    const line = waves.querySelector<HTMLElement>('.pr-resize')!;
+    line.setPointerCapture = () => {};
+    const pointer = (type: string, clientY: number) =>
+      line.dispatchEvent(new MouseEvent(type, { button: 0, clientY }));
+    const height = () => TestBed.inject(ViewService).waveHeight(2);
+    pointer('pointerdown', 200);
+    pointer('pointermove', 160);
+    expect(height()).toBe(60);
+    // the library keeps a few tracks, and the waves can still be read
+    pointer('pointermove', 900);
+    expect(height()).toBe(180);
+    pointer('pointermove', 0);
+    expect(height()).toBe(36);
+    pointer('pointerup', 0);
+    // drawn at that height
+    hide('eq');
+    expect(waves.classList).toContain('sized');
+    expect(waves.style.getPropertyValue('--zoom')).toBe('36px');
+    line.dispatchEvent(new MouseEvent('dblclick'));
+    expect(height()).toBeNull();
+    library.remove();
+  });
+
+  it('has no line to drag on a screen of its own', async () => {
+    const { count } = await shown('wavesAndDecks');
+    expect(count('.pr-resize')).toBe(0);
   });
 
   it('stacks the waves of four decks, the letter of each bringing its controls', async () => {
@@ -150,7 +196,6 @@ describe('DecksScreen', () => {
     const letters = (selector: string) =>
       [...element.querySelectorAll(selector)].map((e) => e.textContent?.trim()).join('');
     expect(letters('.lane:not(.over) .pr-tile')).toBe('ABCD');
-    expect(letters('.lane.over .pr-tile')).toBe('AB');
     expect(letters('.lane:not(.over) .pr-tile--outline')).toBe('CD');
     expect(count('app-deck-head')).toBe(2);
     element.querySelector<HTMLButtonElement>('.lane:not(.over) .pr-tile--outline')!.click();
@@ -193,6 +238,25 @@ describe('DecksScreen', () => {
     expect(count('app-console-mixer')).toBe(0);
     expect(count('app-deck-head')).toBe(2);
     expect(element.querySelector('.console')?.classList).toContain('no-mixer');
+  });
+
+  it('keeps the keys of the layers between the decks without the mixer', async () => {
+    const { count, hide } = await shown(null, undefined, [0, 1, 2, 3]);
+    expect(count('app-layer-keys')).toBe(0);
+    hide('mixer');
+    expect(count('.console app-layer-keys')).toBe(1);
+  });
+
+  it('has no keys of layers where every deck is shown', async () => {
+    const two = await shown();
+    two.hide('mixer');
+    expect(two.count('app-layer-keys')).toBe(0);
+    TestBed.resetTestingModule();
+    localStorage.clear();
+    sized(true);
+    const four = await shown(null, undefined, [0, 1, 2, 3]);
+    four.hide('mixer');
+    expect(four.count('app-layer-keys')).toBe(0);
   });
 
   it('is not apart in the main window', async () => {
