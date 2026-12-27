@@ -2,9 +2,10 @@
 
 use crate::decks_window;
 use crate::dto::ScreenDto;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
+use crate::main_window;
 use crate::state::AppState;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, State, WebviewWindow};
 
 /// The screens plugged in.
 #[tauri::command]
@@ -40,4 +41,10 @@ pub async fn set_decks_open(app: AppHandle, open: bool) -> AppResult<()> {
         decks_window::bring_to_front(&app)?;
     }
     Ok(())
+}
+
+/// The window of the page full screen, or back as it was.
+#[tauri::command]
+pub fn fill_screen(window: WebviewWindow, full: bool) -> AppResult<()> {
+    main_window::fill_screen(&window, full).map_err(|e| AppError::Other(e.to_string()))
 }

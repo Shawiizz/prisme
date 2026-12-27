@@ -1,9 +1,18 @@
-//! Prisme's website, opened in the system's browser.
+//! Prisme's website and its repository, opened in the system's browser.
 
 use crate::error::{AppError, AppResult};
 
 /// Where the website is.
 const SITE: &str = "https://prisme.maelferi.com";
+
+/// Where its sources are.
+const REPOSITORY: &str = "https://github.com/Shawiizz/prisme";
+
+/// Opens the repository in the system's browser.
+#[tauri::command]
+pub fn open_repository() -> AppResult<()> {
+    Ok(browse(REPOSITORY)?)
+}
 
 /// Opens the page of the website at `path` (starting with a slash) in the system's browser.
 #[tauri::command]

@@ -514,6 +514,8 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         #[cfg(desktop)]
         commands::screens::decks_open,
         #[cfg(desktop)]
+        commands::screens::fill_screen,
+        #[cfg(desktop)]
         commands::screens::list_screens,
         #[cfg(desktop)]
         commands::screens::set_decks_open,
@@ -528,6 +530,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::tracks::stem_cover,
         commands::tracks::stem_rows,
         commands::tracks::watch_waveform,
+        commands::website::open_repository,
         commands::website::open_website,
         scope_stream::subscribe_scope,
         scope_stream::unsubscribe_scope,
