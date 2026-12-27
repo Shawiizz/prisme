@@ -24,7 +24,7 @@ import { deckLetter } from '../../../shared/time';
             {{ 'Load on {deck}' | t: { deck: letter() } }}
           </span>
           @if (title(); as title) {
-            <small>{{ 'replaces {title}' | t: { title } }}</small>
+            <small>{{ 'Replaces {title}' | t: { title } }}</small>
           }
         </div>
       </div>
@@ -42,9 +42,9 @@ import { deckLetter } from '../../../shared/time';
       display: grid;
       place-items: center;
       padding: 0 var(--pr-space-3);
-      border: 1.5px dashed var(--pr-text-3);
+      border: 1.5px dashed var(--pr-line-2);
       border-radius: var(--pr-radius);
-      background: var(--pr-scrim);
+      background: color-mix(in srgb, var(--pr-void) 86%, transparent);
       color: var(--pr-text-2);
       font-weight: 600;
       letter-spacing: 0.02em;
@@ -56,53 +56,44 @@ import { deckLetter } from '../../../shared/time';
     :host(.wave) .target {
       border-radius: 0;
       background: transparent;
+      &:not(.over) .what {
+        display: none;
+      }
+    }
+    // the deck under the pointer, framed; the others shut off
+    .over,
+    :host(.wave) .over {
+      border: 2px solid var(--pr-light);
+      background: color-mix(in srgb, var(--pr-void) 86%, transparent);
+      color: var(--pr-text);
     }
     .aside,
     :host(.wave) .aside {
       border-color: transparent;
       background: var(--pr-scrim);
       .what {
-        opacity: 0;
+        visibility: hidden;
       }
-    }
-    // the deck under the pointer, lit
-    .over,
-    :host(.wave) .over {
-      border: 2px solid var(--pr-light);
-      background: color-mix(in srgb, var(--pr-light) 16%, var(--pr-scrim));
-      color: var(--pr-text);
     }
     .what {
       display: grid;
       justify-items: center;
-      gap: 6px;
+      gap: 5px;
       min-width: 0;
       max-width: 100%;
-      transition: opacity var(--pr-fast);
     }
     .load {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 14px 6px 10px;
-      border-radius: 999px;
-      background: var(--pr-raise);
-      transition:
-        background-color var(--pr-fast),
-        color var(--pr-fast),
-        transform var(--pr-fast);
-    }
-    .over .load {
-      background: var(--pr-light);
-      color: var(--pr-on-light);
-      transform: scale(1.08);
+      font-size: 15px;
     }
     svg {
       width: 18px;
       height: 18px;
       fill: none;
       stroke: currentColor;
-      stroke-width: 1.8;
+      stroke-width: 1.6;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
@@ -122,21 +113,16 @@ import { deckLetter } from '../../../shared/time';
       overflow: hidden;
       white-space: nowrap;
       text-overflow: ellipsis;
-      font-weight: 500;
+      font-weight: 400;
       font-size: var(--pr-size-small);
-    }
-    :host(.wave) .target:not(.over) small {
-      display: none;
+      color: var(--pr-text-2);
     }
     // a line high: what is replaced beside what is done
-    @container (height < 72px) {
+    @container (height < 64px) {
       .what {
         grid-auto-flow: column;
-        align-items: center;
+        align-items: baseline;
         gap: 12px;
-      }
-      .load {
-        padding-block: 3px;
       }
     }
     @media (prefers-reduced-motion: reduce) {
