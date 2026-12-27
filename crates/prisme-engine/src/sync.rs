@@ -76,6 +76,10 @@ impl LeaderClock {
 /// What following the leader asks of a deck at `own_position_s` on `own`: the tempo of each at
 /// that instant, a grid whose tempo changes followed beat by beat.
 pub(crate) fn sync_target(own: &BeatGrid, own_position_s: f64, leader: LeaderBeat) -> SyncTarget {
+    if leader.bpm <= 0.0 {
+        // its fader stopped it: held there with it, no beat to lay on another
+        return SyncTarget { rate: 0.0, phase_error: 0.0, bar_error: 0.0 };
+    }
     let own_bpm = own.bpm_at(own_position_s);
     let octave = (own_bpm / leader.bpm).log2().round().exp2();
     let beats = own.beats_at(own_position_s) - octave * leader.beats;

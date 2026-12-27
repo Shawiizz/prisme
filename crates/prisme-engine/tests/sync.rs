@@ -126,6 +126,24 @@ fn an_internal_deck_matched_once_takes_the_beats_and_stays_free() {
 }
 
 #[test]
+fn a_follower_slows_to_a_stop_with_the_leader_s_fader_and_starts_again_on_its_beats() {
+    let mut rig = leader_with_follower(125.0);
+    play_internal(&mut rig, 1, 10.07);
+    rig.send(Command::SetSyncLocked { deck: 1, locked: true });
+    rig.run(1.0);
+    rig.send(Command::SetPitch { deck: 0, ratio: 0.0 });
+    rig.run(0.5);
+    for deck in [0, 1] {
+        assert_close(mean_speed(&mut rig, deck, 0.5), 0.0, 1e-6);
+        assert_eq!(rig.deck(deck).rate, 0.0);
+    }
+    rig.send(Command::SetPitch { deck: 0, ratio: 1.0 });
+    rig.run(3.0);
+    assert_close(mean_speed(&mut rig, 1, 0.5), LEADER_BPM / 125.0, 1e-3);
+    assert_close(phase_gap(&mut rig), 0.0, 0.02);
+}
+
+#[test]
 fn a_follower_plays_on_when_the_leader_stops() {
     let mut rig = leader_with_follower(125.0);
     play_internal(&mut rig, 1, 10.07);
