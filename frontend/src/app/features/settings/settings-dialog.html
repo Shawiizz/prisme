@@ -102,7 +102,7 @@
                       [attr.aria-checked]="pitchRange() === r"
                       (click)="engine.setTempoRange(null, r)"
                     >
-                      {{ rangeName(r) }}
+                      {{ rangeName(r) }}{{ r < 1 ? ' %' : '' }}
                     </button>
                   }
                 </div>

@@ -197,7 +197,7 @@ const PARTS: readonly { label: Text; keys: readonly MarkKey[] }[] = [
       </button>
     </div>
     <div class="row">
-      <span>{{ 'Tempo fader range' | t }}</span>
+      <span>{{ 'Tempo range' | t }}</span>
       <div class="pr-seg" role="radiogroup" [attr.aria-label]="'Tempo fader range' | t">
         @for (r of ranges(); track r) {
           <button

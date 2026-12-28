@@ -1197,5 +1197,6 @@
   "Add a device only its own driver reaches, or a simulated record": "Ajouter un appareil que seul son propre pilote atteint, ou un disque simulé",
   "WIDE: ±100 %": "WIDE : ±100 %",
   "Chains of effects saved": "Chaînes d'effets enregistrées",
-  "Prisme on GitHub": "Prisme sur GitHub"
+  "Prisme on GitHub": "Prisme sur GitHub",
+  "Tempo range": "Plage de tempo"
 }

@@ -21,6 +21,6 @@ describe('readout', () => {
 
 describe('rangeName', () => {
   it('names the reach of a tempo fader as decks do', () => {
-    expect([0.08, 0.16, 0.5, 1].map(rangeName)).toEqual(['±8 %', '±16 %', '±50 %', 'WIDE']);
+    expect([0.08, 0.16, 0.5, 1].map(rangeName)).toEqual(['±8', '±16', '±50', 'WIDE']);
   });
 });

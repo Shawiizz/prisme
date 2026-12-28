@@ -10,6 +10,8 @@ app-fader {
   --rail: 3px;
   --over: 6px;
   width: 22px;
+  // into the gaps beside it: the pads keep their room
+  margin-inline: -3px;
 }
 
 // the marks of the travel: its ends, its quarters and its middle
