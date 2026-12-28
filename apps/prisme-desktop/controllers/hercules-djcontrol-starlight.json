@@ -58,7 +58,7 @@
     "mixer-cueMix": {"note": 12, "channel": 4, "do": "mixer.cueMix", "set": [0, 1]},
     "deck1-jog-scratch": {"note": 3, "channel": 1, "do": ["deck1.jog.scratch", "deck2.jog.scratch"]},
     "deck1-jog-touch-2": {"note": 8, "channel": 4, "do": "deck1.jog.touch"},
-    "mixer-headphones-split": {"note": 12, "channel": 5, "do": "mixer.headphones.split"},
+    "mixer-cueMix-2": {"note": 12, "channel": 5, "do": "mixer.cueMix", "set": [0, 0.5]},
     "deck2-jog-touch-2": {"note": 8, "channel": 5, "do": "deck2.jog.touch"},
     "mixer-crossfader": {"cc": 0, "do": "mixer.crossfader"}
   }

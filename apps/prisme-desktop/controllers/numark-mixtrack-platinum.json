@@ -16,7 +16,7 @@
     "cue": {"note": 1, "do": "cue", "light": {"off": 1, "on": 127, "paused": {"blink": [127, 1], "ms": 500}}},
     "cue-shifted": {"note": 5, "do": "start", "shows": "cue", "light": {"off": 1, "on": 127, "paused": {"blink": [127, 1], "ms": 500}}},
     "sync": {"note": 2, "do": "sync", "light": {"off": 1}},
-    "quantize": {"note": 3, "do": "general.quantize", "light": {"off": 1}},
+    "sync-shifted": {"note": 3, "do": "sync.off", "shows": "sync", "light": {"off": 1}},
     "load": {"note": 16, "do": "library.load{deck}", "shift": "library.load{deck}.play"},
     "headphones": {"note": 27, "do": "headphones", "light": {"off": 1}},
     "bend-up": {"note": 11, "do": "bend.up", "chord": {"with": "bend-down", "do": "keylock"}},
@@ -61,7 +61,7 @@
     "fx-left-3": {"deck1": [{"do": "deck1.fx3", "light": {"off": 1}, "chord": {"with": "fx-left-tap", "do": "deck1.fx3.focus"}}], "deck3": [{"do": "deck3.fx3", "light": {"off": 1}, "chord": {"with": "fx-left-tap", "do": "deck3.fx3.focus"}}]},
     "fx-left-3-next": {"deck1": ["deck1.fx3.next"], "deck3": ["deck3.fx3.next"]},
     "fx-left-tap": {"deck1": ["deck1.tap"], "deck3": ["deck3.tap"]},
-    "fx-left-mix": {"deck1": ["deck1.fx.mix"], "deck3": ["deck3.fx.mix"]},
+    "fx-left-beats": {"deck1": [{"do": ["deck1.fx.beats", "deck1.fx2.beats", "deck1.fx3.beats"], "shift": {"do": ["deck1.fx.mix", "deck1.fx2.mix", "deck1.fx3.mix"], "encoding": "relative", "step": 0.05}}], "deck3": [{"do": ["deck3.fx.beats", "deck3.fx2.beats", "deck3.fx3.beats"], "shift": {"do": ["deck3.fx.mix", "deck3.fx2.mix", "deck3.fx3.mix"], "encoding": "relative", "step": 0.05}}]},
     "fx-left-amount": {"deck1": ["deck1.fx.super"], "deck3": ["deck3.fx.super"]},
     "fx-right-1": {"deck2": [{"do": "deck2.fx", "light": {"off": 1}, "chord": {"with": "fx-right-tap", "do": "deck2.fx.focus"}}], "deck4": [{"do": "deck4.fx", "light": {"off": 1}, "chord": {"with": "fx-right-tap", "do": "deck4.fx.focus"}}]},
     "fx-right-1-next": {"deck2": ["deck2.fx.next"], "deck4": ["deck4.fx.next"]},
@@ -70,7 +70,7 @@
     "fx-right-3": {"deck2": [{"do": "deck2.fx3", "light": {"off": 1}, "chord": {"with": "fx-right-tap", "do": "deck2.fx3.focus"}}], "deck4": [{"do": "deck4.fx3", "light": {"off": 1}, "chord": {"with": "fx-right-tap", "do": "deck4.fx3.focus"}}]},
     "fx-right-3-next": {"deck2": ["deck2.fx3.next"], "deck4": ["deck4.fx3.next"]},
     "fx-right-tap": {"deck2": ["deck2.tap"], "deck4": ["deck4.tap"]},
-    "fx-right-mix": {"deck2": ["deck2.fx.mix"], "deck4": ["deck4.fx.mix"]},
+    "fx-right-beats": {"deck2": [{"do": ["deck2.fx.beats", "deck2.fx2.beats", "deck2.fx3.beats"], "shift": {"do": ["deck2.fx.mix", "deck2.fx2.mix", "deck2.fx3.mix"], "encoding": "relative", "step": 0.05}}], "deck4": [{"do": ["deck4.fx.beats", "deck4.fx2.beats", "deck4.fx3.beats"], "shift": {"do": ["deck4.fx.mix", "deck4.fx2.mix", "deck4.fx3.mix"], "encoding": "relative", "step": 0.05}}]},
     "fx-right-amount": {"deck2": ["deck2.fx.super"], "deck4": ["deck4.fx.super"]}
   },
   "controls": {
@@ -78,7 +78,7 @@
     "meter-left": {"cc": 68, "channel": 15, "meter": {"of": "main.left", "scale": "vu", "max": 80, "clip": 81}},
     "meter-right": {"cc": 69, "channel": 15, "meter": {"of": "main.right", "scale": "vu", "max": 80, "clip": 81}},
     "browse": {"cc": 0, "channel": 15, "encoding": "relative", "do": "library.browse", "shift": {"left": "library.page.previous", "right": "library.page.next"}},
-    "browse-press": {"note": 31, "channel": 15, "do": "library.load", "shift": "library.focus"},
+    "browse-press": {"note": 31, "channel": 15, "do": "library.focus", "shift": "library.load"},
     "crossfader": {"cc": 8, "channel": 15, "do": "mixer.crossfader"},
     "headphones-mix": {"cc": 13, "channel": 15, "do": "mixer.cueMix"},
     "main": {"cc": 10, "channel": 15, "do": "mixer.main"},
@@ -100,7 +100,7 @@
     "fx-left-3": {"note": 2, "channel": 8},
     "fx-left-3-next": {"note": 13, "channel": 8},
     "fx-left-tap": {"note": 4, "channel": 8},
-    "fx-left-mix": {"cc": 3, "channel": 8, "encoding": "relative", "step": 0.05},
+    "fx-left-beats": {"cc": 3, "channel": 8, "encoding": "relative", "label": "BEATS"},
     "fx-left-amount": {"cc": 0, "channel": 8},
     "fx-right-deck2": {"note": 8, "channel": 1, "do": "page.deck2"},
     "fx-right-deck4": {"note": 8, "channel": 3, "do": "page.deck4"},
@@ -111,7 +111,7 @@
     "fx-right-3": {"note": 2, "channel": 9},
     "fx-right-3-next": {"note": 13, "channel": 9},
     "fx-right-tap": {"note": 4, "channel": 9},
-    "fx-right-mix": {"cc": 3, "channel": 9, "encoding": "relative", "step": 0.05},
+    "fx-right-beats": {"cc": 3, "channel": 9, "encoding": "relative", "label": "BEATS"},
     "fx-right-amount": {"cc": 0, "channel": 9}
   }
 }

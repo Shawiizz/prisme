@@ -164,7 +164,9 @@
     "meter-21": {"meter": {"of": "deck4", "scale": "vu", "from": 0.417}},
     "meter-22": {"meter": {"of": "deck4", "scale": "vu", "from": 0.583}},
     "meter-23": {"meter": {"of": "deck4", "scale": "vu", "from": 0.75}},
-    "meter-24": {"meter": {"of": "deck4", "scale": "vu", "from": 0.917}}
+    "meter-24": {"meter": {"of": "deck4", "scale": "vu", "from": 0.917}},
+    "fx-on-left": {"hid": {"report": 1, "byte": 18, "bit": 7}, "label": "FX ON"},
+    "fx-on-right": {"hid": {"report": 1, "byte": 16, "bit": 3}, "label": "FX ON"}
   },
   "pages": {
     "deck1-play": {"A": [{"do": "deck1.play", "light": {"on": 127, "off": 9}, "while": {"left": {"do": "deck1.keylock", "light": {"on": 127, "off": 9}}}}], "C": [{"do": "deck3.play", "light": {"on": 127, "off": 9}, "while": {"left": {"do": "deck3.keylock", "light": {"on": 127, "off": 9}}}}]},
@@ -183,7 +185,7 @@
     "deck1-loop-size": {"A": [{"do": "deck1.loop.size", "while": {"left": "deck1.key.reset"}}], "C": [{"do": "deck3.loop.size", "while": {"left": "deck3.key.reset"}}]},
     "deck1-reloop": {"A": [{"do": "deck1.reloop", "while": {"left": "deck1.reloop.stop"}}], "C": [{"do": "deck3.reloop", "while": {"left": "deck3.reloop.stop"}}]},
     "deck1-jump-forward": {"A": [{"left": "deck1.jump.back", "right": "deck1.jump.forward", "encoding": "absoluteWrap", "while": {"left": {"left": "deck1.size.halve", "right": "deck1.size.double", "encoding": "absoluteWrap"}}}], "C": [{"left": "deck3.jump.back", "right": "deck3.jump.forward", "encoding": "absoluteWrap", "while": {"left": {"left": "deck3.size.halve", "right": "deck3.size.double", "encoding": "absoluteWrap"}}}]},
-    "deck1-loop-double": {"A": [{"left": "deck1.loop.halve", "right": "deck1.loop.double", "encoding": "absoluteWrap", "while": {"left": {"left": "deck1.tempo.down", "right": "deck1.tempo.up", "encoding": "absoluteWrap"}}}], "C": [{"left": "deck3.loop.halve", "right": "deck3.loop.double", "encoding": "absoluteWrap", "while": {"left": {"left": "deck3.tempo.down", "right": "deck3.tempo.up", "encoding": "absoluteWrap"}}}]},
+    "deck1-loop-double": {"A": [{"left": "deck1.loop.halve", "right": "deck1.loop.double", "encoding": "absoluteWrap", "while": {"left": {"left": "deck1.key.down", "right": "deck1.key.up", "encoding": "absoluteWrap"}}}], "C": [{"left": "deck3.loop.halve", "right": "deck3.loop.double", "encoding": "absoluteWrap", "while": {"left": {"left": "deck3.key.down", "right": "deck3.key.up", "encoding": "absoluteWrap"}}}]},
     "deck1-slip": {"A": [{"do": "deck1.slip", "light": {"on": 127, "off": 9}, "while": {"left": "deck1.tempoRange.previous"}}], "C": [{"do": "deck3.slip", "light": {"on": 127, "off": 9}, "while": {"left": "deck3.tempoRange.previous"}}]},
     "deck1-key-reset": {"A": [{"do": "deck1.key.reset", "while": {"left": "deck1.tempoRange"}}], "C": [{"do": "deck3.key.reset", "while": {"left": "deck3.tempoRange"}}]},
     "deck1-jog": {"A": [{"do": "deck1.jog", "encoding": "absoluteWrap", "while": {"left": {"do": "deck1.jog.search", "encoding": "absoluteWrap"}}}], "C": [{"do": "deck3.jog", "encoding": "absoluteWrap", "while": {"left": {"do": "deck3.jog.search", "encoding": "absoluteWrap"}}}]},
@@ -214,7 +216,7 @@
     "deck2-loop-size": {"B": [{"do": "deck2.loop.size", "while": {"right": "deck2.key.reset"}}], "D": [{"do": "deck4.loop.size", "while": {"right": "deck4.key.reset"}}]},
     "deck2-reloop": {"B": [{"do": "deck2.reloop", "while": {"right": "deck2.reloop.stop"}}], "D": [{"do": "deck4.reloop", "while": {"right": "deck4.reloop.stop"}}]},
     "deck2-jump-forward": {"B": [{"left": "deck2.jump.back", "right": "deck2.jump.forward", "encoding": "absoluteWrap", "while": {"right": {"left": "deck2.size.halve", "right": "deck2.size.double", "encoding": "absoluteWrap"}}}], "D": [{"left": "deck4.jump.back", "right": "deck4.jump.forward", "encoding": "absoluteWrap", "while": {"right": {"left": "deck4.size.halve", "right": "deck4.size.double", "encoding": "absoluteWrap"}}}]},
-    "deck2-loop-double": {"B": [{"left": "deck2.loop.halve", "right": "deck2.loop.double", "encoding": "absoluteWrap", "while": {"right": {"left": "deck2.tempo.down", "right": "deck2.tempo.up", "encoding": "absoluteWrap"}}}], "D": [{"left": "deck4.loop.halve", "right": "deck4.loop.double", "encoding": "absoluteWrap", "while": {"right": {"left": "deck4.tempo.down", "right": "deck4.tempo.up", "encoding": "absoluteWrap"}}}]},
+    "deck2-loop-double": {"B": [{"left": "deck2.loop.halve", "right": "deck2.loop.double", "encoding": "absoluteWrap", "while": {"right": {"left": "deck2.key.down", "right": "deck2.key.up", "encoding": "absoluteWrap"}}}], "D": [{"left": "deck4.loop.halve", "right": "deck4.loop.double", "encoding": "absoluteWrap", "while": {"right": {"left": "deck4.key.down", "right": "deck4.key.up", "encoding": "absoluteWrap"}}}]},
     "deck2-slip": {"B": [{"do": "deck2.slip", "light": {"on": 127, "off": 9}, "while": {"right": "deck2.tempoRange.previous"}}], "D": [{"do": "deck4.slip", "light": {"on": 127, "off": 9}, "while": {"right": "deck4.tempoRange.previous"}}]},
     "deck2-key-reset": {"B": [{"do": "deck2.key.reset", "while": {"right": "deck2.tempoRange"}}], "D": [{"do": "deck4.key.reset", "while": {"right": "deck4.tempoRange"}}]},
     "deck2-jog": {"B": [{"do": "deck2.jog", "encoding": "absoluteWrap", "while": {"right": {"do": "deck2.jog.search", "encoding": "absoluteWrap"}}}], "D": [{"do": "deck4.jog", "encoding": "absoluteWrap", "while": {"right": {"do": "deck4.jog.search", "encoding": "absoluteWrap"}}}]},
@@ -236,6 +238,8 @@
     "light-deck2-sync": {"B": [{"shows": "deck2.sync", "light": {"on": 127, "off": 9}}], "D": [{"shows": "deck4.sync", "light": {"on": 127, "off": 9}}]},
     "light-deck2-loop-any": {"B": [{"shows": "deck2.loop.any", "light": {"on": 127, "off": 9}}], "D": [{"shows": "deck4.loop.any", "light": {"on": 127, "off": 9}}]},
     "light-deck2-loop-any-2": {"B": [{"shows": "deck2.loop.any", "light": {"on": 127, "off": 9}}], "D": [{"shows": "deck4.loop.any", "light": {"on": 127, "off": 9}}]},
-    "light-deck2-keylock": {"B": [{"shows": "deck2.keylock", "light": {"on": 127, "off": 0}}], "D": [{"shows": "deck4.keylock", "light": {"on": 127, "off": 0}}]}
+    "light-deck2-keylock": {"B": [{"shows": "deck2.keylock", "light": {"on": 127, "off": 0}}], "D": [{"shows": "deck4.keylock", "light": {"on": 127, "off": 0}}]},
+    "fx-on-left": {"A": [{"do": "deck1.fx.chain"}], "C": [{"do": "deck3.fx.chain"}]},
+    "fx-on-right": {"B": [{"do": "deck2.fx.chain"}], "D": [{"do": "deck4.fx.chain"}]}
   }
 }

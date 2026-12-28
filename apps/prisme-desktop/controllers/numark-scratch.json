@@ -22,7 +22,7 @@
     "loop-double": {"note": 53, "do": "loop.double", "shift": "library.next"},
     "loop": {"note": 63, "do": "loop", "shift": "library.load{deck}"},
     "fx-mix": {"cc": 4, "channel": "channels3", "do": "fx.mix", "shift": "fx.amount"},
-    "fx-on": {"cc": 3, "channel": "channels3", "positions": {"0": "fx.off", "127": "fx.on"}},
+    "fx-on": {"cc": 3, "channel": "channels3", "positions": {"0": "fx.off", "1-127": "fx.on"}},
     "hotcue1": {"note": 20},
     "hotcue1-delete": {"note": 28},
     "hotcue2": {"note": 21},
@@ -40,7 +40,8 @@
     "shift": {"note": 50, "channel": 15, "do": "shift"},
     "mixer-crossfader": {"cc": 8, "channel": 15, "do": "mixer.crossfader"},
     "mixer-cueMix": {"cc": 13, "channel": 15, "do": "mixer.cueMix"},
-    "mixer-crossfaderCurve": {"cc": 9, "channel": 15, "do": "mixer.crossfaderCurve"}
+    "mixer-crossfaderCurve": {"cc": 9, "channel": 15, "do": "mixer.crossfaderCurve"},
+    "crossfader-reverse": {"note": 30, "channel": 15, "positions": {"0": "mixer.crossfader.reverse.off", "127": "mixer.crossfader.reverse.on"}, "light": {"on": 0, "off": 0}, "label": "X-FADER REVERSE"}
   },
   "pages": {
     "hotcue1": {"pads-hotcue": [{"do": "hotcue1", "light": {"off": 1}}], "pads-sample": [{"do": "sample1", "light": {"off": 1}}], "pads-roll": [{"do": "roll3", "light": {"off": 1}}]},

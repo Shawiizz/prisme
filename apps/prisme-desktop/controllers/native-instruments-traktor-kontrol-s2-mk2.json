@@ -76,7 +76,7 @@
     "deck2-fx-chain-2": {"do": "deck2.fx.chain", "light": {"on": 127, "off": 5}},
     "library-browse": {"do": "library.browse", "encoding": "absoluteWrap", "shift": {"do": "library.browse", "encoding": "absoluteWrap", "scale": 5}},
     "general-library": {"do": "general.library"},
-    "mixer-talkover": {"do": "mixer.talkover"},
+    "mixer-talkover": {"do": "mixer.mic.on"},
     "mixer-crossfader": {"do": "mixer.crossfader"},
     "mixer-cueMix": {"do": "mixer.cueMix"},
     "sampler-gain": {"do": "sampler.gain"},
@@ -117,7 +117,11 @@
     "meter-5": {"meter": {"of": "deck2", "scale": "vu", "from": 0.125}},
     "meter-6": {"meter": {"of": "deck2", "scale": "vu", "from": 0.375}},
     "meter-7": {"meter": {"of": "deck2", "scale": "vu", "from": 0.625}},
-    "meter-8": {"meter": {"of": "deck2", "scale": "vu", "from": 0.875}}
+    "meter-8": {"meter": {"of": "deck2", "scale": "vu", "from": 0.875}},
+    "flux-left": {"hid": {"report": 1, "byte": 12, "bit": 5}, "label": "FLUX", "do": "deck1.slip"},
+    "flux-right": {"hid": {"report": 1, "byte": 10, "bit": 5}, "label": "FLUX", "do": "deck2.slip"},
+    "light-flux-left": {"hid": {"report": 128, "byte": 32, "bits": 8}, "shows": "deck1.slip", "light": {"on": 127, "off": 1}},
+    "light-flux-right": {"hid": {"report": 128, "byte": 37, "bits": 8}, "shows": "deck2.slip", "light": {"on": 127, "off": 1}}
   },
   "pages": {
     "deck1-hotcue1": {"padsLeft-hotcue": [{"do": "deck1.hotcue1", "while": {"left": "deck1.hotcue1.delete"}}], "padsLeft-sampler": [{"do": "deck1.sample1.smart", "while": {"left": "deck1.sample1.eject"}}]},

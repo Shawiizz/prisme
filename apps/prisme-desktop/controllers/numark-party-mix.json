@@ -14,8 +14,9 @@
     "play": {"note": 0, "do": "play", "light": {"off": 1}},
     "cue": {"note": 1, "do": "cue", "light": {"on": 127, "paused": {"blink": [127, 1], "ms": 500}, "off": 1}},
     "sync": {"note": 2, "do": "sync", "light": {"off": 1}},
-    "headphones": {"note": 27, "do": "headphones", "light": {"off": 1}, "positions": {"0": "headphones"}},
-    "jog": {"cc": 6, "do": "jog", "encoding": "relative"},
+    "headphones": {"note": 27, "positions": {"0": "headphones.off", "1-127": "headphones.on"}, "light": {"off": 1}},
+    "jog-scratch": {"note": 7, "do": "page.scratch", "toggle": true, "light": {"off": 1}, "label": "SCRATCH"},
+    "jog": {"cc": 6, "encoding": "relative"},
     "pitch": {"cc": 9, "do": "pitch", "invert": true},
     "trim": {"cc": 23, "do": "trim"},
     "eq-high": {"cc": 24, "do": "eq.high"},
@@ -38,9 +39,10 @@
     "mixer-main": {"cc": 10, "channel": 15, "do": "mixer.main"},
     "mixer-headphones": {"cc": 12, "channel": 15, "do": "mixer.headphones"},
     "library-browse": {"cc": 0, "channel": 15, "do": "library.browse", "encoding": "relative"},
-    "library-load": {"note": 0, "channel": 15, "do": "library.load"}
+    "library-focus": {"note": 0, "channel": 15, "do": "library.focus"}
   },
   "pages": {
+    "jog": {"nudge": ["jog"], "scratch": ["jog.held"]},
     "hotcue1": {"pads-hotcue": [{"do": "hotcue1", "light": {"off": 1}}], "pads-autoloop": [{"do": "loop.4", "light": {"off": 1}}], "pads-sample": [{"do": "sample1", "light": {"off": 1, "loaded": 127, "playing": 127}}], "pads-fx": [{"do": "fx.on", "light": {"off": 1}, "positions": {"0": "fx.off"}}]},
     "hotcue2": {"pads-hotcue": [{"do": "hotcue2", "light": {"off": 1}}], "pads-autoloop": [{"do": "loop.8", "light": {"off": 1}}], "pads-sample": [{"do": "sample2", "light": {"off": 1, "loaded": 127, "playing": 127}}], "pads-fx": [{"do": "fx2.on", "light": {"off": 1}, "positions": {"0": "fx2.off"}}]},
     "hotcue3": {"pads-hotcue": [{"do": "hotcue3", "light": {"off": 1}}], "pads-autoloop": [{"do": "loop.16", "light": {"off": 1}}], "pads-sample": [{"do": "sample3", "light": {"off": 1, "loaded": 127, "playing": 127}}], "pads-fx": [{"do": "fx3.on", "light": {"off": 1}, "positions": {"0": "fx3.off"}}]},

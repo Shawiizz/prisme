@@ -70,7 +70,7 @@
     "verified": false
   },
   {
-    "controls": 89,
+    "controls": 91,
     "credits": "From the American Audio VMS2 mapping of Mixxx by Stefan Nuernberger (GPL-2.0-or-later).",
     "file": "american-audio-vms2.json",
     "hid": false,
@@ -84,7 +84,7 @@
     "verified": false
   },
   {
-    "controls": 112,
+    "controls": 118,
     "credits": "From the American Audio VMS4 mapping of Mixxx by Anders Gunnarsson, Sean M. Pappalardo (GPL-2.0-or-later).",
     "file": "american-audio-vms4.json",
     "hid": false,
@@ -165,38 +165,6 @@
   {
     "controls": 72,
     "credits": "Prisme's own layout. The DV-1's MIDI messages from its Mixxx mappings by Tiger (github.com/Tikeri/mixxxstuff) and by neo post modern (github.com/neopostmodern/mixxx-instinct-p8), and from the COBRA_COMMANDER device model (github.com/generalelectrix/COBRA_COMMANDER).",
-    "file": "behringer-cmd-dv-1.json",
-    "hid": false,
-    "jog": true,
-    "lights": 48,
-    "meters": 0,
-    "name": "Behringer CMD DV-1",
-    "rings": [
-      "fx.mix",
-      "fx.amount",
-      "fx.param2",
-      "fx2.mix",
-      "fx2.amount",
-      "fx2.param2",
-      "fx3.mix",
-      "fx3.amount",
-      "fx3.param2",
-      "position",
-      "pitch",
-      "key",
-      "filter",
-      "vocals.level",
-      "drums.level",
-      "bass.level",
-      "melody.level"
-    ],
-    "screens": [],
-    "variant": false,
-    "verified": true
-  },
-  {
-    "controls": 72,
-    "credits": "Prisme's own layout. The DV-1's MIDI messages from its Mixxx mappings by Tiger (github.com/Tikeri/mixxxstuff) and by neo post modern (github.com/neopostmodern/mixxx-instinct-p8), and from the COBRA_COMMANDER device model (github.com/generalelectrix/COBRA_COMMANDER).",
     "file": "behringer-cmd-dv-1-ch1.json",
     "hid": false,
     "jog": true,
@@ -227,6 +195,38 @@
     "verified": true
   },
   {
+    "controls": 72,
+    "credits": "Prisme's own layout. The DV-1's MIDI messages from its Mixxx mappings by Tiger (github.com/Tikeri/mixxxstuff) and by neo post modern (github.com/neopostmodern/mixxx-instinct-p8), and from the COBRA_COMMANDER device model (github.com/generalelectrix/COBRA_COMMANDER).",
+    "file": "behringer-cmd-dv-1.json",
+    "hid": false,
+    "jog": true,
+    "lights": 48,
+    "meters": 0,
+    "name": "Behringer CMD DV-1",
+    "rings": [
+      "fx.mix",
+      "fx.amount",
+      "fx.param2",
+      "fx2.mix",
+      "fx2.amount",
+      "fx2.param2",
+      "fx3.mix",
+      "fx3.amount",
+      "fx3.param2",
+      "position",
+      "pitch",
+      "key",
+      "filter",
+      "vocals.level",
+      "drums.level",
+      "bass.level",
+      "melody.level"
+    ],
+    "screens": [],
+    "variant": false,
+    "verified": true
+  },
+  {
     "controls": 32,
     "credits": "From the Behringer CMD Micro mapping of Mixxx by tecywiz121 (GPL-2.0-or-later).",
     "file": "behringer-cmd-micro.json",
@@ -241,7 +241,7 @@
     "verified": false
   },
   {
-    "controls": 41,
+    "controls": 42,
     "credits": "From the Behringer CMD MM-1 mapping of Mixxx by Swiftb0y (GPL-2.0-or-later).",
     "file": "behringer-cmd-mm-1.json",
     "hid": false,
@@ -313,12 +313,12 @@
     "verified": false
   },
   {
-    "controls": 120,
+    "controls": 151,
     "credits": "From the Denon MC3000 mapping of Mixxx by BeMixxx (Bertrand Espern) (GPL-2.0-or-later).",
     "file": "denon-mc3000.json",
     "hid": false,
     "jog": true,
-    "lights": 56,
+    "lights": 74,
     "meters": 4,
     "name": "Denon MC3000",
     "rings": [],
@@ -327,12 +327,12 @@
     "verified": false
   },
   {
-    "controls": 117,
+    "controls": 131,
     "credits": "From the Denon MC4000 mapping of Mixxx by Tim Rae (GPL-2.0-or-later).",
     "file": "denon-mc4000.json",
     "hid": false,
     "jog": true,
-    "lights": 14,
+    "lights": 26,
     "meters": 2,
     "name": "Denon MC4000",
     "rings": [],
@@ -341,12 +341,12 @@
     "verified": false
   },
   {
-    "controls": 182,
+    "controls": 190,
     "credits": "From the Denon MC6000MK2 mapping of Mixxx by Uwe Klotz a/k/a tapir (GPL-2.0-or-later).",
     "file": "denon-mc6000mk2.json",
     "hid": false,
     "jog": true,
-    "lights": 99,
+    "lights": 113,
     "meters": 4,
     "name": "Denon MC6000MK2",
     "rings": [],
@@ -355,12 +355,12 @@
     "verified": false
   },
   {
-    "controls": 319,
+    "controls": 328,
     "credits": "From the Denon MC7000 mapping of Mixxx by OsZ, JL (GPL-2.0-or-later).",
     "file": "denon-mc7000.json",
     "hid": false,
     "jog": true,
-    "lights": 166,
+    "lights": 162,
     "meters": 4,
     "name": "Denon MC7000",
     "rings": [
@@ -683,7 +683,7 @@
     "file": "hercules-dj-console-mk4.json",
     "hid": false,
     "jog": true,
-    "lights": 10,
+    "lights": 4,
     "meters": 0,
     "name": "Hercules DJ Console Mk4",
     "rings": [],
@@ -734,12 +734,12 @@
     "verified": false
   },
   {
-    "controls": 66,
+    "controls": 72,
     "credits": "From the Hercules DJ Control AIR mapping of Mixxx by rojaro (GPL-2.0-or-later).",
     "file": "hercules-dj-control-air.json",
     "hid": false,
     "jog": true,
-    "lights": 10,
+    "lights": 16,
     "meters": 0,
     "name": "Hercules DJ Control AIR",
     "rings": [],
@@ -748,7 +748,7 @@
     "verified": false
   },
   {
-    "controls": 65,
+    "controls": 70,
     "credits": "From the Hercules DJ Control Instinct mapping of Mixxx by Mich Wyser (GPL-2.0-or-later).",
     "file": "hercules-dj-control-instinct.json",
     "hid": false,
@@ -804,12 +804,12 @@
     "verified": false
   },
   {
-    "controls": 75,
+    "controls": 86,
     "credits": "From the Hercules DJControl Compact mapping of Mixxx by Owen Williams (GPL-2.0-or-later).",
     "file": "hercules-djcontrol-compact.json",
     "hid": false,
     "jog": true,
-    "lights": 43,
+    "lights": 40,
     "meters": 0,
     "name": "Hercules DJControl Compact",
     "rings": [],
@@ -818,12 +818,26 @@
     "verified": false
   },
   {
-    "controls": 102,
+    "controls": 134,
+    "credits": "From the Hercules DJControl Inpulse 200 mapping of Mixxx by DJ Phatso for Hercules Technical Support, Kerrick Staley (GPL-2.0-or-later).",
+    "file": "hercules-djcontrol-inpulse-200-mk2.json",
+    "hid": false,
+    "jog": true,
+    "lights": 43,
+    "meters": 0,
+    "name": "Hercules DJControl Inpulse 200 MK2",
+    "rings": [],
+    "screens": [],
+    "variant": true,
+    "verified": false
+  },
+  {
+    "controls": 146,
     "credits": "From the Hercules DJControl Inpulse 200 mapping of Mixxx by DJ Phatso for Hercules Technical Support, Kerrick Staley (GPL-2.0-or-later).",
     "file": "hercules-djcontrol-inpulse-200.json",
     "hid": false,
     "jog": true,
-    "lights": 31,
+    "lights": 43,
     "meters": 0,
     "name": "Hercules DJControl Inpulse 200",
     "rings": [],
@@ -832,12 +846,26 @@
     "verified": false
   },
   {
-    "controls": 241,
+    "controls": 348,
+    "credits": "From the Hercules DJControl Inpulse 300 mapping of Mixxx by DJ Phatso for Hercules Technical Support, Kerrick Staley, BoredGuy1 (GPL-2.0-or-later).",
+    "file": "hercules-djcontrol-inpulse-300-mk2.json",
+    "hid": false,
+    "jog": true,
+    "lights": 75,
+    "meters": 3,
+    "name": "Hercules DJControl Inpulse 300 MK2",
+    "rings": [],
+    "screens": [],
+    "variant": true,
+    "verified": false
+  },
+  {
+    "controls": 348,
     "credits": "From the Hercules DJControl Inpulse 300 mapping of Mixxx by DJ Phatso for Hercules Technical Support, Kerrick Staley, BoredGuy1 (GPL-2.0-or-later).",
     "file": "hercules-djcontrol-inpulse-300.json",
     "hid": false,
     "jog": true,
-    "lights": 71,
+    "lights": 75,
     "meters": 3,
     "name": "Hercules DJControl Inpulse 300",
     "rings": [],
@@ -846,12 +874,12 @@
     "verified": false
   },
   {
-    "controls": 276,
+    "controls": 290,
     "credits": "From the Hercules DJControl Inpulse 500 mapping of Mixxx by DJ Phatso, Event1ne and Reset Reboot (GPL-2.0-or-later).",
     "file": "hercules-djcontrol-inpulse-500.json",
     "hid": false,
     "jog": true,
-    "lights": 183,
+    "lights": 181,
     "meters": 6,
     "name": "Hercules DJControl Inpulse 500",
     "rings": [],
@@ -860,12 +888,26 @@
     "verified": false
   },
   {
-    "controls": 132,
+    "controls": 131,
+    "credits": "",
+    "file": "hercules-djcontrol-instinct-p8.json",
+    "hid": false,
+    "jog": true,
+    "lights": 32,
+    "meters": 0,
+    "name": "Hercules DJControl Instinct P8",
+    "rings": [],
+    "screens": [],
+    "variant": false,
+    "verified": false
+  },
+  {
+    "controls": 142,
     "credits": "From the Hercules DJControl Jogvision mapping of Mixxx by DJ Phatso for Hercules Technical Support, Kerrick Staley, David TV (GPL-2.0-or-later).",
     "file": "hercules-djcontrol-jogvision.json",
     "hid": false,
     "jog": true,
-    "lights": 55,
+    "lights": 64,
     "meters": 2,
     "name": "Hercules DJControl Jogvision",
     "rings": [
@@ -877,7 +919,7 @@
     "verified": false
   },
   {
-    "controls": 80,
+    "controls": 84,
     "credits": "From the Hercules DJControl MIX mapping of Mixxx by DJ Phatso for Hercules Technical Support, contributions by Kerrick Staley (GPL-2.0-or-later).",
     "file": "hercules-djcontrol-mix.json",
     "hid": false,
@@ -905,12 +947,12 @@
     "verified": false
   },
   {
-    "controls": 251,
+    "controls": 309,
     "credits": "From the Hercules P32 DJ mapping of Mixxx by Be (GPL-2.0-or-later).",
     "file": "hercules-p32-dj.json",
     "hid": false,
     "jog": false,
-    "lights": 152,
+    "lights": 236,
     "meters": 0,
     "name": "Hercules P32 DJ",
     "rings": [],
@@ -1189,12 +1231,12 @@
     "verified": false
   },
   {
-    "controls": 33,
+    "controls": 34,
     "credits": "From the Traktor Kontrol F1 mapping of Mixxx by Ilkka Tuohela (GPL-2.0-or-later).",
     "file": "native-instruments-traktor-kontrol-f1.json",
     "hid": true,
     "jog": false,
-    "lights": 51,
+    "lights": 43,
     "meters": 0,
     "name": "Native Instruments Traktor Kontrol F1",
     "rings": [],
@@ -1217,12 +1259,12 @@
     "verified": false
   },
   {
-    "controls": 78,
+    "controls": 80,
     "credits": "From the Traktor Kontrol S2 MK2 mapping of Mixxx by Be and z411 (GPL-2.0-or-later).",
     "file": "native-instruments-traktor-kontrol-s2-mk2.json",
     "hid": true,
     "jog": true,
-    "lights": 40,
+    "lights": 42,
     "meters": 2,
     "name": "Native Instruments Traktor Kontrol S2 MK2",
     "rings": [],
@@ -1231,12 +1273,12 @@
     "verified": false
   },
   {
-    "controls": 78,
+    "controls": 82,
     "credits": "From the Traktor Kontrol S2 MK3 mapping of Mixxx by Michael Schmidt (GPL-2.0-or-later).",
     "file": "native-instruments-traktor-kontrol-s2-mk3.json",
     "hid": true,
     "jog": true,
-    "lights": 44,
+    "lights": 50,
     "meters": 2,
     "name": "Native Instruments Traktor Kontrol S2 MK3",
     "rings": [],
@@ -1245,12 +1287,12 @@
     "verified": false
   },
   {
-    "controls": 103,
+    "controls": 110,
     "credits": "From the Traktor Kontrol S3 mapping of Mixxx by Owen Williams, Robbert van der Helm (GPL-2.0-or-later).",
     "file": "native-instruments-traktor-kontrol-s3.json",
     "hid": true,
     "jog": true,
-    "lights": 63,
+    "lights": 68,
     "meters": 6,
     "name": "Native Instruments Traktor Kontrol S3",
     "rings": [],
@@ -1259,7 +1301,7 @@
     "verified": false
   },
   {
-    "controls": 113,
+    "controls": 115,
     "credits": "From the Traktor Kontrol S4 MK2 mapping of Mixxx by Owen Williams, Fayaaz Ahmed (GPL-2.0-or-later).",
     "file": "native-instruments-traktor-kontrol-s4-mk2.json",
     "hid": true,
@@ -1273,12 +1315,12 @@
     "verified": false
   },
   {
-    "controls": 131,
+    "controls": 144,
     "credits": "From the Traktor Kontrol S4 MK3 mapping of Mixxx by Be, A. Colombier (GPL-2.0-or-later).",
     "file": "native-instruments-traktor-kontrol-s4-mk3.json",
     "hid": true,
     "jog": true,
-    "lights": 81,
+    "lights": 88,
     "meters": 4,
     "name": "Native Instruments Traktor Kontrol S4 MK3",
     "rings": [],
@@ -1287,7 +1329,7 @@
     "verified": false
   },
   {
-    "controls": 64,
+    "controls": 86,
     "credits": "From the Native Instruments Traktor Kontrol X1 mapping of Mixxx by Ilkka Tuohela (GPL-2.0-or-later).",
     "file": "native-instruments-traktor-kontrol-x1.json",
     "hid": false,
@@ -1315,12 +1357,12 @@
     "verified": false
   },
   {
-    "controls": 106,
+    "controls": 115,
     "credits": "From the Traktor MX2 mapping of Mixxx by K7 (GPL-2.0-or-later).",
     "file": "native-instruments-traktor-mx2.json",
     "hid": true,
     "jog": true,
-    "lights": 94,
+    "lights": 103,
     "meters": 2,
     "name": "Native Instruments Traktor MX2",
     "rings": [],
@@ -1441,12 +1483,12 @@
     "verified": false
   },
   {
-    "controls": 66,
+    "controls": 67,
     "credits": "From the Numark Mixstream Pro mapping of Mixxx by danielkinahan and ptrex (aka audministrator) (GPL-2.0-or-later).",
     "file": "numark-mixstream-pro.json",
     "hid": false,
     "jog": true,
-    "lights": 27,
+    "lights": 30,
     "meters": 2,
     "name": "Numark Mixstream Pro",
     "rings": [],
@@ -1469,12 +1511,12 @@
     "verified": false
   },
   {
-    "controls": 221,
+    "controls": 226,
     "credits": "From the Numark Mixtrack Platinum FX mapping of Mixxx by Evoixmr, QGazQ, Octopussy, h67ma, bad1dea5, photoenix, Matthew Nicholson, Ending, Kaj Bostrom (GPL-2.0-or-later).",
     "file": "numark-mixtrack-platinum-fx.json",
     "hid": false,
     "jog": true,
-    "lights": 144,
+    "lights": 149,
     "meters": 4,
     "name": "Numark Mixtrack Platinum FX",
     "rings": [
@@ -1532,7 +1574,7 @@
     "file": "numark-mixtrack-pro-fx.json",
     "hid": false,
     "jog": true,
-    "lights": 68,
+    "lights": 73,
     "meters": 2,
     "name": "Numark Mixtrack Pro FX",
     "rings": [],
@@ -1583,12 +1625,12 @@
     "verified": false
   },
   {
-    "controls": 219,
+    "controls": 231,
     "credits": "From the Numark NS4FX mapping of Mixxx by Tomáš Bažant, Erik Puschendorf, Matthew Nicholson (GPL-2.0-or-later).",
     "file": "numark-ns4fx.json",
     "hid": false,
     "jog": true,
-    "lights": 123,
+    "lights": 165,
     "meters": 4,
     "name": "Numark NS4FX",
     "rings": [
@@ -1606,7 +1648,7 @@
     "verified": false
   },
   {
-    "controls": 262,
+    "controls": 274,
     "credits": "From the Numark NS6II mapping of Mixxx by Swiftb0y (GPL-2.0-or-later).",
     "file": "numark-ns6ii.json",
     "hid": false,
@@ -1657,12 +1699,12 @@
     "verified": false
   },
   {
-    "controls": 44,
+    "controls": 46,
     "credits": "From the Numark Party Mix mapping of Mixxx by olaf (GPL-2.0-or-later).",
     "file": "numark-party-mix.json",
     "hid": false,
     "jog": true,
-    "lights": 24,
+    "lights": 26,
     "meters": 0,
     "name": "Numark Party Mix",
     "rings": [],
@@ -1671,12 +1713,12 @@
     "verified": false
   },
   {
-    "controls": 50,
+    "controls": 51,
     "credits": "From the Numark Scratch mapping of Mixxx by Al Hadebe (NotYourAverageAl) (GPL-2.0-or-later).",
     "file": "numark-scratch.json",
     "hid": false,
     "jog": false,
-    "lights": 24,
+    "lights": 25,
     "meters": 2,
     "name": "Numark Scratch",
     "rings": [],
@@ -1729,7 +1771,7 @@
     "verified": false
   },
   {
-    "controls": 60,
+    "controls": 58,
     "credits": "From the Pioneer CDJ-2000 mapping of Mixxx by Ilkka Tuohela (GPL-2.0-or-later).",
     "file": "pioneer-cdj-2000.json",
     "hid": false,
@@ -1743,7 +1785,7 @@
     "verified": false
   },
   {
-    "controls": 21,
+    "controls": 23,
     "credits": "From the Pioneer CDJ-350 CH1 mapping of Mixxx by Kazuaki and DJ Tiger (GPL-2.0-or-later).",
     "file": "pioneer-cdj-350-ch1.json",
     "hid": false,
@@ -1757,7 +1799,7 @@
     "verified": false
   },
   {
-    "controls": 21,
+    "controls": 23,
     "credits": "From the Pioneer CDJ-350 CH2 mapping of Mixxx by Kazuaki and DJ Tiger (GPL-2.0-or-later).",
     "file": "pioneer-cdj-350-ch2.json",
     "hid": false,
@@ -1785,7 +1827,7 @@
     "verified": false
   },
   {
-    "controls": 64,
+    "controls": 58,
     "credits": "From the Pioneer CDJ-850 mapping of Mixxx by Ilkka Tuohela (GPL-2.0-or-later).",
     "file": "pioneer-cdj-850.json",
     "hid": false,
@@ -1813,12 +1855,12 @@
     "verified": false
   },
   {
-    "controls": 75,
+    "controls": 171,
     "credits": "From the Pioneer DDJ-200 mapping of Mixxx by Dan Giddins, Frank Breitling (GPL-2.0-or-later).",
     "file": "pioneer-ddj-200.json",
     "hid": false,
     "jog": true,
-    "lights": 4,
+    "lights": 48,
     "meters": 0,
     "name": "Pioneer DDJ-200",
     "rings": [],
@@ -1827,12 +1869,12 @@
     "verified": false
   },
   {
-    "controls": 260,
+    "controls": 282,
     "credits": "From the Pioneer DDJ-400 mapping of Mixxx by Warker, nschloe, dj3730, jusko, tiesjan (GPL-2.0-or-later).",
     "file": "pioneer-ddj-400.json",
     "hid": false,
     "jog": true,
-    "lights": 86,
+    "lights": 120,
     "meters": 2,
     "name": "Pioneer DDJ-400",
     "rings": [],
@@ -1841,40 +1883,12 @@
     "verified": false
   },
   {
-    "controls": 171,
-    "credits": "From the Pioneer DDJ-FLX2 mapping of Mixxx by CupoMeridio, RaduTek (GPL-2.0-or-later).",
-    "file": "pioneer-ddj-flx2.json",
-    "hid": false,
-    "jog": true,
-    "lights": 41,
-    "meters": 0,
-    "name": "Pioneer DDJ-FLX2",
-    "rings": [],
-    "screens": [],
-    "variant": false,
-    "verified": false
-  },
-  {
-    "controls": 287,
-    "credits": "From the Pioneer DDJ-FLX4 mapping of Mixxx by Robert904 (GPL-2.0-or-later).",
-    "file": "pioneer-ddj-flx4.json",
-    "hid": false,
-    "jog": true,
-    "lights": 112,
-    "meters": 2,
-    "name": "Pioneer DDJ-FLX4",
-    "rings": [],
-    "screens": [],
-    "variant": false,
-    "verified": false
-  },
-  {
-    "controls": 950,
+    "controls": 1210,
     "credits": "From the list of MIDI messages of the DDJ-FLX10 by AlphaTheta.",
     "file": "pioneer-ddj-flx10.json",
     "hid": false,
     "jog": true,
-    "lights": 292,
+    "lights": 293,
     "meters": 4,
     "name": "Pioneer DDJ-FLX10",
     "rings": [],
@@ -1887,12 +1901,40 @@
     "verified": false
   },
   {
-    "controls": 187,
+    "controls": 179,
+    "credits": "From the Pioneer DDJ-FLX2 mapping of Mixxx by CupoMeridio, RaduTek (GPL-2.0-or-later).",
+    "file": "pioneer-ddj-flx2.json",
+    "hid": false,
+    "jog": true,
+    "lights": 45,
+    "meters": 0,
+    "name": "Pioneer DDJ-FLX2",
+    "rings": [],
+    "screens": [],
+    "variant": false,
+    "verified": false
+  },
+  {
+    "controls": 289,
+    "credits": "From the Pioneer DDJ-FLX4 mapping of Mixxx by Robert904 (GPL-2.0-or-later).",
+    "file": "pioneer-ddj-flx4.json",
+    "hid": false,
+    "jog": true,
+    "lights": 128,
+    "meters": 2,
+    "name": "Pioneer DDJ-FLX4",
+    "rings": [],
+    "screens": [],
+    "variant": false,
+    "verified": false
+  },
+  {
+    "controls": 210,
     "credits": "From the Pioneer DDJ-SB mapping of Mixxx by Joan Ardiaca Jové (GPL-2.0-or-later).",
     "file": "pioneer-ddj-sb.json",
     "hid": false,
     "jog": true,
-    "lights": 54,
+    "lights": 82,
     "meters": 0,
     "name": "Pioneer DDJ-SB",
     "rings": [],
@@ -1901,7 +1943,7 @@
     "verified": false
   },
   {
-    "controls": 401,
+    "controls": 405,
     "credits": "From the Pioneer DDJ-SB2 mapping of Mixxx by Be, Michael Stahl (DG3NEC) (GPL-2.0-or-later).",
     "file": "pioneer-ddj-sb2.json",
     "hid": false,
@@ -1915,12 +1957,12 @@
     "verified": false
   },
   {
-    "controls": 415,
+    "controls": 455,
     "credits": "From the Pioneer DDJ-SB3 mapping of Mixxx by Dancephy.com (GPL-2.0-or-later).",
     "file": "pioneer-ddj-sb3.json",
     "hid": false,
     "jog": true,
-    "lights": 38,
+    "lights": 122,
     "meters": 4,
     "name": "Pioneer DDJ-SB3",
     "rings": [],
@@ -1929,12 +1971,12 @@
     "verified": false
   },
   {
-    "controls": 498,
+    "controls": 804,
     "credits": "From the Pioneer DDJ-SX mapping of Mixxx by Maximilian Beiersdorfer, DJMaxergy (GPL-2.0-or-later).",
     "file": "pioneer-ddj-sx.json",
     "hid": false,
     "jog": true,
-    "lights": 140,
+    "lights": 222,
     "meters": 4,
     "name": "Pioneer DDJ-SX",
     "rings": [
@@ -1945,12 +1987,12 @@
     "verified": false
   },
   {
-    "controls": 253,
+    "controls": 258,
     "credits": "From the Reloop Beatmix 2/4 MK2 mapping of Mixxx by Sébastien Blaisot (GPL-2.0-or-later).",
     "file": "reloop-beatmix-2-4-mk2.json",
     "hid": false,
     "jog": true,
-    "lights": 272,
+    "lights": 276,
     "meters": 0,
     "name": "Reloop Beatmix 2/4 MK2",
     "rings": [],
@@ -1959,7 +2001,7 @@
     "verified": false
   },
   {
-    "controls": 162,
+    "controls": 166,
     "credits": "From the Reloop Beatpad mapping of Mixxx by Chloé Avrillon (DJ Chloé) (GPL-2.0-or-later).",
     "file": "reloop-beatpad.json",
     "hid": false,
@@ -2019,7 +2061,7 @@
     "verified": false
   },
   {
-    "controls": 108,
+    "controls": 110,
     "credits": "From the Reloop Mixage mapping of Mixxx by HorstBaerbel & gqzomer (GPL-2.0-or-later).",
     "file": "reloop-mixage.json",
     "hid": false,
@@ -2033,7 +2075,7 @@
     "verified": false
   },
   {
-    "controls": 289,
+    "controls": 340,
     "credits": "From the Reloop Terminal Mix 2/4 mapping of Mixxx by Sean M. Pappalardo and ronso0 (GPL-2.0-or-later).",
     "file": "reloop-terminal-mix-2-4.json",
     "hid": false,
@@ -2047,12 +2089,12 @@
     "verified": false
   },
   {
-    "controls": 286,
+    "controls": 299,
     "credits": "From the Roland DJ-505 mapping of Mixxx by Jan Holthuis (GPL-2.0-or-later).",
     "file": "roland-dj-505.json",
     "hid": false,
     "jog": true,
-    "lights": 197,
+    "lights": 201,
     "meters": 4,
     "name": "Roland DJ-505",
     "rings": [],
@@ -2075,7 +2117,7 @@
     "verified": false
   },
   {
-    "controls": 278,
+    "controls": 286,
     "credits": "From the Stanton DJC.4 mapping of Mixxx by Martin Bruset Solberg, Christoph Zimmermann (GPL-2.0-or-later).",
     "file": "stanton-djc-4.json",
     "hid": false,
@@ -2299,7 +2341,7 @@
     "verified": false
   },
   {
-    "controls": 62,
+    "controls": 65,
     "credits": "From the Vestax VCI-300 mapping of Mixxx by Uwe Klotz (GPL-2.0-or-later).",
     "file": "vestax-vci-300.json",
     "hid": false,

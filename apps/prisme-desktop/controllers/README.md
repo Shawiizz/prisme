@@ -81,6 +81,7 @@ later revision in the index then. `cargo run -p prisme-control --example compile
 | `deck` | The controls of each side, by name, written once: their actions name no deck (`play`), each drives the deck its side is on. |
 | `controls` | The controls of no side, by name, their actions whole (`mixer.crossfader`, `deck2.filter`). |
 | `pages` | The actions of a control in each page (see Pages). |
+| `layouts` | Pages many models share, by name (`["beatJump", "keyShift"]`), from `crates/prisme-control/src/layouts.json`: a layout gives its pages to the controls of the profile that have the names it uses (`jump`, `jump-shorter`…). A profile's own `pages` of a control win. |
 | `lights` | The values of the lights by state for those that tell none (`{ "on": 1, "off": 0 }`). |
 | `learnt` | The controls the DJ learnt, by name, as `controls` are written: before all the others, on top of them. |
 | `off` | The actions the DJ took off: no control drives them but those learnt. |
@@ -107,10 +108,10 @@ later revision in the index then. `cargo run -p prisme-control --example compile
 | `invert` | A fader whose lowest value is at its top; an encoder turning the other way. |
 | `scale` | An encoder's steps multiplied by this; below 1 they add up to whole steps. |
 | `step` | How far a step of an encoder moves a fader's action, a share of its travel (1/64 when left out). |
-| `set` | A key putting a fader's action at a position (`0.5`), or at each of two in turn (`[0, 1]`, lit at the second). |
+| `set` | A key putting a fader's action, or several, at a position (`0.5`, lit while it stands there), or at each of two in turn (`[0, 1]`, lit at the second). |
 | `latch` | A key driving an action while held, latched: a press holds it, the next lets it go. |
 | `held`, `once` | A page key showing its page while held, or for one press of a control of the page. |
-| `toggle` | A page key pressed on its own page goes back to the first. |
+| `toggle` | A page key pressed on its own page goes back to the first; lit while its page shows. |
 | `light` | Its values by state (see Lights). |
 | `shows` | The action whose state its light shows, in place of its own; a control with only `shows` is a light alone. |
 | `meter` | A level it shows: `of` (`deck` on a side, `deck1`…, `main`, `main.left`, `main.right`), `scale: "vu"` as most controllers' scripts show it (else straight, or raised to `curve`), from `min` to `max` or as one of `steps`, `clip` a while after the level reached full scale; or, an LED of a meter, lit from the share `from` of the level up, `clip` among its light's values. |
@@ -246,7 +247,8 @@ skin's panels, the meters twinkling under Auto DJ.
   the same under shift (9-16), PAD FX 2 (17-24) and the same (25-32), on the DDJ-FLX2 and the DDJ-FLX10
   too.
 - Pads: the DDJ-FLX4 changes its pads only once the software sent the message of the mode key back:
-  its driver does (`DdjFlx4`, in `pioneer.rs`). Its mode keys do `pads.<mode>` too: the pads of the
+  its driver does (`PadModes`, in `pioneer.rs`, for every model that needs it).
+  Its pads under KEY SHIFT and BEAT JUMP are shared layouts. Its mode keys do `pads.<mode>` too: the pads of the
   deck on the screen follow.
 - BEAT FX is the effect unit of Prisme's mixer (`unit.*`), on the deck or the decks CH SELECT points
   at; the pads' effects are the deck's own, whatever CH SELECT.
@@ -273,8 +275,8 @@ Williams and Fayaaz Ahmed, GPL-2.0-or-later, read by hand with its script (its g
 - Hot cues 1-4, deleted under shift, red on A and B and blue on C and D as the script has them,
   in their own colour when set. The remix pads: samples 1-4 of the deck (load, play, stop), emptied
   under shift.
-- Loops: in and out, lit while a loop plays; the loop encoder doubles or halves the loop, under
-  shift moves the tempo by 0.1 %; its push a loop of the size, under shift the key back. The move
+- Loops: in and out, lit while a loop plays; the loop encoder doubles or halves the loop, or the
+  size of the next one, under shift moves the key by a semitone; its push a loop of the size, under shift the key back. The move
   encoder jumps by the size, under shift doubles or halves it; its push reloops (and stops,
   under shift). SLIP slips; under shift the tempo fader's previous range, RESET its next.
 - Effects: each side's unit is its deck's chain: its three keys turn the effects on and off (the

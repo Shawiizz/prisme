@@ -100,7 +100,7 @@
     "mixer-headphones": {"cc": 35, "do": "mixer.headphones"},
     "mixer-main": {"cc": 28, "do": "mixer.main"},
     "mixer-balance": {"cc": 29, "do": "mixer.balance"},
-    "light-deck1-play": {"note": 14, "shows": "deck1.play", "light": {"on": 0, "off": 127}},
-    "light-deck2-play": {"note": 48, "shows": "deck2.play", "light": {"on": 0, "off": 127}}
+    "deck1-pause": {"note": 14, "do": "deck1.pause", "shows": "deck1.play", "light": {"on": 0, "off": 127}},
+    "deck2-pause": {"note": 48, "do": "deck2.pause", "shows": "deck2.play", "light": {"on": 0, "off": 127}}
   }
 }
