@@ -3,13 +3,7 @@ import { Image } from 'astro:assets';
 import '../../styles/fonts.css';
 import '../../styles/landing.css';
 import mark from '../../assets/logo-mark.svg';
-import decks from '../../assets/screens/decks.png';
-import fourDecks from '../../assets/screens/four-decks.png';
-import palette from '../../assets/screens/palette-crop.png';
-import closeDeck from '../../assets/screens/close-deck.png';
-import closeFx from '../../assets/screens/close-fx.png';
-import phoneLandscape from '../../assets/screens/phone-landscape.png';
-import phonePortrait from '../../assets/screens/phone-portrait.png';
+import type { ImageMetadata } from 'astro';
 import Waveform from './Waveform.astro';
 import Record from './Record.astro';
 import Stems from './Stems.astro';
@@ -24,6 +18,16 @@ interface Props {
 }
 const { lang } = Astro.props;
 const s = strings[lang];
+// the pictures of the app in the language of the page
+const screens = import.meta.glob<ImageMetadata>('../../assets/screens/**/*.png', { eager: true, import: 'default' });
+const screen = (name: string) => screens[`../../assets/screens/${lang === 'en' ? '' : `${lang}/`}${name}.png`];
+const decks = screen('decks');
+const fourDecks = screen('four-decks');
+const palette = screen('palette-crop');
+const closeDeck = screen('close-deck');
+const closeFx = screen('close-fx');
+const phoneLandscape = screen('phone-landscape');
+const phonePortrait = screen('phone-portrait');
 const base = lang === 'en' ? '' : `/${lang}`;
 const docs = `${base}/docs/`;
 const other = lang === 'en' ? { href: '/fr/', label: 'FR', name: 'Français' } : { href: '/', label: 'EN', name: 'English' };
