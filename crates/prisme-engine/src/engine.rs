@@ -394,6 +394,9 @@ impl Engine {
             {
                 self.decks[deck].jog_turn(turns, nudge, at_s)
             }
+            JogScratch { deck, turns, at_s } if valid(deck) && turns.is_finite() && at_s.is_finite() => {
+                self.decks[deck].jog_scratch(turns, at_s)
+            }
             Jump { deck, seconds } if valid(deck) && seconds.is_finite() => {
                 self.decks[deck].jump(seconds, self.quantize.then_some(self.quantize_step))
             }

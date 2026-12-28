@@ -16,6 +16,8 @@ const THROWN: f64 = 1.2;
 const SPENT: f64 = 0.6;
 /// A wheel that tells no turn for this long has stopped (s).
 const STOPPED_S: f64 = 0.08;
+/// A wheel that tells no touch, held as it turns, is let go once it has told no turn for this long (s).
+const HELD_TURNING_S: f64 = 0.15;
 /// The speed of a wheel is taken over this long at least (s): its messages come in bunches.
 const SPEED_OVER_S: f64 = 0.015;
 /// Turning slower than this (turns a second) as the hand lets go, a wheel is as good as stopped.
@@ -27,6 +29,8 @@ pub(crate) struct Jog {
     held_at_s: Option<f64>,
     /// No hand holds it: the wheel turns by itself.
     thrown: bool,
+    /// It tells no touch: a hand holds it as long as it turns.
+    by_turning: bool,
     /// Let go as it turned, the wheel goes on by itself: the slowest it was seen to turn since
     /// (turns a second). Its turns push nothing, until it stops or a hand turns it again.
     coasting: Option<f64>,
@@ -84,8 +88,13 @@ impl Jog {
     /// A hand on the wheel, the track at `position_s`: where the track is under it, on the way of
     /// the wheel if it was thrown.
     pub(crate) fn touch(&mut self, position_s: f64) -> f64 {
-        (self.thrown, self.coasting) = (false, None);
+        (self.thrown, self.by_turning, self.coasting) = (false, false, None);
         *self.held_at_s.get_or_insert(position_s)
+    }
+
+    /// The touch just told was guessed from the wheel turning: it ends as the wheel stops.
+    pub(crate) fn held_by_turning(&mut self) {
+        self.by_turning = true;
     }
 
     /// The hand off the wheel: whether the wheel, thrown, still holds the track.
@@ -112,7 +121,7 @@ impl Jog {
 
     /// Neither hand nor throw holds the track any more.
     pub(crate) fn drop_track(&mut self) {
-        (self.held_at_s, self.thrown) = (None, false);
+        (self.held_at_s, self.thrown, self.by_turning) = (None, false, false);
     }
 
     /// A hand is on it.
@@ -143,8 +152,8 @@ impl Jog {
         }
     }
 
-    /// The next `seconds`: the nudge fades. Whether the wheel, thrown, stopped meanwhile and let go
-    /// of the track.
+    /// The next `seconds`: the nudge fades. Whether the wheel, thrown or held as it turned, stopped
+    /// meanwhile and let go of the track.
     pub(crate) fn step(&mut self, seconds: f64) -> bool {
         self.nudge *= (-seconds / NUDGE_FADE_S).exp();
         if self.nudge.abs() < 1e-6 {
@@ -154,7 +163,8 @@ impl Jog {
         if self.spin.is_still() {
             self.coasting = None;
         }
-        let spent = self.thrown && self.spin.is_still();
+        let spent =
+            self.thrown && self.spin.is_still() || self.by_turning && self.spin.still_s > HELD_TURNING_S;
         if spent {
             self.drop_track();
         }
@@ -254,6 +264,21 @@ mod tests {
         assert!(!jog.step(0.05), "between two messages");
         assert!(jog.step(0.05), "stopped, or unplugged");
         assert!(!jog.step(0.05), "told once");
+    }
+
+    #[test]
+    fn a_wheel_that_tells_no_touch_is_held_while_it_turns() {
+        let mut jog = Jog::default();
+        jog.touch(10.0);
+        jog.held_by_turning();
+        assert!((at(&jog.turn(0.5, 0.0, 0.0, true)) - 10.9).abs() < 1e-9);
+        assert!(!jog.step(0.1), "between two messages of a slow scratch");
+        jog.turn(-0.1, 0.0, 0.1, true);
+        assert!(!jog.step(0.1));
+        assert!(jog.step(0.1), "stopped");
+        assert!(!jog.touched());
+        jog.touch(10.0);
+        assert!(!jog.step(1.0), "a hand that is told stays");
     }
 
     #[test]

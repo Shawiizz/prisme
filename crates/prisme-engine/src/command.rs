@@ -200,6 +200,13 @@ pub enum Command {
         nudge: f64,
         at_s: f64,
     },
+    /// A jog wheel that tells no touch turned by `turns` (positive forwards) as a record is
+    /// scratched: its turning holds the track, until it has told no turn for a moment.
+    JogScratch {
+        deck: DeckId,
+        turns: f64,
+        at_s: f64,
+    },
     /// The track dragged by hand to `position_s` at `at_s` on the pointer's clock (the
     /// scrolling waveform moved like a record), or let go (`None`).
     Hand {

@@ -366,6 +366,19 @@ impl Deck {
         }
     }
 
+    /// The jog wheel, which tells no touch, turned by `turns` at `at_s` to scratch: turning, it is
+    /// held.
+    pub(crate) fn jog_scratch(&mut self, turns: f64, at_s: f64) {
+        if self.vinyl.enabled || !self.playhead.is_loaded() {
+            return;
+        }
+        if !self.jog.touched() {
+            self.jog_touch(true, at_s);
+            self.jog.held_by_turning();
+        }
+        self.jog_turn(turns, 0.0, at_s);
+    }
+
     /// Internal play: starts or stops at once. A record holding the track in place starts and
     /// stops it itself: the deck's own play stays off.
     pub(crate) fn set_playing(&mut self, playing: bool) {
