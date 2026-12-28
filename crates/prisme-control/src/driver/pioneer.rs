@@ -8,11 +8,10 @@ use crate::source::Measure;
 pub(super) fn driver(model: &str) -> Option<Box<dyn Driver>> {
     match model {
         "Pioneer DDJ-SB2" => Some(Box::new(DdjSb2)),
-        "Pioneer DDJ-FLX4" => {
-            messages::driver(MODELS, model).map(|sending| Box::new(DdjFlx4 { sending }) as Box<dyn Driver>)
-        }
+        "Pioneer DDJ-SB3" => messages::driver(MODELS, model)
+            .map(|sending| Box::new(DdjSb3 { sending, sides: [(0, None), (1, None)] }) as Box<dyn Driver>),
         "Pioneer DDJ-FLX10" => Some(Box::new(DdjFlx10)),
-        _ => None,
+        _ => PadModes::of(model).map(|modes| Box::new(modes) as Box<dyn Driver>),
     }
 }
 
@@ -66,21 +65,30 @@ impl Driver for DdjSb2 {
     }
 }
 
-/// The DDJ-FLX4: it takes its pads to a mode once the key of that mode, pressed, is lit by what it
-/// is sent; the key of the mode it leaves, it puts out by itself.
-struct DdjFlx4 {
+/// A model that takes its pads to a mode once the key of that mode, pressed, is lit by what it is
+/// sent; the key of the mode it leaves, it puts out by itself.
+struct PadModes {
     /// What it is sent on opening, on closing and while it is open.
     sending: Box<dyn Driver>,
+    decks: u8,
+    modes: &'static [u8],
 }
 
-impl DdjFlx4 {
-    const DECKS: u8 = 2;
-    /// HOT CUE, PAD FX 1, BEAT JUMP and SAMPLER, then their second modes under shift: KEYBOARD,
-    /// PAD FX 2, BEAT LOOP and KEY SHIFT.
-    const MODES: [u8; 8] = [0x1b, 0x1e, 0x20, 0x22, 0x69, 0x6b, 0x6d, 0x6f];
+impl PadModes {
+    /// The models, with their decks and the notes of their mode keys: HOT CUE, PAD FX 1, BEAT JUMP and
+    /// SAMPLER, then their second modes under shift.
+    const MODELS: [(&'static str, u8, &'static [u8]); 2] = [
+        ("Pioneer DDJ-FLX4", 2, &[0x1b, 0x1e, 0x20, 0x22, 0x69, 0x6b, 0x6d, 0x6f]),
+        ("Pioneer DDJ-SX", 4, &[0x1b, 0x1e, 0x20, 0x22, 0x69, 0x6b, 0x6d, 0x6f, 0x41]),
+    ];
+
+    fn of(model: &str) -> Option<Self> {
+        let &(_, decks, modes) = Self::MODELS.iter().find(|(name, ..)| *name == model)?;
+        Some(Self { sending: messages::driver(MODELS, model)?, decks, modes })
+    }
 }
 
-impl Driver for DdjFlx4 {
+impl Driver for PadModes {
     fn open(&mut self, out: &mut dyn Out) {
         self.sending.open(out);
     }
@@ -95,8 +103,57 @@ impl Driver for DdjFlx4 {
 
     fn key(&mut self, key: Control, out: &mut dyn Out) {
         if let Control::Note(key) = key {
-            if key.channel < Self::DECKS && Self::MODES.contains(&key.number) {
+            if key.channel < self.decks && self.modes.contains(&key.number) {
                 out.send(&[0x90 | key.channel, key.number, 0x7f]);
+            }
+        }
+    }
+}
+
+/// The DDJ-SB3: a DECK key changes the deck of its side only once the controller is told that deck's
+/// tempo, which its TRANS pads play at too.
+struct DdjSb3 {
+    sending: Box<dyn Driver>,
+    /// The deck each side is on, and the tempo last told of it, in hundredths of a BPM.
+    sides: [(u8, Option<u16>); 2],
+}
+
+impl DdjSb3 {
+    const DECK_KEY: u8 = 0x72;
+
+    fn tempo(deck: u8, hundredths: u16) -> [u8; 12] {
+        let nibble = |at: u16| (hundredths >> (4 * at)) as u8 & 0x0f;
+        let (a, b, c, d) = (nibble(3), nibble(2), nibble(1), nibble(0));
+        [0xf0, 0x00, 0x20, 0x7f, 0x11 + deck, 0x00, 0x00, a, b, c, d, 0xf7]
+    }
+}
+
+impl Driver for DdjSb3 {
+    fn open(&mut self, out: &mut dyn Out) {
+        self.sending.open(out);
+        self.sides = [(0, None), (1, None)];
+    }
+
+    fn close(&mut self, out: &mut dyn Out) {
+        self.sending.close(out);
+    }
+
+    fn show(&mut self, shown: &dyn Shown, out: &mut dyn Out) {
+        self.sending.show(shown, out);
+        for (deck, told) in &mut self.sides {
+            let bpm = shown.measure(usize::from(*deck), Measure::Bpm).unwrap_or(0.0);
+            let hundredths = (bpm * 100.0).round().clamp(0.0, f64::from(u16::MAX)) as u16;
+            if *told != Some(hundredths) {
+                *told = Some(hundredths);
+                out.send(&Self::tempo(*deck, hundredths));
+            }
+        }
+    }
+
+    fn key(&mut self, key: Control, _out: &mut dyn Out) {
+        if let Control::Note(key) = key {
+            if key.number == Self::DECK_KEY && key.channel < 4 {
+                self.sides[usize::from(key.channel % 2)] = (key.channel, None);
             }
         }
     }
@@ -207,6 +264,37 @@ mod tests {
         assert_eq!(answers(1, 0x6d), [[0x91, 0x6d, 0x7f]], "BEAT LOOP of deck 2");
         assert!(answers(0, 0x0b).is_empty(), "PLAY is lit by what it does");
         assert!(answers(7, 0x20).is_empty(), "a pad is not a mode");
+    }
+
+    #[test]
+    fn the_sx_is_answered_its_mode_keys_on_its_four_decks() {
+        let mut sx = driver("Pioneer DDJ-SX").unwrap();
+        let mut sent = Sent::default();
+        sx.key(Control::note(3, 0x22), &mut sent);
+        assert_eq!(sent.messages, [[0x93, 0x22, 0x7f]], "SAMPLER of deck 4");
+    }
+
+    #[test]
+    fn the_sb3_is_told_the_tempo_of_the_deck_each_side_is_on() {
+        let mut sb3 = driver("Pioneer DDJ-SB3").unwrap();
+        let mut sent = Sent::default();
+        let mut shown = Showing::default();
+        shown.measures.insert((0, Measure::Bpm), 128.0);
+        shown.measures.insert((2, Measure::Bpm), 174.5);
+        let mut told = |sb3: &mut Box<dyn Driver>| {
+            sent.messages.clear();
+            sb3.show(&shown, &mut sent);
+            std::mem::take(&mut sent.messages)
+        };
+        // 12800 is 0x3200, 17450 is 0x442a
+        let deck1 = vec![0xf0, 0, 0x20, 0x7f, 0x11, 0, 0, 3, 2, 0, 0, 0xf7];
+        let deck2_empty = vec![0xf0, 0, 0x20, 0x7f, 0x12, 0, 0, 0, 0, 0, 0, 0xf7];
+        assert_eq!(told(&mut sb3), [deck1.clone(), deck2_empty]);
+        assert!(told(&mut sb3).is_empty(), "told once");
+        sb3.key(Control::note(2, 0x72), &mut Sent::default());
+        assert_eq!(told(&mut sb3), [vec![0xf0, 0, 0x20, 0x7f, 0x13, 0, 0, 4, 4, 2, 0xa, 0xf7]]);
+        sb3.key(Control::note(0, 0x72), &mut Sent::default());
+        assert_eq!(told(&mut sb3), [deck1], "told again of a deck come back to");
     }
 
     #[test]

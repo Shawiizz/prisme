@@ -38,6 +38,8 @@ pub(crate) const MODELS: &[(&str, Messages)] = &[
                 Message(&[0xb0, 0x3b, 0x00]),
                 Message(&[0xb0, 0x31, 0x00]),
                 Message(&[0xb0, 0x27, 0x00]),
+                // back to its own layouts
+                Message(&[0xf0, 0x00, 0x20, 0x29, 0x02, 0x0d, 0x0e, 0x00, 0xf7]),
             ],
             palette: &[
                 ("#ffffff", 3),

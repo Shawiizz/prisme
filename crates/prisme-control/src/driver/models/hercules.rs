@@ -3,6 +3,32 @@
 use crate::driver::messages::Messages;
 use crate::driver::messages::Step::{Message, Sweep};
 
+const INPULSE_200: Messages = Messages {
+    open: &[
+        Message(&[0x91, 0x03, 0x7f]),
+        Message(&[0x92, 0x03, 0x7f]),
+        Message(&[0x90, 0x04, 0x05]),
+        Message(&[0xb0, 0x7f, 0x7f]),
+    ],
+    close: &[Message(&[0xb0, 0x7f, 0x7e]), Message(&[0x90, 0x04, 0x00])],
+    palette: &[],
+    later: &[],
+    keep_alive: None,
+};
+
+const INPULSE_300: Messages = Messages {
+    open: &[
+        Message(&[0x91, 0x03, 0x7f]),
+        Message(&[0x92, 0x03, 0x7f]),
+        Message(&[0x90, 0x04, 0x05]),
+        Message(&[0xb0, 0x7f, 0x7f]),
+    ],
+    close: &[Message(&[0xb0, 0x7f, 0x00])],
+    palette: &[],
+    later: &[],
+    keep_alive: None,
+};
+
 pub(crate) const MODELS: &[(&str, Messages)] = &[
     (
         "Hercules DJ Console 4-Mx",
@@ -690,36 +716,10 @@ pub(crate) const MODELS: &[(&str, Messages)] = &[
             keep_alive: None,
         },
     ),
-    (
-        "Hercules DJControl Inpulse 200",
-        Messages {
-            open: &[
-                Message(&[0x91, 0x03, 0x7f]),
-                Message(&[0x92, 0x03, 0x7f]),
-                Message(&[0x90, 0x04, 0x05]),
-                Message(&[0xb0, 0x7f, 0x7f]),
-            ],
-            close: &[Message(&[0xb0, 0x7f, 0x7e]), Message(&[0x90, 0x04, 0x00])],
-            palette: &[],
-            later: &[],
-            keep_alive: None,
-        },
-    ),
-    (
-        "Hercules DJControl Inpulse 300",
-        Messages {
-            open: &[
-                Message(&[0x91, 0x03, 0x7f]),
-                Message(&[0x92, 0x03, 0x7f]),
-                Message(&[0x90, 0x04, 0x05]),
-                Message(&[0xb0, 0x7f, 0x7f]),
-            ],
-            close: &[Message(&[0xb0, 0x7f, 0x00])],
-            palette: &[],
-            later: &[],
-            keep_alive: None,
-        },
-    ),
+    ("Hercules DJControl Inpulse 200", INPULSE_200),
+    ("Hercules DJControl Inpulse 200 MK2", INPULSE_200),
+    ("Hercules DJControl Inpulse 300", INPULSE_300),
+    ("Hercules DJControl Inpulse 300 MK2", INPULSE_300),
     (
         "Hercules DJControl Inpulse 500",
         Messages {
@@ -846,39 +846,7 @@ pub(crate) const MODELS: &[(&str, Messages)] = &[
     (
         "Hercules P32 DJ",
         Messages {
-            open: &[
-                Message(&[0xb0, 0x7f, 0x7f]),
-                Message(&[0x91, 0x51, 0x7f]),
-                Message(&[0x91, 0x44, 0x7f]),
-                Message(&[0x91, 0x45, 0x7f]),
-                Message(&[0x91, 0x4f, 0x7d]),
-                Message(&[0x91, 0x4b, 0x7d]),
-                Message(&[0x91, 0x46, 0x7e]),
-                Message(&[0x91, 0x53, 0x7d]),
-                Message(&[0x94, 0x51, 0x7f]),
-                Message(&[0x94, 0x44, 0x7f]),
-                Message(&[0x94, 0x45, 0x7f]),
-                Message(&[0x94, 0x4f, 0x7d]),
-                Message(&[0x94, 0x4b, 0x7d]),
-                Message(&[0x94, 0x46, 0x7e]),
-                Message(&[0x94, 0x53, 0x7d]),
-                Message(&[0x94, 0x47, 0x7d]),
-                Message(&[0x92, 0x51, 0x7f]),
-                Message(&[0x92, 0x44, 0x7f]),
-                Message(&[0x92, 0x45, 0x7f]),
-                Message(&[0x92, 0x4f, 0x7d]),
-                Message(&[0x92, 0x4b, 0x7d]),
-                Message(&[0x92, 0x46, 0x7e]),
-                Message(&[0x92, 0x53, 0x7d]),
-                Message(&[0x95, 0x51, 0x7f]),
-                Message(&[0x95, 0x44, 0x7f]),
-                Message(&[0x95, 0x45, 0x7f]),
-                Message(&[0x95, 0x4f, 0x7d]),
-                Message(&[0x95, 0x4b, 0x7d]),
-                Message(&[0x95, 0x46, 0x7e]),
-                Message(&[0x95, 0x53, 0x7d]),
-                Message(&[0x95, 0x47, 0x7d]),
-            ],
+            open: &[Message(&[0xb0, 0x7f, 0x7f])],
             close: &[
                 Sweep { status: 0x90, first: 1, last: 99, value: 0 },
                 Sweep { status: 0x91, first: 1, last: 99, value: 0 },

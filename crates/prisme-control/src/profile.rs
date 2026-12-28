@@ -13,6 +13,7 @@ use crate::target::Target;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
 
 /// How long a key is held before its `hold` action, when the profile does not tell.
 pub const HOLD_MS: u32 = 500;
@@ -68,6 +69,9 @@ pub struct Profile {
     /// the first page shown first.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub pages: IndexMap<String, PageSets>,
+    /// Pages many models share, by name (see [`layouts`]): those of the controls the profile has.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub layouts: Vec<String>,
     /// The controls of no side: mixer, library, effects.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub controls: IndexMap<String, Key>,
@@ -80,6 +84,12 @@ pub struct Profile {
     /// The actions the DJ took off it: none of its controls drives them but those learnt.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub off: Vec<String>,
+}
+
+/// The layouts of pads the models of a maker share, by name: the pages of their controls, by name.
+fn layouts() -> &'static IndexMap<String, IndexMap<String, PageSets>> {
+    static LAYOUTS: OnceLock<IndexMap<String, IndexMap<String, PageSets>>> = OnceLock::new();
+    LAYOUTS.get_or_init(|| serde_json::from_str(include_str!("layouts.json")).expect("the layouts read"))
 }
 
 /// The actions of a control (a row of pads) in each page, in order; `null` where it does nothing.
@@ -470,8 +480,38 @@ impl Profile {
         serde_json::from_str(text).map_err(|e| e.to_string())
     }
 
+    /// The profile with the pages of its layouts written out, its own first.
+    fn laid_out(&self) -> Result<Profile, Vec<String>> {
+        let mut profile = Profile { layouts: Vec::new(), ..self.clone() };
+        let mut problems = Vec::new();
+        for name in &self.layouts {
+            let Some(layout) = layouts().get(name) else {
+                problems.push(format!("no layout {name}"));
+                continue;
+            };
+            let mut used = false;
+            for (control, pages) in layout {
+                if self.deck.contains_key(control) || self.controls.contains_key(control) {
+                    profile.pages.entry(control.clone()).or_insert_with(|| pages.clone());
+                    used = true;
+                }
+            }
+            if !used {
+                problems.push(format!("layout {name} is of no control"));
+            }
+        }
+        if problems.is_empty() {
+            Ok(profile)
+        } else {
+            Err(problems)
+        }
+    }
+
     /// The model the controllers run on, read from it.
     pub fn model(&self) -> Result<Model, Vec<String>> {
+        if !self.layouts.is_empty() {
+            return self.laid_out()?.model();
+        }
         let mut compiled = Compiled::default();
         let mut problems = Vec::new();
         let hardware = self.driver.as_deref().and_then(|d| driver::hardware(d, &self.name));
@@ -635,7 +675,7 @@ impl Profile {
     }
 
     /// A page key that goes back to the first page from its own: in each page of its group, the
-    /// page it shows next, in each layer.
+    /// page it shows next, in each layer; lit while its own page shows, unless it tells otherwise.
     #[allow(clippy::too_many_arguments)]
     fn compile_toggle(
         &self,
@@ -677,6 +717,7 @@ impl Profile {
                     .as_ref()
                     .map(|s| Shifted::Actions(Actions::One(format!("page.{}", next(shown, s))))),
                 toggle: false,
+                shows: key.shows.clone().or_else(|| Some(format!("page.{own}"))),
                 ..key.clone()
             };
             let mut when = when.to_vec();
@@ -1123,6 +1164,7 @@ mod tests {
     use crate::mapping::{Mapping, Mappings};
     use crate::message::Event;
     use crate::reader::Reader;
+    use std::collections::BTreeSet;
 
     fn profile(json: &str) -> Profile {
         serde_json::from_str(json).expect("a profile")
@@ -1303,6 +1345,9 @@ mod tests {
             "deck3.play".to_owned(),
         ];
         assert_eq!(driven, expected);
+        let lit = |c: &&ProfileLight| c.control == Control::note(0, 27);
+        let shown: BTreeSet<&str> = profile.lights.iter().filter(lit).map(|l| l.target.as_str()).collect();
+        assert_eq!(shown, BTreeSet::from([expected[0].as_str()]), "lit on its page, whichever shows");
     }
 
     #[test]
@@ -1326,5 +1371,39 @@ mod tests {
         read(6, 0);
         read(5, 127);
         assert_eq!(read(6, 127).as_deref(), Some("deck1.grid.later"));
+    }
+
+    #[test]
+    fn a_layout_gives_its_pages_to_the_controls_the_profile_has() {
+        let profile = |layouts: &str, deck: &str| {
+            let text = format!(
+                r#"{{"name": "M", "channels": {{"deck": [0]}}, "sides": [{{"name": "left", "decks": [1]}}],
+                "layouts": [{layouts}], "deck": {{{deck}}}}}"#
+            );
+            Profile::read(&text).unwrap().model()
+        };
+        let jump = r#""jump": {"note": [32, 33, 34, 35, 36, 37, 38, 39]}"#;
+        let model = profile(r#""beatJump""#, jump).unwrap();
+        assert_eq!(model.controls.len(), 24, "eight pads in three pages");
+        assert_eq!(model.controls[0].target.as_str(), "deck1.jump.-1");
+        assert_eq!(profile(r#""beatJumps""#, jump).unwrap_err(), ["no layout beatJumps"]);
+        assert_eq!(profile(r#""keyShift""#, jump).unwrap_err(), ["layout keyShift is of no control"]);
+    }
+
+    #[test]
+    fn every_action_of_the_layouts_is_known() {
+        let actions = |entry: &Entry| match entry {
+            Entry::Action(action) => action.clone(),
+            Entry::Key(key) => key.shows.clone().unwrap_or_default(),
+        };
+        for (name, layout) in layouts() {
+            for entry in layout.values().flat_map(PageSets::sets).flat_map(|p| p.values().flatten().flatten())
+            {
+                let action = actions(entry);
+                let known = action.starts_with("page.")
+                    || TargetId::from(format!("deck1.{action}")).target().is_some();
+                assert!(known, "{name}: {action}");
+            }
+        }
     }
 }

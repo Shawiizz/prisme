@@ -1,0 +1,62 @@
+{
+  "hotCues": {
+    "hot-cues": {"cues": ["hotcue1", "hotcue2", "hotcue3", "hotcue4", "hotcue5", "hotcue6", "hotcue7", "hotcue8"]},
+    "hot-cues-delete": {
+      "cues": ["hotcue1.delete", "hotcue2.delete", "hotcue3.delete", "hotcue4.delete", "hotcue5.delete", "hotcue6.delete", "hotcue7.delete", "hotcue8.delete"]
+    }
+  },
+  "padFx": {
+    "pad-fx1": {"fx": ["padfx1", "padfx2", "padfx3", "padfx4", "padfx5", "padfx6", "padfx7", "padfx8"]},
+    "pad-fx1-shifted": {"fx": ["padfx9", "padfx10", "padfx11", "padfx12", "padfx13", "padfx14", "padfx15", "padfx16"]},
+    "pad-fx2": {"fx": ["padfx17", "padfx18", "padfx19", "padfx20", "padfx21", "padfx22", "padfx23", "padfx24"]},
+    "pad-fx2-shifted": {"fx": ["padfx25", "padfx26", "padfx27", "padfx28", "padfx29", "padfx30", "padfx31", "padfx32"]}
+  },
+  "samples": {
+    "samples": {"samples": ["sample1", "sample2", "sample3", "sample4", "sample5", "sample6", "sample7", "sample8"]},
+    "samples-stop": {
+      "samples": ["sample1.stop", "sample2.stop", "sample3.stop", "sample4.stop", "sample5.stop", "sample6.stop", "sample7.stop", "sample8.stop"]
+    }
+  },
+  "beatLoop": {
+    "beat-loop": {"loops": ["loop.0.25", "loop.0.5", "loop.1", "loop.2", "loop.4", "loop.8", "loop.16", "loop.32"]}
+  },
+  "beatJump": {
+    "jump": {
+      "normal": ["jump.-1", "jump.1", "jump.-2", "jump.2", "jump.-4", "jump.4", "jump.-8", "jump.8"],
+      "long": ["jump.-16", "jump.16", "jump.-32", "jump.32", "jump.-64", "jump.64", "jump.-128", "jump.128"],
+      "short": ["jump.-0.0625", "jump.0.0625", "jump.-0.125", "jump.0.125", "jump.-0.25", "jump.0.25", "jump.-0.5", "jump.0.5"]
+    },
+    "jump-shorter": {"normal": ["page.short"], "long": ["page.normal"], "short": [null]},
+    "jump-longer": {"normal": ["page.long"], "long": [null], "short": ["page.normal"]}
+  },
+  "keyShift": {
+    "key-shift": {
+      "keys": ["key.+4", "key.+5", "key.+6", "key.+7", "key.0", "key.+1", "key.+2", "key.+3"],
+      "keys-up": ["key.+12", null, null, null, "key.+8", "key.+9", "key.+10", "key.+11"],
+      "keys-down": ["key.-4", "key.-3", "key.-2", "key.-1", "key.-8", "key.-7", "key.-6", "key.-5"],
+      "keys-lowest": ["key.-12", "key.-11", "key.-10", "key.-9", null, null, null, null],
+      "keys-moves": ["key.sync", "key.up", "key.+7", "key.+12", "key.reset", "key.down", "key.-5", "key.-12"]
+    },
+    "key-shift-lights": {
+      "keys": [{"shows": "key.+4"}, {"shows": "key.+5"}, {"shows": "key.+6"}, {"shows": "key.+7"}, {"shows": "key.0"}, {"shows": "key.+1"}],
+      "keys-up": [{"shows": "key.+12"}, null, null, null, {"shows": "key.+8"}, {"shows": "key.+9"}],
+      "keys-down": [{"shows": "key.-4"}, {"shows": "key.-3"}, {"shows": "key.-2"}, {"shows": "key.-1"}, {"shows": "key.-8"}, {"shows": "key.-7"}],
+      "keys-lowest": [{"shows": "key.-12"}, {"shows": "key.-11"}, {"shows": "key.-10"}, {"shows": "key.-9"}, null, null],
+      "keys-moves": [{"shows": "key.sync"}, null, {"shows": "key.+7"}, {"shows": "key.+12"}, {"shows": "key.reset"}, null]
+    },
+    "key-shift-higher": {
+      "keys": ["page.keys-up"],
+      "keys-up": [null],
+      "keys-down": ["page.keys"],
+      "keys-lowest": ["page.keys-down"],
+      "keys-moves": ["page.keys-lowest"]
+    },
+    "key-shift-lower": {
+      "keys": ["page.keys-down"],
+      "keys-up": ["page.keys"],
+      "keys-down": ["page.keys-lowest"],
+      "keys-lowest": ["page.keys-moves"],
+      "keys-moves": [null]
+    }
+  }
+}
