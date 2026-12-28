@@ -1,7 +1,7 @@
 //! What the pioneer models are sent beyond their lights, and their lights' colours.
 
-use crate::driver::messages::Messages;
 use crate::driver::messages::Step::{Message, Sweep};
+use crate::driver::messages::{Messages, Step};
 
 /// Asks a DDJ where its knobs, its faders and its switches stand: each model answers its own request
 /// alone, by the two bytes that name it.
@@ -13,7 +13,64 @@ macro_rules! positions {
 
 pub(crate) const DDJ_FLX10_POSITIONS: &[u8] = positions!(0x04, 0x01);
 
+/// Told to the models made for rekordbox: a program is there.
+const CONNECTED: &[u8] = &[0x9b, 0x09, 0x7f];
+/// Asks the models made for Serato where their knobs and their faders stand.
+const SERATO_POSITIONS: &[u8] = &[0xf0, 0x00, 0x20, 0x7f, 0x03, 0x01, 0xf7];
+/// Tells them the program is still there. Never to a DDJ-XP2: it would turn its rows of pads over.
+const SERATO_ALIVE: (u32, &[u8]) = (200, &[0xf0, 0x00, 0x20, 0x7f, 0x50, 0x01, 0xf7]);
+
+/// Back on decks 1 and 2.
+const BOTH_DECKS: Messages = {
+    const DECKS: &[Step] = &[Message(&[0x92, 0x72, 0x00]), Message(&[0x93, 0x72, 0x00])];
+    Messages { close: DECKS, ..opened(DECKS) }
+};
+
+/// A model sent `open` alone.
+const fn opened(open: &'static [Step]) -> Messages {
+    Messages { open, later: &[], close: &[], keep_alive: None, palette: &[] }
+}
+
 pub(crate) const MODELS: &[(&str, Messages)] = &[
+    ("AlphaTheta DDJ-GRV6", opened(&[])),
+    ("Pioneer DDJ-1000", opened(&[Message(positions!(0x02, 0x00))])),
+    ("Pioneer DDJ-800", opened(&[Message(&[0x9f, 0x09, 0x7f])])),
+    ("Pioneer DDJ-FLX6", opened(&[Message(SERATO_POSITIONS)])),
+    ("Pioneer DDJ-REV1", opened(&[Message(SERATO_POSITIONS)])),
+    ("Pioneer DDJ-REV5", opened(&[])),
+    ("Pioneer DDJ-REV7", opened(&[])),
+    ("Pioneer DDJ-RR", opened(&[Message(CONNECTED)])),
+    ("Pioneer DDJ-RX", opened(&[Message(CONNECTED)])),
+    ("Pioneer DDJ-RZ", opened(&[Message(CONNECTED)])),
+    ("Pioneer DDJ-SP1", opened(&[Message(CONNECTED)])),
+    ("Pioneer DDJ-SR", opened(&[])),
+    (
+        "Pioneer DDJ-SR2",
+        Messages {
+            // it answers once it knows the program is there
+            later: &[(300, SERATO_POSITIONS)],
+            keep_alive: Some(SERATO_ALIVE),
+            ..opened(&[Message(SERATO_ALIVE.1)])
+        },
+    ),
+    (
+        "Pioneer DDJ-SX2",
+        Messages {
+            keep_alive: Some(SERATO_ALIVE),
+            ..opened(&[Message(CONNECTED), Message(SERATO_POSITIONS)])
+        },
+    ),
+    (
+        "Pioneer DDJ-SX3",
+        Messages {
+            keep_alive: Some(SERATO_ALIVE),
+            ..opened(&[Message(CONNECTED), Message(SERATO_POSITIONS)])
+        },
+    ),
+    ("Pioneer DDJ-SZ", opened(&[Message(CONNECTED)])),
+    ("Pioneer DDJ-SZ2", opened(&[Message(CONNECTED)])),
+    ("Pioneer DDJ-XP1", BOTH_DECKS),
+    ("Pioneer DDJ-XP2", BOTH_DECKS),
     (
         "Pioneer DDJ-200",
         Messages {

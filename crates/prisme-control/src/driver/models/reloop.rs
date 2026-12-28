@@ -2098,4 +2098,50 @@ pub(crate) const MODELS: &[(&str, Messages)] = &[
             keep_alive: None,
         },
     ),
+    (
+        "Reloop Buddy",
+        Messages { open: &[], close: &[], palette: two_bits!(0x40), later: &[], keep_alive: None },
+    ),
+    (
+        "Reloop Elite",
+        Messages { open: &[], close: &[], palette: two_bits!(0x40), later: &[], keep_alive: None },
+    ),
+    (
+        "Reloop Mixon 4",
+        Messages {
+            open: &[Message(&[0xf0, 0x00, 0x20, 0x7f, 0x03, 0x01, 0xf7]), Message(&[0xf0, 0x0a, 0x01, 0xf7])],
+            close: &[],
+            palette: two_bits!(0x00),
+            later: &[],
+            keep_alive: None,
+        },
+    ),
+    (
+        "Reloop Mixon 8 Pro",
+        Messages { open: &[], close: &[], palette: two_bits!(0x40), later: &[], keep_alive: None },
+    ),
+    (
+        "Reloop Mixtour",
+        Messages {
+            open: &[Message(&[0xf0, 0x26, 0x2d, 0x65, 0x22, 0xf7])],
+            close: &[],
+            palette: &[],
+            later: &[],
+            keep_alive: None,
+        },
+    ),
+    (
+        "Reloop Mixtour Pro",
+        Messages { open: &[], close: &[], palette: two_bits!(0x40), later: &[], keep_alive: None },
+    ),
+    (
+        "Reloop Ready",
+        Messages {
+            open: &[Message(&[0xf0, 0x00, 0x20, 0x7f, 0x00, 0xf7])],
+            close: &[],
+            palette: two_bits!(0x40),
+            later: &[],
+            keep_alive: None,
+        },
+    ),
 ];

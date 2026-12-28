@@ -860,4 +860,29 @@ pub(crate) const MODELS: &[(&str, Messages)] = &[
             keep_alive: None,
         },
     ),
+    (
+        "Hercules DJControl AIR+",
+        Messages {
+            open: &[
+                Message(&[0xb0, 0x7f, 0x00]),
+                Message(&[0xb1, 0x7f, 0x00]),
+                Message(&[0x90, 0x39, 0x7f]),
+                Message(&[0xb0, 0x7f, 0x7f]),
+            ],
+            close: &[],
+            palette: &[],
+            later: &[],
+            keep_alive: None,
+        },
+    ),
+    (
+        "Hercules DJControl Mix Ultra",
+        Messages {
+            open: &[Message(&[0x90, 0x7f, 0x00]), Message(&[0x91, 0x03, 0x7f]), Message(&[0xb0, 0x7f, 0x7f])],
+            close: &[Message(&[0xb0, 0x7f, 0x00])],
+            palette: &[],
+            later: &[],
+            keep_alive: None,
+        },
+    ),
 ];

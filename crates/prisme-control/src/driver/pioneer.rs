@@ -11,6 +11,8 @@ pub(super) fn driver(model: &str) -> Option<Box<dyn Driver>> {
         "Pioneer DDJ-SB3" => messages::driver(MODELS, model)
             .map(|sending| Box::new(DdjSb3 { sending, sides: [(0, None), (1, None)] }) as Box<dyn Driver>),
         "Pioneer DDJ-FLX10" => Some(Box::new(DdjFlx10)),
+        "Pioneer DDJ-800" | "Pioneer DDJ-1000" => messages::driver(MODELS, model)
+            .map(|sending| Box::new(JogDisplays { sending }) as Box<dyn Driver>),
         _ => PadModes::of(model).map(|modes| Box::new(modes) as Box<dyn Driver>),
     }
 }
@@ -18,7 +20,9 @@ pub(super) fn driver(model: &str) -> Option<Box<dyn Driver>> {
 pub(super) fn shows(model: &str) -> Shows {
     match model {
         "Pioneer DDJ-SB2" => Shows { meters: usize::from(DdjSb2::DECKS), screens: Vec::new() },
-        "Pioneer DDJ-FLX10" => Shows { meters: 0, screens: DdjFlx10::SHOWN.to_vec() },
+        "Pioneer DDJ-FLX10" | "Pioneer DDJ-800" | "Pioneer DDJ-1000" => {
+            Shows { meters: 0, screens: DdjFlx10::SHOWN.to_vec() }
+        }
         _ => Shows::default(),
     }
 }
@@ -77,10 +81,20 @@ struct PadModes {
 impl PadModes {
     /// The models, with their decks and the notes of their mode keys: HOT CUE, PAD FX 1, BEAT JUMP and
     /// SAMPLER, then their second modes under shift.
-    const MODELS: [(&'static str, u8, &'static [u8]); 2] = [
-        ("Pioneer DDJ-FLX4", 2, &[0x1b, 0x1e, 0x20, 0x22, 0x69, 0x6b, 0x6d, 0x6f]),
+    const MODELS: [(&'static str, u8, &'static [u8]); 10] = [
+        ("AlphaTheta DDJ-GRV6", 4, &Self::USUAL),
+        ("Pioneer DDJ-FLX4", 2, &Self::USUAL),
+        ("Pioneer DDJ-FLX6", 4, &Self::USUAL),
+        ("Pioneer DDJ-REV1", 4, &Self::USUAL),
+        ("Pioneer DDJ-REV7", 2, &Self::USUAL),
+        ("Pioneer DDJ-SR", 4, &[0x1b, 0x1e, 0x20, 0x22, 0x69, 0x6b, 0x6d, 0x6f, 0x41]),
+        ("Pioneer DDJ-SR2", 4, &[0x1b, 0x1e, 0x20, 0x22, 0x69, 0x6b, 0x6c, 0x6d, 0x6e]),
         ("Pioneer DDJ-SX", 4, &[0x1b, 0x1e, 0x20, 0x22, 0x69, 0x6b, 0x6d, 0x6f, 0x41]),
+        ("Pioneer DDJ-SX2", 4, &Self::USUAL),
+        // never 6a nor 6c: its pads would then delete cues and play effects
+        ("Pioneer DDJ-SX3", 4, &[0x1b, 0x1e, 0x20, 0x22, 0x69, 0x6b, 0x6d, 0x6e, 0x6f]),
     ];
+    const USUAL: [u8; 8] = [0x1b, 0x1e, 0x20, 0x22, 0x69, 0x6b, 0x6d, 0x6f];
 
     fn of(model: &str) -> Option<Self> {
         let &(_, decks, modes) = Self::MODELS.iter().find(|(name, ..)| *name == model)?;
@@ -216,14 +230,89 @@ impl Driver for DdjFlx10 {
 
     fn show(&mut self, shown: &dyn Shown, out: &mut dyn Out) {
         for deck in 0..Self::DECKS {
-            let measure = |measure| shown.measure(usize::from(deck), measure).unwrap_or(0.0);
-            let bpm = (measure(Measure::Bpm) * 10.0).round().clamp(0.0, 9999.0) as u16;
-            Self::wide(out, Self::BPM + deck, bpm);
-            let mark = (measure(Measure::Turn).rem_euclid(1.0) * 360.0) as u16 % 360;
-            Self::wide(out, Self::MARK + deck, mark);
-            let left = measure(Measure::Remaining).max(0.0) as u32;
-            out.light(Self::control(Self::TIME + 2 * deck), (left / 60).min(99) as u8);
-            out.light(Self::control(Self::TIME + 2 * deck + 1), (left % 60) as u8);
+            let on = Display::of(shown, deck);
+            Self::wide(out, Self::BPM + deck, on.tenths_of_bpm);
+            Self::wide(out, Self::MARK + deck, on.degrees);
+            out.light(Self::control(Self::TIME + 2 * deck), on.minutes);
+            out.light(Self::control(Self::TIME + 2 * deck + 1), on.seconds);
+        }
+    }
+}
+
+/// The DDJ-1000 and the DDJ-800: the display in each jog shows its deck's tempo, the time left and a
+/// mark turning with the record, on that deck's own channel.
+struct JogDisplays {
+    sending: Box<dyn Driver>,
+}
+
+impl JogDisplays {
+    const DECKS: u8 = 4;
+    /// The mark, in degrees.
+    const MARK: u8 = 0x14;
+    /// The tempo, in tenths of a BPM, up to 999.9.
+    const BPM: u8 = 0x15;
+    const CUE_POINT: u8 = 0x17;
+    const MINUTES: u8 = 0x42;
+    const SECONDS: u8 = 0x43;
+    const TIME_LEFT: u8 = 0x44;
+    const RING: u8 = 0x5b;
+    const HIDDEN: u8 = 0x5d;
+
+    fn wide(out: &mut dyn Out, deck: u8, number: u8, value: u16) {
+        out.light(Control::control_change(deck, number), (value >> 7) as u8 & 0x7f);
+        out.light(Control::control_change(deck, number + DdjFlx10::LOW), value as u8 & 0x7f);
+    }
+}
+
+impl Driver for JogDisplays {
+    fn open(&mut self, out: &mut dyn Out) {
+        self.sending.open(out);
+        for deck in 0..Self::DECKS {
+            out.send(&[0x90 | deck, Self::HIDDEN, 0x00]);
+            out.send(&[0x90 | deck, Self::RING, 0x01]);
+            out.send(&[0x90 | deck, Self::TIME_LEFT, 0x7f]);
+            // no cue point on the display: Prisme shows its cues on the waveform
+            Self::wide(out, deck, Self::CUE_POINT, 0x3fff);
+        }
+    }
+
+    fn close(&mut self, out: &mut dyn Out) {
+        for deck in 0..Self::DECKS {
+            out.send(&[0x90 | deck, Self::RING, 0x00]);
+            out.send(&[0x90 | deck, Self::HIDDEN, 0x7f]);
+        }
+        self.sending.close(out);
+    }
+
+    fn show(&mut self, shown: &dyn Shown, out: &mut dyn Out) {
+        self.sending.show(shown, out);
+        for deck in 0..Self::DECKS {
+            let on = Display::of(shown, deck);
+            Self::wide(out, deck, Self::BPM, on.tenths_of_bpm);
+            Self::wide(out, deck, Self::MARK, on.degrees);
+            out.light(Control::note(deck, Self::MINUTES), on.minutes);
+            out.light(Control::note(deck, Self::SECONDS), on.seconds);
+        }
+    }
+}
+
+/// What a display in a jog tells of its deck.
+struct Display {
+    tenths_of_bpm: u16,
+    degrees: u16,
+    minutes: u8,
+    seconds: u8,
+}
+
+impl Display {
+    fn of(shown: &dyn Shown, deck: u8) -> Self {
+        let measure = |measure| shown.measure(usize::from(deck), measure).unwrap_or(0.0);
+        let left = measure(Measure::Remaining).max(0.0) as u32;
+        Self {
+            tenths_of_bpm: (measure(Measure::Bpm) * 10.0).round().clamp(0.0, 9999.0) as u16,
+            degrees: (measure(Measure::Turn).rem_euclid(1.0) * 360.0) as u16 % 360,
+            minutes: (left / 60).min(99) as u8,
+            seconds: (left % 60) as u8,
         }
     }
 }
@@ -334,6 +423,24 @@ mod tests {
         assert_eq!((at(0x11), at(0x31)), (2, 14));
         assert_eq!((at(0x44), at(0x45)), (12, 34));
         assert_eq!((at(0x14), at(0x34)), (0, 0), "deck 1 holds no track");
+    }
+
+    #[test]
+    fn the_ddj_1000_shows_a_deck_on_that_decks_own_channel() {
+        let mut ddj = driver("Pioneer DDJ-1000").unwrap();
+        let mut sent = Sent::default();
+        ddj.open(&mut sent);
+        assert_eq!(sent.messages[0], [0xf0, 0, 0x40, 5, 0, 0, 2, 0, 0, 3, 1, 0xf7]);
+        assert!(sent.messages.contains(&vec![0x93, 0x5d, 0x00]), "deck 4's display shown");
+        let mut shown = Showing::default();
+        shown.measures.insert((1, Measure::Bpm), 128.06);
+        shown.measures.insert((1, Measure::Turn), 2.75);
+        shown.measures.insert((1, Measure::Remaining), 754.6);
+        ddj.show(&shown, &mut sent);
+        let at = |control| sent.lights.iter().rev().find(|(c, _)| *c == control).unwrap().1;
+        let wide = |n| (at(Control::control_change(1, n)), at(Control::control_change(1, n + 0x20)));
+        assert_eq!((wide(0x15), wide(0x14)), ((10, 1), (2, 14)));
+        assert_eq!((at(Control::note(1, 0x42)), at(Control::note(1, 0x43))), (12, 34));
     }
 
     #[test]

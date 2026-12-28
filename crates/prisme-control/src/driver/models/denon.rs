@@ -711,4 +711,58 @@ pub(crate) const MODELS: &[(&str, Messages)] = &[
             keep_alive: None,
         },
     ),
+    (
+        "Denon DN-MC6000",
+        Messages {
+            open: &[Message(&[0xb0, 0x4a, 0x39])],
+            close: &[],
+            palette: &[],
+            later: &[],
+            keep_alive: None,
+        },
+    ),
+    (
+        "Denon LC6000 PRIME",
+        Messages { open: &[], close: &[], palette: two_bits!(0x00), later: &[], keep_alive: None },
+    ),
+    (
+        "Denon Prime 4",
+        Messages {
+            open: &[Message(&[0x90, 0x75, 0x00])],
+            close: &[],
+            palette: two_bits!(0x00),
+            later: &[],
+            keep_alive: None,
+        },
+    ),
+    (
+        "Denon Prime GO",
+        Messages {
+            open: &[
+                Message(&[0x90, 0x75, 0x00]),
+                Message(&[0xf0, 0x00, 0x02, 0x0b, 0x7f, 0x0c, 0x04, 0x00, 0x00, 0xf7]),
+            ],
+            close: &[],
+            palette: &[],
+            later: &[],
+            keep_alive: None,
+        },
+    ),
+    (
+        "Denon SC Live 4",
+        Messages {
+            open: &[
+                Message(&[0x90, 0x75, 0x00]),
+                Message(&[0xf0, 0x00, 0x02, 0x0b, 0x7f, 0x12, 0x42, 0x00, 0x00, 0xf7]),
+                Message(&[
+                    0xf0, 0x00, 0x02, 0x0b, 0x7f, 0x12, 0x60, 0x00, 0x04, 0x04, 0x01, 0x01, 0x03, 0xf7,
+                ]),
+                Message(&[0xf0, 0x00, 0x02, 0x0b, 0x7f, 0x12, 0x04, 0x00, 0x00, 0xf7]),
+            ],
+            close: &[],
+            palette: two_bits!(0x00),
+            later: &[],
+            keep_alive: None,
+        },
+    ),
 ];

@@ -1393,16 +1393,19 @@ mod tests {
     #[test]
     fn every_action_of_the_layouts_is_known() {
         let actions = |entry: &Entry| match entry {
-            Entry::Action(action) => action.clone(),
-            Entry::Key(key) => key.shows.clone().unwrap_or_default(),
+            Entry::Action(action) => vec![action.clone()],
+            Entry::Key(key) => {
+                key.action.iter().flat_map(|a| a.all().to_vec()).chain(key.shows.clone()).collect()
+            }
         };
         for (name, layout) in layouts() {
             for entry in layout.values().flat_map(PageSets::sets).flat_map(|p| p.values().flatten().flatten())
             {
-                let action = actions(entry);
-                let known = action.starts_with("page.")
-                    || TargetId::from(format!("deck1.{action}")).target().is_some();
-                assert!(known, "{name}: {action}");
+                for action in actions(entry) {
+                    let known = action.starts_with("page.")
+                        || TargetId::from(format!("deck1.{action}")).target().is_some();
+                    assert!(known, "{name}: {action}");
+                }
             }
         }
     }
