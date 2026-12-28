@@ -510,15 +510,15 @@ fn a_hid_controller_plays_its_deck_from_its_reader_thread_and_lights_it_in_its_r
     s4.fader(S4_VOLUME, 2300);
     assert_eq!(volume(), 2300.0 / 4095.0, "picked up");
 
-    // shift held, the encoder a turn to the right: the tempo up a step
+    // shift held, the encoder a turn to the right: the key up a semitone
     s4.key(KEYS, S4_SHIFT, true);
     s4.faders[S4_ENCODER] = 0x10;
     s4.feed(s4.faders.clone());
     s4.key(KEYS, S4_SHIFT, false);
-    assert_eq!((lock(&bench.state.decks)[0].pitch * 1e9).round(), 1.001e9);
+    assert_eq!(bench.state.with_track(0, |t| t.key_shift).ok(), Some(1));
     let mut told = told(&bench);
     told.dedup();
-    assert_eq!(told, [DONE_EVENT], "the volume and the tempo moved, for the interface to show");
+    assert_eq!(told, [DONE_EVENT], "the volume and the key moved, for the interface to show");
 }
 
 /// A Pioneer DDJ-SB2's port, and where its keys are: the left deck's on channel 1, the right one's

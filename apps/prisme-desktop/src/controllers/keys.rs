@@ -195,7 +195,8 @@ impl Controllers {
                     second
                 }
             };
-            return Some(driven(vec![Action::set(&mapping.target, position)]));
+            let targets = std::iter::once(&mapping.target).chain(&mapping.also);
+            return Some(driven(targets.map(|target| Action::set(target, position)).collect()));
         }
         if mapping.latch {
             if !pressed {

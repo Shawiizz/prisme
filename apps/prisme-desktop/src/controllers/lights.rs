@@ -12,6 +12,9 @@ use prisme_actions::view::View;
 use prisme_control::{Control, FaderSet, LightValue, Model, ShownRoom, Target, TargetId, OFF, ON};
 use std::time::Instant;
 
+/// A key that puts a fader at a position is lit while the fader stands this near it.
+const SAME_POSITION: f64 = 0.01;
+
 impl Controllers {
     /// Shows on `device`'s lights the state of their actions.
     pub(super) fn show_lights(&self, host: &impl Host, device: &str) {
@@ -65,6 +68,7 @@ impl Controllers {
             }
             target => light(target, view).map(|l| (l.state.name(), l.colour)),
         };
+        let stands = |id: &TargetId| output(&prisme_control::Source::Position(id.target()?.clone()), view);
         for mapping in mappings.shown(device, seen.shifts, seen.modes, room) {
             if mapping.unlit {
                 continue;
@@ -76,6 +80,8 @@ impl Controllers {
                 Some(PRESSED)
             } else if matches!(mapping.set, Some(FaderSet::InTurn(_))) {
                 Some(if keys.at_second(device, mapping.control) { ON } else { OFF })
+            } else if let (Some(FaderSet::At(position)), Some(at)) = (mapping.set, stands(&mapping.target)) {
+                Some(if (at - f64::from(position)).abs() < SAME_POSITION { ON } else { OFF })
             } else {
                 // a light lit while held shows the action's state only where the profile gives it a
                 // value, its own or the one for on: else it is off once let go

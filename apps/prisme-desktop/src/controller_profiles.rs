@@ -40,8 +40,8 @@ const SHIPPED: &[(&str, &str)] = &[
     ("behringer-bcd2000.json", include_str!("../controllers/behringer-bcd2000.json")),
     ("behringer-bcd3000.json", include_str!("../controllers/behringer-bcd3000.json")),
     ("behringer-bcr2000.json", include_str!("../controllers/behringer-bcr2000.json")),
-    ("behringer-cmd-dv-1.json", include_str!("../controllers/behringer-cmd-dv-1.json")),
     ("behringer-cmd-dv-1-ch1.json", include_str!("../controllers/behringer-cmd-dv-1-ch1.json")),
+    ("behringer-cmd-dv-1.json", include_str!("../controllers/behringer-cmd-dv-1.json")),
     ("behringer-cmd-micro.json", include_str!("../controllers/behringer-cmd-micro.json")),
     ("behringer-cmd-mm-1.json", include_str!("../controllers/behringer-cmd-mm-1.json")),
     ("behringer-cmd-studio-4a.json", include_str!("../controllers/behringer-cmd-studio-4a.json")),
@@ -92,8 +92,16 @@ const SHIPPED: &[(&str, &str)] = &[
     ("hercules-dj-control-steel.json", include_str!("../controllers/hercules-dj-control-steel.json")),
     ("hercules-djcontrol-compact.json", include_str!("../controllers/hercules-djcontrol-compact.json")),
     (
+        "hercules-djcontrol-inpulse-200-mk2.json",
+        include_str!("../controllers/hercules-djcontrol-inpulse-200-mk2.json"),
+    ),
+    (
         "hercules-djcontrol-inpulse-200.json",
         include_str!("../controllers/hercules-djcontrol-inpulse-200.json"),
+    ),
+    (
+        "hercules-djcontrol-inpulse-300-mk2.json",
+        include_str!("../controllers/hercules-djcontrol-inpulse-300-mk2.json"),
     ),
     (
         "hercules-djcontrol-inpulse-300.json",
@@ -102,6 +110,10 @@ const SHIPPED: &[(&str, &str)] = &[
     (
         "hercules-djcontrol-inpulse-500.json",
         include_str!("../controllers/hercules-djcontrol-inpulse-500.json"),
+    ),
+    (
+        "hercules-djcontrol-instinct-p8.json",
+        include_str!("../controllers/hercules-djcontrol-instinct-p8.json"),
     ),
     ("hercules-djcontrol-jogvision.json", include_str!("../controllers/hercules-djcontrol-jogvision.json")),
     ("hercules-djcontrol-mix.json", include_str!("../controllers/hercules-djcontrol-mix.json")),
@@ -199,9 +211,9 @@ const SHIPPED: &[(&str, &str)] = &[
     ("pioneer-cdj-900-hid.json", include_str!("../controllers/pioneer-cdj-900-hid.json")),
     ("pioneer-ddj-200.json", include_str!("../controllers/pioneer-ddj-200.json")),
     ("pioneer-ddj-400.json", include_str!("../controllers/pioneer-ddj-400.json")),
+    ("pioneer-ddj-flx10.json", include_str!("../controllers/pioneer-ddj-flx10.json")),
     ("pioneer-ddj-flx2.json", include_str!("../controllers/pioneer-ddj-flx2.json")),
     ("pioneer-ddj-flx4.json", include_str!("../controllers/pioneer-ddj-flx4.json")),
-    ("pioneer-ddj-flx10.json", include_str!("../controllers/pioneer-ddj-flx10.json")),
     ("pioneer-ddj-sb.json", include_str!("../controllers/pioneer-ddj-sb.json")),
     ("pioneer-ddj-sb2.json", include_str!("../controllers/pioneer-ddj-sb2.json")),
     ("pioneer-ddj-sb3.json", include_str!("../controllers/pioneer-ddj-sb3.json")),
@@ -676,6 +688,26 @@ mod tests {
             unknown.extend(lights.map(|t| format!("{}: {t}", profile.name)));
         }
         assert_eq!(unknown, Vec::<String>::new());
+    }
+
+    /// The second would never be played.
+    #[test]
+    fn no_shipped_profile_gives_a_control_two_actions_at_once() {
+        let mut twice = Vec::new();
+        for known in &read_library(None).known {
+            let mut seen = BTreeMap::new();
+            for control in &known.model.controls {
+                let mut when: Vec<String> =
+                    control.when.iter().map(|w| format!("{}.{}", w.group, w.mode)).collect();
+                when.sort();
+                let state =
+                    format!("{:?} {:?} {when:?} {:?}", control.control, control.shift, control.on_value);
+                if let Some(first) = seen.insert(state.clone(), control.target.to_string()) {
+                    twice.push(format!("{}: {state}: {first}, {}", known.file, control.target));
+                }
+            }
+        }
+        assert_eq!(twice, Vec::<String>::new());
     }
 
     /// As written: an encoding left out is read as positions.
