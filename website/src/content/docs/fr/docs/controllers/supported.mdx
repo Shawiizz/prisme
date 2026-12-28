@@ -17,10 +17,10 @@ Cette liste est lue dans les profils livrés avec Prisme à chaque construction 
 
 ## D’où viennent les profils
 
-Les profils ont été convertis depuis les mappings de [Mixxx](https://mixxx.org), le logiciel DJ libre, sous sa licence (GPL-2.0-or-later). Chaque profil crédite les auteurs du mapping dont il vient, comme le fait le tableau ci-dessous. Un convertisseur a repris les commandes simples, les commandes que le script du mapping nomme d’après ce qu’elles font, et les voyants ; ce que seul le script savait (modes des pads, secondes fonctions sous Shift, vumètres, écrans, messages envoyés au démarrage) a été ajouté à la main, script par script. Le Behringer CMD DV-1 fait exception : sa disposition est propre à Prisme, seuls ses messages viennent de mappings de Mixxx.
+La plupart des profils ont d’abord été convertis depuis les mappings de [Mixxx](https://mixxx.org), le logiciel DJ libre, sous sa licence (GPL-2.0-or-later) ; chacun crédite les auteurs du mapping dont il vient, comme le fait le tableau ci-dessous. Ils ont ensuite été comparés à ce que publient les constructeurs, quand ils le publient : listes de messages MIDI, manuels, schémas du matériel. Là où une touche faisait autre chose que ce qui est écrit dessus, c’est le document du constructeur qui l’a emporté. Les modèles les plus récents ont été écrits à partir de ces seuls documents. Pour un modèle ancien ou rare sans aucun document, il n’y a que la conversion.
 
 <Aside type="caution" title="Pas encore essayés sur le matériel">
-Aucun profil n’a encore été joué sur le contrôleur lui-même : ce sont des conversions soignées, et les premiers essais sont en route. Ils devraient fonctionner, mais une commande, un voyant ou un jog peut être décalé. Les réglages l’indiquent sous le nom du contrôleur. Si quelque chose cloche sur le vôtre, vous pouvez [le corriger vous-même](/fr/docs/controllers/learn/), et signaler au projet ce que vous avez trouvé aide tous les possesseurs du modèle.
+Très peu de ces modèles ont été joués sur le contrôleur lui-même. Les profils suivent les documents et devraient fonctionner, mais une commande, un voyant ou la sensation d’un jog peut être décalé. Les réglages l’indiquent sous le nom du contrôleur. Si quelque chose cloche sur le vôtre, vous pouvez [le corriger vous-même](/fr/docs/controllers/learn/), et signaler au projet ce que vous avez trouvé aide tous les possesseurs du modèle.
 </Aside>
 
 ## Ce que veulent dire les colonnes
@@ -55,6 +55,23 @@ Les touches de boucle de la FLX4 font ce qu’elles font dans rekordbox : **4 B
 joue (sous Shift, elle rejoue la dernière boucle), et **IN** ou **OUT** pendant qu’une boucle joue confie
 [ce bord au jog](/fr/docs/decks/loops/#déplacer-un-seul-bord). **BEAT SYNC** maintenu une seconde fait de son deck
 [celui que les autres suivent](/fr/docs/decks/sync/#le-leader).
+
+Sous Shift, la touche casque règle le tempo en tapant, le bouton de navigation zoome les waveforms, et **LOAD** du deck de
+droite affiche la bibliothèque en grand. **LOAD** pressé deux fois met le morceau de l’autre deck là où il joue. Les pads de
+**KEY SHIFT** suivent rekordbox : +4 à +7 demi-tons sur la rangée du haut, 0 à +3 sur l’autre, et sous Shift les deux
+derniers pads changent la plage.
+
+## Les appareils qui jouent tout seuls
+
+Un appareil tout-en-un devient un contrôleur pour Prisme une fois mis dans son mode de contrôle, sur l’appareil : sur les
+récents, **SOURCE** › **SOFTWARE CONTROL** › **LOAD**. Sur le XDJ-RX3, réglez aussi **MIXER MODE** sur **MIDI CONTROL** pour que
+ses faders agissent dans Prisme. Les XDJ-XZ, XDJ-AZ et OPUS-QUAD mixent dans leur propre table : Prisme reçoit leurs decks, et
+chaque deck va sur une voie de l’appareil dans [Branchements](/fr/docs/start/audio/#branchements).
+
+Certains contrôleurs ont eux aussi leur propre table, comme le DDJ-SZ : si un fader agit deux fois, coupez le fil
+**Mixage** du contrôleur dans Branchements.
+
+Sur le DDJ-REV7, les plateaux motorisés ne pilotent pas les decks.
 
 ## Pioneer DDJ-SB2
 

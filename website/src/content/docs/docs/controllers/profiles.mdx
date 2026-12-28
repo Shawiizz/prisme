@@ -70,6 +70,7 @@ The data folder is described on [MIDI learn and your own profile](/docs/controll
 | `deck` | object | The controls of each side, by name. See [Controls](#controls). |
 | `controls` | object | The controls of no side, by name: mixer, library, effects. |
 | `pages` | object | The actions of a control in each page, such as a row of pads. See [Pages](#pages). |
+| `layouts` | list of names | Pages many models share: `hotCues`, `padFx`, `samples`, `sampleBanks`, `beatLoop`, `loopRanges`, `rollRanges`, `beatJump`, `jumpRanges`, `keyShift`. A layout gives its pages to the controls that have [the names it uses](https://github.com/Shawiizz/prisme/blob/main/crates/prisme-control/src/layouts.json); a control's own `pages` win. |
 | `lights` | object | The values of the lights by state, for those that give none of their own. See [Lights](#lights). |
 | `learnt` | object | The controls learnt on it, by name. See [What you learnt](#what-you-learnt). |
 | `off` | list of actions | The actions taken off it. See [What you learnt](#what-you-learnt). |
@@ -127,10 +128,10 @@ A control has a name, of your choosing, and gives where it is and what it does:
 | `invert` | `true` | A fader whose lowest value is at its top; an encoder turning the other way. |
 | `scale` | number | An encoder's steps multiplied by this. Below 1 they add up to whole steps: `0.1` browses a track every ten steps. Default 1. |
 | `step` | number | How far a step of an encoder moves a fader's action, as a share of its travel. Default 1/64. |
-| `set` | number or two numbers | A key putting a fader's action at a position from 0 to 1 (`0.5`), or at each of two in turn (`[0, 1]`), lit at the second. |
+| `set` | number or two numbers | A key putting a fader's action, or several, at a position from 0 to 1 (`0.5`), lit while it stands there, or at each of two in turn (`[0, 1]`), lit at the second. |
 | `latch` | `true` | A key driving an action meant to be held, latched: a press holds it, the next lets it go. |
 | `held`, `once` | `true` | A page key showing its page only while held, or for one press of a control of the page. See [Pages](#pages). |
-| `toggle` | `true` | A page key pressed on its own page goes back to the first. |
+| `toggle` | `true` | A page key pressed on its own page goes back to the first. It is lit while its page shows. |
 | `light` | object | Its light's values by state. See [Lights](#lights). |
 | `shows` | action | The action whose state its light shows, in place of its own. A control with only `shows` is a light alone, such as an LED beside a key. |
 | `meter` | object | A level it shows. See [Meters and rings](#meters-and-rings). |

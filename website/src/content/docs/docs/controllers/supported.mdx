@@ -17,10 +17,10 @@ This list is read from the profiles Prisme ships, each time this site is built, 
 
 ## Where the profiles come from
 
-The profiles were converted from the mappings of [Mixxx](https://mixxx.org), the free DJ software, under its licence (GPL-2.0-or-later). Each profile credits the authors of the mapping it comes from, as the table below does. A converter carried over the plain controls, the controls the mapping's script names after what they do, and the lights; what only the script knew (pad modes, second uses under Shift, meters, screens, messages sent at start) was added by hand, from each script. The Behringer CMD DV-1 is the exception: its layout is Prisme's own, only its messages come from Mixxx mappings.
+Most profiles were first converted from the mappings of [Mixxx](https://mixxx.org), the free DJ software, under its licence (GPL-2.0-or-later); each credits the authors of the mapping it comes from, as the table below does. They were then compared with what the makers publish, where they publish it: lists of MIDI messages, manuals, hardware diagrams. Where a key did something else than what is printed on it, the maker's document won. The most recent models were written from those documents alone. For an old or a rare model without any document, the conversion is all there is.
 
 <Aside type="caution" title="Not tried on the hardware yet">
-No profile has been played on the controller itself yet: they are careful conversions, and the first tries are on their way. They should work, but a control, a light or a jog wheel may be off. The settings say so under the controller's name. If something is wrong on yours, you can [correct it yourself](/docs/controllers/learn/), and telling the project what you found helps every owner of the model.
+Very few of these models have been played on the controller itself. The profiles follow the documents, and should work, but a control, a light or the feel of a jog wheel may be off. The settings say so under the controller's name. If something is wrong on yours, you can [correct it yourself](/docs/controllers/learn/), and telling the project what you found helps every owner of the model.
 </Aside>
 
 ## What the columns mean
@@ -55,6 +55,22 @@ The loop keys of the FLX4 do what they do in rekordbox: **4 BEAT/EXIT** plays a 
 plays the last loop again), and **IN** or **OUT** pressed while a loop plays gives
 [that edge to the jog wheel](/docs/decks/loops/#moving-one-edge). **BEAT SYNC** held for a second has its deck
 [lead the others](/docs/decks/sync/#the-leader).
+
+Under Shift, the headphones key taps the tempo, the browse knob zooms the waveforms, and **LOAD** of the right deck shows the library
+large. **LOAD** pressed twice puts the track of the other deck where it plays. The pads of **KEY SHIFT** follow rekordbox: +4 to
++7 semitones on the top row, 0 to +3 on the other, and under Shift the last two pads change the range.
+
+## Units that play by themselves
+
+An all-in-one unit is a controller for Prisme once it is put in its control mode, on the unit: on the recent ones, **SOURCE** ›
+**SOFTWARE CONTROL** › **LOAD**. On the XDJ-RX3, set **MIXER MODE** to **MIDI CONTROL** too for its faders to act in Prisme. The
+XDJ-XZ, the XDJ-AZ and the OPUS-QUAD mix in their own mixer: Prisme gets their decks, and each deck goes to a channel of the unit
+in [Connections](/docs/start/audio/#connections).
+
+Some controllers have a mixer of their own too, such as the DDJ-SZ: if a fader acts twice, cut the **Mixing** wire of the
+controller in Connections.
+
+On the DDJ-REV7, the motorised platters do not drive the decks.
 
 ## Pioneer DDJ-SB2
 

@@ -70,6 +70,7 @@ Le dossier de données est décrit dans [MIDI learn et votre propre profil](/fr/
 | `deck` | objet | Les commandes de chaque côté, par nom. Voir [Commandes](#commandes). |
 | `controls` | objet | Les commandes d’aucun côté, par nom : table de mixage, bibliothèque, effets. |
 | `pages` | objet | Les actions d’une commande dans chaque page, comme une rangée de pads. Voir [Pages](#pages). |
+| `layouts` | liste de noms | Des pages que plusieurs modèles partagent : `hotCues`, `padFx`, `samples`, `sampleBanks`, `beatLoop`, `loopRanges`, `rollRanges`, `beatJump`, `jumpRanges`, `keyShift`. Une disposition donne ses pages aux commandes qui portent [les noms qu’elle utilise](https://github.com/Shawiizz/prisme/blob/main/crates/prisme-control/src/layouts.json) ; les `pages` propres à une commande l’emportent. |
 | `lights` | objet | Les valeurs des voyants selon l’état, pour ceux qui n’en donnent pas. Voir [Voyants](#voyants). |
 | `learnt` | objet | Les commandes qui y ont été apprises, par nom. Voir [Ce que vous avez appris](#ce-que-vous-avez-appris). |
 | `off` | liste d’actions | Les actions qui en ont été retirées. Voir [Ce que vous avez appris](#ce-que-vous-avez-appris). |
@@ -127,10 +128,10 @@ Une commande a un nom, à votre choix, et dit où elle est et ce qu’elle fait�
 | `invert` | `true` | Un fader dont la valeur la plus basse est en haut ; un encodeur qui tourne dans l’autre sens. |
 | `scale` | nombre | Les pas d’un encodeur multipliés par ce nombre. En dessous de 1, ils s’additionnent jusqu’à faire des pas entiers : `0.1` fait défiler d’un morceau tous les dix pas. Par défaut 1. |
 | `step` | nombre | De combien un pas d’encodeur déplace l’action d’un fader, en fraction de sa course. Par défaut 1/64. |
-| `set` | nombre ou deux nombres | Une touche qui met l’action d’un fader à une position de 0 à 1 (`0.5`), ou tour à tour à chacune de deux positions (`[0, 1]`), allumée sur la seconde. |
+| `set` | nombre ou deux nombres | Une touche qui met l’action d’un fader, ou de plusieurs, à une position de 0 à 1 (`0.5`), allumée tant qu’il y est, ou tour à tour à chacune de deux positions (`[0, 1]`), allumée sur la seconde. |
 | `latch` | `true` | Une touche qui pilote une action faite pour être maintenue, en mode verrouillé : un appui la maintient, le suivant la relâche. |
 | `held`, `once` | `true` | Une touche de page qui n’affiche sa page que tant qu’elle est maintenue, ou pour un appui sur une commande de la page. Voir [Pages](#pages). |
-| `toggle` | `true` | Une touche de page pressée sur sa propre page revient à la première. |
+| `toggle` | `true` | Une touche de page pressée sur sa propre page revient à la première. Elle est allumée tant que sa page est affichée. |
 | `light` | objet | Les valeurs de son voyant selon l’état. Voir [Voyants](#voyants). |
 | `shows` | action | L’action dont son voyant montre l’état, à la place de la sienne. Une commande qui n’a que `shows` est un voyant seul, comme une LED à côté d’une touche. |
 | `meter` | objet | Un niveau qu’elle affiche. Voir [Vumètres et anneaux](#vumètres-et-anneaux). |
