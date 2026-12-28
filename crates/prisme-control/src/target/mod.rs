@@ -337,7 +337,7 @@ actions! {
 actions! {
     /// What a deck does.
     DeckAction {
-        Button: Play = "play", Cue = "cue", Loop = "loop", LoopIn = "loop.in", LoopOut = "loop.out",
+        Button: Play = "play", Pause = "pause", Cue = "cue", Loop = "loop", LoopIn = "loop.in", LoopOut = "loop.out",
             Reloop = "reloop", LoopHalve = "loop.halve", LoopDouble = "loop.double",
             JumpBack = "jump.back", JumpForward = "jump.forward", LoopSize = "loop.size",
             SizeHalve = "size.halve", SizeDouble = "size.double", BendDown = "bend.down",
@@ -366,7 +366,7 @@ actions! {
             VinylNext = "vinyl.next";
         Fader: Pitch = "pitch", Volume = "volume", Trim = "trim", Filter = "filter",
             Position = "position", Key = "key", SamplerGain = "sampler.gain", FxSuper = "fx.super";
-        Encoder: Jog = "jog", JogSearch = "jog.search", Size = "size", Tempo = "tempo",
+        Encoder: Jog = "jog", JogHeld = "jog.held", JogSearch = "jog.search", Size = "size", Tempo = "tempo",
             LoopMove = "loop.move", LoopInMove = "loop.in.move", LoopOutMove = "loop.out.move",
             GridMove = "grid.move";
         Light: Beat = "beat", Clip = "clip", Ending = "ending", TempoZero = "tempo.zero",
@@ -551,7 +551,7 @@ impl Target {
     /// Whether it takes several controls of a controller: a jog wheel sends its top and its
     /// edge apart.
     pub fn takes_several(&self) -> bool {
-        matches!(self, Target::Deck(_, DeckAction::Jog | DeckAction::JogSearch))
+        matches!(self, Target::Deck(_, DeckAction::Jog | DeckAction::JogHeld | DeckAction::JogSearch))
     }
 
     fn of_deck(id: &str) -> Option<Self> {
@@ -718,7 +718,7 @@ mod tests {
             .map(Target::to_string)
             .filter(|id| id.starts_with("deck2."))
             .collect();
-        assert_eq!(several, BTreeSet::from(["deck2.jog".to_owned(), "deck2.jog.search".to_owned()]));
+        assert_eq!(several, ["deck2.jog", "deck2.jog.held", "deck2.jog.search"].map(str::to_owned).into());
         assert_eq!("deck3.pitch".parse::<Target>().unwrap().deck(), Some(2));
         assert_eq!("mixer.crossfader".parse::<Target>().unwrap().deck(), None);
         assert_eq!("library.double4".parse::<Target>().unwrap().deck(), Some(3));

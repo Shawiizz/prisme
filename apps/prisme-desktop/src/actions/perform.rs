@@ -51,8 +51,10 @@ impl Performing<'_> {
                 transport::record_allows(self.state, deck, action)?;
             }
         }
-        if let Target::Deck(deck, action @ (DeckAction::Jog | DeckAction::JogTouch | DeckAction::JogSearch)) =
-            *target
+        if let Target::Deck(
+            deck,
+            action @ (DeckAction::Jog | DeckAction::JogTouch | DeckAction::JogHeld | DeckAction::JogSearch),
+        ) = *target
         {
             return deck::turn(self, deck, action, input);
         }
@@ -195,6 +197,10 @@ impl Performing<'_> {
         let key = || state.with_track(deck, |t| i32::from(t.key_shift)).unwrap_or(0);
         match action {
             DeckAction::Play => self.play(deck),
+            DeckAction::Pause if state.deck_status(deck).is_ok_and(|status| status.playing) => {
+                self.play(deck)
+            }
+            DeckAction::Pause => Ok(()),
             DeckAction::CuePlay => self.to_cue(deck, Some(true)),
             DeckAction::CueStop => self.to_cue(deck, Some(false)),
             DeckAction::CueGoto => self.to_cue(deck, None),
@@ -581,10 +587,6 @@ mod tests {
         assert!(matches!(pressed(&bench, "deck1.loop.in")[..], [Command::LoopIn { deck: 0 }]));
         assert!(matches!(pressed(&bench, "deck1.loop.out")[..], [Command::LoopOut { deck: 0 }]));
         assert!(matches!(pressed(&bench, "deck2.reloop")[..], [Command::Reloop { deck: 1 }]));
-        let halved = pressed(&bench, "deck1.loop.halve");
-        assert!(matches!(halved[..], [Command::ScaleLoop { deck: 0, factor }] if factor == 0.5));
-        let doubled = pressed(&bench, "deck1.loop.double");
-        assert!(matches!(doubled[..], [Command::ScaleLoop { deck: 0, factor }] if factor == 2.0));
         let looped = pressed(&bench, "deck2.loop.0.5");
         assert!(matches!(looped[..], [Command::BeatLoop { deck: 1, beats }] if beats == 0.5));
         let jumped = pressed(&bench, "deck1.jump.-8");

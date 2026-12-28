@@ -282,6 +282,12 @@
   "kind": "button"
  },
  {
+  "id": "deck1.jog.held",
+  "group": "Deck A",
+  "label": "Jog wheel (scratches as it turns, without a touch)",
+  "kind": "encoder"
+ },
+ {
   "id": "deck1.jog.search",
   "group": "Deck A",
   "label": "Jog wheel (search through the track)",
@@ -1668,6 +1674,12 @@
   "kind": "button"
  },
  {
+  "id": "deck1.pause",
+  "group": "Deck A",
+  "label": "Pause",
+  "kind": "button"
+ },
+ {
   "id": "deck1.cue.play",
   "group": "Deck A",
   "label": "To the cue and play",
@@ -2890,6 +2902,12 @@
   "group": "Deck B",
   "label": "Jog wheel (touch: scratch)",
   "kind": "button"
+ },
+ {
+  "id": "deck2.jog.held",
+  "group": "Deck B",
+  "label": "Jog wheel (scratches as it turns, without a touch)",
+  "kind": "encoder"
  },
  {
   "id": "deck2.jog.search",
@@ -4278,6 +4296,12 @@
   "kind": "button"
  },
  {
+  "id": "deck2.pause",
+  "group": "Deck B",
+  "label": "Pause",
+  "kind": "button"
+ },
+ {
   "id": "deck2.cue.play",
   "group": "Deck B",
   "label": "To the cue and play",
@@ -5500,6 +5524,12 @@
   "group": "Deck C",
   "label": "Jog wheel (touch: scratch)",
   "kind": "button"
+ },
+ {
+  "id": "deck3.jog.held",
+  "group": "Deck C",
+  "label": "Jog wheel (scratches as it turns, without a touch)",
+  "kind": "encoder"
  },
  {
   "id": "deck3.jog.search",
@@ -6888,6 +6918,12 @@
   "kind": "button"
  },
  {
+  "id": "deck3.pause",
+  "group": "Deck C",
+  "label": "Pause",
+  "kind": "button"
+ },
+ {
   "id": "deck3.cue.play",
   "group": "Deck C",
   "label": "To the cue and play",
@@ -8110,6 +8146,12 @@
   "group": "Deck D",
   "label": "Jog wheel (touch: scratch)",
   "kind": "button"
+ },
+ {
+  "id": "deck4.jog.held",
+  "group": "Deck D",
+  "label": "Jog wheel (scratches as it turns, without a touch)",
+  "kind": "encoder"
  },
  {
   "id": "deck4.jog.search",
@@ -9495,6 +9537,12 @@
   "id": "deck4.passthrough.off",
   "group": "Deck D",
   "label": "Passthrough: the deck plays its input: off",
+  "kind": "button"
+ },
+ {
+  "id": "deck4.pause",
+  "group": "Deck D",
+  "label": "Pause",
   "kind": "button"
  },
  {

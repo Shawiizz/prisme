@@ -70,6 +70,8 @@ fn jog(deck: usize, action: DeckAction, input: Input, at_s: f64, wheel: &Wheel) 
     let turns = f64::from(input.amount()) / wheel.steps_per_turn;
     match action {
         DeckAction::Jog => Some(Command::Jog { deck, turns, nudge: wheel.nudge, at_s }),
+        DeckAction::JogHeld if wheel.scratches => Some(Command::JogScratch { deck, turns, at_s }),
+        DeckAction::JogHeld => Some(Command::Jog { deck, turns, nudge: wheel.nudge, at_s }),
         // however lightly: some wheels tell how hard they are touched; a wheel that only
         // nudges: its top is no hand on the record
         DeckAction::JogTouch => {

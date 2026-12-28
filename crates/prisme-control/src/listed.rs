@@ -56,6 +56,7 @@ fn deck_actions() -> Vec<DeckAction> {
     all.extend([
         Jog,
         JogTouch,
+        JogHeld,
         JogSearch,
         Loop,
         LoopIn,
@@ -109,6 +110,7 @@ fn deck_actions() -> Vec<DeckAction> {
     all.push(HeadphonesSolo);
     all.extend(switched(DeckSwitch::Passthrough));
     all.extend([
+        Pause,
         CuePlay,
         CueStop,
         CueGoto,

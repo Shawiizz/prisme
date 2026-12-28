@@ -17,6 +17,7 @@ pub fn refuses(action: DeckAction, set: impl FnOnce() -> bool) -> bool {
         DeckAction::HotCue(_) | DeckAction::Mark(_) => set(),
         DeckAction::Play
         | DeckAction::Cue
+        | DeckAction::Pause
         | DeckAction::CuePlay
         | DeckAction::CueStop
         | DeckAction::CueGoto
@@ -67,6 +68,7 @@ pub fn refuses(action: DeckAction, set: impl FnOnce() -> bool) -> bool {
         // a jog wheel moves nothing under a record, in either mode
         DeckAction::Jog
         | DeckAction::JogTouch
+        | DeckAction::JogHeld
         | DeckAction::CueSet
         | DeckAction::HotCueDelete(_)
         | DeckAction::MarkDelete(_)

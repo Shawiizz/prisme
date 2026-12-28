@@ -112,6 +112,7 @@ fn needs(action: DeckAction) -> Needs {
         }
         DeckAction::Play
         | DeckAction::Cue
+        | DeckAction::Pause
         | DeckAction::CuePlay
         | DeckAction::CueStop
         | DeckAction::CueGoto
@@ -158,6 +159,7 @@ fn needs(action: DeckAction) -> Needs {
         | DeckAction::SearchForward
         | DeckAction::Jog
         | DeckAction::JogTouch
+        | DeckAction::JogHeld
         | DeckAction::JogSearch
         | DeckAction::Censor
         | DeckAction::ReverseHeld

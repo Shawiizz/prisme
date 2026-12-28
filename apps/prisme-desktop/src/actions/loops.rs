@@ -76,8 +76,8 @@ impl Performing<'_> {
             DeckAction::LoopIn => send(Command::LoopIn { deck }),
             DeckAction::LoopOut => send(Command::LoopOut { deck }),
             DeckAction::Reloop => send(Command::Reloop { deck }),
-            DeckAction::LoopHalve => send(Command::ScaleLoop { deck, factor: 0.5 }),
-            DeckAction::LoopDouble => send(Command::ScaleLoop { deck, factor: 2.0 }),
+            DeckAction::LoopHalve => self.scale_loop(deck, 0.5),
+            DeckAction::LoopDouble => self.scale_loop(deck, 2.0),
             DeckAction::LoopBeats(Beats(beats)) => self.loop_of(deck, beats),
             DeckAction::Loop => self.toggle_loop(deck, LOOP_KEY_BEATS),
             DeckAction::LoopSize => self.loop_of(deck, lock(&state.decks)[deck].size_beats),
@@ -93,6 +93,15 @@ impl Performing<'_> {
             DeckAction::LoopOutMoveForward => self.move_loop_edge(deck, LoopEdge::Out, 1),
             _ => return None,
         })
+    }
+
+    /// The loop `deck` plays `factor` times as long; none playing, the size the next one takes.
+    fn scale_loop(&self, deck: usize, factor: f64) -> AppResult<()> {
+        if self.state.deck_status(deck).is_ok_and(|status| status.looping.active) {
+            transport::send(self.state, deck, Command::ScaleLoop { deck, factor })
+        } else {
+            super::deck::scale_size(self.state, deck, factor)
+        }
     }
 
     /// A loop of `beats` where `deck` plays, or out of the loop it plays.
@@ -335,6 +344,20 @@ mod tests {
         bench.run(0.01);
         press(&bench, "deck1.loop.move.forward");
         assert_eq!(region(&bench, 0), Some((57.0, 59.0)), "nor past its end");
+    }
+
+    #[test]
+    fn a_loop_halved_or_doubled_is_the_one_playing_else_the_next_one() {
+        let bench = looping();
+        let size = || crate::state::lock(&bench.state.decks)[0].size_beats;
+        let (chosen, before) = (size(), region(&bench, 0).unwrap());
+        press(&bench, "deck1.loop.halve");
+        assert_eq!(region(&bench, 0), Some((before.0, (before.0 + before.1) / 2.0)));
+        assert_eq!(size(), chosen);
+        press(&bench, "deck1.reloop");
+        assert!(!bench.status(0).looping.active);
+        press(&bench, "deck1.loop.double");
+        assert_eq!(size(), chosen * 2.0);
     }
 
     #[test]
