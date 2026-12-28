@@ -1,0 +1,90 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
+  "name": "Hercules DJControl Mix Ultra",
+  "ports": ["DJControl Mix Ultra"],
+  "credits": "From the Hercules DJControl Mix Ultra mapping proposed to Mixxx by Aayush Kapoor, and openDJ's (GPL-2.0-or-later).",
+  "driver": "hercules",
+  "jogSteps": 248,
+  "channels": {"deck": [6, 7], "keys": [1, 2], "shifted": [4, 5]},
+  "sides": [{"name": "left", "decks": [1]}, {"name": "right", "decks": [2]}],
+  "layouts": ["hotCues", "padFx", "samples", "beatLoop"],
+  "deck": {
+    "play": {"note": 7, "channel": "keys", "do": "play", "label": "PLAY"},
+    "play-shifted": {"note": 7, "channel": "shifted", "do": "cue.play"},
+    "cue": {"note": 6, "channel": "keys", "do": "cue", "light": {"on": 127, "paused": {"blink": [127, 0], "ms": 500}}, "label": "CUE"},
+    "cue-shifted": {"note": 6, "channel": "shifted", "do": "start"},
+    "sync": {"note": 5, "channel": "keys", "do": "sync", "label": "SYNC"},
+    "sync-shifted": {"note": 5, "channel": "shifted", "do": "sync.leader"},
+    "headphones": {"note": 12, "channel": "keys", "do": "headphones", "label": "PFL"},
+    "load": {"note": 13, "channel": "keys", "do": "library.load{deck}", "double": "library.double{deck}", "label": "LOAD"},
+    "jog-touch": {"note": 8, "channel": "keys", "do": "jog.touch"},
+    "jog-touch-shifted": {"note": 8, "channel": "shifted", "do": "jog.touch"},
+    "jog": {"cc": 10, "channel": "keys", "do": "jog", "encoding": "relative"},
+    "jog-ring": {"cc": 9, "channel": "keys", "do": "jog", "encoding": "relative"},
+    "jog-shifted": {"cc": 10, "channel": "shifted", "do": "jog.search", "encoding": "relative"},
+    "jog-ring-shifted": {"cc": 9, "channel": "shifted", "do": "jog.search", "encoding": "relative"},
+    "tempo": {"cc": 8, "channel": "keys", "do": "pitch", "fine": 40, "invert": true},
+    "volume": {"cc": 0, "channel": "keys", "do": "volume"},
+    "filter": {"cc": 1, "channel": "keys", "do": "filter", "label": "FILTER"},
+    "gain": {"cc": 4, "channel": "shifted", "do": "trim"},
+    "hot-cues": {"note": [0, 1, 2, 3, 4, 5, 6, 7], "light": {"on": 127}},
+    "hot-cues-delete": {"note": [8, 9, 10, 11, 12, 13, 14, 15]},
+    "beat-loop": {"note": [16, 17, 18, 19, 20, 21, 22, 23]},
+    "pad-fx1": {"note": [32, 33, 34, 35, 36, 37, 38, 39]},
+    "pad-fx1-shifted": {"note": [40, 41, 42, 43, 44, 45, 46, 47]},
+    "stems": {"note": [48, 49, 50, 51, 52, 53, 54, 55]},
+    "rolls": {"note": [80, 81, 82, 83, 84, 85, 86, 87]},
+    "samples": {"note": [112, 113, 114, 115, 116, 117, 118, 119], "light": {"loaded": 0}},
+    "samples-stop": {"note": [120, 121, 122, 123, 124, 125, 126, 127], "light": {"loaded": 0}}
+  },
+  "controls": {
+    "browse": {"cc": 1, "do": "library.browse", "encoding": "relative"},
+    "browse-shifted": {"cc": 1, "channel": 3, "do": "library.lists", "encoding": "relative"},
+    "browse-press": {"note": 0, "do": "library.go"},
+    "browse-press-shifted": {"note": 0, "channel": 3, "do": "general.library"},
+    "stems-eq": {"note": 1, "do": "page.stems", "toggle": true, "label": "NEURAL MIX"},
+    "vinyl": {"note": 3, "channel": 1, "do": ["deck1.jog.scratch", "deck2.jog.scratch"], "label": "VINYL"},
+    "crossfader": {"cc": 0, "do": "mixer.crossfader"},
+    "main": {"cc": 3, "do": "mixer.main", "label": "MASTER"},
+    "headphones-mix": {"note": 12, "channel": 4, "do": "mixer.cueMix", "set": [0, 0.5]},
+    "headphones-split": {"note": 12, "channel": 5, "do": "mixer.headphones.split"},
+    "eq-high1": {"cc": 4, "channel": 1},
+    "eq-mid1": {"cc": 3, "channel": 1},
+    "eq-low1": {"cc": 2, "channel": 1},
+    "eq-high2": {"cc": 4, "channel": 2},
+    "eq-mid2": {"cc": 3, "channel": 2},
+    "eq-low2": {"cc": 2, "channel": 2}
+  },
+  "pages": {
+    "eq-high1": {
+      "eq": ["deck1.eq.high"],
+      "stems": ["deck1.vocals.level"]
+    },
+    "eq-mid1": {
+      "eq": ["deck1.eq.mid"],
+      "stems": ["deck1.melody.level"]
+    },
+    "eq-low1": {
+      "eq": ["deck1.eq.low"],
+      "stems": [{"do": ["deck1.drums.level", "deck1.bass.level"]}]
+    },
+    "eq-high2": {
+      "eq": ["deck2.eq.high"],
+      "stems": ["deck2.vocals.level"]
+    },
+    "eq-mid2": {
+      "eq": ["deck2.eq.mid"],
+      "stems": ["deck2.melody.level"]
+    },
+    "eq-low2": {
+      "eq": ["deck2.eq.low"],
+      "stems": [{"do": ["deck2.drums.level", "deck2.bass.level"]}]
+    },
+    "stems": {
+      "on": ["drums", "bass", "melody", "vocals", "drums", "bass", "melody", "vocals"]
+    },
+    "rolls": {
+      "on": ["roll.0.03125", "roll.0.0625", "roll.0.125", "roll.0.25", "roll.0.5", "roll.1", "roll.2", "roll.4"]
+    }
+  }
+}

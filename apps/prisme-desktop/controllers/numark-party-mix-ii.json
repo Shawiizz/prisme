@@ -1,0 +1,55 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
+  "name": "Numark Party Mix II",
+  "ports": ["Party Mix MKII", "Party Mix II", "Party Mix Live"],
+  "credits": "From the Numark Party Mix II mapping proposed to Mixxx by rrrapha, after olaf's of the Party Mix (GPL-2.0-or-later).",
+  "driver": "numark",
+  "jogSteps": 300,
+  "channels": {"deck": [0, 1], "pads": [4, 5]},
+  "sides": [{"name": "left", "decks": [1]}, {"name": "right", "decks": [2]}],
+  "lights": {"on": 127, "off": 1},
+  "deck": {
+    "play": {"note": 0, "do": "play", "label": "PLAY"},
+    "cue": {"note": 1, "do": "cue", "light": {"on": 127, "off": 1, "paused": {"blink": [127, 1], "ms": 500}}, "label": "CUE"},
+    "sync": {"note": 2, "do": "sync", "label": "SYNC"},
+    "headphones": {"note": 27, "do": "headphones", "label": "CUE"},
+    "jog-touch": {"note": 6, "do": "jog.touch"},
+    "jog": {"cc": 6, "do": "jog", "encoding": "relative"},
+    "tempo": {"cc": 9, "do": "pitch", "invert": true},
+    "gain": {"cc": 23, "do": "trim", "label": "LEVEL"},
+    "treble": {"cc": 24, "do": ["eq.high", "eq.mid"], "label": "TREBLE"},
+    "bass": {"cc": 25, "do": "eq.low", "label": "BASS"},
+    "filter": {"cc": 26, "do": "filter", "label": "FILTER"},
+    "volume": {"cc": 28, "do": "volume"},
+    "mode-cues": {"note": 0, "channel": "pads", "do": ["page.cues", "pads.cues"]},
+    "mode-loops": {"note": 14, "channel": "pads", "do": ["page.loops", "pads.loops"]},
+    "mode-sampler": {"note": 11, "channel": "pads", "do": ["page.sampler", "pads.sampler"]},
+    "mode-fx": {"note": 15, "channel": "pads", "do": ["page.fx", "pads.fx"]},
+    "pads": {"note": [20, 21, 22, 23], "channel": "pads"},
+    "pads-shifted": {"note": [28, 29, 30, 31], "channel": "pads"}
+  },
+  "controls": {
+    "load1": {"note": 2, "channel": 15, "do": "library.load1", "double": "library.double1", "label": "LOAD"},
+    "load2": {"note": 3, "channel": 15, "do": "library.load2", "double": "library.double2", "label": "LOAD"},
+    "browse": {"cc": 0, "channel": 15, "do": "library.browse", "encoding": "relative", "label": "BROWSE"},
+    "browse-press": {"note": 7, "channel": 15, "do": "library.go"},
+    "crossfader": {"cc": 8, "channel": 15, "do": "mixer.crossfader"},
+    "main": {"cc": 10, "channel": 15, "do": "mixer.main", "label": "MAIN"},
+    "headphones-level": {"cc": 12, "channel": 15, "do": "mixer.headphones", "label": "CUE LEVEL"},
+    "headphones-mix": {"cc": 13, "channel": 15, "do": "mixer.cueMix", "label": "CUE MIX"}
+  },
+  "pages": {
+    "pads": {
+      "cues": [{"do": "hotcue1"}, {"do": "hotcue2"}, {"do": "hotcue3"}, {"do": "hotcue4"}],
+      "loops": ["loop.4", "loop.8", "loop.16", "loop.32"],
+      "sampler": [{"do": "sample1", "light": {"off": 1, "loaded": 127, "playing": {"blink": [127, 1], "ms": 250}}}, {"do": "sample2", "light": {"off": 1, "loaded": 127, "playing": {"blink": [127, 1], "ms": 250}}}, {"do": "sample3", "light": {"off": 1, "loaded": 127, "playing": {"blink": [127, 1], "ms": 250}}}, {"do": "sample4", "light": {"off": 1, "loaded": 127, "playing": {"blink": [127, 1], "ms": 250}}}],
+      "fx": ["padfx1", "padfx2", "padfx3", "padfx4"]
+    },
+    "pads-shifted": {
+      "cues": [{"do": "hotcue1.delete", "shows": "hotcue1"}, {"do": "hotcue2.delete", "shows": "hotcue2"}, {"do": "hotcue3.delete", "shows": "hotcue3"}, {"do": "hotcue4.delete", "shows": "hotcue4"}],
+      "loops": ["roll.0.5", "roll.1", "roll.2", "roll.4"],
+      "sampler": [{"do": "sample1.stop", "shows": "sample1"}, {"do": "sample2.stop", "shows": "sample2"}, {"do": "sample3.stop", "shows": "sample3"}, {"do": "sample4.stop", "shows": "sample4"}],
+      "fx": ["padfx5", "padfx6", "padfx7", "padfx8"]
+    }
+  }
+}

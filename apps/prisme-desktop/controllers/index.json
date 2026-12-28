@@ -15,6 +15,21 @@
       "revision": 5,
       "format": 5
     },
+    "alphatheta-ddj-grv6.json": {
+      "sha256": "094ad714547ad3ee6f708cffe31c61e6fcf99cc925eedd38f74995ce7fc85241",
+      "revision": 2,
+      "format": 7
+    },
+    "alphatheta-omnis-duo.json": {
+      "sha256": "cec7c9ce057df38cc9b416c55f61278750c3970273dc76908631f367f0c6fcb6",
+      "revision": 1,
+      "format": 7
+    },
+    "alphatheta-xdj-az.json": {
+      "sha256": "a968dd223160867d0718ac83960e824ccb9f418788f69cbe3c50e72b9d6a726d",
+      "revision": 1,
+      "format": 7
+    },
     "american-audio-radius-2000-ch1.json": {
       "sha256": "a112e81280db7984daecabcd160db7f11269e5656a5b1b25e85508e023f15bc1",
       "revision": 4,
@@ -95,6 +110,11 @@
       "revision": 7,
       "format": 5
     },
+    "denon-lc6000-prime.json": {
+      "sha256": "4f1d3bf6cc4fa5f86f9d202d209fc17ffcad604b81e3e2f3e319ddd7c9a76686",
+      "revision": 1,
+      "format": 7
+    },
     "denon-mc3000.json": {
       "sha256": "a3626d4fc0720053e36a56522874c5266570de47efc3d65cea1c257b1348136e",
       "revision": 9,
@@ -105,6 +125,11 @@
       "revision": 6,
       "format": 7
     },
+    "denon-mc6000.json": {
+      "sha256": "36a5f6aefb0f273a031974f3a097b81bac78e5d29731d8ca095b8aa0f7e17df2",
+      "revision": 1,
+      "format": 7
+    },
     "denon-mc6000mk2.json": {
       "sha256": "c9608fbbcada142c2f0e3183a09e37c6c9991832fc5c4ef7609a2d19aecc9bee",
       "revision": 8,
@@ -113,6 +138,21 @@
     "denon-mc7000.json": {
       "sha256": "d885bd28baf1f14fc3c0857fc12aa009411e07b413620dad28718cdee4effc60",
       "revision": 7,
+      "format": 7
+    },
+    "denon-prime-4.json": {
+      "sha256": "e5f59ce74c3f0c988f5f0abecf1c5b860865d45eb0497a25e0d92a7208446b56",
+      "revision": 1,
+      "format": 7
+    },
+    "denon-prime-go.json": {
+      "sha256": "cba6842c34e739cc7d55705e692a120e430954e961439e238e5642e5093336fa",
+      "revision": 1,
+      "format": 7
+    },
+    "denon-sc-live-4.json": {
+      "sha256": "695a59db1a06d49ad515b32dfece90da4d6b76f89f344f74633219a9b63c65f1",
+      "revision": 1,
       "format": 7
     },
     "dj-tech-cdj-101.json": {
@@ -260,6 +300,11 @@
       "revision": 4,
       "format": 5
     },
+    "hercules-djcontrol-air-plus.json": {
+      "sha256": "918d4340cbafcfe157be9075c5f1578baadddae5d06a210bb272b1b07c078cf5",
+      "revision": 1,
+      "format": 7
+    },
     "hercules-djcontrol-compact.json": {
       "sha256": "56fa830b2362f0f5330513d53eaacf9c98a9be6b431635afe37d34da41b781a0",
       "revision": 6,
@@ -298,6 +343,11 @@
     "hercules-djcontrol-jogvision.json": {
       "sha256": "fe769f4f9d00d3ca3c8278954ab0a7b40b5c3d82521c318313d03aeaa05282fe",
       "revision": 5,
+      "format": 7
+    },
+    "hercules-djcontrol-mix-ultra.json": {
+      "sha256": "3cecd6eec86dfa390183f91d27fb64da1c1593d601665b3e4c426e72d1a0b80a",
+      "revision": 1,
       "format": 7
     },
     "hercules-djcontrol-mix.json": {
@@ -505,6 +555,11 @@
       "revision": 6,
       "format": 7
     },
+    "numark-mixtrack-go.json": {
+      "sha256": "da84088375785041b804355eb8faf396679479951cdfb679e9762ba313247a37",
+      "revision": 1,
+      "format": 7
+    },
     "numark-mixtrack-platinum-fx.json": {
       "sha256": "482691319681955953839656df92859bdfa47cb003d50eb2700f265dc571983e",
       "revision": 7,
@@ -545,6 +600,11 @@
       "revision": 8,
       "format": 7
     },
+    "numark-ns6.json": {
+      "sha256": "c82d9c415d220fdffcadf5c8bbf29f7f399002542720599af6514b5187635025",
+      "revision": 1,
+      "format": 7
+    },
     "numark-ns6ii.json": {
       "sha256": "31ac1c622d171550efc00a6c679705a7e3d479283273109f4d7a29bf6b4d2bd9",
       "revision": 8,
@@ -559,6 +619,16 @@
       "sha256": "91fe26ff55d63ff7af1a459056cb41ccb234ff018aee5f8da9071c187840f01f",
       "revision": 5,
       "format": 5
+    },
+    "numark-party-mix-ii.json": {
+      "sha256": "b21dbcf35f1fb721fd37c738ed407522547094484729f528cc030c56f647d40c",
+      "revision": 1,
+      "format": 7
+    },
+    "numark-party-mix-iii.json": {
+      "sha256": "c7c3fbab9c8ac594d735f9d28d80a20edf09e24df4bbbbda40df14d5b52457ac",
+      "revision": 1,
+      "format": 7
     },
     "numark-party-mix.json": {
       "sha256": "9d09de7fdaad7c89981c0a83ce5cd421077b74ba5abd5aeac42013b8e88f302e",
@@ -615,6 +685,16 @@
       "revision": 6,
       "format": 7
     },
+    "pioneer-ddj-1000.json": {
+      "sha256": "9543167cb8754e11a37676afc98e5d637d26246807ea5c79554f1505053f8815",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-1000srt.json": {
+      "sha256": "65514baaa8419820d28f62fbc8d526c0cd7d6d0b462225377c5eb6d2b135c34f",
+      "revision": 1,
+      "format": 7
+    },
     "pioneer-ddj-200.json": {
       "sha256": "23e4a2c7023a10f46d28b569996904d04e11e2be658639734bba5e28c07ba011",
       "revision": 5,
@@ -623,6 +703,11 @@
     "pioneer-ddj-400.json": {
       "sha256": "f6f5e341d798e226c04516c566a5dd69fadf0fb27a454833ce101284d98884a1",
       "revision": 10,
+      "format": 7
+    },
+    "pioneer-ddj-800.json": {
+      "sha256": "68af2244334dd9b218bb65170f085c12fe0ef0b145ab12703239513432a5cf29",
+      "revision": 1,
       "format": 7
     },
     "pioneer-ddj-flx10.json": {
@@ -640,6 +725,46 @@
       "revision": 11,
       "format": 7
     },
+    "pioneer-ddj-flx6.json": {
+      "sha256": "be3949c2e039dbaebe32f194c542b0f58cb6af4a096c55531506b9b72a912de6",
+      "revision": 2,
+      "format": 7
+    },
+    "pioneer-ddj-rb.json": {
+      "sha256": "8c6d7c76b57b8864e734c9f3c35d5df61c7ed2500141e8b1f35fcbecdc0dd950",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-rev1.json": {
+      "sha256": "c7444b86db2ef12102dfc0c928cfc4125de9b1fc4e02f4bb8d7a062cdbbf8312",
+      "revision": 2,
+      "format": 7
+    },
+    "pioneer-ddj-rev5.json": {
+      "sha256": "4624a4c784c13445b8a225faa6acb105a95cdc4a773b649c811b0f1dc7eb80bb",
+      "revision": 2,
+      "format": 7
+    },
+    "pioneer-ddj-rev7.json": {
+      "sha256": "c59a58ce7f12861f617878a3465413b7923259cf0ae8d4060669307f30a17668",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-rr.json": {
+      "sha256": "1a040f56378c5dd1b78349ccb268627734d553972317acbd8e2ffcff931c305f",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-rx.json": {
+      "sha256": "ccc40620ebfa2d2394e6d0fb52f7f89361c4d7b90d469e438c6a8fba5ec34797",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-rz.json": {
+      "sha256": "fc67c9dd4170f6d3b266a7eb0c9f6f7ee77c0ee473f84c5f8923f1ccefb0c388",
+      "revision": 1,
+      "format": 7
+    },
     "pioneer-ddj-sb.json": {
       "sha256": "c93fd41e63ed193eec92ad4db5867fa21559b800456aac9a519ff37b901ae710",
       "revision": 8,
@@ -655,9 +780,109 @@
       "revision": 7,
       "format": 7
     },
+    "pioneer-ddj-sp1.json": {
+      "sha256": "6626e0f31dc4b1285f30d19287b416616ef038c79684f9c4df45dd9a5fcc6c51",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-sr.json": {
+      "sha256": "e3a46da704d8b6be03820fee5c7e46aa66644f57e437718b789de56a39df2a1f",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-sr2.json": {
+      "sha256": "7f1335ec81bbb5073bc8d4307e6e1a2832e90b6722e00c63c8171ee0f6004471",
+      "revision": 1,
+      "format": 7
+    },
     "pioneer-ddj-sx.json": {
-      "sha256": "55c3515a643afa494c86e2b239b43ee278d574472ce0cd90abffef4575bdc822",
-      "revision": 8,
+      "sha256": "f7aced67bd0cb0815ad740986a77f787c940044cdd264aa0ccff94d77779d72b",
+      "revision": 9,
+      "format": 7
+    },
+    "pioneer-ddj-sx2.json": {
+      "sha256": "33fe45c944cfd0d80ef7c7332826aa16985d031149f51be3fa73220448adeb74",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-sx3.json": {
+      "sha256": "8eacd1e92c1c3f8850c56aea30be09a4946dcfb20c14b74be4a51e887981ab53",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-sz.json": {
+      "sha256": "5ec139c17a79ce895a72f3e24176f6bb592da3848decb9b23ff6c4d8a7320af6",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-sz2.json": {
+      "sha256": "8dab0c15f1298724c03c8d138e51b21ad741f8a405e64b1bc8461528934ad9a3",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-wego3.json": {
+      "sha256": "0c7d7834831801ab01700253fa2ccaf66c27bfe500c3563d5d227c326e6c3d0f",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-wego4.json": {
+      "sha256": "cb4798a32fd4c36d01b43c8c7e024af11390199957fb60ea490b7b7edadd4726",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-xp1.json": {
+      "sha256": "5e8cad346ae5b1db1a170d4a07cc259bd77ff78d7cfa1bd929f8201b31fe63b0",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-ddj-xp2.json": {
+      "sha256": "ea2dc8f05cb9276125c1b7592b478c7efd07315afdcc889c8db24b38083dbc2f",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-djm-s11.json": {
+      "sha256": "776a668158a9309dc10c4c1e8c08471e0e36d5c72c3be45d9e5985743db105d1",
+      "revision": 2,
+      "format": 7
+    },
+    "pioneer-djm-s7.json": {
+      "sha256": "77045ae09be77f37676093f85c02ecba96e6fd2e512f0ca4d88a003409d1b023",
+      "revision": 2,
+      "format": 7
+    },
+    "pioneer-djm-s9.json": {
+      "sha256": "120647d7dbdad1cef2f98e6f374b6da936001426440f2ec1cbabe2888a90ddd6",
+      "revision": 2,
+      "format": 7
+    },
+    "pioneer-opus-quad.json": {
+      "sha256": "a86034dc32ef333ce107ea0f7614f9809dd0896fbfb4f52456bb1949901a074c",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-xdj-rr.json": {
+      "sha256": "51fcf0cc788a6bb4342e53ad37c4a37e0ddf3ae7994398b0f1e10d53a18eb7ea",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-xdj-rx.json": {
+      "sha256": "a033181e23362e5d3d2e1f56f30f3356baea77baaf1ae4d257c99ee01dfa2a69",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-xdj-rx2.json": {
+      "sha256": "29360eafc7bd9ce3c15685a426f03dbad6db8ffe26b42bc8eb524e28cad25d3a",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-xdj-rx3.json": {
+      "sha256": "44b3f9561bcac34c2167416d3c3600473cf37b6b7756faa5c457c4028c24aaae",
+      "revision": 1,
+      "format": 7
+    },
+    "pioneer-xdj-xz.json": {
+      "sha256": "46f79decb1c669e4c57421d10fd40c5cb0f5c11d3f526473298815647fe1331c",
+      "revision": 1,
       "format": 7
     },
     "reloop-beatmix-2-4-mk2.json": {
@@ -665,9 +890,19 @@
       "revision": 6,
       "format": 7
     },
+    "reloop-beatpad-2.json": {
+      "sha256": "2c817d98e835dbb1faa5ba526e2e2e3f363617c941f1cfe2b350ce1ade6d9c96",
+      "revision": 1,
+      "format": 7
+    },
     "reloop-beatpad.json": {
       "sha256": "a64393547fa5da9aea0d8fb915f419172f20b36c3e86e3e4e5af4e45a629622c",
       "revision": 8,
+      "format": 7
+    },
+    "reloop-buddy.json": {
+      "sha256": "553c36268c6e88184d70f68474f4020b4186b8c2c55a42f55cbd385f579095c1",
+      "revision": 2,
       "format": 7
     },
     "reloop-digital-jockey-2-controller-edition.json": {
@@ -680,6 +915,16 @@
       "revision": 5,
       "format": 5
     },
+    "reloop-digital-jockey-2-master-edition.json": {
+      "sha256": "334c7bf7283db194ba02426cdb66f4cc858281425c4b0a5ce6661082ff434c5b",
+      "revision": 1,
+      "format": 7
+    },
+    "reloop-elite.json": {
+      "sha256": "a9ef9f00fc6a45193f7a88df8a87920991750df57b5a40397abf9ecd871bdf78",
+      "revision": 1,
+      "format": 7
+    },
     "reloop-jockey-3-me.json": {
       "sha256": "e82e239cbf11e21625c6effd110e65c8a90c9f9158d888a04175f30a410c5c0f",
       "revision": 8,
@@ -690,14 +935,54 @@
       "revision": 7,
       "format": 7
     },
+    "reloop-mixon-4.json": {
+      "sha256": "7e4031114d36c4c4899e87ca7878da6fbedd6fd03322e65a512a63d756de6f98",
+      "revision": 1,
+      "format": 7
+    },
+    "reloop-mixon-8-pro.json": {
+      "sha256": "756ad61b158da66f242e0b235e8dc2d25bab70a5566dee1197f48abafa61f786",
+      "revision": 2,
+      "format": 7
+    },
+    "reloop-mixtour-pro.json": {
+      "sha256": "a61ead343a8d02dfecc5c997f467f117656e9b06644e24691f770d910820e241",
+      "revision": 1,
+      "format": 7
+    },
+    "reloop-mixtour.json": {
+      "sha256": "d45dfd718f7ede24e4133d5dbd0cd748fe940eabf3f225e895db24fc0f50a499",
+      "revision": 1,
+      "format": 7
+    },
+    "reloop-ready.json": {
+      "sha256": "c35286f71453eddc5a2c990ee15810ac9072b023cd46487f98c50e003123316e",
+      "revision": 2,
+      "format": 7
+    },
     "reloop-terminal-mix-2-4.json": {
       "sha256": "f5fa5f6278c52b315622fb51aabfe1f2f4dc590413ad35d715c8778ff2777717",
       "revision": 7,
       "format": 7
     },
+    "roland-dj-202.json": {
+      "sha256": "53e09898ec8fe9268177082e8764052d5a8c21a0e3a7cf2d5a8a640188ed374d",
+      "revision": 1,
+      "format": 7
+    },
     "roland-dj-505.json": {
       "sha256": "3ceaf97494c795f5397b4d6db49a3b850051567ebf3f62fb2fa6138fc8a18eab",
       "revision": 8,
+      "format": 7
+    },
+    "roland-dj-707m.json": {
+      "sha256": "de6b8a9dc8c55867238a633d25800705fcb15e05c2aabdea5641a9556f9bb0ec",
+      "revision": 1,
+      "format": 7
+    },
+    "roland-dj-808.json": {
+      "sha256": "5cc90e102466b271350f45942efc21058d5f82054ddefec4a0df498a552087f1",
+      "revision": 1,
       "format": 7
     },
     "soundless-joymidi.json": {

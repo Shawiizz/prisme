@@ -1,0 +1,72 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
+  "name": "Denon LC6000 PRIME",
+  "ports": ["LC6000"],
+  "credits": "From the MIDI specification of the LC6000 PRIME by Denon DJ.",
+  "driver": "denon",
+  "jogSteps": 1024,
+  "sides": [{"name": "deck", "decks": [1, 2, 3, 4], "channel": 0}],
+  "lights": {"on": 127, "off": 1},
+  "deck": {
+    "shift": {"note": 26, "do": "shift", "label": "SHIFT"},
+    "play": {"note": 1, "do": "play", "label": "PLAY/PAUSE", "shift": "cue.play"},
+    "cue": {"note": 2, "do": "cue", "label": "CUE", "light": {"on": 127, "paused": {"blink": [127, 0], "ms": 500}}, "shift": "start"},
+    "track-previous": {"note": 5, "do": "start.keep", "label": "TRACK SKIP |<<"},
+    "track-next": {"note": 6, "do": ["library.next", "library.load{deck}"], "label": "TRACK SKIP >>|"},
+    "jump-back": {"note": 3, "do": "jump.back", "label": "BEAT JUMP <<", "shift": "size.halve"},
+    "jump-forward": {"note": 4, "do": "jump.forward", "label": "BEAT JUMP >>", "shift": "size.double"},
+    "censor": {"note": 7, "do": "censor", "label": "CENSOR", "shift": "reverse"},
+    "loop-in": {"note": 8, "do": "loop.in", "label": "LOOP IN", "shift": "loop.in.adjust"},
+    "loop-out": {"note": 9, "do": "loop.out", "label": "LOOP OUT", "shift": "loop.out.adjust"},
+    "loop-size": {"cc": 3, "left": "loop.halve", "right": "loop.double", "encoding": "relative", "label": "AUTO LOOP", "shift": {"left": "loop.move.back", "right": "loop.move.forward", "encoding": "relative"}},
+    "loop": {"note": 10, "do": "loop.size", "shift": "reloop"},
+    "back": {"note": 16, "do": "library.left", "label": "BACK"},
+    "forward": {"note": 17, "do": "library.right", "label": "FWD"},
+    "select": {"cc": 6, "do": "library.browse", "encoding": "relative", "label": "SELECT", "shift": {"do": "library.lists", "encoding": "relative"}},
+    "select-press": {"note": 18, "do": "library.load{deck}", "double": "library.double{deck}", "shift": "library.list.open"},
+    "vinyl": {"note": 19, "do": "jog.scratch", "label": "VINYL", "shift": "deck.next"},
+    "sync": {"note": 20, "do": "sync", "label": "SYNC", "shift": "sync.off"},
+    "master": {"note": 21, "do": "sync.leader", "label": "MASTER"},
+    "key-lock": {"note": 22, "do": "keylock", "label": "KEY LOCK", "shift": "key.sync"},
+    "slip": {"note": 23, "do": "slip", "label": "SLIP"},
+    "bend-down": {"note": 24, "do": "bend.down", "label": "PITCH BEND -", "shift": "tempoRange.previous"},
+    "bend-up": {"note": 25, "do": "bend.up", "label": "PITCH BEND +", "shift": "tempoRange"},
+    "tempo": {"cc": 8, "do": "pitch", "fine": 40, "label": "PITCH"},
+    "tempo-slower": {"note": 41, "shows": "tempo.slower"},
+    "tempo-zero": {"note": 42, "shows": "tempo.zero"},
+    "tempo-faster": {"note": 43, "shows": "tempo.faster"},
+    "jog-touch": {"note": 40, "do": "jog.touch"},
+    "jog": {"cc": 54, "do": "jog", "encoding": "relative", "shift": {"do": "jog.search", "encoding": "relative"}},
+    "needle": {"cc": 64, "do": "position", "label": "NEEDLE DROP"},
+    "mode-hot-cue": {"note": 27, "do": ["page.cues", "pads.cues"], "label": "HOT CUE"},
+    "mode-roll": {"note": 28, "do": ["page.roll", "pads.roll"], "label": "ROLL"},
+    "mode-slicer": {"note": 29, "do": ["page.slicer", "pads.slice"], "label": "SLICER"},
+    "mode-loop": {"note": 30, "do": ["page.loops", "pads.loops"], "label": "LOOP"},
+    "parameter-left": {"note": 68, "label": "PARAMETER ◀"},
+    "parameter-right": {"note": 69, "label": "PARAMETER ▶"},
+    "pads": {"note": [32, 33, 34, 35, 36, 37, 38, 39], "light": {"off": 0}}
+  },
+  "pages": {
+    "pads": {
+      "cues": [{"do": "hotcue1", "shift": "hotcue1.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue2", "shift": "hotcue2.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue3", "shift": "hotcue3.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue4", "shift": "hotcue4.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue5", "shift": "hotcue5.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue6", "shift": "hotcue6.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue7", "shift": "hotcue7.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue8", "shift": "hotcue8.delete", "light": {"on": 63, "off": 0}}],
+      "cues2": [{"do": "hotcue9", "shift": "hotcue9.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue10", "shift": "hotcue10.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue11", "shift": "hotcue11.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue12", "shift": "hotcue12.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue13", "shift": "hotcue13.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue14", "shift": "hotcue14.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue15", "shift": "hotcue15.delete", "light": {"on": 63, "off": 0}}, {"do": "hotcue16", "shift": "hotcue16.delete", "light": {"on": 63, "off": 0}}],
+      "loops": [{"do": "loop.0.25", "light": {"on": 12, "off": 4}}, {"do": "loop.0.5", "light": {"on": 12, "off": 4}}, {"do": "loop.1", "light": {"on": 12, "off": 4}}, {"do": "loop.2", "light": {"on": 12, "off": 4}}, {"do": "loop.4", "light": {"on": 12, "off": 4}}, {"do": "loop.8", "light": {"on": 12, "off": 4}}, {"do": "loop.16", "light": {"on": 12, "off": 4}}, {"do": "loop.32", "light": {"on": 12, "off": 4}}],
+      "roll": [{"do": "roll.0.0625", "light": {"on": 15, "off": 5}}, {"do": "roll.0.125", "light": {"on": 15, "off": 5}}, {"do": "roll.0.25", "light": {"on": 15, "off": 5}}, {"do": "roll.0.5", "light": {"on": 15, "off": 5}}, {"do": "roll.1", "light": {"on": 15, "off": 5}}, {"do": "roll.2", "light": {"on": 15, "off": 5}}, {"do": "roll.4", "light": {"on": 15, "off": 5}}, {"do": "roll.8", "light": {"on": 15, "off": 5}}],
+      "slicer": [{"do": "slice1", "light": {"on": 56, "off": 20}}, {"do": "slice2", "light": {"on": 56, "off": 20}}, {"do": "slice3", "light": {"on": 56, "off": 20}}, {"do": "slice4", "light": {"on": 56, "off": 20}}, {"do": "slice5", "light": {"on": 56, "off": 20}}, {"do": "slice6", "light": {"on": 56, "off": 20}}, {"do": "slice7", "light": {"on": 56, "off": 20}}, {"do": "slice8", "light": {"on": 56, "off": 20}}]
+    },
+    "parameter-left": {
+      "cues": [null],
+      "cues2": ["page.cues"],
+      "loops": ["loop.move.back"],
+      "roll": ["jump.back"],
+      "slicer": ["jump.back"]
+    },
+    "parameter-right": {
+      "cues": ["page.cues2"],
+      "cues2": [null],
+      "loops": ["loop.move.forward"],
+      "roll": ["jump.forward"],
+      "slicer": ["jump.forward"]
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
+  "name": "Reloop Mixtour",
+  "ports": ["Mixtour"],
+  "credits": "From the MIDI map of the Mixtour by Reloop, and the Reloop Mixtour mapping proposed to Mixxx by Rene, András and zfhrp (GPL-2.0-or-later).",
+  "driver": "reloop",
+  "channels": {"deck": [0, 1]},
+  "sides": [{"name": "left", "decks": [1]}, {"name": "right", "decks": [2]}],
+  "deck": {
+    "play": {"note": 12, "do": "play", "label": "PLAY"},
+    "play-shifted": {"note": 75, "do": "cue.play", "shows": "play"},
+    "cue": {"note": 11, "do": "cue", "light": {"on": 127, "paused": {"blink": [127, 0], "ms": 500}}, "label": "CUE"},
+    "cue-shifted": {"note": 74, "do": "start", "shows": "cue", "light": {"on": 127, "paused": {"blink": [127, 0], "ms": 500}}},
+    "sync": {"note": 10, "do": "sync", "label": "SYNC"},
+    "sync-shifted": {"note": 73, "do": "loop.double"},
+    "loop": {"note": 9, "do": "loop.size", "label": "LOOP"},
+    "loop-shifted": {"note": 72, "do": "loop.halve"},
+    "hot-cues": {"note": [13, 14, 15, 16]},
+    "hot-cues-delete": {"note": [76, 77, 78, 79]},
+    "gain": {"cc": 0, "do": "trim", "label": "GAIN"},
+    "gain-shifted": {"cc": 64, "do": "trim"},
+    "eq-high": {"cc": 1, "do": "eq.high", "label": "HIGH"},
+    "eq-high-shifted": {"cc": 65, "do": "eq.high"},
+    "eq-mid": {"cc": 2, "do": "eq.mid", "label": "MID"},
+    "eq-mid-shifted": {"cc": 66, "do": "eq.mid"},
+    "eq-low": {"cc": 3, "do": "eq.low", "label": "LOW"},
+    "eq-low-shifted": {"cc": 67, "do": "eq.low"},
+    "filter": {"cc": 4, "do": "filter", "label": "FILTER"},
+    "filter-shifted": {"cc": 68, "do": "filter"},
+    "volume": {"cc": 5, "do": "volume"},
+    "volume-shifted": {"cc": 69, "do": "volume"},
+    "fx": {"note": 1, "do": "fx", "label": "FX"},
+    "fx-shifted": {"note": 65, "do": "fx.next", "shows": "fx"},
+    "filter-light": {"note": 0, "shows": "fx"},
+    "load": {"note": 2, "do": "library.load{deck}", "double": "library.double{deck}", "label": "LOAD"},
+    "load-shifted": {"note": 66, "do": "eject"},
+    "headphones": {"note": 3, "do": "headphones", "label": "CUE"},
+    "headphones-shifted": {"note": 67, "do": "headphones.solo"},
+    "seek": {"cc": 9, "left": "jump.back", "right": "jump.forward", "encoding": "relative"},
+    "seek-shifted": {"cc": 73, "do": "jog.search", "encoding": "relative"},
+    "fader-start": {"note": 20, "positions": {"1-127": "cue.play"}},
+    "fader-stop": {"note": 19, "positions": {"1-127": "cue.stop"}},
+    "meter": {"note": 17, "meter": {"of": "deck", "scale": "vu", "max": 127}}
+  },
+  "controls": {
+    "shift": {"note": 6, "do": "shift", "label": "SHIFT"},
+    "browse": {"cc": 7, "do": "library.browse", "encoding": "relative", "label": "TRAX"},
+    "browse-shifted": {"cc": 71, "do": "library.lists", "encoding": "relative"},
+    "browse-press": {"note": 7, "do": "library.go"},
+    "browse-press-shifted": {"note": 70, "do": "library.list.open"},
+    "back": {"note": 8, "do": "library.left", "label": "BACK"},
+    "back-shifted": {"note": 71, "do": "general.view"},
+    "headphones-mix": {"cc": 6, "do": "mixer.cueMix", "label": "CUE MIX"},
+    "headphones-mix-shifted": {"cc": 70, "do": "mixer.cueMix"},
+    "crossfader": {"cc": 8, "do": "mixer.crossfader"},
+    "crossfader-shifted": {"cc": 72, "do": "mixer.crossfader"},
+    "main": {"cc": 0, "channel": 4, "do": "mixer.main", "label": "MASTER"},
+    "headphones-level": {"cc": 1, "channel": 4, "do": "mixer.headphones", "label": "HEADPHONE VOL"},
+    "meter-left": {"note": 18, "meter": {"of": "main.left", "scale": "vu", "max": 127}},
+    "meter-right": {"note": 18, "channel": 1, "meter": {"of": "main.right", "scale": "vu", "max": 127}}
+  },
+  "pages": {
+    "hot-cues": {
+      "cues": [{"do": "hotcue1", "light": {"on": 43}}, {"do": "hotcue2", "light": {"on": 43}}, {"do": "hotcue3", "light": {"on": 43}}, {"do": "hotcue4", "light": {"on": 43}}]
+    },
+    "hot-cues-delete": {
+      "cues": [{"do": "hotcue1.delete", "shows": "hotcue1", "light": {"on": 43}}, {"do": "hotcue2.delete", "shows": "hotcue2", "light": {"on": 43}}, {"do": "hotcue3.delete", "shows": "hotcue3", "light": {"on": 43}}, {"do": "hotcue4.delete", "shows": "hotcue4", "light": {"on": 43}}]
+    }
+  }
+}

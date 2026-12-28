@@ -1,0 +1,110 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Shawiizz/prisme/main/apps/prisme-desktop/controllers/profile.schema.json",
+  "name": "Numark Mixtrack Go",
+  "ports": ["Mixtrack Go"],
+  "credits": "From the Numark Mixtrack Go mapping proposed to Mixxx by josefveiga (GPL-2.0-or-later).",
+  "driver": "numark",
+  "jogSteps": 242,
+  "channels": {"deck": [0, 1], "pads": [4, 5]},
+  "sides": [{"name": "left", "decks": [1]}, {"name": "right", "decks": [2]}],
+  "lights": {"on": 127, "off": 1},
+  "deck": {
+    "play": {"note": 0, "do": "play", "label": "PLAY"},
+    "cue": {"note": 1, "do": "cue", "light": {"on": 127, "off": 1, "paused": {"blink": [127, 1], "ms": 500}}, "label": "CUE"},
+    "sync": {"note": 2, "do": "sync", "label": "SYNC"},
+    "jog": {"cc": 6, "do": "jog", "encoding": "relative"},
+    "jog-touch": {"note": 80, "do": "jog.touch"},
+    "acapella": {"note": 70, "do": ["drums", "bass", "melody"], "shows": "drums", "light": {"on": 1, "off": 127}, "label": "ACAPELLA"},
+    "instrumental": {"note": 72, "do": "instrumental", "label": "INSTRUMENTAL"},
+    "headphones": {"note": 27, "do": "headphones", "label": "CUE"},
+    "play-shifted": {"note": 4, "do": "cue.play", "shows": "play"},
+    "cue-shifted": {"note": 5, "do": "start", "shows": "cue", "light": {"on": 127, "off": 1, "paused": {"blink": [127, 1], "ms": 500}}},
+    "sync-shifted": {"note": 3, "do": "tempo.reset"},
+    "headphones-shifted": {"note": 84, "do": "headphones.solo"},
+    "jog-shifted": {"cc": 43, "do": "jog.search", "encoding": "relative"},
+    "acapella-shifted": {"note": 71, "do": "vocals"},
+    "instrumental-shifted": {"note": 73, "do": "drums"},
+    "tempo": {"cc": 9, "do": "pitch", "fine": 41},
+    "volume": {"cc": 22, "do": "volume", "label": "LEVEL"},
+    "pad-mode": {"note": 0, "channel": "pads", "label": "MODE"},
+    "mode-light1": {"note": 1, "channel": "pads"},
+    "mode-light2": {"note": 2, "channel": "pads"},
+    "mode-light3": {"note": 3, "channel": "pads"},
+    "mode-light4": {"note": 4, "channel": "pads"},
+    "pads": {"note": [20, 21, 22, 23], "channel": "pads"},
+    "pads-shifted": {"note": [28, 29, 30, 31], "channel": "pads"}
+  },
+  "controls": {
+    "load1": {"note": 2, "channel": 15, "do": "library.load1", "double": "library.double1", "label": "LOAD"},
+    "load2": {"note": 3, "channel": 15, "do": "library.load2", "double": "library.double2", "label": "LOAD"},
+    "browse": {"cc": 0, "channel": 15, "do": "library.browse", "encoding": "relative", "label": "BROWSE"},
+    "browse-press": {"note": 7, "channel": 15, "do": "library.go"},
+    "crossfader": {"cc": 8, "channel": 15, "do": "mixer.crossfader"},
+    "main": {"cc": 10, "channel": 15, "do": "mixer.main", "label": "MAIN"},
+    "headphones-level": {"cc": 12, "channel": 15, "do": "mixer.headphones", "label": "CUE LEVEL"},
+    "browse-shifted": {"cc": 1, "channel": 15, "do": "library.lists", "encoding": "relative"},
+    "filter1": {"cc": 26, "label": "FILTER/LOW"},
+    "filter2": {"cc": 26, "channel": 1, "label": "FILTER/LOW"},
+    "filter-low": {"note": 72, "channel": 15, "do": "page.low", "toggle": true},
+    "vinyl": {"note": 73, "channel": 15, "do": ["deck1.jog.scratch", "deck2.jog.scratch"]}
+  },
+  "pages": {
+    "filter1": {
+      "filter": ["deck1.filter"],
+      "low": ["deck1.eq.low"]
+    },
+    "filter2": {
+      "filter": ["deck2.filter"],
+      "low": ["deck2.eq.low"]
+    },
+    "pads": {
+      "cues": [{"do": "hotcue1"}, {"do": "hotcue2"}, {"do": "hotcue3"}, {"do": "hotcue4"}],
+      "loops": ["loop.1", "loop.2", "loop.4", "loop.8"],
+      "fx": ["padfx1", "padfx2", "padfx3", "padfx4"],
+      "sampler": [{"do": "sample1", "light": {"off": 1, "loaded": 127, "playing": {"blink": [127, 1], "ms": 250}}}, {"do": "sample2", "light": {"off": 1, "loaded": 127, "playing": {"blink": [127, 1], "ms": 250}}}, {"do": "sample3", "light": {"off": 1, "loaded": 127, "playing": {"blink": [127, 1], "ms": 250}}}, {"do": "sample4", "light": {"off": 1, "loaded": 127, "playing": {"blink": [127, 1], "ms": 250}}}],
+      "stems": ["drums", "bass", "melody", "vocals"]
+    },
+    "pads-shifted": {
+      "cues": [{"do": "hotcue1.delete", "shows": "hotcue1"}, {"do": "hotcue2.delete", "shows": "hotcue2"}, {"do": "hotcue3.delete", "shows": "hotcue3"}, {"do": "hotcue4.delete", "shows": "hotcue4"}],
+      "loops": ["roll.0.5", "roll.1", "roll.2", "roll.4"],
+      "fx": ["padfx5", "padfx6", "padfx7", "padfx8"],
+      "sampler": [{"do": "sample1.stop", "shows": "sample1"}, {"do": "sample2.stop", "shows": "sample2"}, {"do": "sample3.stop", "shows": "sample3"}, {"do": "sample4.stop", "shows": "sample4"}],
+      "stems": ["drums", "bass", "melody", "vocals"]
+    },
+    "pad-mode": {
+      "cues": [{"do": ["page.loops", "pads.loops"]}],
+      "loops": [{"do": ["page.fx", "pads.fx"]}],
+      "fx": [{"do": ["page.sampler", "pads.sampler"]}],
+      "sampler": [{"do": ["page.stems"]}],
+      "stems": [{"do": ["page.cues", "pads.cues"]}]
+    },
+    "mode-light1": {
+      "cues": [{"shows": "page.cues"}],
+      "loops": [null],
+      "fx": [null],
+      "sampler": [null],
+      "stems": [null]
+    },
+    "mode-light2": {
+      "cues": [null],
+      "loops": [{"shows": "page.loops"}],
+      "fx": [{"shows": "page.fx"}],
+      "sampler": [null],
+      "stems": [null]
+    },
+    "mode-light3": {
+      "cues": [null],
+      "loops": [null],
+      "fx": [{"shows": "page.fx"}],
+      "sampler": [{"shows": "page.sampler"}],
+      "stems": [null]
+    },
+    "mode-light4": {
+      "cues": [null],
+      "loops": [null],
+      "fx": [null],
+      "sampler": [null],
+      "stems": [{"shows": "page.stems"}]
+    }
+  }
+}
