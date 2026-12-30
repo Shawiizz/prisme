@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, effect, inject, input, viewChild } from '@angular/core';
 import { OVERVIEW_POINTS, OverviewService } from '../../core/services/overview.service';
-import { fitToDevicePixels, forgetCanvas } from '../device-pixels';
+import { drawOnceLaidOut, fitToDevicePixels, forgetCanvas } from '../device-pixels';
 import { palette, paletteVersion } from '../palette';
 import { OVERVIEW_PEAK } from '../wave-bands';
 import { Silhouettes } from '../wave-blend';
@@ -33,7 +33,7 @@ export class MiniWave {
       const canvas = this.canvas().nativeElement;
       const overview = this.overview();
       paletteVersion();
-      this.draw(canvas, overview);
+      drawOnceLaidOut(canvas, () => this.draw(canvas, overview));
       onCleanup(() => forgetCanvas(canvas));
     });
     effect(() => {

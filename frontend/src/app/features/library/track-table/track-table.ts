@@ -6,6 +6,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   input,
@@ -35,7 +36,12 @@ import { KeyboardService } from '../../../core/keyboard/keyboard.service';
 import { Dismiss, overlay } from '../../../shared/overlay';
 import { lastName, parentOf, shortPath } from '../../../core/folders';
 import { Popover, popoverAbove, popoverAtPointer } from '../../../shared/popover';
-import type { LibraryRow, LibraryView, SortColumn } from '../../../core/models/backend';
+import type {
+  LibraryRow,
+  LibraryView,
+  LibraryWindow,
+  SortColumn,
+} from '../../../core/models/backend';
 
 const STARS = [1, 2, 3, 4, 5];
 /** Rows asked for beyond those in view, above and below: a quick scroll shows no gap... */
@@ -43,6 +49,8 @@ const OVERSCAN = 30;
 /** ...asked again only once the view comes this near the edge of those held: the rows are
  * not drawn again at each row scrolled. */
 const REFILL = 10;
+/** Once the rows in view are drawn, those of the overscan drawn a frame, each way. */
+const ROWS_A_FRAME = 2;
 /** How far past an edge of the list the pointer drawing a frame scrolls it each frame, for
  * each px past it. */
 const SCROLL_RATE = 0.3;
@@ -92,13 +100,31 @@ export class TrackTable {
     first: Math.floor(this.scrollTop() / rowHeight()),
     count: Math.ceil(this.viewHeight() / rowHeight()) + 1,
   }));
+  /** How many of the rows held are drawn beyond those in view, each way: none at first when most are
+   * new (the list in another order), as drawing them all at once stops the screen. */
+  private readonly beyond = linkedSignal<LibraryWindow, number>({
+    source: this.library.window,
+    computation: (now, before) => {
+      if (!before) return 0;
+      const held = new Set(before.source.rows.map((row) => this.rowKey(row)));
+      const fresh = now.rows.filter((row) => !held.has(this.rowKey(row))).length;
+      return fresh > now.rows.length / 2 ? 0 : before.value;
+    },
+  });
   protected readonly shown = computed(() => {
-    const { first, rows } = this.library.window();
+    const held = this.library.window();
     const count = this.library.count();
+    let [from, to] = [held.first, held.first + held.rows.length];
+    const beyond = this.beyond();
+    if (beyond < Infinity) {
+      const seen = this.inView();
+      from = Math.min(Math.max(from, seen.first - beyond), to);
+      to = Math.max(Math.min(to, seen.first + seen.count + beyond), from);
+    }
     return {
-      rows,
-      before: first * rowHeight(),
-      after: Math.max(0, count - first - rows.length) * rowHeight(),
+      rows: held.rows.slice(from - held.first, to - held.first),
+      before: from * rowHeight(),
+      after: Math.max(0, count - to) * rowHeight(),
     };
   });
   protected readonly deckIndexes = this.engine.deckIndexes;
@@ -198,6 +224,15 @@ export class TrackTable {
         () => void this.library.viewport(Math.max(0, first - OVERSCAN), count + 2 * OVERSCAN),
       );
     });
+    effect((onCleanup) => {
+      const beyond = this.beyond();
+      if (beyond === Infinity) return;
+      const whole = this.shown().rows.length === this.library.window().rows.length;
+      const next = requestAnimationFrame(() =>
+        this.beyond.set(whole ? Infinity : beyond + ROWS_A_FRAME),
+      );
+      onCleanup(() => cancelAnimationFrame(next));
+    });
     // the cursor moved in the list (a key, a controller): its row brought into view
     let before: LibraryView | null = null;
     effect(() => {
@@ -205,6 +240,18 @@ export class TrackTable {
       const moved = cursorMoved(before, view);
       before = view;
       if (moved && view?.cursor != null) untracked(() => this.scrollTo(view.cursor!));
+    });
+    effect(() => {
+      const top = this.scrollTop();
+      const bottom = top + this.viewHeight();
+      this.library.sight(Math.floor(top / rowHeight()), Math.ceil(bottom / rowHeight()));
+    });
+    // another list shown: from its first row
+    let source = this.library.source();
+    effect(() => {
+      const now = this.library.source();
+      if (now !== source) this.table().nativeElement.scrollTop = 0;
+      source = now;
     });
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => {
@@ -222,6 +269,8 @@ export class TrackTable {
       const resized = new ResizeObserver(measure);
       resized.observe(table);
       destroyRef.onDestroy(() => resized.disconnect());
+      const cursor = this.library.view()?.cursor;
+      if (cursor != null) this.scrollTo(cursor);
     });
   }
 

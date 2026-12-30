@@ -34,6 +34,23 @@ function estimated(element: Element): { width: number; height: number } {
   };
 }
 
+/** Has `redraw` draw `canvas` once the browser has laid the page out, before it paints it, and
+ * again whenever its size changes. Many canvases that come at once cost one layout, where the
+ * size `fitToDevicePixels` estimates for each lays the page out again. */
+export function drawOnceLaidOut(canvas: HTMLCanvasElement, redraw: () => void) {
+  redraws.set(canvas, redraw);
+  follow(canvas);
+}
+
+function follow(canvas: HTMLCanvasElement) {
+  try {
+    observing().observe(canvas, { box: 'device-pixel-content-box' });
+  } catch {
+    // a browser without that box: its changes of size are followed all the same
+    observing().observe(canvas);
+  }
+}
+
 /** Sets the backing store of `canvas` to its size in device pixels and returns it; the size
  * is estimated until the browser first reports it. Once the size changes, `redraw` draws the
  * canvas again before the frame is painted. */
@@ -43,12 +60,7 @@ export function fitToDevicePixels(
 ): { width: number; height: number } {
   let size = sizes.get(canvas);
   if (!size) {
-    try {
-      observing().observe(canvas, { box: 'device-pixel-content-box' });
-    } catch {
-      // a browser without that box: its changes of size are followed all the same
-      observing().observe(canvas);
-    }
+    follow(canvas);
     size = estimated(canvas);
     sizes.set(canvas, size);
     redraws.set(canvas, redraw);
