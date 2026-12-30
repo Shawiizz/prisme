@@ -4125,6 +4125,10 @@
           ],
           "description": "Its action held down a while."
         },
+        "inUnit": {
+          "description": "A knob the controller applies itself to what plays on its own sound card (HEADPHONES MIX,\nMASTER LEVEL): it drives its action only while that plays elsewhere.",
+          "type": "boolean"
+        },
         "invert": {
           "type": "boolean"
         },

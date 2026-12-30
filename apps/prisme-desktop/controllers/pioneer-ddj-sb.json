@@ -101,6 +101,9 @@
   },
   "controls": {
     "crossfader": {"cc": 31, "channel": 6, "fine": 63, "do": "mixer.crossfader"},
+    "headphones-mix": {"cc": 5, "channel": 6, "do": "mixer.cueMix", "fine": 37, "inUnit": true, "label": "HEADPHONES MIX"},
+    "headphones-level": {"cc": 7, "channel": 6, "do": "mixer.headphones", "fine": 39, "inUnit": true, "label": "HEADPHONES LEVEL"},
+    "master-level": {"cc": 9, "channel": 6, "do": "mixer.main", "fine": 41, "inUnit": true, "label": "MASTER LEVEL"},
     "filter1": {"cc": 23, "channel": 6, "fine": 55, "do": "deck1.filter", "shift": "deck1.trim"},
     "filter2": {"cc": 24, "channel": 6, "fine": 56, "do": "deck2.filter", "shift": "deck2.trim"},
     "browse": {"cc": 64, "channel": 6, "encoding": "relative", "do": "library.browse"},

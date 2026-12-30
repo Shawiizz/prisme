@@ -4,7 +4,7 @@ use crate::device::{Device, DeviceKey, Known, Setup};
 use crate::ports::{Cable, ControlPart, Refusal, Sink, Source};
 use crate::usual::Met;
 use prisme_audio_io::Backend;
-use prisme_control::Wires;
+use prisme_control::{Plays, Wires};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -81,7 +81,21 @@ impl Rig {
             }
             _ => None,
         });
-        Wires::new(driven, own().any(|cable| cable.to == Sink::Mixer))
+        let mixer = own().any(|cable| cable.to == Sink::Mixer);
+        let mut wires = Wires::new(driven, mixer);
+        wires.plays = self.plays_on(controller);
+        wires
+    }
+
+    /// What plays on the sound card of `controller`.
+    fn plays_on(&self, controller: &DeviceKey) -> Plays {
+        let of = |known: &&Known| known.controller.as_ref().is_some_and(|c| c.key == *controller);
+        let Some(card) = self.known.iter().find(of).map(|known| &known.key) else { return Plays::default() };
+        let plays = |source: Source| {
+            let there = |to: &Sink| matches!(to, Sink::Output { device, .. } if device == card);
+            self.cables.iter().any(|c| c.from == source && there(&c.to))
+        };
+        Plays { master: plays(Source::Master), headphones: plays(Source::Headphones) }
     }
 
     /// Whether the DJ's own mixer mixes: decks are on outputs of their own, and neither the master
@@ -248,6 +262,20 @@ mod tests {
         assert_eq!(wires("flx4", 2), Wires::new([(0, 0)], true), "deck C is not in use");
         assert_eq!(wires("sb2", 4), Wires::new([(1, 0)], true));
         assert_eq!(wires("dv1", 4), Wires::default());
+    }
+
+    #[test]
+    fn a_controller_is_told_what_plays_on_its_own_card() {
+        let mut rig = rig([
+            (mixer_of("flx4"), Sink::Mixer),
+            (Source::Master, out("speakers", 0)),
+            (Source::Headphones, out("flx4", 2)),
+        ]);
+        rig.observe(&[controller("flx4", 4), card("speakers", 0, 2)]);
+        let plays = |rig: &Rig| rig.wires_of(&DeviceKey::new("flx4"), 2).plays;
+        assert_eq!(plays(&rig), Plays { master: false, headphones: true });
+        rig.connect(Source::Master, out("flx4", 0), 2).unwrap();
+        assert_eq!(plays(&rig), Plays { master: true, headphones: true });
     }
 
     #[test]

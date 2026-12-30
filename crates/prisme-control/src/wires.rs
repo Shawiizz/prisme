@@ -6,7 +6,7 @@ use crate::id::{SourceId, TargetId};
 use crate::mapping::{Chord, Hold, ProfileControl};
 use crate::model::{Meter, Model, Output, ProfileLight};
 use crate::source::Source;
-use crate::target::{LibraryAction, Target, UnitAction, UnitOn, MAX_DECKS};
+use crate::target::{LibraryAction, MixerAction, Target, UnitAction, UnitOn, MAX_DECKS};
 
 /// What a controller is wired to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -18,6 +18,15 @@ pub struct Wires {
     along: [[bool; MAX_DECKS]; MAX_DECKS],
     /// What it has for no deck drives Prisme.
     pub mixer: bool,
+    /// What plays on its own sound card.
+    pub plays: Plays,
+}
+
+/// What plays on a controller's own sound card.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Plays {
+    pub master: bool,
+    pub headphones: bool,
 }
 
 impl Wires {
@@ -26,6 +35,7 @@ impl Wires {
         decks: [Some(0), Some(1), Some(2), Some(3)],
         along: [[false; MAX_DECKS]; MAX_DECKS],
         mixer: true,
+        plays: Plays { master: false, headphones: false },
     };
 
     /// Each of its own decks on those `driven` gives it, by their places.
@@ -39,6 +49,16 @@ impl Wires {
             }
         }
         wires
+    }
+
+    /// Whether the controller itself sets the level or the mix `target` sets, of what plays on its
+    /// own sound card.
+    fn set_in_unit(&self, target: &Target) -> bool {
+        match target {
+            Target::Mixer(MixerAction::Main) => self.plays.master,
+            Target::Mixer(MixerAction::CueMix | MixerAction::Headphones) => self.plays.headphones,
+            _ => false,
+        }
     }
 
     /// What `target`, driven through the wires, drives along with it: the same on each other deck its
@@ -77,6 +97,9 @@ impl Wires {
     }
 
     fn control(&self, control: &ProfileControl) -> Option<ProfileControl> {
+        if control.in_unit && control.target.target().is_some_and(|target| self.set_in_unit(target)) {
+            return None;
+        }
         let one = |id: &Option<TargetId>| id.as_ref().and_then(|id| self.id(id));
         let hold = |hold: &Option<Hold>| {
             hold.as_ref().and_then(|h| Some(Hold { target: self.id(&h.target)?, ..h.clone() }))
@@ -245,6 +268,19 @@ mod tests {
         assert_eq!(driven(&mixer), ["mixer.crossfader", "shift", "teleport"]);
         assert_eq!((mixer.lights.len(), mixer.meters.len(), mixer.outputs.len()), (1, 1, 1));
         assert_eq!(driven(&model().wired(&Wires::default())), ["shift", "teleport"]);
+    }
+
+    #[test]
+    fn a_knob_the_controller_applies_itself_drives_prisme_while_the_sound_plays_elsewhere() {
+        let targets = ["mixer.cueMix", "mixer.headphones", "mixer.main"];
+        let knob = |target| ProfileControl { in_unit: true, ..control(1, target) };
+        let sent = control(2, "mixer.cueMix");
+        let controls = targets.map(knob).into_iter().chain([sent]).collect();
+        let model = Model { controls, ..testing::model("", &[], &[]) };
+        let wires = |master, headphones| Wires { plays: Plays { master, headphones }, ..Wires::STRAIGHT };
+        assert_eq!(driven(&model.wired(&wires(false, false))).len(), 4);
+        assert_eq!(driven(&model.wired(&wires(true, false)))[..2], targets[..2]);
+        assert_eq!(driven(&model.wired(&wires(false, true))), ["mixer.main", "mixer.cueMix"]);
     }
 
     #[test]

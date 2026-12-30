@@ -183,6 +183,8 @@
     "deck2-sample8": {"note": 55, "channel": 9, "do": "deck2.sample8", "light": {"loaded": 127, "playing": {"blink": [127, 0], "ms": 200}}},
     "deck2-sample8-stop": {"note": 55, "channel": 10, "do": "deck2.sample8.stop"},
     "mixer-crossfader": {"cc": 31, "channel": 6, "do": "mixer.crossfader", "fine": 63},
+    "headphones-level": {"cc": 13, "channel": 6, "do": "mixer.headphones", "fine": 45, "inUnit": true, "label": "HEADPHONES LEVEL"},
+    "master-level": {"cc": 8, "channel": 6, "do": "mixer.main", "fine": 40, "inUnit": true, "label": "MASTER LEVEL"},
     "mixer-cueMix": {"note": 99, "channel": 6, "do": "mixer.cueMix", "set": [0, 1]},
     "mode-decks-3-4": {"note": 0, "channel": 6},
     "light-deck1-sync": {"note": 120},

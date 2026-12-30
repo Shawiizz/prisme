@@ -497,6 +497,11 @@ export type ControllerMapping = {
    */
   once?: boolean;
   /**
+   * A knob the controller applies itself to what plays on its own sound card: it drives its
+   * action only while that plays elsewhere.
+   */
+  inUnit?: boolean;
+  /**
    * Its light's values by the colour of its action (a hot cue's, `"#ff0000": 5`): the
    * nearest colour's.
    */

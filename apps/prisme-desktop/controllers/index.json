@@ -701,9 +701,9 @@
       "format": 7
     },
     "pioneer-ddj-400.json": {
-      "sha256": "f6f5e341d798e226c04516c566a5dd69fadf0fb27a454833ce101284d98884a1",
-      "revision": 10,
-      "format": 7
+      "sha256": "2d636a591754840ea4e18d152de6934a61579dda5670eb84cec10857acd364e2",
+      "revision": 11,
+      "format": 8
     },
     "pioneer-ddj-800.json": {
       "sha256": "68af2244334dd9b218bb65170f085c12fe0ef0b145ab12703239513432a5cf29",
@@ -716,14 +716,14 @@
       "format": 7
     },
     "pioneer-ddj-flx2.json": {
-      "sha256": "69300aa85d026c49cd0f38b92a51ef971ca919ba8153de6024816ef161134479",
-      "revision": 7,
-      "format": 7
+      "sha256": "bb25e83a601cf8a7d9dc49fe73c14950d2742beddce2b888299a4a8847b4f488",
+      "revision": 8,
+      "format": 8
     },
     "pioneer-ddj-flx4.json": {
-      "sha256": "9dcb6e46356932d97185fb0a5b0333a7d3933b60bb14103b59838625e4cc2a27",
-      "revision": 11,
-      "format": 7
+      "sha256": "272d02ee93a83eff2c47d8a711e8f07b053bf35758ebcde8eb2047820e74a055",
+      "revision": 12,
+      "format": 8
     },
     "pioneer-ddj-flx6.json": {
       "sha256": "be3949c2e039dbaebe32f194c542b0f58cb6af4a096c55531506b9b72a912de6",
@@ -731,9 +731,9 @@
       "format": 7
     },
     "pioneer-ddj-rb.json": {
-      "sha256": "8c6d7c76b57b8864e734c9f3c35d5df61c7ed2500141e8b1f35fcbecdc0dd950",
-      "revision": 1,
-      "format": 7
+      "sha256": "83cd27f87bd33d5fd47bc6449810ab0f8b6aea3ce4d5b0941066603132db4a61",
+      "revision": 2,
+      "format": 8
     },
     "pioneer-ddj-rev1.json": {
       "sha256": "c7444b86db2ef12102dfc0c928cfc4125de9b1fc4e02f4bb8d7a062cdbbf8312",
@@ -761,19 +761,19 @@
       "format": 7
     },
     "pioneer-ddj-rz.json": {
-      "sha256": "fc67c9dd4170f6d3b266a7eb0c9f6f7ee77c0ee473f84c5f8923f1ccefb0c388",
-      "revision": 1,
-      "format": 7
+      "sha256": "c48eeff7c999334c0e6894ea7e5ca47d621c2706d32417c1192b576e349e52aa",
+      "revision": 2,
+      "format": 8
     },
     "pioneer-ddj-sb.json": {
-      "sha256": "c93fd41e63ed193eec92ad4db5867fa21559b800456aac9a519ff37b901ae710",
-      "revision": 8,
-      "format": 7
+      "sha256": "60dc516e2724a5328f33cfc6a22c1aeb03997d66e2412226b38b2808e85b832b",
+      "revision": 9,
+      "format": 8
     },
     "pioneer-ddj-sb2.json": {
-      "sha256": "107c7688cf5d0b35c451100a5a707904ddef04c40269ccdd1d3460da4c41ec38",
-      "revision": 12,
-      "format": 7
+      "sha256": "49a3d1d30bf2ce0b31cc59ea49d7729db62a41d02f717346bf58ba4949a5d953",
+      "revision": 13,
+      "format": 8
     },
     "pioneer-ddj-sb3.json": {
       "sha256": "fed6a9e6c1e59fcbad0bcfa28e2961b2e35c413edcb7f1b43babb9ea330630b2",
@@ -811,9 +811,9 @@
       "format": 7
     },
     "pioneer-ddj-sz.json": {
-      "sha256": "5ec139c17a79ce895a72f3e24176f6bb592da3848decb9b23ff6c4d8a7320af6",
-      "revision": 1,
-      "format": 7
+      "sha256": "cde9631ba2bdc815b6e80c5e0705ea90f0fe079f101316a0be7dcf9b278c9e64",
+      "revision": 2,
+      "format": 8
     },
     "pioneer-ddj-sz2.json": {
       "sha256": "8dab0c15f1298724c03c8d138e51b21ad741f8a405e64b1bc8461528934ad9a3",
@@ -821,14 +821,14 @@
       "format": 7
     },
     "pioneer-ddj-wego3.json": {
-      "sha256": "0c7d7834831801ab01700253fa2ccaf66c27bfe500c3563d5d227c326e6c3d0f",
-      "revision": 1,
-      "format": 7
+      "sha256": "56cba440c45519982015b7d75cb0226c2b8a6d37cf1f209124399302a3786885",
+      "revision": 2,
+      "format": 8
     },
     "pioneer-ddj-wego4.json": {
-      "sha256": "cb4798a32fd4c36d01b43c8c7e024af11390199957fb60ea490b7b7edadd4726",
-      "revision": 1,
-      "format": 7
+      "sha256": "3e60fd4c58fa6b053ba5d4a52a0c34a6f17273c0376a318b8c0d1df49466e973",
+      "revision": 2,
+      "format": 8
     },
     "pioneer-ddj-xp1.json": {
       "sha256": "5e8cad346ae5b1db1a170d4a07cc259bd77ff78d7cfa1bd929f8201b31fe63b0",
@@ -866,9 +866,9 @@
       "format": 7
     },
     "pioneer-xdj-rx.json": {
-      "sha256": "a033181e23362e5d3d2e1f56f30f3356baea77baaf1ae4d257c99ee01dfa2a69",
-      "revision": 1,
-      "format": 7
+      "sha256": "828fae49773093496201552ab255bab9459a2f9fcafd64d10fc97c8617ac91c2",
+      "revision": 2,
+      "format": 8
     },
     "pioneer-xdj-rx2.json": {
       "sha256": "29360eafc7bd9ce3c15685a426f03dbad6db8ffe26b42bc8eb524e28cad25d3a",

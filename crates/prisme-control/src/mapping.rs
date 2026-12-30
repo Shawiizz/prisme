@@ -272,6 +272,10 @@ pub struct ProfileControl {
     /// first mode.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub once: bool,
+    /// A knob the controller applies itself to what plays on its own sound card: it drives its
+    /// action only while that plays elsewhere.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub in_unit: bool,
     /// Its light's values by the colour of its action (a hot cue's, `"#ff0000": 5`): the
     /// nearest colour's.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -319,6 +323,7 @@ impl Default for ProfileControl {
             latch: false,
             held: false,
             once: false,
+            in_unit: false,
             palette: BTreeMap::new(),
             unlit: false,
         }

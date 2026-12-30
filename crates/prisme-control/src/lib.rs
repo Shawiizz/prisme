@@ -52,4 +52,4 @@ pub use target::{
     LibraryAction, MixerAction, MixerSwitch, Owner, SampleAction, Side, StemPart, Target, Turn, UnitAction,
     UnitOn, Unknown, CUTS, FX_KNOBS, FX_SLOTS, HOT_CUES, MAX_DECKS, ROLLS, SAMPLE_SLOTS, SLICES,
 };
-pub use wires::Wires;
+pub use wires::{Plays, Wires};

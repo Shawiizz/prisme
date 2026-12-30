@@ -71,6 +71,7 @@
     "fx2-jog3": {"cc": 6, "fine": 38, "do": "deck2.fx.knob3", "channel": 5},
     "fx2-jog3-shifted": {"cc": 22, "fine": 54, "do": "deck2.fx.knob3", "channel": 5},
     "crossfader": {"cc": 31, "fine": 63, "do": "mixer.crossfader", "channel": 6},
+    "headphones-mix": {"cc": 1, "channel": 6, "do": "mixer.cueMix", "fine": 33, "inUnit": true, "label": "HEADPHONES MIX"},
     "browse": {"cc": 64, "do": "library.browse", "encoding": "relative", "channel": 6},
     "browse-shifted": {"cc": 100, "do": "library.lists", "encoding": "relative", "channel": 6},
     "browse-press": {"note": 65, "do": "library.focus", "channel": 6},

@@ -58,6 +58,7 @@
     "fx2-3": {"note": 69, "do": "deck2.padfx8", "channel": 5, "label": "FX3"},
     "fx2-3-shifted": {"note": 79, "do": "deck2.padfx24", "channel": 5},
     "crossfader": {"cc": 31, "fine": 63, "do": "mixer.crossfader", "channel": 6},
+    "headphones-mix": {"cc": 1, "channel": 6, "do": "mixer.cueMix", "fine": 33, "inUnit": true, "label": "HEADPHONES MIX"},
     "browse": {"cc": 64, "do": "library.browse", "encoding": "relative", "channel": 6},
     "browse-shifted": {"cc": 100, "do": "library.lists", "encoding": "relative", "channel": 6},
     "browse-press": {"note": 65, "do": "library.focus", "channel": 6},

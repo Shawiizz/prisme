@@ -68,6 +68,8 @@
     "load1-shifted": {"note": 88, "channel": 6, "do": "library.sort.bpm"},
     "load2-shifted": {"note": 89, "channel": 6, "do": "library.sort.artist"},
     "crossfader": {"cc": 31, "channel": 6, "do": "mixer.crossfader", "fine": 63},
+    "headphones-level": {"cc": 13, "channel": 6, "do": "mixer.headphones", "fine": 45, "inUnit": true, "label": "HEADPHONES LEVEL"},
+    "master-level": {"cc": 8, "channel": 6, "do": "mixer.main", "fine": 40, "inUnit": true, "label": "MASTER LEVEL"},
     "color1": {"cc": 23, "channel": 6, "do": "deck1.filter", "fine": 55, "label": "FILTER"},
     "color2": {"cc": 24, "channel": 6, "do": "deck2.filter", "fine": 56, "label": "FILTER"},
     "master-cue": {"note": 91, "channel": 6, "do": "mixer.cueMix", "set": [0, 0.5], "label": "MASTER CUE"},

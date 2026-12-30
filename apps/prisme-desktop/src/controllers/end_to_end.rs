@@ -15,7 +15,7 @@ use prisme_actions::view::LoopEdge;
 use prisme_control::hid::{self, HidInfo};
 use prisme_control::StemPart;
 use prisme_engine::{ChannelSet, OutputRouting, MAX_DECKS};
-use prisme_rig::{Access, ControlPart, DeviceKey, Sink, Source as From};
+use prisme_rig::{Access, ControlPart, DeviceKey, Known, Sink, Source as From, Span};
 use prisme_session::JsonFile;
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -1050,6 +1050,60 @@ fn a_controller_drives_the_decks_its_cables_go_to_and_nothing_without_them() {
     wire(&|rig| rig.cables.clear());
     flx4.tap(FLX4_PLAY);
     assert_eq!(plays(), [true, true], "cut");
+}
+
+#[test]
+fn a_flx4_s_headphones_and_master_knobs_drive_prisme_while_the_sound_plays_on_the_computer() {
+    let flx4 = Midi::unwired(FLX4);
+    let bench = &flx4.bench;
+    *lock(&flx4.controllers.plugged) = vec![FLX4.to_owned()];
+    flx4.controllers.show(&bench.state);
+    let key = DeviceKey::new("ddj-flx4");
+    let controller = lock(&bench.state.rig_controllers)[0].controller.clone();
+    let its_card = Known {
+        key: key.clone(),
+        name: FLX4.into(),
+        card: None,
+        computer: false,
+        controller: Some(controller),
+    };
+    let plays_on = |source: From, device: &DeviceKey| {
+        let to = Sink::Output { device: device.clone(), span: Span::pair(0) };
+        bench.state.edit_rig(|rig| {
+            rig.known = vec![its_card.clone()];
+            rig.connect(source.clone(), to.clone(), 2).unwrap();
+        });
+        flx4.controllers.follow_cables(bench, &bench.state);
+    };
+    cable_all(&flx4);
+    // MASTER LEVEL, HEADPHONES MIX and HEADPHONES LEVEL, to the bottom from the top
+    let turn = || {
+        for number in [8, 12, 13] {
+            for at in [127, 0] {
+                for half in [number, number + 32] {
+                    flx4.send(&[0xb6, half, at]);
+                }
+            }
+        }
+        bench.state.preferences.read(|p| [p.mixer.main_gain, p.mixer.cue_mix, p.mixer.headphone_gain])
+    };
+    let put_back = || {
+        bench.state.update_preferences(|p| {
+            (p.mixer.main_gain, p.mixer.cue_mix, p.mixer.headphone_gain) = (0.5, 0.5, 0.5);
+        });
+    };
+    let speakers = DeviceKey::new("speakers");
+    for source in [From::Master, From::Headphones] {
+        plays_on(source, &speakers);
+    }
+    put_back();
+    assert_eq!(turn(), [0.0, 0.0, 0.0]);
+    plays_on(From::Headphones, &key);
+    put_back();
+    assert_eq!(turn(), [0.0, 0.5, 0.5], "the FLX4 mixes its own headphones");
+    plays_on(From::Master, &key);
+    put_back();
+    assert_eq!(turn(), [0.5, 0.5, 0.5]);
 }
 
 #[test]

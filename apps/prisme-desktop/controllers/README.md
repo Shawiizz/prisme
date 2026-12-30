@@ -111,6 +111,7 @@ later revision in the index then. `cargo run -p prisme-control --example compile
 | `set` | A key putting a fader's action, or several, at a position (`0.5`, lit while it stands there), or at each of two in turn (`[0, 1]`, lit at the second). |
 | `latch` | A key driving an action while held, latched: a press holds it, the next lets it go. |
 | `held`, `once` | A page key showing its page while held, or for one press of a control of the page. |
+| `inUnit` | A knob the controller applies itself to what plays on its own sound card (HEADPHONES MIX, MASTER LEVEL): it drives its action only while that plays elsewhere. |
 | `toggle` | A page key pressed on its own page goes back to the first; lit while its page shows. |
 | `light` | Its values by state (see Lights). |
 | `shows` | The action whose state its light shows, in place of its own; a control with only `shows` is a light alone. |
@@ -256,7 +257,8 @@ skin's panels, the meters twinkling under Auto DJ.
   wheel, blinking faster until pressed again. A loop of four beats is 4 BEAT/EXIT on the DDJ-FLX4, IN
   held for a second on the DDJ-400, which sends it as a key of its own.
 - SYNC held for a second comes as a key of its own: the deck leads the others.
-- HEADPHONES MIX, HEADPHONES LEVEL and MASTER LEVEL are the controller's own.
+- HEADPHONES MIX, HEADPHONES LEVEL and MASTER LEVEL are the controller's own (`inUnit`): they drive
+  Prisme only while the headphones, or the master, play elsewhere than on its sound card.
 
 ## Native Instruments Traktor Kontrol S4 MK2
 

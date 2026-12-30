@@ -229,6 +229,7 @@ impl Key {
             latch: binding.latch,
             held: binding.held,
             once: binding.once,
+            in_unit: binding.in_unit,
             light: binding.light.clone(),
             ..Key::default()
         };
@@ -373,6 +374,10 @@ pub struct Key {
     /// A page key showing its page for one press of a pad.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub once: bool,
+    /// A knob the controller applies itself to what plays on its own sound card (HEADPHONES MIX,
+    /// MASTER LEVEL): it drives its action only while that plays elsewhere.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub in_unit: bool,
     /// A page key pressed while its page shows: back to the first page.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub toggle: bool,
@@ -1015,6 +1020,7 @@ impl<'b> Binder<'b> {
                 latch: key.latch,
                 held: key.held,
                 once: key.once,
+                in_unit: key.in_unit,
                 ..base.clone()
             });
         }
