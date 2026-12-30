@@ -87,19 +87,32 @@ impl Browser {
         self.changed();
     }
 
-    /// The cursor moved by `steps` rows shown, held at the ends, to the first if it is on none;
-    /// the rows picked let go.
+    /// The cursor moved by `steps` rows shown from where the DJ sees it, held at the ends, to the
+    /// first row on the screen if it is not there; the rows picked let go.
     pub fn move_cursor(&mut self, steps: i64) {
         self.picked.clear();
         self.anchor = None;
         if let Some(last) = self.shown.len().checked_sub(1) {
-            let at = match self.cursor_at {
+            let at = match self.knob_at() {
                 Some(at) => (at as i64 + steps).clamp(0, last as i64) as usize,
-                None => 0,
+                None => self.sight.map_or(0, |sight| sight.first.min(last)),
             };
             self.set_cursor(Some(self.rows()[self.shown[at] as usize]));
         }
         self.changed();
+    }
+
+    /// Where the knob goes on from: the cursor; its place on the screen if its row left it by
+    /// itself (its track played goes last, the rows are ranked again).
+    fn knob_at(&self) -> Option<usize> {
+        // a cursor the screen has not followed yet is on its way there
+        match self.sight.filter(|sight| sight.cursor_moves == self.cursor_moves) {
+            Some(sight) => {
+                let on_screen = |at: &usize| sight.holds(*at);
+                self.cursor_at.filter(on_screen).or(self.cursor_seen_at.filter(on_screen))
+            }
+            None => self.cursor_at,
+        }
     }
 
     /// The cursor put on `entry`, nothing picked (where it goes after the rows it was on left).
@@ -129,7 +142,7 @@ impl Browser {
     /// it is: the first track shown (or none to go to), or the first list.
     pub fn knob_at_first(&self) -> bool {
         match self.focus {
-            Focus::Tracks => self.shown.is_empty() || self.cursor_at == Some(0),
+            Focus::Tracks => self.shown.is_empty() || self.knob_at() == Some(0),
             Focus::Lists => self.pointed == Shelf::Prepare,
         }
     }

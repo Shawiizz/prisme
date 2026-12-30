@@ -263,6 +263,11 @@ export class PhoneLibrary {
       frame = requestAnimationFrame(() => void this.library.viewport(first, count));
     });
     destroyed.onDestroy(() => cancelAnimationFrame(frame));
+    effect(() => {
+      const top = this.scrollTop() - this.folders().length * ROW_PX;
+      const end = Math.ceil((top + this.viewHeight()) / ROW_PX);
+      this.library.sight(Math.max(0, Math.floor(top / ROW_PX)), end);
+    });
   }
 
   /** The keyboard of the phone comes over the lower half of the screen: the list rises. */

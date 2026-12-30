@@ -229,6 +229,38 @@ fn rows_are_picked_alone_added_or_by_range_and_the_cursor_moves_through_those_sh
 }
 
 #[test]
+fn a_knob_goes_on_from_what_the_dj_sees() {
+    let mut browser = folder();
+    browser.set_sight(2, 2, browser.cursor_moves());
+    browser.move_cursor(1);
+    assert_eq!(browser.cursor_index(), Some(2), "the first row on the screen");
+    browser.move_cursor(1);
+    assert_eq!(browser.cursor_index(), Some(3), "a step more before the screen followed");
+    browser.set_sight(0, 2, browser.cursor_moves());
+    browser.move_cursor(-1);
+    assert_eq!(browser.cursor_index(), Some(0), "the list scrolled away from the cursor");
+    browser.set_sight(1, 3, browser.cursor_moves() - 1);
+    browser.move_cursor(1);
+    assert_eq!(browser.cursor_index(), Some(1), "a sight told before the cursor moved");
+}
+
+#[test]
+fn a_track_played_that_goes_last_takes_the_knob_nowhere() {
+    let mut browser = folder();
+    let mix = MixReference { bpm: Some(128.0), key: None, path: None, range: 0.08, key_lock: true };
+    browser.sort_by(Column::Mix, Some(mix));
+    let last = browser.count() - 1;
+    let played = titles(&mut browser)[0].clone();
+    browser.select_span(0, 0);
+    browser.set_sight(0, 2, browser.cursor_moves());
+    browser.set_tonight(["C:/Music/a.mp3"]);
+    assert_eq!((played.as_str(), browser.cursor_index()), ("Strobe", Some(last)));
+    assert!(browser.knob_at_first(), "where it was on the screen");
+    browser.move_cursor(1);
+    assert_eq!(browser.cursor_index(), Some(1));
+}
+
+#[test]
 fn the_cursor_moves_with_a_gesture_not_when_rows_before_it_move() {
     let mut browser = folder();
     let cafe = entry(&browser, "c.mp3");

@@ -86,6 +86,21 @@ pub struct Row<'a> {
     pub near: bool,
 }
 
+/// The rows on the screen: `count` from the `first`, once it followed the cursor to where it was
+/// after `cursor_moves`.
+#[derive(Debug, Clone, Copy)]
+struct Sight {
+    first: usize,
+    count: usize,
+    cursor_moves: u64,
+}
+
+impl Sight {
+    fn holds(&self, row: usize) -> bool {
+        (self.first..self.first + self.count).contains(&row)
+    }
+}
+
 #[derive(Default)]
 pub struct Browser {
     catalogue: Catalogue,
@@ -125,6 +140,10 @@ pub struct Browser {
     cursor_at: Option<usize>,
     /// Moved each time the cursor goes to another row.
     cursor_moves: u64,
+    /// What the DJ sees of the rows shown, once the interface told it.
+    sight: Option<Sight>,
+    /// Where the cursor was among the rows shown when the DJ last put it or saw it.
+    cursor_seen_at: Option<usize>,
     /// Moved each time another list is shown, or the list is searched, sorted or scoped.
     listed: u64,
     picked: HashSet<Entry>,
@@ -310,8 +329,7 @@ impl Browser {
             self.sort = Sort { column: Column::Title, descending: false };
         }
         self.resort();
-        self.listed += 1;
-        self.changed();
+        self.list_changed();
     }
 
     /// The list shown read again, `rows`: searched, sorted and picked as it was.
@@ -389,8 +407,7 @@ impl Browser {
         self.filter = text.to_owned();
         self.words = search_words(text);
         self.refind();
-        self.listed += 1;
-        self.changed();
+        self.list_changed();
     }
 
     /// Searches the list browsed, or the whole library.
@@ -401,8 +418,7 @@ impl Browser {
         self.scope = scope;
         self.library = if self.whole_library() { self.analysed() } else { Vec::new() };
         self.resort();
-        self.listed += 1;
-        self.changed();
+        self.list_changed();
     }
 
     pub fn compare_with(&mut self, deck: usize) {
@@ -423,6 +439,16 @@ impl Browser {
         if self.window != (first, count) {
             self.window = (first, count);
             self.seq += 1;
+        }
+    }
+
+    /// The rows on the screen: `count` from the `first`, once it followed the cursor to where it was
+    /// after `cursor_moves`.
+    pub fn set_sight(&mut self, first: usize, count: usize, cursor_moves: u64) {
+        let sight = Sight { first, count, cursor_moves };
+        self.sight = (count > 0).then_some(sight);
+        if cursor_moves == self.cursor_moves {
+            self.cursor_seen_at = self.cursor_at.filter(|&at| sight.holds(at)).or(self.cursor_seen_at);
         }
     }
 
@@ -487,6 +513,13 @@ impl Browser {
         self.cursor_at = self.cursor.and_then(|cursor| self.index_of(cursor));
         self.revision += 1;
         self.seq += 1;
+    }
+
+    /// Other rows are shown, or the same in another order the DJ asked for.
+    fn list_changed(&mut self) {
+        self.listed += 1;
+        self.cursor_seen_at = None;
+        self.changed();
     }
 
     fn lists_changed(&mut self) {

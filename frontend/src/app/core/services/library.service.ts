@@ -30,6 +30,8 @@ import type {
   TrackSource,
 } from '../models/backend';
 
+/** How long the list and the cursor rest before what the DJ sees is told (ms). */
+const SIGHT_AFTER_MS = 80;
 const NO_WINDOW: LibraryWindow = { seq: -1, first: 0, rows: [] };
 const UNSORTED: LibrarySort = { column: 'title', descending: false };
 
@@ -90,6 +92,7 @@ export class LibraryService {
   readonly scope = computed<SearchScope>(() => this.view()?.scope ?? 'list');
   readonly sort = computed(() => this.view()?.sort ?? UNSORTED);
   readonly count = computed(() => this.view()?.count ?? 0);
+  private readonly cursorMoves = computed(() => this.view()?.cursorMoves ?? 0);
   /** Moves each time a list is shown, searched, sorted or scoped, the same one again too. */
   readonly listed = computed(() => this.view()?.listed ?? 0);
   /** Whether the list has an order of its own (shown in a `#` column). */
@@ -114,6 +117,8 @@ export class LibraryService {
   readonly currentFolder = computed(() => this.view()?.folder ?? null);
   /** The folders whose folders or tracks changed on the disk, as last told. */
   readonly changedFolders = signal<readonly string[]>([]);
+
+  private sightTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     effect(() => {
@@ -198,6 +203,18 @@ export class LibraryService {
     const asked = performance.timeOrigin + performance.now();
     const window = await invoke<LibraryWindow>('library_viewport', { first, count, asked });
     if (window.seq > this.window().seq) this.window.set(window);
+  }
+
+  /** The rows from `first` to before `end` are on the screen: told once the list and the cursor
+   * rest, a controller's knob goes on from there. */
+  sight(first: number, end: number) {
+    clearTimeout(this.sightTimer);
+    const cursorMoves = this.cursorMoves();
+    const count = Math.max(0, end - first);
+    this.sightTimer = setTimeout(
+      () => void invoke('library_sight', { first, count, cursorMoves }),
+      SIGHT_AFTER_MS,
+    );
   }
 
   /** Loads `path` (played at `playedAtMs`, in a set) on `deck`, the cursor put on its row if it

@@ -42,8 +42,7 @@ impl Browser {
             self.mix = mix;
         }
         self.resort();
-        self.listed += 1;
-        self.changed();
+        self.list_changed();
     }
 
     /// The deck the rows are ranked against as it sounds now, while they are sorted by `Mix`

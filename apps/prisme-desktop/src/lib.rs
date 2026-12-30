@@ -471,6 +471,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         commands::library::library_sort,
         commands::library::library_up,
         commands::library::library_viewport,
+        commands::library::library_sight,
         commands::library::remove_from_library,
         commands::library::remove_from_list,
         commands::library::rescan_library,

@@ -64,6 +64,22 @@ describe('LibraryService', () => {
     expect(library.window()).toBe(told);
   });
 
+  it('tells the rows on the screen once the list and the cursor rest', async () => {
+    vi.useFakeTimers();
+    const told: unknown[] = [];
+    mockBackend((command, args) => {
+      if (command === 'library_sight') told.push(args);
+    });
+    const library = TestBed.inject(LibraryService);
+    library['take']({ ...view(1, ''), cursorMoves: 4 });
+    library.sight(10, 30);
+    library.sight(12, 32);
+    expect(told).toEqual([]);
+    vi.runAllTimers();
+    expect(told).toEqual([{ first: 12, count: 20, cursorMoves: 4 }]);
+    vi.useRealTimers();
+  });
+
   it('puts the cursor on the row it loads', async () => {
     const calls: [string, unknown][] = [];
     mockBackend((command, args) => {

@@ -151,6 +151,13 @@ pub fn library_viewport(
     browse::shown(&state, Library::window)
 }
 
+/// The rows on the screen, `count` from the `first`, once it followed the cursor to where it was
+/// after `cursor_moves`: a knob goes on from what the DJ sees.
+#[tauri::command(async)]
+pub fn library_sight(state: State<'_, AppState>, first: usize, count: usize, cursor_moves: u64) {
+    lock(&state.library).browser.set_sight(first, count, cursor_moves);
+}
+
 /// What the menu of the tracks at `paths` (else of those selected) can do with them.
 #[tauri::command]
 pub async fn library_menu(
