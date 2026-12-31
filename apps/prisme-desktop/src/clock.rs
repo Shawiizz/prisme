@@ -239,7 +239,9 @@ impl Clock {
         app.state::<StatusStream>().tell(&app.state(), view, told, rows_moved, || {
             let mut status = StatusDto::of(view, stream, meters.read(&view.status, now_s));
             status.mix_in_s = app.state::<AutoDj>().mix_in_s(&view.status);
+            let apart = app.state::<Controllers>().tempo_faders_apart(&app.state::<Actions>(), view);
             for (deck, shown) in status.decks.iter_mut().enumerate() {
+                shown.tempo_fader_apart = apart[deck];
                 shown.separating = around.decks[deck].as_deref().and_then(|path| stems.separating(path));
             }
             status

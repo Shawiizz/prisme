@@ -993,6 +993,29 @@ fn a_fader_telling_where_it_stands_starts_no_deck() {
 }
 
 #[test]
+fn a_tempo_fader_away_from_its_deck_s_tempo_is_told_until_it_is_brought_there() {
+    let flx4 = Midi::plugged(FLX4);
+    let bench = &flx4.bench;
+    let apart = || flx4.controllers.tempo_faders_apart(&bench.actions, &bench.view());
+    bench.load(0, 60.0, None);
+    assert_eq!(apart(), [None; MAX_DECKS], "not told where it stands");
+    flx4.tap(FLX4_PLAY);
+    flx4.tempo_fader(0, 64, 100);
+    assert_eq!(apart(), [None; MAX_DECKS], "it drives it");
+
+    let tempo = bench.view().decks[0].pitch;
+    crate::actions::deck::set_tempo_range(&bench.state, Some(0), 1.0).unwrap();
+    let place = apart()[0].expect("the tempo is nearer the middle in a wider range");
+    assert!((place - 100.0 / 127.0).abs() < 0.01, "{place}");
+    flx4.tempo_fader(0, 100, 80);
+    assert!(apart()[0].is_some_and(|at| at < place), "it goes with the fader");
+    assert_eq!(bench.view().decks[0].pitch, tempo);
+    flx4.tempo_fader(0, 80, 64);
+    assert_eq!(apart(), [None; MAX_DECKS], "there");
+    assert!(bench.view().decks[0].pitch < tempo);
+}
+
+#[test]
 fn the_connections_know_what_there_is_to_wire_of_a_controller_plugged_in() {
     let flx4 = Midi::plugged(FLX4);
     *lock(&flx4.controllers.plugged) = vec![FLX4.to_owned()];

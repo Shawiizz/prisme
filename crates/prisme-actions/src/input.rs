@@ -159,6 +159,13 @@ impl Inputs {
         memory.is_none_or(|memory| memory.pickup.waits())
     }
 
+    /// Whether the control of `device` driving `target`, standing at `place`, has yet to be brought
+    /// to its setting, now at `position`, to drive it (see [`Pickup::apart`]).
+    pub fn apart(&self, device: &str, target: &Target, place: f32, position: f32) -> bool {
+        let memory = self.devices.get(device).and_then(|targets| targets.get(target));
+        memory.map_or_else(|| Pickup::default().apart(place, position), |m| m.pickup.apart(place, position))
+    }
+
     /// The action of `target` is being put at `value`, where the control of `device` stands: it
     /// no longer waits to be.
     pub fn put(&mut self, device: &str, target: &Target, value: f32) {

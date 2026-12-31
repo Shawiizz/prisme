@@ -37,6 +37,8 @@ export function deckTempo(deck: Signal<number>) {
   const target = computed(() => fader().matching);
   /** Where that rate is along the fader, within its range. */
   const targetAt = computed(() => fader().matchingAt);
+  /** Where its controller's own fader stands, while it has yet to be brought to the tempo. */
+  const apartAt = computed(() => status()?.tempoFaderApart ?? null);
   /** The target as read, to bring the turntable's pitch to. */
   const toMatch = computed(() => {
     const at = target();
@@ -53,6 +55,7 @@ export function deckTempo(deck: Signal<number>) {
     position,
     pitch,
     targetAt,
+    apartAt,
     toMatch,
   };
 }

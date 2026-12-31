@@ -748,6 +748,11 @@ export type DeckStatus = {
    */
   mode: DeckMode;
   tempo: TempoFader;
+  /**
+   * Where the tempo fader of its controller stands, while it has yet to be brought to the tempo
+   * to drive it.
+   */
+  tempoFaderApart: number | null;
   sync: SyncStatus;
   /**
    * Its loops, jumps and pads may move its track.

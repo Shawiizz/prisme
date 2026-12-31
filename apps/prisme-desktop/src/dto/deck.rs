@@ -314,6 +314,9 @@ pub struct DeckStatusDto {
     /// Who drives it.
     pub mode: screen::Drive,
     pub tempo: screen::TempoFader,
+    /// Where the tempo fader of its controller stands, while it has yet to be brought to the tempo
+    /// to drive it.
+    pub tempo_fader_apart: Option<f32>,
     pub sync: SyncDto,
     /// Its loops, jumps and pads may move its track.
     pub can_move: bool,
@@ -402,6 +405,7 @@ impl DeckStatusDto {
             ending: shown.ending,
             mode: shown.drive,
             tempo: shown.tempo,
+            tempo_fader_apart: None,
             sync: SyncDto { state: shown.sync, leader: d.sync.leader, key: shown.sync_key },
             can_move: shown.can_move,
             can_motor: shown.can_motor,

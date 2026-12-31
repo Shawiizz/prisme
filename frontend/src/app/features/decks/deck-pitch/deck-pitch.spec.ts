@@ -18,7 +18,7 @@ describe('DeckPitch', () => {
 
   /** The fader of deck A with its tempo as the backend shows it, what the backend is asked to
    * perform. */
-  function shown(tempo: Partial<TempoFader> = {}) {
+  function shown(tempo: Partial<TempoFader> = {}, tempoFaderApart: number | null = null) {
     const engine = TestBed.inject(EngineService);
     engine.decks.set([{ tempoRange: 0.08, vinylEnabled: false } as DeckSettings]);
     engine.status.set({
@@ -32,6 +32,7 @@ describe('DeckPitch', () => {
             matchingAt: null,
             ...tempo,
           },
+          tempoFaderApart,
         } as DeckStatus,
       ],
     } as EngineStatus);
@@ -86,6 +87,15 @@ describe('DeckPitch', () => {
     expect(fader.getAttribute('aria-disabled')).toBe('true');
     expect(fader.style.getPropertyValue('--at')).toBe('0.7');
     expect(performed).toEqual([]);
+  });
+
+  it('shows where the controller’s fader stands and the way to the tempo, until it is there', () => {
+    const mark = (at: number | null) =>
+      shown({ position: 0.5 }, at).element.querySelector<HTMLElement>('.apart');
+    expect(mark(null)).toBeNull();
+    expect(mark(0.2)?.style.getPropertyValue('--at')).toBe('0.2');
+    expect(mark(0.2)?.classList).toContain('above');
+    expect(mark(0.8)?.classList).not.toContain('above');
   });
 
   it('marks where to bring the turntable’s pitch, on a record', () => {

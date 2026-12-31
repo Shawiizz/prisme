@@ -3,12 +3,14 @@
 //! as soon as it can.
 
 use super::Controllers;
-use crate::actions::{Gesture, Host, Moved, Source};
+use crate::actions::{Actions, Gesture, Host, Moved, Source};
 use crate::state::lock;
 use prisme_actions::available::available;
 use prisme_actions::input::{stays, Input};
+use prisme_actions::position::position;
+use prisme_actions::screen::{shares_tempo, tempo_moved, TempoMoved};
 use prisme_actions::view::View;
-use prisme_control::Target;
+use prisme_control::{DeckAction, Target, MAX_DECKS};
 use tracing::info;
 
 impl Controllers {
@@ -40,5 +42,32 @@ impl Controllers {
                 host.perform(&target, Input::Stands(at), Source::Controller(moved.clone()), gesture);
             }
         }
+    }
+
+    /// Where the controllers' tempo faders stand, of the decks whose tempo none drives until it is
+    /// brought there: moved on the screen, or of another range since.
+    pub fn tempo_faders_apart(&self, actions: &Actions, view: &View) -> [Option<f32>; MAX_DECKS] {
+        // of decks in sync, each fader moves the tempo from where it is
+        let alone = |deck| {
+            deck < view.decks_in_use
+                && tempo_moved(view, deck) == TempoMoved::Own
+                && !shares_tempo(view, deck)
+        };
+        let is_tempo =
+            |target: &Target| matches!(*target, Target::Deck(deck, DeckAction::Pitch) if alone(deck));
+        let mut apart = [None; MAX_DECKS];
+        let mut driven = [false; MAX_DECKS];
+        for c in lock(&self.connections).iter() {
+            let (reader, mappings) = (lock(&self.reader), lock(&self.mappings));
+            for (target, place) in reader.standing_now(&mappings, &c.device, &c.wires, is_tempo) {
+                let (Some(deck), Some(at)) = (target.deck(), position(&target, view)) else { continue };
+                if actions.apart(&c.device, &target, place, at) {
+                    apart[deck] = Some(place);
+                } else {
+                    driven[deck] = true;
+                }
+            }
+        }
+        std::array::from_fn(|deck| apart[deck].filter(|_| !driven[deck]))
     }
 }

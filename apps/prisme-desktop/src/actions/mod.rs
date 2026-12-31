@@ -545,6 +545,12 @@ impl Actions {
         lock(&self.inputs).waits(device, target)
     }
 
+    /// Whether the control of `device` driving `target`, standing at `place`, has yet to be brought
+    /// to its setting, now at `position`, to drive it.
+    pub fn apart(&self, device: &str, target: &Target, place: f32, position: f32) -> bool {
+        lock(&self.inputs).apart(device, target, place, position)
+    }
+
     /// `target` is about to be put at `value`, where the control of `device` stands.
     pub fn put(&self, device: &str, target: &Target, value: f32) {
         lock(&self.inputs).put(device, target, value);

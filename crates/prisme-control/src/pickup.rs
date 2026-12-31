@@ -21,11 +21,22 @@ impl Pickup {
     /// `heard` or not.
     pub fn takes(&mut self, position: f32, current: f32, heard: bool) -> bool {
         let first = self.waits();
-        let held = self.given.is_some_and(|g| (g - current).abs() <= NEAR / 4.0);
+        let held = self.holds(current);
         let crossed = self.previous.is_some_and(|p| (p - current) * (position - current) <= 0.0);
         let takes = first && !heard || held || crossed || (position - current).abs() <= NEAR;
         *self = Self { previous: Some(position), given: takes.then_some(position), waits: first && !takes };
         takes
+    }
+
+    /// The control last gave its setting, still at `current`.
+    fn holds(&self, current: f32) -> bool {
+        self.given.is_some_and(|given| (given - current).abs() <= NEAR / 4.0)
+    }
+
+    /// Whether the control, standing at `position`, has yet to be brought to its setting, now at
+    /// `current`, to drive it.
+    pub fn apart(&self, position: f32, current: f32) -> bool {
+        !self.holds(current) && (position - current).abs() > NEAR
     }
 
     /// The control moved to `position` without driving its setting, which could not move: it is
@@ -100,6 +111,17 @@ mod tests {
         // the screen moved it to 0.9 meanwhile
         assert!(!pickup.takes(0.62, 0.9, true));
         assert!(pickup.takes(0.95, 0.9, true));
+    }
+
+    #[test]
+    fn a_control_is_apart_from_a_setting_changed_elsewhere_until_it_reaches_it() {
+        let mut pickup = Pickup::default();
+        assert!(pickup.apart(0.2, 0.5) && !pickup.apart(0.51, 0.5));
+        assert!(pickup.takes(0.8, 0.8, true));
+        assert!(!pickup.apart(0.9, 0.8), "it drives it");
+        assert!(pickup.apart(0.8, 0.52), "changed meanwhile");
+        assert!(!pickup.takes(0.7, 0.52, true) && pickup.apart(0.7, 0.52));
+        assert!(pickup.takes(0.5, 0.52, true) && !pickup.apart(0.5, 0.5));
     }
 
     #[test]

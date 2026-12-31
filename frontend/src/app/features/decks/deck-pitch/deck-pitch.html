@@ -1,4 +1,7 @@
 <i class="scale"></i>
+@if (apartAt() !== null) {
+  <i class="apart" [class.above]="apartAbove()" [style.--at]="apartAt()"></i>
+}
 <app-fader
   orientation="vertical"
   centered
@@ -11,7 +14,9 @@
   [title]="
     held()
       ? ('Tempo played, held by SYNC or by the record' | t)
-      : ('Tempo: down is faster · double-click: that of the track' | t)
+      : apartAt() === null
+        ? ('Tempo: down is faster · double-click: that of the track' | t)
+        : ('Bring the controller’s fader to this tempo: it sets it from there' | t)
   "
   (valueChange)="keys.moveTempo(deck(), 1 - $event)"
 />

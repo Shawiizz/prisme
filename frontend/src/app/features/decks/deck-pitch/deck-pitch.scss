@@ -27,6 +27,41 @@ app-fader {
     var(--mark) 0 100% / 100% 1px;
 }
 
+// where the controller's fader stands: the outline of a cap, an arrow in it to the tempo's
+.apart {
+  --cap: 12px;
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 11px);
+  top: calc((100% - var(--cap)) * var(--at));
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: var(--cap);
+  border: 1px solid var(--pr-text-3);
+  border-radius: var(--pr-radius-sm);
+  background: var(--pr-raise);
+  pointer-events: none;
+  // not for the moment a fader moved takes to reach the screen
+  animation: apart 120ms 120ms backwards;
+  &::before {
+    content: '';
+    width: 8px;
+    height: 5px;
+    background: var(--pr-light);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  &.above::before {
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+}
+
+@keyframes apart {
+  from {
+    opacity: 0;
+  }
+}
+
 // the rate to reach on the turntable: two arrows, one each side of the rail, pointing at it
 .notch {
   --cap: 12px;

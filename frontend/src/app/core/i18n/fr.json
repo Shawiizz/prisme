@@ -1177,6 +1177,7 @@
   "Tempo played, in BPM": "Tempo joué, en BPM",
   "Change from the track's own tempo, and the range of the fader": "Écart avec le tempo d'origine, et plage du fader",
   "Tempo played, held by SYNC or by the record": "Tempo joué, tenu par SYNC ou par le disque",
+  "Bring the controller’s fader to this tempo: it sets it from there": "Amenez le fader du contrôleur sur ce tempo : il le règle à partir de là",
   "Tempo: down is faster · double-click: that of the track": "Tempo : plus rapide vers le bas · double-clic : celui du morceau",
   "Page {n} of the pads": "Page {n} des pads",
   "Crossfader · double-click: the middle": "Crossfader · double-clic : au milieu",

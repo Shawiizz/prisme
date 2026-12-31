@@ -96,9 +96,8 @@ impl Reader {
 
     /// Where the controls of `device` stand, as they last told it, for the targets `wanted` that
     /// `mappings` has them drive by their place, and those `wires` drives along: a fader's position, 1
-    /// for a switch in its own. Read
-    /// with no shift held, in the modes the device begins in: a control does several things by
-    /// turns, and only the first of them is where it stands.
+    /// for a switch in its own. Read with no shift held, in the modes the device begins in: a control
+    /// does several things by turns, and only the first of them is where it stands.
     pub fn standing(
         &self,
         mappings: &Mappings,
@@ -107,19 +106,19 @@ impl Reader {
         wanted: impl Fn(&Target) -> bool,
     ) -> Vec<(Target, f32)> {
         let Some(reader) = self.devices.get(device) else { return Vec::new() };
-        let no_shift = Shifts::default();
-        let mut standing = Vec::new();
-        for mapping in mappings.of(device).filter(|m| !m.encoding.is_relative()) {
-            let Some((last, place)) = reader.place(mapping) else { continue };
-            let read = mappings.find(device, last, &no_shift, &reader.first_modes);
-            if read.is_some_and(|m| std::ptr::eq(m, mapping)) {
-                let targets =
-                    std::iter::once(&mapping.target).chain(&mapping.also).filter_map(|t| t.target());
-                let all = targets.flat_map(|t| std::iter::once(t.clone()).chain(wires.along(t)));
-                standing.extend(all.filter(|t| wanted(t)).map(|target| (target, place)));
-            }
-        }
-        standing
+        reader.standing(mappings, device, &reader.first_modes, wires, wanted)
+    }
+
+    /// [`Reader::standing`], in the modes the device is in: for what its controls drive now.
+    pub fn standing_now(
+        &self,
+        mappings: &Mappings,
+        device: &str,
+        wires: &Wires,
+        wanted: impl Fn(&Target) -> bool,
+    ) -> Vec<(Target, f32)> {
+        let Some(reader) = self.devices.get(device) else { return Vec::new() };
+        reader.standing(mappings, device, &reader.modes, wires, wanted)
     }
 
     /// `device` is gone: what was read of it no longer holds.
@@ -268,6 +267,30 @@ fn wide(coarse: u16, fine: u16) -> f32 {
 }
 
 impl DeviceReader {
+    /// See [`Reader::standing`]: in `modes`.
+    fn standing(
+        &self,
+        mappings: &Mappings,
+        device: &str,
+        modes: &Modes,
+        wires: &Wires,
+        wanted: impl Fn(&Target) -> bool,
+    ) -> Vec<(Target, f32)> {
+        let no_shift = Shifts::default();
+        let mut standing = Vec::new();
+        for mapping in mappings.of(device).filter(|m| !m.encoding.is_relative()) {
+            let Some((last, place)) = self.place(mapping) else { continue };
+            let read = mappings.find(device, last, &no_shift, modes);
+            if read.is_some_and(|m| std::ptr::eq(m, mapping)) {
+                let targets =
+                    std::iter::once(&mapping.target).chain(&mapping.also).filter_map(|t| t.target());
+                let all = targets.flat_map(|t| std::iter::once(t.clone()).chain(wires.along(t)));
+                standing.extend(all.filter(|t| wanted(t)).map(|target| (target, place)));
+            }
+        }
+        standing
+    }
+
     /// Where the control of `mapping`, read by its place, was last told to stand, and the message
     /// that ended telling it.
     fn place(&self, mapping: &ProfileControl) -> Option<(Event, f32)> {
