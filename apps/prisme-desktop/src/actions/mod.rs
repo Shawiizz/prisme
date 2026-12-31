@@ -551,6 +551,12 @@ impl Actions {
         lock(&self.inputs).apart(device, target, place, position)
     }
 
+    /// The control of `device` driving `target` in another layer moved to `value`, and drove
+    /// something else: it is brought to its setting again before it drives it.
+    pub fn moved_elsewhere(&self, device: &str, target: &Target, value: f32) {
+        lock(&self.inputs).lose(device, target, Input::Value(value));
+    }
+
     /// `target` is about to be put at `value`, where the control of `device` stands.
     pub fn put(&self, device: &str, target: &Target, value: f32) {
         lock(&self.inputs).put(device, target, value);

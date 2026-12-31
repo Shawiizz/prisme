@@ -2,6 +2,7 @@ use crate::id::TargetId;
 use crate::light::LightValues;
 use crate::message::{Control, Event};
 use crate::target::Target;
+use crate::wires::Wires;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -350,6 +351,17 @@ impl ProfileControl {
         self.sent_by(event.control) && self.on_value.is_none_or(|v| v == event.raw)
     }
 
+    /// Whether it is a fader or a knob read by where it stands, not a key, a switch nor an encoder.
+    pub(crate) fn is_placed(&self) -> bool {
+        !self.encoding.is_relative() && !self.control.is_key() && self.on_value.is_none()
+    }
+
+    /// The actions it drives, and those `wires` drives along.
+    pub(crate) fn driven<'a>(&'a self, wires: &'a Wires) -> impl Iterator<Item = Target> + 'a {
+        let targets = std::iter::once(&self.target).chain(&self.also).filter_map(|t| t.target());
+        targets.flat_map(|t| std::iter::once(t.clone()).chain(wires.along(t)))
+    }
+
     /// Its value of a position from 0 to 1.
     pub(crate) fn position(&self, value: f32) -> f32 {
         if self.invert {
@@ -452,6 +464,12 @@ impl Mappings {
         places.iter().map(|&at| &self.all[at])
     }
 
+    /// The mappings of `control` of `device`, in every layer and mode.
+    pub(crate) fn on(&self, device: &str, control: Control) -> impl Iterator<Item = &Mapping> {
+        let places = self.places.get(device).and_then(|p| p.by_control.get(&control));
+        places.into_iter().flatten().map(|&at| &self.all[at])
+    }
+
     /// Finds again where each controller's mappings are, after a change.
     fn place(&mut self) {
         self.places.clear();
@@ -469,10 +487,7 @@ impl Mappings {
     /// control without a second use keeps its first). Only the mappings of its control are
     /// looked at.
     pub fn find(&self, device: &str, event: Event, shifts: &Shifts, modes: &Modes) -> Option<&Mapping> {
-        let places = self.places.get(device)?.by_control.get(&event.control)?;
-        places
-            .iter()
-            .map(|&at| &self.all[at])
+        self.on(device, event.control)
             .filter(|m| m.applies(modes) && m.takes(event))
             .filter_map(|m| Some((shifts.rank(&m.shift)?, m)))
             .min_by_key(|&(rank, _)| rank)

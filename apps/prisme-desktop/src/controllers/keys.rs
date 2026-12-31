@@ -29,7 +29,13 @@ impl Controllers {
         at_s: f64,
     ) {
         let layer = || lock(&self.reader).layer_changes(device);
-        lock(&self.reader).tell(device, event);
+        if lock(&self.reader).tell(device, event) {
+            let wires = lock(&self.spread).get(device).copied().unwrap_or_default();
+            let elsewhere = lock(&self.reader).driven_elsewhere(&lock(&self.mappings), device, event, &wires);
+            for (target, place) in elsewhere {
+                host.actions().moved_elsewhere(device, &target, place);
+            }
+        }
         let before = layer();
         let routed = self.route(device, event, at_s);
         let relayered = layer() != before;

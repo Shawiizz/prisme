@@ -75,14 +75,40 @@ impl Seen<'_> {
 }
 
 impl Reader {
-    /// Keeps what `event` of `device` tells: where its control stands, if it is one that stays.
-    pub fn tell(&mut self, device: &str, event: Event) {
+    /// Keeps what `event` of `device` tells: where its control stands, if it is one that stays;
+    /// whether it moved.
+    pub fn tell(&mut self, device: &str, event: Event) -> bool {
         let reader = self.device(device);
-        if reader.told.insert(event.control, event.raw) == Some(event.raw) {
-            reader.still.insert(event.control);
-        } else {
+        let moved = reader.told.insert(event.control, event.raw) != Some(event.raw);
+        if moved {
             reader.still.remove(&event.control);
+        } else {
+            reader.still.insert(event.control);
         }
+        moved
+    }
+
+    /// What the control of `event` of `device` drives by its place in the other layers and modes, and
+    /// not in those it is read in now, with where it stands for each.
+    pub fn driven_elsewhere(
+        &self,
+        mappings: &Mappings,
+        device: &str,
+        event: Event,
+        wires: &Wires,
+    ) -> Vec<(Target, f32)> {
+        let Some(reader) = self.devices.get(device) else { return Vec::new() };
+        let now = mappings.find(device, event, &reader.shifts, &reader.modes);
+        let mut elsewhere = Vec::new();
+        for mapping in mappings.on(device, event.control).filter(|m| m.is_placed()) {
+            if now.is_some_and(|now| std::ptr::eq(now, mapping)) {
+                continue;
+            }
+            let Some((_, place)) = reader.place(mapping) else { continue };
+            let driven_now = |target: &Target| now.is_some_and(|now| now.driven(wires).any(|t| t == *target));
+            elsewhere.extend(mapping.driven(wires).filter(|t| !driven_now(t)).map(|target| (target, place)));
+        }
+        elsewhere
     }
 
     /// Whether `mapping`, a control of `device` that has a place, tells again the one it told last: it
@@ -282,10 +308,8 @@ impl DeviceReader {
             let Some((last, place)) = self.place(mapping) else { continue };
             let read = mappings.find(device, last, &no_shift, modes);
             if read.is_some_and(|m| std::ptr::eq(m, mapping)) {
-                let targets =
-                    std::iter::once(&mapping.target).chain(&mapping.also).filter_map(|t| t.target());
-                let all = targets.flat_map(|t| std::iter::once(t.clone()).chain(wires.along(t)));
-                standing.extend(all.filter(|t| wanted(t)).map(|target| (target, place)));
+                let driven = mapping.driven(wires).filter(|t| wanted(t));
+                standing.extend(driven.map(|target| (target, place)));
             }
         }
         standing

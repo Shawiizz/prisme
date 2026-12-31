@@ -454,6 +454,7 @@ const S4_SHIFT: u8 = 0x08;
 const S4_HOT_CUE_1: u8 = 0x80;
 const BROWSE_KEYS: usize = 0x0f;
 const S4_LOAD_A: u8 = 0x10;
+const S4_LAYER_C: u8 = 0x20;
 /// The left deck's tempo and volume faders, 12 bits.
 const S4_TEMPO: usize = 9;
 const S4_VOLUME: usize = 55;
@@ -1013,6 +1014,48 @@ fn a_tempo_fader_away_from_its_deck_s_tempo_is_told_until_it_is_brought_there() 
     flx4.tempo_fader(0, 80, 64);
     assert_eq!(apart(), [None; MAX_DECKS], "there");
     assert!(bench.view().decks[0].pitch < tempo);
+}
+
+#[test]
+fn a_fader_moved_for_another_deck_is_brought_back_to_the_tempo_before_it_moves_it() {
+    let mut s4 = S4::plugged();
+    let bench = s4.bench.clone();
+    let tempo = || bench.view().decks[0].pitch;
+    bench.load(0, 60.0, None);
+    s4.press(KEYS, S4_PLAY);
+    for at in (1000..=0x800).rev().step_by(40) {
+        s4.fader(S4_TEMPO, at);
+    }
+    let driven = tempo();
+    assert!(driven > 1.03, "{driven}");
+
+    s4.press(BROWSE_KEYS, S4_LAYER_C);
+    for at in (1000..=3000).step_by(40) {
+        s4.fader(S4_TEMPO, at);
+    }
+    s4.press(BROWSE_KEYS, S4_LAYER_C);
+    let apart = || s4.controllers.tempo_faders_apart(&bench.actions, &bench.view())[0];
+    assert!(apart().is_some(), "shown away from the tempo");
+    s4.fader(S4_TEMPO, 3010);
+    assert_eq!(tempo(), driven, "it did not jump");
+    for at in (900..=3000).rev().step_by(100) {
+        s4.fader(S4_TEMPO, at);
+    }
+    assert!(tempo() > driven, "brought back, it moves it");
+}
+
+#[test]
+fn a_fader_drives_its_deck_at_once_after_a_look_at_the_other() {
+    let mut s4 = S4::plugged();
+    let bench = s4.bench.clone();
+    bench.load(0, 60.0, None);
+    s4.press(KEYS, S4_PLAY);
+    s4.fader(S4_TEMPO, 2000);
+    s4.press(BROWSE_KEYS, S4_LAYER_C);
+    s4.press(BROWSE_KEYS, S4_LAYER_C);
+    let before = bench.view().decks[0].pitch;
+    s4.fader(S4_TEMPO, 1000);
+    assert!(bench.view().decks[0].pitch > before + 0.02, "not moved meanwhile, however fast");
 }
 
 #[test]

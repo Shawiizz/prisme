@@ -22,8 +22,9 @@ impl Pickup {
     pub fn takes(&mut self, position: f32, current: f32, heard: bool) -> bool {
         let first = self.waits();
         let held = self.holds(current);
-        let crossed = self.previous.is_some_and(|p| (p - current) * (position - current) <= 0.0);
-        let takes = first && !heard || held || crossed || (position - current).abs() <= NEAR;
+        let near = |position: f32| (position - current).abs() <= NEAR;
+        let reached = self.previous.is_some_and(|p| near(p) || (p - current) * (position - current) <= 0.0);
+        let takes = first && !heard || held || reached || near(position);
         *self = Self { previous: Some(position), given: takes.then_some(position), waits: first && !takes };
         takes
     }
@@ -39,8 +40,8 @@ impl Pickup {
         !self.holds(current) && (position - current).abs() > NEAR
     }
 
-    /// The control moved to `position` without driving its setting, which could not move: it is
-    /// picked up again before it is driven, or still waits to go where the control stands.
+    /// The control moved to `position` without driving its setting, which could not move, or driving
+    /// another by then: it is picked up again before it is driven, or still waits to go where the control stands.
     pub fn lose(&mut self, position: f32) {
         *self = Self { previous: Some(position), given: None, waits: self.waits() };
     }
@@ -142,6 +143,15 @@ mod tests {
         pickup.lose(0.1);
         assert!(!pickup.takes(0.12, 0.5, true), "the setting stayed at 0.5");
         assert!(pickup.takes(0.55, 0.5, true), "crossed it");
+    }
+
+    #[test]
+    fn a_control_back_on_its_setting_drives_it_however_fast_it_leaves() {
+        let mut pickup = Pickup::default();
+        assert!(pickup.takes(0.5, 0.5, true));
+        pickup.lose(0.9);
+        pickup.lose(0.505);
+        assert!(pickup.takes(0.7, 0.5, true));
     }
 
     #[test]
